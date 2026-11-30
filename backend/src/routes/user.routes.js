@@ -112,6 +112,10 @@ router.post(
     body("deviceId").optional().isString(),
     body("deviceName").optional().isString(),
     body("appVersion").optional().isString(),
+    body("groupNotificationToneId")
+      .optional()
+      .isIn(["default", "chime", "alert", "silent"])
+      .withMessage("نغمة المجموعات غير صالحة."),
     body("notificationToneId")
       .optional()
       .isIn(["default", "chime", "alert", "silent"])

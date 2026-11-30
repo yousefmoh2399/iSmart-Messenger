@@ -1489,9 +1489,11 @@ class ChatBackdrop extends StatelessWidget {
         children: [
           if (preferences.doodles && resolved.showDoodles)
             Positioned.fill(
-              child: CustomPaint(
-                painter: WhatsAppDoodlePainter(
-                  doodleColor: resolved.patternColor,
+              child: ClipRect(
+                child: CustomPaint(
+                  painter: WhatsAppDoodlePainter(
+                    doodleColor: resolved.patternColor,
+                  ),
                 ),
               ),
             ),

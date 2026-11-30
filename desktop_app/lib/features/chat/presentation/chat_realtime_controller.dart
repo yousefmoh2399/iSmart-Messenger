@@ -132,7 +132,12 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final body = message.content.isNotEmpty
               ? message.content
               : (message.fileName ?? 'تم إرسال مرفق');
-          await notifications.showIncomingMessage(title: title, body: body);
+          await notifications.showIncomingMessage(
+            title: title,
+            body: body,
+            isGroup: _usesGroupTone(targetConversation?.type ??
+                event.payload['conversationType']?.toString()),
+          );
           break;
         case 'message_nudge':
         case 'message_reaction_added':
@@ -171,6 +176,8 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
+            isGroup: _usesGroupTone(targetConversation?.type ??
+                event.payload['conversationType']?.toString()),
             body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',
           );
           break;
@@ -335,3 +342,6 @@ String _ticketNotificationFallbackBody(Object? ticket) {
 
   return title.trim().isEmpty ? '$prefix: يوجد تحديث جديد' : '$prefix: $title';
 }
+
+bool _usesGroupTone(String? type) =>
+    type == 'group' || type == 'department' || type == 'broadcast';

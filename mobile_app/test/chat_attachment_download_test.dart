@@ -124,6 +124,30 @@ void main() {
       expect(networkCallCount, equals(1)); // Still 1! No second network call.
     });
 
+    test('opens and previews the original cached bytes after cleaning up an old name', () async {
+      final oldFile = File(
+        '${tempDir.path}/Chat/msg_test_001_C__Users_sender_test_contract',
+      );
+      await oldFile.parent.create();
+      await oldFile.writeAsBytes([3, 1, 4, 2]);
+
+      final legacyMessage = ChatMessage.fromJson({
+        ...dummyMessage.toJson(),
+        'mimeType': 'application/octet-stream',
+        'fileName': 'C__Users_sender_test_contract',
+      });
+      final cachedPath = await repository.downloadAttachment(legacyMessage);
+      expect(await FileSystemEntity.identical(cachedPath, oldFile.path), isTrue);
+      expect(await repository.fetchAttachmentBytes(legacyMessage), [3, 1, 4, 2]);
+      expect(await repository.fetchAttachmentPreviewBytes(legacyMessage), [3, 1, 4, 2]);
+      expect(networkCallCount, 0);
+
+      final refreshed = await repository.downloadAttachment(legacyMessage, forceRefresh: true);
+      expect(await File(refreshed).readAsBytes(), [65, 66, 67, 68]);
+      expect(networkCallCount, 1);
+      expect(await oldFile.readAsBytes(), [3, 1, 4, 2]);
+    });
+
     for (final serverVersionChanged in [false, true]) {
       test('resumes a partial safely when server version changed: $serverVersionChanged', () async {
       final cancel = CancelToken();

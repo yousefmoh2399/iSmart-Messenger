@@ -1127,16 +1127,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            for (final isGroup in [false, true])
+              Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: preferences.notificationToneId,
-                      decoration: const InputDecoration(
-                        labelText: 'اختر نغمة التنبيه',
-                        prefixIcon: Icon(Icons.notifications_active_outlined, size: 20),
+                      initialValue: isGroup
+                          ? preferences.groupTone.id
+                          : preferences.notificationTone.id,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: isGroup ? 'نغمة الجروبات والقنوات' : 'نغمة المحادثات الخاصة',
+                        prefixIcon: Icon(isGroup ? Icons.groups_outlined : Icons.person_outline_rounded, size: 20),
                         border: InputBorder.none,
                       ),
                       items: NotificationTone.values
@@ -1149,9 +1153,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           .toList(),
                       onChanged: (value) {
                         if (value != null) {
-                          ref
-                              .read(userPreferencesControllerProvider.notifier)
-                              .setNotificationTone(value);
+                          final notifier = ref.read(
+                            userPreferencesControllerProvider.notifier,
+                          );
+                          if (isGroup) {
+                            notifier.setGroupTone(value);
+                          } else {
+                            notifier.setNotificationTone(value);
+                          }
                           ref
                               .read(localNotificationServiceProvider)
                               .previewNotificationTone(value);
@@ -1160,14 +1169,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton.tonalIcon(
+                  IconButton.filledTonal(
+                    tooltip: isGroup ? 'تجربة نغمة الجروبات' : 'تجربة نغمة المحادثات الخاصة',
                     onPressed: () {
-                      ref
-                          .read(localNotificationServiceProvider)
-                          .previewNotificationTone(preferences.notificationToneId);
+                      ref.read(localNotificationServiceProvider)
+                          .previewNotificationTone(isGroup
+                              ? preferences.groupTone.id
+                              : preferences.notificationTone.id);
                     },
                     icon: const Icon(Icons.volume_up_rounded, size: 18),
-                    label: const Text('تجربة النغمة'),
                   ),
                 ],
               ),

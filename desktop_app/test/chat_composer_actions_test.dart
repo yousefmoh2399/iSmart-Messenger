@@ -1,0 +1,106 @@
+import 'package:desktop_app/features/chat/models/chat_models.dart';
+import 'package:desktop_app/features/chat/presentation/widgets/chat_input.dart';
+import 'package:desktop_app/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+void main() {
+  setUpAll(() => initializeDateFormatting('ar_EG'));
+
+  testWidgets('Arabic composer fits and dispatches photos, files and send', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final actions = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: ChatInput(
+                  controller: controller,
+                  onChanged: (_) {},
+                  onSend: () => actions.add(controller.text),
+                  onSendOptions: () {},
+                  onAttachFile: () => actions.add('file'),
+                  onPickImage: () => actions.add('image'),
+                  onSendScreenshot: () {},
+                  onOpenReactionPicker: () {},
+                  onOpenQuickReplies: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final attach = find.byTooltip('إضافة صور أو ملفات');
+    await tester.tap(attach);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('صور'));
+    await tester.pumpAndSettle();
+    await tester.tap(attach);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ملفات'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'رسالة تجريبية');
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
+    expect(actions, ['image', 'file', 'رسالة تجريبية']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('right-click opens the message menu and reply dispatches', (
+    tester,
+  ) async {
+    var replies = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: MessageBubble(
+                message: ChatMessage.fromJson({
+                  'id': 'message',
+                  'conversationId': 'chat',
+                  'senderId': 'peer',
+                  'content': 'اختبار القائمة',
+                  'messageType': 'text',
+                  'createdAt': '2026-11-30T12:00:00Z',
+                }),
+                isMine: false,
+                showAvatar: false,
+                showSenderName: false,
+                senderName: 'Peer',
+                currentUserId: 'self',
+                onReply: () => replies++,
+                onCopy: () {},
+                onOpenAttachment: () {},
+                onToggleFavorite: () {},
+                onReact: (_) async {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(
+      find.text('اختبار القائمة', findRichText: true),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رد'));
+    await tester.pumpAndSettle();
+    expect(replies, 1);
+    expect(tester.takeException(), isNull);
+  });
+}

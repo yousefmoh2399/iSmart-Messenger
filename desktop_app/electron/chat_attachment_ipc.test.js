@@ -58,6 +58,33 @@ test("chat file actions use the actual path and leave LAN inbox restrictions sep
   assert.equal((await invoke("files:reveal-local", { path: "relative.pdf" })).success, false);
 });
 
+test("attachment cache keeps old names accessible without using truncated files", async (t) => {
+  const folder = workFolder(t);
+  const handlers = new Map();
+  vm.runInNewContext([
+    sourceBetween("function safeStorageFileName(", "function readSecureStore("),
+    sourceBetween('ipcMain.handle("files:get-chat-attachment-path"', 'ipcMain.handle("files:read-chat-archive"'),
+  ].join("\n"), {
+    fs, path, Buffer,
+    crypto: require("node:crypto"),
+    localStorageChildPath: () => folder,
+    ipcMain: { handle: (name, handler) => handlers.set(name, handler) },
+  });
+  const payload = { messageId: "original", fileName: "تقرير.pdf", expectedSize: 4 };
+  const old = path.join(folder, "original_C__Users_sender_تقرير");
+  const current = path.join(folder, "original_تقرير.pdf");
+  fs.writeFileSync(old, "abcd");
+  fs.writeFileSync(current, "a");
+  fs.writeFileSync(path.join(folder, "other_تقرير.pdf"), "xxxx");
+  const invoke = (name, options = payload) => handlers.get(name)(null, options);
+  assert.equal((await invoke("files:get-chat-attachment-path")).path, old);
+  const previous = await invoke("files:read-chat-attachment-cache");
+  assert.equal(Buffer.from(previous.base64, "base64").toString(), "abcd");
+  await invoke("files:cache-chat-attachment", { ...payload, base64: "YWJjZA==" });
+  assert.equal((await invoke("files:get-chat-attachment-path")).path, current);
+  assert.equal(fs.readFileSync(old, "utf8"), "abcd");
+});
+
 for (const mode of ["streaming", "retry wait"]) {
   test("cancelling during " + mode + " settles IPC and releases the download slot", { timeout: 4000 }, async (t) => {
     const folder = workFolder(t);
@@ -112,6 +139,44 @@ for (const mode of ["streaming", "retry wait"]) {
     assert.equal(fs.readFileSync(nextPath, "utf8"), "next");
   });
 }
+
+test("exhausted connection retries preserve a validated partial for the next attempt", async (t) => {
+  const folder = workFolder(t);
+  const destination = path.join(folder, "branch-test.pdf");
+  const etag = '"branch-version"';
+  let online = false;
+  const ranges = [];
+  const server = http.createServer((req, res) => {
+    ranges.push([req.headers.range, req.headers["if-range"]]);
+    if (!online) {
+      req.socket.destroy();
+      return;
+    }
+    res.writeHead(206, {
+      etag,
+      "content-range": "bytes 4-7/8",
+      "content-length": "4",
+    }).end("efgh");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const url = "http://127.0.0.1:" + server.address().port + "/old.pdf";
+  fs.writeFileSync(destination + ".part", "abcd");
+  fs.writeFileSync(destination + ".part.meta.json", JSON.stringify({ etag, urlKey: url }));
+  const { invoke } = loadHandlers({
+    schedule(callback, ms) { return setTimeout(callback, ms < 10000 ? 1 : ms); },
+  });
+  const payload = { url, destinationPath: destination, transferId: "weak-link" };
+  const unavailable = await invoke("files:download-chat-attachment", payload);
+  assert.equal(unavailable.success, false);
+  assert.equal(ranges.length, 4);
+  assert.equal(fs.readFileSync(destination + ".part", "utf8"), "abcd");
+  online = true;
+  const retry = await invoke("files:download-chat-attachment", payload);
+  assert.equal(retry.success, true);
+  assert.deepEqual(ranges.at(-1), ["bytes=4-", etag]);
+  assert.equal(fs.readFileSync(destination, "utf8"), "abcdefgh");
+});
 
 test("retrying a stopped attachment resumes the retained partial with If-Range", { timeout: 4000 }, async (t) => {
   const folder = workFolder(t);

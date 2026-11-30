@@ -1,3 +1,4 @@
+import '../shared/widgets/server_recovery_bar.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
@@ -149,7 +150,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   bool _serverRefreshInFlight = false;
   bool _hasConfirmedServerDisconnect = false;
   bool _isServerRecoveryBarDismissed = false;
-  bool _isServerTopBannerDismissed = false;
   bool _serverRestoreRefreshInFlight = false;
   int _serverFailureStreak = 0;
   bool _lastKnownWindowVisible = true;
@@ -394,7 +394,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (quiet || !recoverVisibleDisconnect) {
         _hasConfirmedServerDisconnect = false;
         _isServerRecoveryBarDismissed = false;
-        _isServerTopBannerDismissed = false;
         _lastConnectionErrorMessage = null;
       } else {
         unawaited(_refreshDataAfterServerRestored());
@@ -406,7 +405,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
     _hasConfirmedServerDisconnect = false;
     _isServerRecoveryBarDismissed = false;
-    _isServerTopBannerDismissed = false;
     _lastConnectionErrorMessage = null;
     _serverFailureStreak = 0;
     setState(() {});
@@ -664,73 +662,23 @@ class _AuthGateState extends ConsumerState<_AuthGate>
             !serverConnection.isConnected;
         return Stack(
           children: [
-            const DesktopWorkspaceShell(),
-            const GlobalAnnouncementOverlay(),
-            if (showServerBanner && !_isServerTopBannerDismissed)
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: SafeArea(
-                  bottom: false,
-                  child: _ServerStatusBanner(
-                    message: _buildServerUnavailableMessage(
-                      serverConnection.message,
-                    ),
-                    onDismiss: () {
-                      setState(() => _isServerTopBannerDismissed = true);
-                    },
-                  ),
-                ),
-              ),
-            if (showServerBanner && !_isServerRecoveryBarDismissed)
-              _ServerRecoveryBar(
-                message: _buildServerUnavailableMessage(
-                  serverConnection.message,
-                ),
-                onRetry: _retryServerConnection,
-                onChangeServer: _changeServerBaseUrl,
-                onDismiss: () {
-                  setState(() => _isServerRecoveryBarDismissed = true);
-                },
-              ),
-            if (showServerBanner && _isServerRecoveryBarDismissed)
-              PositionedDirectional(
-                start: 16,
-                bottom: 12,
-                child: SafeArea(
-                  top: false,
-                  child: Material(
-                    elevation: 6,
-                    color: const Color(0xFF7F1D1D),
-                    borderRadius: BorderRadius.circular(20),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () {
-                        setState(() => _isServerRecoveryBarDismissed = false);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.cloud_off_rounded, size: 14, color: Colors.white),
-                            SizedBox(width: 6),
-                            Text(
-                              'السيرفر غير متصل (انقر للخيارات)',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
+            ServerConnectionWorkspace(
+              recoveryBar: showServerBanner
+                  ? ServerRecoveryBar(
+                      message: _buildServerUnavailableMessage(
+                        serverConnection.message,
                       ),
-                    ),
-                  ),
-                ),
-              ),
+                      isCollapsed: _isServerRecoveryBarDismissed,
+                      onRetry: _retryServerConnection,
+                      onChangeServer: _changeServerBaseUrl,
+                      onToggleCollapsed: () => setState(() {
+                        _isServerRecoveryBarDismissed = !_isServerRecoveryBarDismissed;
+                      }),
+                    )
+                  : null,
+              child: const DesktopWorkspaceShell(),
+            ),
+            const GlobalAnnouncementOverlay(),
             if (_isUpdateInProgress && !_isUpdateDialogMinimized)
               _UpdateProgressOverlay(
                 message: _updateStatusMessage,
@@ -928,7 +876,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         }
         _hasConfirmedServerDisconnect = false;
         _isServerRecoveryBarDismissed = false;
-        _isServerTopBannerDismissed = false;
         _lastConnectionErrorMessage = null;
         _serverFailureStreak = 0;
         setState(() {});
@@ -1597,140 +1544,6 @@ class _UpdateProgressOverlay extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ServerStatusBanner extends StatelessWidget {
-  const _ServerStatusBanner({
-    required this.message,
-    this.onDismiss,
-  });
-
-  final String message;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(16),
-      color: const Color(0xFFB42318),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            const Icon(Iconsax.cloud, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-            if (onDismiss != null)
-              IconButton(
-                tooltip: 'إخفاء التنبيه',
-                iconSize: 18,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                onPressed: onDismiss,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ServerRecoveryBar extends StatelessWidget {
-  const _ServerRecoveryBar({
-    required this.message,
-    required this.onRetry,
-    required this.onChangeServer,
-    this.onDismiss,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-  final VoidCallback onChangeServer;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: 16,
-      child: SafeArea(
-        top: false,
-        child: Material(
-          elevation: 14,
-          color: const Color(0xFF7F1D1D),
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                const Icon(Iconsax.cloud_cross, color: Colors.white, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: onChangeServer,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  ),
-                  icon: const Icon(Icons.settings_ethernet, size: 16),
-                  label: const Text('تغيير الرابط'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF7F1D1D),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('إعادة الاتصال'),
-                ),
-                if (onDismiss != null) ...[
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: onDismiss,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white38),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    ),
-                    icon: const Icon(Icons.close_rounded, size: 16),
-                    label: const Text('إخفاء'),
-                  ),
-                ],
-              ],
             ),
           ),
         ),

@@ -112,7 +112,10 @@ async function processSingleScheduledMessage(msgData, io) {
 
   // 7. Emit to sockets
   if (io) {
-    emitMessageToRecipients(io, serializedMessage, recipientUserIds);
+    emitMessageToRecipients(io, {
+      ...serializedMessage,
+      conversationType: conversation.type,
+    }, recipientUserIds);
 
     // Also notify active conversation room & sender that scheduled message has been dispatched
     io.to(`conversation:${message.conversationId}`).emit("scheduled_message_sent", {

@@ -36,7 +36,12 @@ const {
   deleteConversationForUser,
   updateConversationState,
 } = require("./chat-member-state.service");
-const { classifyAttachment } = require("./chat-attachment.service");
+const {
+  attachmentBaseName,
+  attachmentContentType,
+  classifyAttachment,
+  sanitizeAttachmentFileName,
+} = require("./chat-attachment.service");
 
 function getObjectIdString(value) {
   if (!value) return null;
@@ -130,27 +135,6 @@ function normalizeIdList(values) {
   return Array.from(
     new Set((values || []).filter((entry) => isMongoIdLike(entry)).map(String)),
   );
-}
-
-function sanitizeAttachmentFileName(value, fallback) {
-  const fallbackName = sanitizeText(fallback || "", 255);
-  let fileName = sanitizeText(value || "", 255);
-  if (!fileName) {
-    return fallbackName || null;
-  }
-
-  fileName = fileName.replace(/[\\/:*?"<>|]/g, "_").trim();
-  if (!fileName) {
-    return fallbackName || null;
-  }
-
-  const fallbackExt = path.extname(fallbackName);
-  const customExt = path.extname(fileName);
-  if (!customExt && fallbackExt) {
-    fileName = `${fileName}${fallbackExt}`;
-  }
-
-  return fileName.slice(0, 255);
 }
 
 function normalizeMessageMetadata(metadata) {
@@ -351,7 +335,7 @@ function buildLastMessagePayload(message) {
       ? message.senderId.fullName || message.senderId.username || ""
       : message.senderName || "";
 
-  let content = message.content || message.fileName || "";
+  let content = message.content || attachmentBaseName(message.fileName);
   if (!content && message.messageType === "system") {
     content = "رسالة النظام";
   }
@@ -689,9 +673,11 @@ function serializeMessage(message, sender = null) {
     clientMessageId,
     messageType: message.messageType,
     fileUrl: message.fileUrl,
-    fileName: message.fileName,
+    fileName: attachmentBaseName(message.fileName) || null,
     fileSize: message.fileSize || null,
-    mimeType: message.mimeType || null,
+    mimeType: message.fileUrl && attachmentContentType(message) === "application/pdf"
+      ? "application/pdf"
+      : message.mimeType || null,
     replyToMessageId: message.replyToMessageId?.toString?.() || null,
     isDeleted: message.isDeleted === true,
     isScheduled: message.isScheduled === true,
@@ -2874,6 +2860,7 @@ async function toggleMessageReaction(currentUser, messageId, emoji) {
   return {
     message: serializeMessage(populated, populated.senderId),
     reactionAdded,
+    conversationType: conversation.type,
     emoji: normalizedEmoji,
   };
 }
@@ -3777,7 +3764,7 @@ async function requestAttachmentRehydrate(currentUser, messageId) {
     payload: {
       messageId: message._id.toString(),
       conversationId: message.conversationId.toString(),
-      fileName: message.fileName || "attachment",
+      fileName: attachmentBaseName(message.fileName) || "attachment",
       fileSize: Number(message.fileSize || archive.fileSize || 0),
       mimeType: message.mimeType || null,
       sha256: archive.sha256,

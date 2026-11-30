@@ -15,6 +15,7 @@ import '../data/chat_outbox_service.dart';
 import '../data/chat_repository.dart';
 import '../data/chat_socket_service.dart';
 import '../models/chat_models.dart';
+import '../utils/chat_attachment_name.dart';
 import '../utils/chat_reaction_emoji_stats.dart';
 
 class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
@@ -2435,7 +2436,9 @@ class ConversationMessagesController
       _socketService?.markActivity();
       final stableClientMessageId = const Uuid().v4();
       final tempCreatedAt = DateTime.now();
-      final fileName = customFileName ?? p.basename(filePath);
+      final fileName = chatAttachmentBaseName(customFileName) ??
+          chatAttachmentBaseName(filePath) ??
+          'ملف مرفق';
       final ext = p.extension(filePath).toLowerCase();
       final isAudio = metadata?['voiceNote'] == true ||
           ext == '.m4a' ||

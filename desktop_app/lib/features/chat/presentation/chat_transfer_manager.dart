@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import '../../../shared/providers/providers.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../models/chat_models.dart';
+import '../utils/chat_attachment_name.dart';
 import '../utils/chat_attachment_policy.dart';
 
 enum ChatTransferType { upload, download }
@@ -290,13 +291,17 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
       return false;
     }
 
+    final fileName = chatAttachmentBaseName(displayName) ??
+        chatAttachmentBaseName(sourceFileName) ??
+        chatAttachmentBaseName(sendPath) ??
+        'ملف مرفق';
     final taskId = _nextTaskId('upload');
     final cancelToken = CancelToken();
     _activeCancelTokens[taskId] = cancelToken;
     final task = ChatTransferTask(
       id: taskId,
       conversationId: conversationId,
-      fileName: displayName,
+      fileName: fileName,
       type: ChatTransferType.upload,
       progress: 0.0,
       status: ChatTransferStatus.running,
@@ -313,7 +318,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
             sourceFileName: sourceFileName ?? displayName,
             content: caption,
             replyToMessageId: replyToMessageId,
-            customFileName: displayName,
+            customFileName: fileName,
             metadata: metadata,
             transferId: taskId,
             cancelToken: cancelToken,

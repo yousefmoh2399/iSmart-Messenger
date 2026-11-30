@@ -2682,7 +2682,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return false;
 
       if (openAfterDownload) {
-        final result = await OpenFilex.open(localPath);
+        final savedPath = savedFolder;
+        final openPath = savedPath != null && p.isAbsolute(savedPath)
+            ? savedPath
+            : localPath;
+        final result = await OpenFilex.open(
+          openPath,
+          type: message.isPdfMessage ? 'application/pdf' : null,
+          uti: message.isPdfMessage ? 'com.adobe.pdf' : null,
+        );
         if (!mounted) return false;
 
         if (result.type != ResultType.done) {
@@ -3727,20 +3735,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
-                            width: 250,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF2C2C2E)
-                                  : Colors.white.withValues(alpha: 0.96),
-                              borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
+                            width: 260,
+                            color: Theme.of(context).colorScheme.surfaceContainer,
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -4045,7 +4041,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    final actionColor = isDestructive ? colors.error : colors.onSurfaceVariant;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -4055,30 +4052,26 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                    decoration: TextDecoration.none,
-                    color: isDestructive
-                        ? CupertinoColors.systemRed
-                        : (isDark ? Colors.white : Colors.black87),
-                  ),
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: actionColor.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
+                child: Icon(icon, size: 17, color: actionColor),
               ),
-              const SizedBox(width: 8),
-              Icon(
-                icon,
-                size: 20,
-                color: isDestructive
-                    ? CupertinoColors.systemRed
-                    : (isDark ? Colors.white70 : Colors.black54),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title, style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: isDestructive ? colors.error : colors.onSurface,
+                )),
               ),
             ],
           ),
@@ -4091,7 +4084,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return Divider(
       height: 0.5,
       thickness: 0.5,
-      indent: 16,
+      indent: 52,
       color: isDark ? Colors.white12 : Colors.black12,
     );
   }
@@ -6680,10 +6673,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                   : Builder(
                                                                                       builder: (context) {
                                                                                         final isAttachmentDownloaded =
-                                                                                            _cachedAttachmentIds.contains(message.id) ||
-                                                                                            isMine ||
-                                                                                            (message.metadata?['localPath'] != null &&
-                                                                                                File(message.metadata!['localPath'].toString()).existsSync());
+                                                                                            _cachedAttachmentIds.contains(message.id);
                                                                                         if (message.hasAttachment && !_checkedAttachmentIds.contains(message.id)) {
                                                                                           _checkSingleAttachmentCached(message);
                                                                                         }
@@ -8623,6 +8613,8 @@ class _MessageComposerState extends State<_MessageComposer> {
       builder: (context) => const AttachmentBottomSheet(),
     );
 
+    if (!mounted) return;
+
     if (selected is String) {
       widget.onSendSpecificFile?.call(selected);
     }
@@ -8717,21 +8709,8 @@ class _MessageComposerState extends State<_MessageComposer> {
                     color: isDark
                         ? colorScheme.surfaceContainerHigh
                         : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: colorScheme.outlineVariant
-                          .withValues(alpha: isDark ? 0.35 : 0.22),
-                      width: 0.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.25 : 0.04,
-                        ),
-                        blurRadius: 6,
-                        offset: const Offset(0, 1.5),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colorScheme.outlineVariant, width: 0.5),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: holdPhase
@@ -8877,7 +8856,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                                       children: [
                                         // Attachment (Paperclip) button
                                         IconButton(
-                                          tooltip: 'إرفاق',
+                                          tooltip: 'إضافة صور أو ملفات',
                                           onPressed: enabled && !isUploading
                                               ? _openActionsMenu
                                               : null,
@@ -8888,8 +8867,8 @@ class _MessageComposerState extends State<_MessageComposer> {
                                             minHeight: 44,
                                           ),
                                           icon: Icon(
-                                            Icons.attach_file_rounded,
-                                            size: 23,
+                                            Icons.add_rounded,
+                                            size: 24,
                                             color: isDark
                                                 ? Colors.white70
                                                 : const Color(0xFF64748B),
@@ -8918,7 +8897,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                                                         minHeight: 44,
                                                       ),
                                                   icon: Icon(
-                                                    Icons.camera_alt_rounded,
+                                                    Icons.camera_alt_outlined,
                                                     size: 22,
                                                     color: isDark
                                                         ? Colors.white70
@@ -9038,20 +9017,13 @@ class _MessageComposerState extends State<_MessageComposer> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.primary.withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    color: enabled ? colorScheme.primary : colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      customBorder: const CircleBorder(),
+                      borderRadius: BorderRadius.circular(14),
                       onTap: enabled && !isUploading ? onSend : null,
                       onLongPress: enabled && !isUploading && !isEditing
                           ? onSendOptions
@@ -9074,7 +9046,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                                     ? Icons.check_rounded
                                     : Icons.send_rounded,
                                 size: 21,
-                                color: Colors.white,
+                                color: enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
                               ),
                       ),
                     ),

@@ -278,6 +278,7 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
   Future<void> setNotificationTone(String value) async {
     final current = state.valueOrNull ?? UserPreferences.defaults();
     await savePreferences(current.copyWith(notificationToneId: value));
+    ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser().ignore();
   }
   Future<void> setNotificationDisplayMode(String value) async {
     final current = state.valueOrNull ?? UserPreferences.defaults();
@@ -312,6 +313,7 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
   Future<void> setGroupTone(String value) async {
     final current = state.valueOrNull ?? UserPreferences.defaults();
     await savePreferences(current.copyWith(groupToneId: value));
+    ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser().ignore();
   }
 
   Future<void> setGroupVibrate(bool value) async {
@@ -455,22 +457,6 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
       ref.read(authCredentialsRevisionProvider.notifier).state++;
       ref.read(activeConversationIdProvider.notifier).state = null;
       ref.read(sessionInvalidationRevisionProvider.notifier).state++;
-      
-      try {
-        ref.read(authControllerProvider.notifier).logout();
-      } catch (_) {}
-
-      ref.invalidate(chatOverviewControllerProvider);
-      ref.invalidate(chatRealtimeControllerProvider);
-      ref.invalidate(usersControllerProvider);
-      ref.invalidate(remoteDocumentsControllerProvider);
-      ref.invalidate(adminDocumentsControllerProvider);
-      ref.invalidate(announcementsControllerProvider);
-      ref.invalidate(adminAnnouncementsControllerProvider);
-      ref.invalidate(ticketsControllerProvider);
-      ref.invalidate(mobilePrinterControllerProvider);
-      ref.invalidate(pendingUploadsControllerProvider);
-      ref.invalidate(scanSessionControllerProvider);
     },
   );
 });

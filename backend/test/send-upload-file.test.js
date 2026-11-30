@@ -51,9 +51,22 @@ test("If-Range resumes an unchanged file and restarts a replaced file", async (t
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "ismart-range-"));
   const previousRoot = env.uploadDir;
   env.uploadDir = directory;
-  const file = path.join(directory, "attachment.bin");
+  const file = path.join(directory, "attachment.pdf");
   const app = express();
-  app.get("/attachment", (_req, res) => sendUploadFile(res, "attachment.bin"));
+  app.get("/attachment", (_req, res) => sendUploadFile(res, "attachment.pdf"));
+  const { attachmentBaseName, attachmentContentType } = require("../src/chat/services/chat-attachment.service");
+  const legacyMessage = {
+    fileName: "C__Users_sender_Documents_تقرير",
+    mimeType: "application/octet-stream",
+    storedFilePath: "C:\\old-server\\uploads\\attachment.pdf",
+  };
+  for (const disposition of ["inline", "attachment"]) {
+    app.get("/legacy-" + disposition, (_req, res) => sendUploadFile(res, legacyMessage.storedFilePath, {
+      contentType: attachmentContentType(legacyMessage),
+      fileName: attachmentBaseName(legacyMessage.fileName),
+      disposition,
+    }));
+  }
   const server = app.listen(0, "127.0.0.1");
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
@@ -71,6 +84,16 @@ test("If-Range resumes an unchanged file and restarts a replaced file", async (t
   const partial = await fetch(url, { headers });
   assert.equal(partial.status, 206);
   assert.equal(await partial.text(), "cd");
+
+  for (const disposition of ["inline", "attachment"]) {
+    const legacy = await fetch(url.replace("/attachment", "/legacy-" + disposition));
+    assert.equal(legacy.status, 200);
+    assert.equal(legacy.headers.get("etag"), etag);
+    assert.equal(legacy.headers.get("content-type"), "application/pdf");
+    assert.equal(decodeURIComponent(legacy.headers.get("content-disposition")),
+      disposition + '; filename="C__Users_sender_Documents_تقرير.pdf"');
+    assert.equal(await legacy.text(), "abcd");
+  }
 
   const replacementFile = path.join(directory, "replacement");
   await fs.writeFile(replacementFile, "wxyz");

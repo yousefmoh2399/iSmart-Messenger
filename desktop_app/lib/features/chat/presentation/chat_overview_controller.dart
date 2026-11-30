@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
-import 'package:path/path.dart' as p;
 
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
@@ -14,6 +13,7 @@ import '../data/chat_outbox_service.dart';
 import '../data/chat_repository.dart';
 import '../data/chat_socket_service.dart';
 import '../models/chat_models.dart';
+import '../utils/chat_attachment_name.dart';
 import '../utils/chat_reaction_emoji_stats.dart';
 
 class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
@@ -2690,11 +2690,10 @@ class ConversationMessagesController
         } catch (_) {}
       }
 
-      final resolvedFileName = customFileName?.trim().isNotEmpty == true
-          ? customFileName!.trim()
-          : (sourceFileName?.trim().isNotEmpty == true
-              ? sourceFileName!.trim()
-              : (filePath.isNotEmpty ? p.basename(filePath) : 'ملف مرفق'));
+      final resolvedFileName = chatAttachmentBaseName(customFileName) ??
+          chatAttachmentBaseName(sourceFileName) ??
+          chatAttachmentBaseName(filePath) ??
+          'ملف مرفق';
 
       final ext = resolvedFileName.contains('.')
           ? resolvedFileName.split('.').last.toLowerCase()

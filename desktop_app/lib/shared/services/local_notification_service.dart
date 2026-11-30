@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/settings/user_preferences.dart';
+import '../../core/settings/user_preferences_store.dart';
 import 'web_platform_bridge.dart' as web_bridge;
 
 class LocalNotificationService {
@@ -55,21 +56,22 @@ class LocalNotificationService {
     required String title,
     required String body,
     bool requestAttention = true,
+    bool isGroup = false,
   }) async {
     await initialize();
     final displayMode = await _loadDisplayMode();
 
+    final tone = await _loadSelectedTone(isGroup: isGroup);
     if (kIsWeb) {
-      final tone = await _loadSelectedTone();
       final soundAssetPath = tone.isSilent ? null : tone.assetPath;
       final volume = await _notificationVolume();
       if ((!web_bridge.isElectron() || volume < 1) && soundAssetPath != null) {
-        await _playNotificationTone();
+        await _playNotificationTone(tone);
       }
       if (web_bridge.isElectron() && volume == 1 &&
           soundAssetPath != null &&
           displayMode == NotificationDisplayMode.soundOnly) {
-        await _playNotificationTone();
+        await _playNotificationTone(tone);
       }
 
       if (displayMode == NotificationDisplayMode.soundOnly) {
@@ -99,7 +101,7 @@ class LocalNotificationService {
       await _requestWindowAttention();
     }
 
-    await _playNotificationTone();
+    await _playNotificationTone(tone);
 
     if (displayMode == NotificationDisplayMode.soundOnly) {
       return;
@@ -150,9 +152,8 @@ class LocalNotificationService {
   Future<double> _notificationVolume() async =>
       (await SharedPreferences.getInstance()).getDouble('prefs_notification_volume') ?? 1.0;
 
-  Future<bool> _playNotificationTone() async {
+  Future<bool> _playNotificationTone(NotificationTone tone) async {
     try {
-      final tone = await _loadSelectedTone();
       debugPrint(
         '[local-notif] selected tone: ${tone.id} asset:${tone.assetPath} silent:${tone.isSilent}',
       );
@@ -247,8 +248,12 @@ class LocalNotificationService {
     return NotificationDisplayMode.fromId(modeId);
   }
 
-  Future<NotificationTone> _loadSelectedTone() async {
+  Future<NotificationTone> _loadSelectedTone({required bool isGroup}) async {
     final prefs = await SharedPreferences.getInstance();
+    final groupToneId = prefs.getString(UserPreferencesStore.groupToneIdKey);
+    if (isGroup && groupToneId != null) {
+      return NotificationTone.fromId(groupToneId);
+    }
     final toneId =
         prefs.getString(_notificationToneIdKey) ??
         prefs.getString(_legacyNotificationToneIdKey);

@@ -8,6 +8,7 @@ class UserPreferencesStore {
   static const _scanSaveDirPathKey = 'prefs_scan_save_directory_path';
   static const _localStorageDirPathKey = 'prefs_local_storage_directory_path';
   static const _preferredPrinterNameKey = 'prefs_preferred_printer_name';
+  static const groupToneIdKey = 'prefs_group_tone_id';
   static const _notificationToneIdKey = 'prefs_notification_tone_id';
   static const _notificationDisplayModeKey = 'prefs_notification_display_mode';
 
@@ -25,10 +26,12 @@ class UserPreferencesStore {
       preferredPrinterName: _normalizeOptionalString(
         preferences.getString(_preferredPrinterNameKey),
       ),
-      notificationVolume: preferences.getDouble('prefs_notification_volume') ?? 1.0,
+      notificationVolume:
+          preferences.getDouble('prefs_notification_volume') ?? 1.0,
       notificationToneId:
           preferences.getString(_notificationToneIdKey) ??
           NotificationTone.defaultTone.id,
+      groupToneId: preferences.getString(groupToneIdKey),
       notificationDisplayModeId:
           preferences.getString(_notificationDisplayModeKey) ??
           NotificationDisplayMode.defaultMode.id,
@@ -65,11 +68,18 @@ class UserPreferencesStore {
       await preferences.setString(_preferredPrinterNameKey, preferredPrinter);
     }
 
-    await preferences.setDouble('prefs_notification_volume', value.notificationVolume);
+    await preferences.setDouble(
+      'prefs_notification_volume',
+      value.notificationVolume,
+    );
     await preferences.setString(
       _notificationToneIdKey,
       value.notificationToneId,
     );
+    final groupToneId = value.groupToneId;
+    if (groupToneId != null) {
+      await preferences.setString(groupToneIdKey, groupToneId);
+    }
     await preferences.setString(
       _notificationDisplayModeKey,
       value.notificationDisplayModeId,

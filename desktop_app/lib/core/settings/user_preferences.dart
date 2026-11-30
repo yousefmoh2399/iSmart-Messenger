@@ -45,12 +45,12 @@ class NotificationTone {
   }
 }
 
-
 enum NotificationDisplayMode {
   all(
     id: 'all',
     label: 'إظهار الإشعار كاملاً',
-    description: 'صوت التنبيه مع ظهور اسم الراسل ومحتوى الرسالة على جانب الشاشة.',
+    description:
+        'صوت التنبيه مع ظهور اسم الراسل ومحتوى الرسالة على جانب الشاشة.',
   ),
   hideDetails(
     id: 'hide_details',
@@ -60,7 +60,8 @@ enum NotificationDisplayMode {
   soundOnly(
     id: 'sound_only',
     label: 'صوت التنبيه فقط (بدون ظهور في الجنب)',
-    description: 'تشغيل صوت التنبيه فقط دون ظهور أي رسائل منبثقة على جانب الشاشة.',
+    description:
+        'تشغيل صوت التنبيه فقط دون ظهور أي رسائل منبثقة على جانب الشاشة.',
   );
 
   const NotificationDisplayMode({
@@ -92,6 +93,7 @@ class UserPreferences {
     required this.preferredPrinterName,
     this.notificationVolume = 1.0,
     required this.notificationToneId,
+    this.groupToneId,
     this.notificationDisplayModeId = 'all',
   });
 
@@ -114,6 +116,7 @@ class UserPreferences {
   final String? preferredPrinterName;
   final double notificationVolume;
   final String notificationToneId;
+  final String? groupToneId;
   final String notificationDisplayModeId;
 
   NotificationDisplayMode get notificationDisplayMode =>
@@ -121,6 +124,9 @@ class UserPreferences {
 
   NotificationTone get notificationTone =>
       NotificationTone.fromId(notificationToneId);
+
+  NotificationTone get groupTone =>
+      NotificationTone.fromId(groupToneId ?? notificationToneId);
 
   UserPreferences copyWith({
     bool? enterSendsMessage,
@@ -133,6 +139,7 @@ class UserPreferences {
     bool clearPreferredPrinterName = false,
     double? notificationVolume,
     String? notificationToneId,
+    String? groupToneId,
     String? notificationDisplayModeId,
   }) {
     return UserPreferences(
@@ -149,6 +156,7 @@ class UserPreferences {
           : (preferredPrinterName ?? this.preferredPrinterName),
       notificationVolume: notificationVolume ?? this.notificationVolume,
       notificationToneId: notificationToneId ?? this.notificationToneId,
+      groupToneId: groupToneId ?? this.groupToneId,
       notificationDisplayModeId:
           notificationDisplayModeId ?? this.notificationDisplayModeId,
     );

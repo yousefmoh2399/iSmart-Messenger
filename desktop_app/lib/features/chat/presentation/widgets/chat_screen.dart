@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:desktop_app/features/chat/presentation/chat_appearance_screen.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -92,6 +93,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   final Map<String, String> _typingUsersById = <String, String>{};
   final Map<String, Timer> _typingUserTimersById = <String, Timer>{};
   final Set<String> _selectedMessageIds = <String>{};
+  final Set<String> _printingAttachmentIds = <String>{};
   final Map<String, GlobalKey> _messageKeys = <String, GlobalKey>{};
   String? _mentionQuery;
   List<ChatDirectoryUser> _mentionResults = [];
@@ -2073,7 +2075,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
             if (filePath.isEmpty) continue;
             final f = File(filePath);
             if (await f.exists()) {
-              out.add((path: filePath, bytes: null, name: p.basename(filePath)));
+              out.add((path: filePath, bytes: null, name: p.windows.basename(filePath)));
             }
           }
         }
@@ -2239,7 +2241,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         (path) => _sendPreparedFile(
           conversation: conversation,
           sendPath: path,
-          displayName: p.basename(path),
+          displayName: p.windows.basename(path),
           restrictForwardAndDownload: restrictForwardAndDownload,
           fixedBroadcastMetadata: fixedBroadcastMetadata,
           extraMetadata: {
@@ -2287,7 +2289,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       await _sendPreparedFile(
         conversation: conversation,
         sendPath: droppedPath,
-        displayName: p.basename(droppedPath),
+        displayName: p.windows.basename(droppedPath),
         restrictForwardAndDownload: false,
       );
       return;
@@ -2380,7 +2382,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         (path) => _sendPreparedFile(
           conversation: conversation,
           sendPath: path,
-          displayName: p.basename(path),
+          displayName: p.windows.basename(path),
           restrictForwardAndDownload: restrictForwardAndDownload,
           fixedBroadcastMetadata: fixedBroadcastMetadata,
           extraMetadata: {
@@ -2511,7 +2513,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         (path) => _sendPreparedFile(
           conversation: conversation,
           sendPath: path,
-          displayName: p.basename(path),
+          displayName: p.windows.basename(path),
           restrictForwardAndDownload: restrictForwardAndDownload,
           fixedBroadcastMetadata: fixedBroadcastMetadata,
           showFailureSnackbar: false,
@@ -3437,7 +3439,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         (path) => Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(
-                            '• ${p.basename(path)}',
+                            '• ${p.windows.basename(path)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -3858,6 +3860,11 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       return;
     }
 
+    if (kIsWeb && web_bridge.isElectron()) {
+      await _showElectronAttachmentPrintDialog(message);
+      return;
+    }
+
     final printService = ref.read(desktopPrintServiceProvider);
     final catalog = await printService.getPrinterCatalog();
     if (!mounted) return;
@@ -4005,6 +4012,59 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(result.message)));
+  }
+
+  Future<void> _showElectronAttachmentPrintDialog(ChatMessage message) async {
+    if (!_printingAttachmentIds.add(message.id)) return;
+
+    try {
+      if (!message.isPdfMessage && !message.isImageMessage) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('اختار الطابعة من قائمة الطباعة في البرنامج اللي هيفتح الملف.'),
+          ),
+        );
+        await _openAttachment(message);
+        return;
+      }
+
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('جارٍ تجهيز المرفق للطباعة…')),
+      );
+      final bytes = await ref.read(chatRepositoryProvider).fetchAttachmentBytes(message);
+      if (!mounted) return;
+
+      final result = await web_bridge.printBytes(
+        bytes: bytes,
+        fileName: message.fileName ?? (message.isPdfMessage ? 'attachment.pdf' : 'attachment'),
+        mimeType: message.isPdfMessage ? 'application/pdf' : message.mimeType,
+        jobId: message.id,
+        showPrintDialog: true,
+      );
+      if (!mounted) return;
+      final feedback = switch (result['executionState']) {
+        'preview_opened' => 'اضغط علامة الطباعة في معاينة الملف لاختيار الطابعة.',
+        'submitted' => 'تم إرسال المرفق للطابعة.',
+        _ => null,
+      };
+      if (feedback != null) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(SnackBar(content: Text(feedback)));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final reason = switch (error) {
+        StateError() => error.message,
+        DioException() => messageFromChatDioError(error),
+        _ => 'راجع اتصالك بالسيرفر وحاول مرة تانية.',
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('تعذّر طباعة المرفق. $reason')));
+    } finally {
+      _printingAttachmentIds.remove(message.id);
+    }
   }
 
   String _downloadUrlFor(String fileUrl) {

@@ -7,6 +7,43 @@ const {
   buildLastMessagePayload,
 } = require("../src/chat/services/chat.service");
 
+test("chat attachment names use the basename on upload and for existing messages", () => {
+  const {
+    classifyAttachment,
+    sanitizeAttachmentFileName,
+  } = require("../src/chat/services/chat-attachment.service");
+  const originalName = String.raw`C:\Users\sender\Documents\تقرير المبيعات.PDF`;
+  const attachment = classifyAttachment({
+    conversationId: "chat",
+    originalname: originalName,
+    path: "uploads/stored.pdf",
+    mimetype: "application/octet-stream",
+    size: 42,
+  });
+
+  assert.equal(attachment.fileName, "تقرير المبيعات.PDF");
+  assert.equal(attachment.messageType, "pdf");
+  assert.equal(attachment.fileUrl, "/api/chat/messages/chat/stored.pdf/file");
+  assert.equal(sanitizeAttachmentFileName(String.raw`\\branch\share\تقرير آخر`, originalName), "تقرير آخر.PDF");
+  assert.equal(sanitizeAttachmentFileName(undefined, originalName), "تقرير المبيعات.PDF");
+  assert.equal(sanitizeAttachmentFileName("اسم مخصص (2).pdf", originalName), "اسم مخصص (2).pdf");
+
+  const legacyMessage = {
+    _id: "message",
+    conversationId: "chat",
+    senderId: "sender",
+    messageType: "pdf",
+    fileUrl: attachment.fileUrl,
+    storedFilePath: "uploads/stored.pdf",
+    fileName: originalName,
+    content: "",
+  };
+  assert.equal(serializeMessage(legacyMessage).fileName, "تقرير المبيعات.PDF");
+  assert.equal(serializeMessage(legacyMessage).fileUrl, attachment.fileUrl);
+  assert.equal(buildLastMessagePayload(legacyMessage).content, "تقرير المبيعات.PDF");
+  assert.equal(buildLastMessagePayload({ ...legacyMessage, content: "للمراجعة" }).content, "للمراجعة");
+});
+
 test("serializeMessage excludes the sender from seenBy and deliveredTo", () => {
   const senderId = "66f000000000000000000001";
   const recipientId = "66f000000000000000000002";

@@ -204,6 +204,10 @@ class _MessageBubbleState extends State<MessageBubble> {
         Rect.fromLTWH(position.dx, position.dy, 1, 1),
         Offset.zero & overlay.size,
       ),
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      elevation: 4,
+      menuPadding: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       items: isFailed
           ? [
               if (widget.onRetry != null)
@@ -2197,9 +2201,20 @@ class _PopupActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: color),
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 17, color: color),
+        ),
         const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Flexible(
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
       ],
     );
   }

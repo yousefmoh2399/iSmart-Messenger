@@ -77,6 +77,7 @@ function loadServiceAccountFromEnv() {
 }
 
 function getMessaging() {
+  if (process.env.PUSH_NOTIFICATIONS_ENABLED === "false") return null;
   if (cachedMessaging) {
     return cachedMessaging;
   }
@@ -153,7 +154,19 @@ function androidChannelIdForToneId(toneId) {
   }
 }
 
-function groupPushDevicesByAndroidChannel(devices = []) {
+function chatSoundSettings(device, conversationType) {
+  const groupChat = ["group", "department", "broadcast"].includes(conversationType);
+  const toneId = normalizeNotificationToneId(
+    (groupChat && device.groupNotificationToneId) || device.notificationToneId,
+  );
+  const androidChannelId = androidChannelIdForToneId(toneId);
+  const apnsSound = !device.groupNotificationToneId
+    ? "default"
+    : toneId === "silent" ? undefined : `${toneId}_tone.wav`;
+  return { androidChannelId, apnsSound };
+}
+
+function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
   const grouped = new Map();
   for (const entry of devices) {
     const token = String(entry?.token || "").trim();
@@ -161,10 +174,13 @@ function groupPushDevicesByAndroidChannel(devices = []) {
       continue;
     }
     const platform = normalizePlatform(entry?.platform);
-    const bucketKey =
-      platform === "android"
-        ? `android:${androidChannelIdForToneId(entry?.notificationToneId)}`
-        : `other:${platform}`;
+    const { androidChannelId, apnsSound } = chatSoundSettings(entry, conversationType);
+    let bucketKey = `other:${platform}`;
+    if (platform === "android") {
+      bucketKey = `android:${androidChannelId}`;
+    } else if (platform === "ios" && conversationType != null) {
+      bucketKey = `ios:${apnsSound || "silent"}`;
+    }
     const bucket = grouped.get(bucketKey) || [];
     bucket.push(entry);
     grouped.set(bucketKey, bucket);
@@ -272,10 +288,11 @@ async function sendChatPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId"
   ).lean();
 
-  const deviceGroups = groupPushDevicesByAndroidChannel(devices);
+  const conversationType = conversation?.type || "direct";
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType);
   const uniqueTokens = [
     ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
   ];
@@ -296,10 +313,7 @@ async function sendChatPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice, conversationType);
 
     const convId = String(message?.conversationId || conversation?.id || "").trim();
 
@@ -313,6 +327,7 @@ async function sendChatPushNotifications({
         },
         data: {
           type: "chat",
+          conversationType,
           conversationId: convId,
           messageId: String(message?.id || "").trim(),
           senderId: String(message?.senderId || "").trim(),
@@ -333,7 +348,7 @@ async function sendChatPushNotifications({
           },
           payload: {
             aps: {
-              sound: "default",
+              ...(apnsSound ? { sound: apnsSound } : {}),
               contentAvailable: true,
             },
           },
@@ -370,6 +385,7 @@ async function sendChatPushNotifications({
 async function sendChatReactionPushNotifications({
   recipientUserIds = [],
   conversationId = "",
+  conversationType = "direct",
   messageId = "",
   emoji = "",
   reactorName = "",
@@ -400,10 +416,10 @@ async function sendChatReactionPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId"
   ).lean();
 
-  const deviceGroups = groupPushDevicesByAndroidChannel(devices);
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType);
   const uniqueTokens = [
     ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
   ];
@@ -426,10 +442,7 @@ async function sendChatReactionPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice, conversationType);
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -441,6 +454,7 @@ async function sendChatReactionPushNotifications({
         },
         data: {
           type: "chat_reaction",
+          conversationType,
           conversationId: String(conversationId || "").trim(),
           messageId: String(messageId || "").trim(),
           emoji: String(emoji || "").trim().slice(0, 16),
@@ -459,7 +473,7 @@ async function sendChatReactionPushNotifications({
           },
           payload: {
             aps: {
-              sound: "default",
+              ...(apnsSound ? { sound: apnsSound } : {}),
               contentAvailable: true,
             },
           },
@@ -628,6 +642,9 @@ async function registerPushDevice(actor, payload = {}) {
         notificationToneId: normalizeNotificationToneId(
           payload.notificationToneId
         ),
+        ...(payload.groupNotificationToneId != null ? {
+          groupNotificationToneId: normalizeNotificationToneId(payload.groupNotificationToneId),
+        } : {}),
         isActive: true,
         isLoggedOut: false,
         unreadSinceLogout: 0,

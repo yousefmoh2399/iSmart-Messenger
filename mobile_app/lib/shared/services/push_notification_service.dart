@@ -67,6 +67,7 @@ class PushNotificationService {
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   final StreamController<Map<String, dynamic>> _openedController =
       StreamController<Map<String, dynamic>>.broadcast();
+  Future<void> _registrationTail = Future<void>.value();
   bool _initialized = false;
   bool _firebaseReady = false;
   Map<String, dynamic>? _pendingOpenedPayload;
@@ -98,9 +99,9 @@ class PushNotificationService {
       () => messaging.requestPermission(alert: true, badge: true, sound: true),
     );
     await messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
+      alert: false,
       badge: true,
-      sound: true,
+      sound: false,
     );
 
     _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen((
@@ -220,7 +221,13 @@ class PushNotificationService {
     return payload;
   }
 
-  Future<void> _registerToken(String token) async {
+  Future<void> _registerToken(String token) {
+    final pending = _registrationTail.then((_) => _sendRegistration(token));
+    _registrationTail = pending.catchError((Object _) {});
+    return _registrationTail;
+  }
+
+  Future<void> _sendRegistration(String token) async {
     final authToken = await _authRepository.getToken();
     if (authToken == null || authToken.isEmpty) {
       return;
@@ -237,6 +244,8 @@ class PushNotificationService {
           'deviceId': await _loadOrCreateDeviceId(),
           'deviceName': Platform.operatingSystem,
           'notificationToneId': notificationToneId,
+          'groupNotificationToneId':
+              await _localNotificationService.getCurrentGroupToneId(),
         },
         options: Options(headers: {'Authorization': 'Bearer $authToken'}),
       );

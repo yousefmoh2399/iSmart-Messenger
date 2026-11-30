@@ -204,6 +204,7 @@ Map<String, dynamic> _asStringMap(Object? value) {
 
     for (final key in const [
       'success',
+      'executionState',
       'accepted',
       'base64',
       'contentType',
@@ -595,12 +596,14 @@ Future<String?> getElectronCachedAttachmentPath({
   required String messageId,
   required String fileName,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async {
   if (!isElectron()) return null;
   final result = _asStringMap(
     await _callElectron('getChatAttachmentPath', {
       'messageId': messageId,
       'fileName': fileName,
+      if (expectedSize != null && expectedSize > 0) 'expectedSize': expectedSize,
       if (preferredDirectoryPath != null &&
           preferredDirectoryPath.trim().isNotEmpty)
         'directoryPath': preferredDirectoryPath.trim(),
@@ -618,6 +621,7 @@ Future<String?> cacheElectronChatAttachment({
   required String fileName,
   required Uint8List bytes,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async {
   if (!isElectron()) return null;
   final result = _asStringMap(await _callElectron('cacheChatAttachment', {
@@ -636,12 +640,14 @@ Future<Uint8List?> readElectronCachedChatAttachment({
   required String messageId,
   required String fileName,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async {
   if (!isElectron()) return null;
   final result = _asStringMap(
     await _callElectron('readChatAttachmentCache', {
       'messageId': messageId,
       'fileName': fileName,
+      if (expectedSize != null && expectedSize > 0) 'expectedSize': expectedSize,
       if (preferredDirectoryPath != null &&
           preferredDirectoryPath.trim().isNotEmpty)
         'directoryPath': preferredDirectoryPath.trim(),
@@ -689,12 +695,15 @@ Future<void> printUrl(
   bool? disableAdobeFallback,
 }) async {
   if (isElectron()) {
-    await _callElectron('printUrl', {
+    final result = _asStringMap(await _callElectron('printUrl', {
       'url': url,
       'printerName': printerName,
       'jobId': jobId,
       'disableAdobeFallback': disableAdobeFallback,
-    });
+    }));
+    if (result['success'] != true) {
+      throw StateError(result['message']?.toString() ?? 'تعذّر بدء الطباعة.');
+    }
     return;
   }
   final frame = html.IFrameElement()
@@ -719,29 +728,35 @@ Future<void> printUrl(
   Future<void>.delayed(const Duration(minutes: 2), frame.remove);
 }
 
-Future<void> printBytes({
+Future<Map<String, dynamic>> printBytes({
   required Uint8List bytes,
   required String fileName,
   String? mimeType,
   String? printerName,
   String? jobId,
   bool? disableAdobeFallback,
+  bool showPrintDialog = false,
 }) async {
   if (isElectron()) {
-    await _callElectron('printBase64', {
+    final result = _asStringMap(await _callElectron('printBase64', {
       'base64': base64Encode(bytes),
       'fileName': fileName,
       'mimeType': mimeType,
       'printerName': printerName,
       'jobId': jobId,
       'disableAdobeFallback': disableAdobeFallback,
-    });
-    return;
+      if (showPrintDialog) 'showPrintDialog': true,
+    }));
+    if (result['success'] != true) {
+      throw StateError(result['message']?.toString() ?? 'تعذّر بدء الطباعة.');
+    }
+    return result;
   }
   final blob = html.Blob([bytes], mimeType ?? 'application/pdf');
   final url = html.Url.createObjectUrlFromBlob(blob);
   try {
     await printUrl(url);
+    return const {'success': true};
   } finally {
     Future<void>.delayed(
       const Duration(minutes: 2),

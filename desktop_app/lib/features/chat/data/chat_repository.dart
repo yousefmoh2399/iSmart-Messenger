@@ -17,6 +17,7 @@ import '../../../shared/services/local_media_storage_service.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../../auth/data/auth_repository.dart';
 import '../models/chat_models.dart';
+import '../utils/chat_attachment_name.dart';
 import 'chat_local_cache.dart';
 import 'chat_socket_service.dart';
 
@@ -509,10 +510,11 @@ class ChatRepository {
     CancelToken? cancelToken,
     void Function(int sent, int total)? onProgress,
   }) async {
-    final safeCustomName = customFileName?.trim();
-    final resolvedFileName = sourceFileName?.trim().isNotEmpty == true
-        ? sourceFileName!.trim()
-        : p.basename(filePath);
+    final safeCustomName = chatAttachmentBaseName(customFileName);
+    final resolvedFileName = chatAttachmentBaseName(sourceFileName) ??
+        chatAttachmentBaseName(filePath) ??
+        safeCustomName ??
+        'attachment';
 
     // Fast-path for Electron Desktop: Direct native streaming upload via Node.js
     // Zero Base64, zero Dart memory allocation, and zero UI thread freezing.
@@ -873,6 +875,7 @@ class ChatRepository {
       if (web_bridge.isElectron()) {
         return web_bridge.getElectronCachedAttachmentPath(
           messageId: message.id,
+          expectedSize: message.fileSize,
           fileName: fileName,
           preferredDirectoryPath: _preferences.localStorageDirectoryPath,
         );
@@ -887,10 +890,28 @@ class ChatRepository {
       cacheDirectory.path,
       '${message.id}_${_localStorage.sanitizeFileName(fileName)}',
     );
-    if (await File(targetPath).exists()) {
-      return targetPath;
+    final target = File(targetPath);
+    final expectedSize = message.fileSize ?? 0;
+    Future<bool> matches(File file) async {
+      final stat = await file.stat();
+      return stat.type == FileSystemEntityType.file &&
+          stat.size > 0 && (expectedSize <= 0 || stat.size == expectedSize);
     }
-    return null;
+
+    if (await matches(target)) return targetPath;
+    if (expectedSize <= 0 || !await cacheDirectory.exists()) return null;
+
+    String? match;
+    await for (final entry in cacheDirectory.list(followLinks: false)) {
+      if (entry is! File ||
+          !p.basename(entry.path).startsWith('${message.id}_') ||
+          !await matches(entry)) {
+        continue;
+      }
+      if (match != null) return null;
+      match = entry.path;
+    }
+    return match;
   }
 
   Future<String> downloadAttachment(
@@ -903,6 +924,7 @@ class ChatRepository {
       if (web_bridge.isElectron()) {
         final existingPath = await web_bridge.getElectronCachedAttachmentPath(
           messageId: message.id,
+          expectedSize: message.fileSize,
           fileName: fileName,
           preferredDirectoryPath: _preferences.localStorageDirectoryPath,
         );
@@ -921,6 +943,7 @@ class ChatRepository {
           messageId: message.id,
           fileName: fileName,
           bytes: response,
+          expectedSize: message.fileSize,
           preferredDirectoryPath: _preferences.localStorageDirectoryPath,
         );
         return cachedPath ?? fileName;
@@ -947,7 +970,8 @@ class ChatRepository {
       cacheDirectory.path,
       '${message.id}_${_localStorage.sanitizeFileName(fileName)}',
     );
-    if (await File(targetPath).exists()) return targetPath;
+    final cached = await getCachedAttachmentPath(message);
+    if (cached != null) return cached;
     final downloadUrl = _downloadUrlFor(message.fileUrl!);
     final response = await _downloadAttachmentBytesWithRestore(
       message,
@@ -1104,10 +1128,12 @@ class ChatRepository {
           if (exists) return candidate;
         }
         return await web_bridge.getElectronCachedAttachmentPath(
-          messageId: message.id,
-          fileName: safeFileName,
-          preferredDirectoryPath: targetDirPath.isNotEmpty ? targetDirPath : null,
-        );
+              messageId: message.id,
+              expectedSize: message.fileSize,
+              fileName: safeFileName,
+              preferredDirectoryPath: targetDirPath.isNotEmpty ? targetDirPath : null,
+            ) ??
+            await getCachedAttachmentPath(message);
       }
       return null;
     }
@@ -1146,12 +1172,13 @@ class ChatRepository {
         final existingPath = targetFilePath ??
             (targetDirPath.isNotEmpty ? p.join(targetDirPath, safeFileName) : safeFileName);
 
-        // Check if message is already archived/cached locally in Electron
-        final cachedPath = await web_bridge.getElectronCachedAttachmentPath(
-          messageId: message.id,
-          fileName: safeFileName,
-          preferredDirectoryPath: targetFilePath == null && targetDirPath.isNotEmpty ? targetDirPath : null,
-        );
+        final cachedPath = await getCachedAttachmentPath(message) ??
+            await web_bridge.getElectronCachedAttachmentPath(
+              messageId: message.id,
+              expectedSize: message.fileSize,
+              fileName: safeFileName,
+              preferredDirectoryPath: targetFilePath == null && targetDirPath.isNotEmpty ? targetDirPath : null,
+            );
         if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
         if (cachedPath != null && cachedPath.isNotEmpty) {
           final saved = await web_bridge.copyElectronAttachment(
@@ -1165,20 +1192,38 @@ class ChatRepository {
         // Direct streaming download via Electron (zero Dart memory, zero UI thread lag)
         if (message.fileUrl != null && message.fileUrl!.isNotEmpty) {
           final downloadUrl = _downloadUrlFor(message.fileUrl!);
-          final token = _authRepository.currentToken ?? await _authRepository.getToken();
-          if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
-          final res = await web_bridge.downloadElectronChatAttachment(
-            url: downloadUrl,
-            destinationPath: existingPath,
-            uniqueName: targetFilePath == null,
-            token: token,
-            transferId: transferId,
-            onProgress: onProgress,
-          );
-          if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
-          if (res['success'] == true && res['path'] != null) {
-            return res['path'].toString();
+          final token = await _authRepository.getValidToken();
+          Future<Map<String, dynamic>> streamDownload() async {
+            if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+            final result = await web_bridge.downloadElectronChatAttachment(
+              url: downloadUrl,
+              destinationPath: existingPath,
+              uniqueName: targetFilePath == null,
+              token: token,
+              transferId: transferId,
+              onProgress: onProgress,
+            );
+            if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+            return result;
           }
+
+          var result = await streamDownload();
+          if (result['statusCode'] == 404) {
+            await requestAttachmentRehydrate(message);
+            for (var attempt = 0; attempt < 8 && result['statusCode'] == 404; attempt++) {
+              final delay = Future<void>.delayed(const Duration(seconds: 2));
+              if (cancelToken != null) {
+                await Future.any<void>([delay, cancelToken.whenCancel.then((error) => throw error)]);
+              } else {
+                await delay;
+              }
+              result = await streamDownload();
+            }
+          }
+          if (result['success'] == true && result['path'] != null) {
+            return result['path'].toString();
+          }
+          throw StateError(result['error']?.toString() ?? 'تعذّر تنزيل المرفق.');
         }
 
         final localBytes = await _readLocalAttachmentBytes(message);
@@ -1292,6 +1337,14 @@ class ChatRepository {
     return finalPath;
   }
   Future<Uint8List> fetchAttachmentBytes(ChatMessage message) async {
+    if (message.attachmentDownloadAllowed) {
+      final cached = await _readLocalAttachmentBytes(message);
+      if (cached != null && cached.isNotEmpty &&
+          (message.fileSize == null || message.fileSize! <= 0 ||
+              cached.length == message.fileSize)) {
+        return cached;
+      }
+    }
     return _downloadAttachmentBytesWithRestore(
       message,
       _downloadUrlFor(message.fileUrl!),
@@ -1517,6 +1570,7 @@ class ChatRepository {
     if (kIsWeb && web_bridge.isElectron()) {
       final cachedBytes = await web_bridge.readElectronCachedChatAttachment(
         messageId: message.id,
+        expectedSize: message.fileSize,
         fileName: message.fileName ?? 'attachment',
         preferredDirectoryPath: _preferences.localStorageDirectoryPath,
       );
@@ -1537,18 +1591,8 @@ class ChatRepository {
       return null;
     }
 
-    final fileName = p.basename(message.fileName ?? 'attachment');
-    final cacheDirectory = await _localStorage.chatDirectory(
-      preferredPath: _preferences.localStorageDirectoryPath,
-    );
-    final cachedPath = p.join(
-      cacheDirectory.path,
-      '${message.id}_${_localStorage.sanitizeFileName(fileName)}',
-    );
-    final cachedFile = File(cachedPath);
-    if (await cachedFile.exists()) {
-      return cachedFile.readAsBytes();
-    }
+    final cachedPath = await getCachedAttachmentPath(message);
+    if (cachedPath != null) return File(cachedPath).readAsBytes();
 
     if (sha256Hex != null && RegExp(r'^[a-f0-9]{64}$').hasMatch(sha256Hex)) {
       final sentArchive = await _localStorage.findSentChatArchive(

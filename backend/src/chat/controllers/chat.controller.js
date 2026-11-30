@@ -6,6 +6,7 @@ const { sendUploadFile } = require("../../utils/send-upload-file");
 const Message = require("../models/message.model");
 const Conversation = require("../models/conversation.model");
 const User = require("../../models/user.model");
+const { attachmentBaseName, attachmentContentType } = require("../services/chat-attachment.service");
 const { listRoles } = require("../services/role.service");
 const { getUnreadCountsForUser } = require("../services/chat-member-state.service");
 const {
@@ -748,7 +749,10 @@ const postChatMessage = asyncHandler(async (req, res) => {
           .map((userId) => ({ userId, at: new Date().toISOString() })),
       ];
     }
-    emitMessageToRecipients(io, result.message, liveRecipientIds);
+    emitMessageToRecipients(io, {
+      ...result.message,
+      conversationType: result.conversation?.type,
+    }, liveRecipientIds);
     const audienceIds = [
       ...new Set((result.audienceUserIds || []).map((entry) => String(entry))),
     ];
@@ -850,6 +854,7 @@ const reactToChatMessage = asyncHandler(async (req, res) => {
           conversationId: message.conversationId,
           messageId: message.id,
           emoji: toggleResult.emoji,
+          conversationType: toggleResult.conversationType,
           reactorName,
         });
         sendChatReactionPushNotifications({
@@ -857,6 +862,7 @@ const reactToChatMessage = asyncHandler(async (req, res) => {
           conversationId: message.conversationId,
           messageId: message.id,
           emoji: toggleResult.emoji,
+          conversationType: toggleResult.conversationType,
           reactorName,
           shouldNotifyUser: (userId) =>
             !getUserDeliveryContext(io, userId).hasMobile,
@@ -992,13 +998,9 @@ const getAttachmentFile = asyncHandler(async (req, res) => {
     { requireDownload: false },
   );
   await sendUploadFile(res, message.storedFilePath, {
-    contentType:
-      message.mimeType ||
-      (message.messageType === "pdf"
-        ? "application/pdf"
-        : "application/octet-stream"),
+    contentType: attachmentContentType(message),
     disposition: "inline",
-    fileName: message.fileName || "attachment",
+    fileName: attachmentBaseName(message.fileName) || "attachment",
     notFoundMessage: "Attachment not found.",
     logLabel: "chat-attachment-inline",
   });
@@ -1012,13 +1014,9 @@ const downloadAttachment = asyncHandler(async (req, res) => {
     { requireDownload: true },
   );
   await sendUploadFile(res, message.storedFilePath, {
-    contentType:
-      message.mimeType ||
-      (message.messageType === "pdf"
-        ? "application/pdf"
-        : "application/octet-stream"),
+    contentType: attachmentContentType(message),
     disposition: "attachment",
-    fileName: message.fileName || "attachment",
+    fileName: attachmentBaseName(message.fileName) || "attachment",
     notFoundMessage: "Attachment not found.",
     logLabel: "chat-attachment-download",
   });

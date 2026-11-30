@@ -1088,7 +1088,10 @@ function initializeChatSocketServer(httpServer) {
           });
           return;
         }
-        emitMessageToRecipients(io, result.message);
+        emitMessageToRecipients(io, {
+          ...result.message,
+          conversationType: result.conversation?.type,
+        });
         const audienceIds = [
           ...new Set(
             (result.audienceUserIds || []).map((entry) => String(entry)),

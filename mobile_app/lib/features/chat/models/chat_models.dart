@@ -1,4 +1,5 @@
 import '../../../core/network/media_url_resolver.dart';
+import '../utils/chat_attachment_name.dart';
 
 List<String> _normalizeStringList(List<String>? value) {
   return List<String>.from(value ?? const <String>[]);
@@ -944,8 +945,12 @@ class ChatMessage {
     }
     return metadata?['isClosed'] == true;
   }
-  bool get isPdfMessage =>
-      messageType == 'pdf' || mimeType?.toLowerCase() == 'application/pdf';
+  bool get isPdfMessage => isChatPdfAttachment(
+    messageType: messageType,
+    fileName: fileName,
+    fileUrl: fileUrl,
+    mimeType: mimeType,
+  );
   bool get hasAttachment => fileUrl != null && fileUrl!.isNotEmpty;
   bool get isPrintableAttachment {
     if (!hasAttachment) {
@@ -1102,7 +1107,7 @@ class ChatMessage {
     if (content != null && content.isNotEmpty) {
       return content;
     }
-    final fileName = replyPreview['fileName']?.toString().trim();
+    final fileName = chatAttachmentBaseName(replyPreview['fileName']?.toString());
     if (fileName != null && fileName.isNotEmpty) {
       return fileName;
     }
@@ -1184,9 +1189,13 @@ class ChatMessage {
   }
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
-    var fileName = json['fileName'] as String?;
-    if (json['messageType'] == 'pdf' ||
-        json['mimeType']?.toString().split(';').first.trim().toLowerCase() == 'application/pdf') {
+    var fileName = chatAttachmentBaseName(json['fileName'] as String?);
+    if (isChatPdfAttachment(
+      messageType: json['messageType'] as String?,
+      fileName: fileName,
+      fileUrl: json['fileUrl'] as String?,
+      mimeType: json['mimeType'] as String?,
+    )) {
       final base = (fileName ?? '').trim().replaceFirst(RegExp(r'[. ]+$'), '');
       fileName = base.toLowerCase().endsWith('.pdf') ? base : (base.isEmpty ? 'attachment.pdf' : '$base.pdf');
     }

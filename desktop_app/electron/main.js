@@ -20,6 +20,7 @@ const http = require("http");
 const https = require("https");
 const os = require("os");
 const path = require("path");
+const { pathToFileURL } = require("url");
 
 // Apply the known-working software rendering path before app readiness on Win7.
 if (process.platform === "win32" &&
@@ -209,6 +210,33 @@ function chatAttachmentCachePath(messageId, fileName, preferredPath) {
     localStorageChildPath(path.join("Chat", "cache"), preferredPath),
     `${safeMessageId}_${safeName}`,
   );
+}
+
+async function findCachedChatAttachment({ messageId, fileName, directoryPath, expectedSize }) {
+  const target = chatAttachmentCachePath(messageId, fileName || "attachment", directoryPath);
+  const size = Number(expectedSize);
+  const knownSize = Number.isSafeInteger(size) && size > 0;
+  const matches = async (candidate) => {
+    const stat = await fs.promises.lstat(candidate).catch(() => null);
+    return stat?.isFile() && stat.size > 0 && (!knownSize || stat.size === size);
+  };
+
+  if (await matches(target)) return target;
+  if (!knownSize || !messageId) return null;
+
+  const directory = path.dirname(target);
+  const prefix = safeStorageFileName(messageId, "message") + "_";
+  const entries = await fs.promises.readdir(directory, { withFileTypes: true }).catch(() => []);
+  let match = null;
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.startsWith(prefix) || entry.name.endsWith(".tmp")) continue;
+    const candidate = path.join(directory, entry.name);
+    if (await matches(candidate)) {
+      if (match) return null;
+      match = candidate;
+    }
+  }
+  return match;
 }
 
 function readSecureStore() {
@@ -2971,7 +2999,7 @@ function startLanTransferServer() {
   lanServer.listen(LAN_TRANSFER_PORT, "0.0.0.0");
 }
 
-async function printFile(target, printerName) {
+async function printFile(target, printerName, { expectImage = false } = {}) {
   const printWindow = new BrowserWindow({
     show: false,
     width: 900,
@@ -2981,12 +3009,23 @@ async function printFile(target, printerName) {
   try {
     await printWindow.loadURL(target);
 
-    // Chromium's PDF viewer can spool blank pages if printed while the
-    // BrowserWindow is still hidden. Briefly showing it lets the plugin paint.
-    printWindow.showInactive();
-    await new Promise((resolve) => setTimeout(resolve, 3500));
+    if (expectImage && !await printWindow.webContents.executeJavaScript(
+      "Array.from(document.images).some(image => image.complete && image.naturalWidth > 0)"
+    )) {
+      throw new Error("تعذّر قراءة الصورة للطباعة.");
+    }
 
-    await new Promise((resolve, reject) => {
+    if (printerName) {
+      printWindow.showInactive();
+      await new Promise((resolve) => setTimeout(resolve, 3500));
+      if (printWindow.isDestroyed()) return { success: true, executionState: "cancelled" };
+    } else {
+      printWindow.show();
+      printWindow.focus();
+    }
+
+    const executionState = await new Promise((resolve, reject) => {
+      printWindow.once("closed", () => resolve("cancelled"));
       printWindow.webContents.print(
         {
           silent: Boolean(printerName),
@@ -2995,14 +3034,37 @@ async function printFile(target, printerName) {
           margins: { marginType: "printableArea" },
         },
         (success, failureReason) => {
-          if (success) resolve();
+          if (success) resolve("submitted");
+          else if (/cancell?ed/i.test(failureReason || "")) resolve("cancelled");
           else reject(new Error(failureReason || "Print failed."));
         },
       );
     });
-    return { success: true, printerName: printerName || null };
+    return { success: true, printerName: printerName || null, executionState };
   } finally {
-    printWindow.close();
+    if (!printWindow.isDestroyed()) printWindow.close();
+  }
+}
+
+async function openPdfPrintPreview(filePath, onClosed) {
+  const preview = new BrowserWindow({
+    show: false,
+    width: 900,
+    height: 850,
+    title: "معاينة المرفق للطباعة",
+    autoHideMenuBar: true,
+    webPreferences: { sandbox: true, plugins: true },
+  });
+  preview.once("closed", onClosed);
+  preview.on("page-title-updated", (event) => event.preventDefault());
+  preview.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  try {
+    await preview.loadURL(pathToFileURL(filePath).href);
+    preview.show();
+    preview.focus();
+  } catch (error) {
+    if (!preview.isDestroyed()) preview.destroy();
+    throw error;
   }
 }
 
@@ -4239,7 +4301,11 @@ ipcMain.handle("files:download-chat-attachment", async (_event, payload = {}) =>
     }, { paceChatDownload: true, signal: controller.signal });
     return { success: true, path: destinationPath };
   } catch (err) {
-    return { success: false, error: String(err && err.message ? err.message : err) };
+    return {
+      success: false,
+      error: String(err && err.message ? err.message : err),
+      statusCode: err?.statusCode ?? null,
+    };
   } finally {
     if (key) activeDownloadRequests.delete(key);
     if (payload.uniqueName) reservedDownloadPaths.delete(destinationPath.toLowerCase());
@@ -4457,13 +4523,8 @@ ipcMain.handle("storage:clear-cache", async (_event, payload = {}) => {
 });
 
 ipcMain.handle("files:get-chat-attachment-path", async (_event, payload = {}) => {
-  const filePath = chatAttachmentCachePath(
-    payload.messageId,
-    payload.fileName || "attachment",
-    payload.directoryPath,
-  );
-  const exists = fs.existsSync(filePath);
-  return { success: true, exists: exists, path: exists ? filePath : null };
+  const filePath = await findCachedChatAttachment(payload);
+  return { success: true, exists: filePath !== null, path: filePath };
 });
 
 ipcMain.handle("files:cache-chat-attachment", async (_event, payload = {}) => {
@@ -4472,21 +4533,27 @@ ipcMain.handle("files:cache-chat-attachment", async (_event, payload = {}) => {
     payload.fileName || "attachment",
     payload.directoryPath,
   );
-  const exists = await fs.promises.access(outputPath).then(() => true).catch(() => false);
-  if (!exists) {
-    await fs.promises.writeFile(outputPath, Buffer.from(String(payload.base64 || ""), "base64"));
+  const existing = await fs.promises.lstat(outputPath).catch(() => null);
+  const bytes = Buffer.from(String(payload.base64 || ""), "base64");
+  const expectedSize = Number(payload.expectedSize);
+  if (existing && bytes.length === expectedSize && expectedSize > 0 &&
+      existing.isFile() && existing.size !== expectedSize) {
+    const temporaryPath = outputPath + "." + crypto.randomUUID() + ".tmp";
+    try {
+      await fs.promises.writeFile(temporaryPath, bytes, { flag: "wx" });
+      await fs.promises.rename(temporaryPath, outputPath);
+    } finally {
+      await fs.promises.unlink(temporaryPath).catch(() => {});
+    }
+  } else if (!existing) {
+    await fs.promises.writeFile(outputPath, bytes);
   }
   return { success: true, path: outputPath };
 });
 
 ipcMain.handle("files:read-chat-attachment-cache", async (_event, payload = {}) => {
-  const filePath = chatAttachmentCachePath(
-    payload.messageId,
-    payload.fileName || "attachment",
-    payload.directoryPath,
-  );
-  const exists = await fs.promises.access(filePath).then(() => true).catch(() => false);
-  if (!exists) {
+  const filePath = await findCachedChatAttachment(payload);
+  if (!filePath) {
     return { success: false, message: "Cached attachment not found." };
   }
   const buffer = await fs.promises.readFile(filePath);
@@ -4609,13 +4676,14 @@ async function printHtmlWithElectron(target, printerName, options = {}) {
   if (target.toLowerCase().endsWith(".pdf") || target.toLowerCase().includes("application/pdf")) {
     throw new Error("PDF files cannot be printed using Electron's Chromium print.");
   }
-  return printFile(target, printerName);
+  return printFile(target, printerName, options);
 }
 
 registerPrintIpcHandlers({
   ipcMain,
   pdfPrintService,
   htmlPrintService: printHtmlWithElectron,
+  openPdfPreview: openPdfPrintPreview,
   app,
   downloadFileAndValidate
 });
@@ -4748,7 +4816,7 @@ function downloadFile(url, destinationPath, token, onProgress, options = {}) {
     let retryTimer = null;
     let attempt = 0;
     let busyWaitCount = 0;
-    const maxAttempts = 10;
+    const maxAttempts = options.paceChatDownload ? 4 : 10;
     const queueDeadline = Date.now() + 4 * 60 * 60 * 1000;
     let redirectCount = 0;
 
@@ -4966,10 +5034,11 @@ function downloadFile(url, destinationPath, token, onProgress, options = {}) {
           return failAttempt(new Error("HTTP 416 for update or attachment"), { resetPartial: true });
         }
 
-        if ([401, 403, 410].includes(statusCode) || (statusCode === 404 && !options.paceChatDownload)) {
+        if ([401, 403, 404, 410].includes(statusCode)) {
           attempt = maxAttempts;
           response.resume();
-          return failAttempt(new Error("File unavailable. HTTP " + statusCode));
+          const error = Object.assign(new Error("File unavailable. HTTP " + statusCode), { statusCode });
+          return failAttempt(error);
         }
 
         const isPartial = statusCode === 206;
@@ -5195,7 +5264,10 @@ function downloadFile(url, destinationPath, token, onProgress, options = {}) {
         }, delay);
       } else {
         console.error("[downloadFile] Download permanently failed after " + maxAttempts + " attempts:", err);
-        clearPartialArtifacts();
+        const etag = readPartMeta()?.etag;
+        const resumable = options.paceChatDownload &&
+          typeof etag === "string" && etag.startsWith('"') && etag.endsWith('"');
+        if (!resumable) clearPartialArtifacts();
         settleReject(err);
       }
     };

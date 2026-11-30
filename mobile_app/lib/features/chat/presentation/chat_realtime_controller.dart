@@ -132,6 +132,8 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               'conversationId': message.conversationId,
               'messageId': message.id,
               'senderId': message.senderId,
+              'conversationType': targetConversation?.type ??
+                  event.payload['conversationType'],
             },
           );
           break;
@@ -174,6 +176,8 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               'conversationId': conversationId,
               'messageId': event.payload['messageId']?.toString() ?? '',
               'emoji': emoji,
+              'conversationType': targetConversation?.type ??
+                  event.payload['conversationType'],
             },
           );
           break;

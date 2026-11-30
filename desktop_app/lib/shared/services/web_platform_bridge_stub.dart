@@ -60,6 +60,7 @@ Future<String?> getElectronCachedAttachmentPath({
   required String messageId,
   required String fileName,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async => null;
 
 Future<String?> cacheElectronChatAttachment({
@@ -67,12 +68,14 @@ Future<String?> cacheElectronChatAttachment({
   required String fileName,
   required Uint8List bytes,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async => null;
 
 Future<Uint8List?> readElectronCachedChatAttachment({
   required String messageId,
   required String fileName,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async => null;
 
 Future<Uint8List?> readElectronArchivedChatAttachment({
@@ -177,13 +180,14 @@ Future<void> printUrl(
   throw UnsupportedError('Browser printing is only available on web.');
 }
 
-Future<void> printBytes({
+Future<Map<String, dynamic>> printBytes({
   required Uint8List bytes,
   required String fileName,
   String? mimeType,
   String? printerName,
   String? jobId,
   bool? disableAdobeFallback,
+  bool showPrintDialog = false,
 }) async {
   throw UnsupportedError('Browser printing is only available on web.');
 }

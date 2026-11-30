@@ -227,7 +227,7 @@ class _WhatsAppMediaEditorDialogState
     Navigator.of(context).pop(
       AttachmentSendDraft(
         filePath: widget.imagePath,
-        displayName: p.basename(widget.imagePath),
+        displayName: p.windows.basename(widget.imagePath),
         restrictForwardAndDownload: _restrictForwardAndDownload,
         caption: caption.isNotEmpty ? caption : null,
         fileBytes: widget.initialBytes,
@@ -251,7 +251,7 @@ class _WhatsAppMediaEditorDialogState
       Navigator.of(context).pop(
         AttachmentSendDraft(
           filePath: exported.path,
-          displayName: p.basename(exported.path),
+          displayName: p.windows.basename(exported.path),
           restrictForwardAndDownload: _restrictForwardAndDownload,
           caption: caption.isNotEmpty ? caption : null,
           fileBytes: exported.bytes,
@@ -837,7 +837,7 @@ class _DocumentAttachmentSendDialogState
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: p.basename(widget.filePath));
+    _nameController = TextEditingController(text: p.windows.basename(widget.filePath));
     _readFileSize();
   }
 
@@ -870,7 +870,7 @@ class _DocumentAttachmentSendDialogState
     Navigator.of(context).pop(
       AttachmentSendDraft(
         filePath: widget.filePath,
-        displayName: p.basename(widget.filePath),
+        displayName: p.windows.basename(widget.filePath),
         restrictForwardAndDownload: _restrictForwardAndDownload,
         caption: _captionController.text.trim().isNotEmpty
             ? _captionController.text.trim()
@@ -883,7 +883,7 @@ class _DocumentAttachmentSendDialogState
 
   void _submit() {
     final rawName = _nameController.text.trim();
-    final fallbackName = p.basename(widget.filePath);
+    final fallbackName = p.windows.basename(widget.filePath);
     final caption = _captionController.text.trim();
 
     Navigator.of(context).pop(

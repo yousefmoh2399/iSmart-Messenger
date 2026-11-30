@@ -5,6 +5,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('group tone inherits the old setting until independently chosen', () async {
+    SharedPreferences.setMockInitialValues({
+      'prefs_notification_tone_id': 'chime',
+    });
+    final store = UserPreferencesStore();
+    final original = await store.load();
+    expect(original.groupTone, NotificationTone.chimeTone);
+
+    await store.save(original.copyWith(groupToneId: 'silent'));
+    final restored = await store.load();
+    expect(restored.notificationTone, NotificationTone.chimeTone);
+    expect(restored.groupTone, NotificationTone.silentTone);
+  });
+
   test('legacy preferences default to full volume and preserve a saved mute', () async {
     SharedPreferences.setMockInitialValues({'prefs_notification_tone_id': 'chime'});
     final store = UserPreferencesStore();

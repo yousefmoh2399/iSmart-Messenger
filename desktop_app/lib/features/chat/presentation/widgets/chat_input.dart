@@ -74,9 +74,7 @@ class ChatInput extends StatefulWidget {
     final newText = text.replaceRange(start, end, textToInsert);
     return TextEditingValue(
       text: newText,
-      selection: TextSelection.collapsed(
-        offset: start + textToInsert.length,
-      ),
+      selection: TextSelection.collapsed(offset: start + textToInsert.length),
     );
   }
 
@@ -86,8 +84,10 @@ class ChatInput extends StatefulWidget {
 
 class _ChatInputState extends State<ChatInput> {
   FocusNode? _internalFocusNode;
-  final FocusNode _sendButtonFocusNode =
-      FocusNode(canRequestFocus: false, skipTraversal: true);
+  final FocusNode _sendButtonFocusNode = FocusNode(
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
   bool _actionsExpanded = false;
 
   FocusNode get _effectiveFocusNode =>
@@ -148,6 +148,7 @@ class _ChatInputState extends State<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
       decoration: BoxDecoration(
@@ -164,7 +165,7 @@ class _ChatInputState extends State<ChatInput> {
           color: Theme.of(
             context,
           ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.46),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
           ),
@@ -252,10 +253,14 @@ class _ChatInputState extends State<ChatInput> {
             Row(
               children: [
                 PopupMenuButton<VoidCallback>(
-                  tooltip: 'إجراءات الشات',
+                  tooltip: 'إضافة صور أو ملفات',
                   enabled: widget.enabled && !widget.isUploading,
                   onSelected: (action) => action(),
-                  icon: const Icon(Icons.attach_file_rounded),
+                  icon: const Icon(Icons.add_rounded, size: 22),
+                  position: PopupMenuPosition.over,
+                  color: colors.surfaceContainer,
+                  elevation: 3,
+                  menuPadding: const EdgeInsets.symmetric(vertical: 6),
                   style: IconButton.styleFrom(
                     backgroundColor: Theme.of(
                       context,
@@ -264,7 +269,6 @@ class _ChatInputState extends State<ChatInput> {
                       context,
                     ).colorScheme.onSecondaryContainer,
                   ),
-                  offset: const Offset(0, -250),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -273,7 +277,7 @@ class _ChatInputState extends State<ChatInput> {
                       value: widget.onPickImage,
                       child: const Row(
                         children: [
-                          Icon(Icons.image_rounded),
+                          Icon(Icons.photo_library_outlined),
                           SizedBox(width: 12),
                           Text('صور'),
                         ],
@@ -283,7 +287,7 @@ class _ChatInputState extends State<ChatInput> {
                       value: widget.onAttachFile,
                       child: const Row(
                         children: [
-                          Icon(Icons.insert_drive_file_rounded),
+                          Icon(Icons.description_outlined),
                           SizedBox(width: 12),
                           Text('ملفات'),
                         ],
@@ -341,7 +345,7 @@ class _ChatInputState extends State<ChatInput> {
                   ],
                 ),
                 const SizedBox(width: 2),
-                IconButton.filledTonal(
+                IconButton(
                   tooltip: 'إيموجي',
                   onPressed: widget.enabled && !widget.isUploading
                       ? () {
@@ -358,21 +362,33 @@ class _ChatInputState extends State<ChatInput> {
                                 child: Column(
                                   children: [
                                     Padding(
-                                      padding: const EdgeInsets.fromLTRB(14, 10, 4, 4),
+                                      padding: const EdgeInsets.fromLTRB(
+                                        14,
+                                        10,
+                                        4,
+                                        4,
+                                      ),
                                       child: Row(
                                         children: [
                                           Expanded(
                                             child: Text(
                                               'اختر إيموجي',
-                                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                              ),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleLarge
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                             ),
                                           ),
                                           IconButton(
                                             tooltip: 'إغلاق',
-                                            onPressed: () => Navigator.of(dialogContext).pop(),
-                                            icon: const Icon(Icons.close_rounded),
+                                            onPressed: () => Navigator.of(
+                                              dialogContext,
+                                            ).pop(),
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -381,11 +397,14 @@ class _ChatInputState extends State<ChatInput> {
                                     Expanded(
                                       child: EmojiPickerPanel(
                                         onEmojiSelected: (emoji) {
-                                          widget.controller.value = ChatInput.insertTextAtSelection(
-                                            widget.controller.value,
-                                            emoji.emoji,
+                                          widget.controller.value =
+                                              ChatInput.insertTextAtSelection(
+                                                widget.controller.value,
+                                                emoji.emoji,
+                                              );
+                                          widget.onChanged(
+                                            widget.controller.text,
                                           );
-                                          widget.onChanged(widget.controller.text);
                                         },
                                       ),
                                     ),
@@ -396,11 +415,11 @@ class _ChatInputState extends State<ChatInput> {
                           );
                         }
                       : null,
-                  icon: const Icon(Icons.emoji_emotions_rounded),
+                  icon: const Icon(Icons.sentiment_satisfied_outlined),
                 ),
                 if (widget.onOpenQuickReplies != null) ...[
                   const SizedBox(width: 2),
-                  IconButton.filledTonal(
+                  IconButton(
                     tooltip: 'الردود السريعة والقوالب الجاهزة (/)',
                     onPressed: widget.enabled && !widget.isUploading
                         ? widget.onOpenQuickReplies
@@ -418,7 +437,8 @@ class _ChatInputState extends State<ChatInput> {
                       onPasteFromClipboard: widget.onPasteFromClipboard,
                       child: Focus(
                         onKeyEvent: (node, event) {
-                          if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                          if (event is KeyDownEvent ||
+                              event is KeyRepeatEvent) {
                             final isControlOrMeta =
                                 HardwareKeyboard.instance.isControlPressed ||
                                 HardwareKeyboard.instance.isMetaPressed;
@@ -429,9 +449,11 @@ class _ChatInputState extends State<ChatInput> {
                             final isPasteShortcut =
                                 (isControlOrMeta &&
                                     !HardwareKeyboard.instance.isAltPressed &&
-                                    event.logicalKey == LogicalKeyboardKey.keyV) ||
+                                    event.logicalKey ==
+                                        LogicalKeyboardKey.keyV) ||
                                 (isShiftOnly &&
-                                    event.logicalKey == LogicalKeyboardKey.insert);
+                                    event.logicalKey ==
+                                        LogicalKeyboardKey.insert);
                             if (isPasteShortcut &&
                                 widget.enabled &&
                                 widget.onPasteFromClipboard != null) {
@@ -444,7 +466,8 @@ class _ChatInputState extends State<ChatInput> {
                           if (event is KeyDownEvent) {
                             final isEnter =
                                 event.logicalKey == LogicalKeyboardKey.enter ||
-                                event.logicalKey == LogicalKeyboardKey.numpadEnter;
+                                event.logicalKey ==
+                                    LogicalKeyboardKey.numpadEnter;
                             if (isEnter) {
                               final isShift =
                                   HardwareKeyboard.instance.isShiftPressed ||
@@ -458,7 +481,9 @@ class _ChatInputState extends State<ChatInput> {
                                     ChatInput.insertTextAtSelection(val, '\n');
                                 widget.onChanged(widget.controller.text);
                                 return KeyEventResult.handled;
-                              } else if ((isControlOrMeta || widget.enterSendsMessage) && widget.enabled) {
+                              } else if ((isControlOrMeta ||
+                                      widget.enterSendsMessage) &&
+                                  widget.enabled) {
                                 _submitMessage();
                                 return KeyEventResult.handled;
                               }
@@ -477,7 +502,8 @@ class _ChatInputState extends State<ChatInput> {
                           textInputAction: widget.enterSendsMessage
                               ? TextInputAction.send
                               : TextInputAction.newline,
-                          onSubmitted: widget.enterSendsMessage && widget.enabled
+                          onSubmitted:
+                              widget.enterSendsMessage && widget.enabled
                               ? (_) => _submitMessage()
                               : null,
                           decoration: InputDecoration(
@@ -486,10 +512,15 @@ class _ChatInputState extends State<ChatInput> {
                                       ? 'عدّل الرسالة...'
                                       : 'اكتب رسالة...')
                                 : 'هذه المحادثة للقراءة فقط',
-                            border: InputBorder.none,
+                            filled: true,
+                            fillColor: colors.surface,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+                              horizontal: 12,
+                              vertical: 11,
                             ),
                           ),
                         ),
@@ -497,6 +528,7 @@ class _ChatInputState extends State<ChatInput> {
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: widget.controller,
                   builder: (context, value, _) {
@@ -508,19 +540,27 @@ class _ChatInputState extends State<ChatInput> {
                       onSecondaryTap: canSend && !widget.isEditing
                           ? widget.onSendOptions
                           : null,
-                      child: FilledButton(
-                        focusNode: _sendButtonFocusNode,
-                        onPressed: canSend ? _submitMessage : null,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          shape: const CircleBorder(),
-                          padding: EdgeInsets.zero,
-                        ),
-                        child: Icon(
-                          widget.isEditing
-                              ? Icons.check_rounded
-                              : Icons.send_rounded,
-                          size: 18,
+                      child: Tooltip(
+                        message: widget.isEditing
+                            ? 'حفظ التعديل'
+                            : 'إرسال الرسالة',
+                        child: FilledButton(
+                          focusNode: _sendButtonFocusNode,
+                          onPressed: canSend ? _submitMessage : null,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(44, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: Icon(
+                            widget.isEditing
+                                ? Icons.check_rounded
+                                : Icons.send_rounded,
+                            size: 20,
+                            textDirection: Directionality.of(context),
+                          ),
                         ),
                       ),
                     );

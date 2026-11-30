@@ -304,7 +304,7 @@ class LocalNotificationService {
     final isReaction = payload?['type'] == 'chat_reaction';
     final isTicket = payload?['type'] == 'ticket';
     final isGroup = payload?['isGroup'] == true ||
-        payload?['conversationType'] == 'group';
+        const {'group', 'department', 'broadcast'}.contains(payload?['conversationType']);
 
     final isChat = (payload == null ||
         payload.isEmpty ||
@@ -326,7 +326,9 @@ class LocalNotificationService {
     }
 
     // Respect preview settings
-    final showPreview = isGroup ? preferences.groupPreview : preferences.messagePreview;
+    final showPreview =
+        preferences.notificationDisplayMode != NotificationDisplayMode.hideDetails &&
+        (isGroup ? preferences.groupPreview : preferences.messagePreview);
     String effectiveTitle = title.trim();
     String effectiveBody = body.trim();
     if (!showPreview && !isTicket && !isReminder && !isTestNotification) {
@@ -340,9 +342,10 @@ class LocalNotificationService {
     final toneId = isGroup ? preferences.groupToneId : preferences.notificationToneId;
     final shouldVibrate = isGroup ? preferences.groupVibrate : preferences.messageVibrate;
 
-    // Play sound if not silent and in sound-allowing mode
-    if (preferences.notificationDisplayMode != NotificationDisplayMode.hideDetails || isTestNotification) {
-      await _playNotificationTone(toneId);
+    await _playNotificationTone(toneId);
+    if (preferences.notificationDisplayMode == NotificationDisplayMode.soundOnly &&
+        !isTestNotification) {
+      return;
     }
 
     final conversationId = payload?['conversationId']?.toString().trim();
@@ -543,11 +546,13 @@ class LocalNotificationService {
       if (tone.isSilent || tone.assetPath == null) {
         return;
       }
-      await _audioPlayer.stop();
       final prefs = await SharedPreferences.getInstance();
-      await _audioPlayer.setVolume(prefs.getDouble('prefs_notification_volume') ?? 1.0);
+      final volume = prefs.getDouble('prefs_notification_volume') ?? 1.0;
+      if (volume <= 0) return;
+      await _audioPlayer.stop();
+      await _audioPlayer.setVolume(volume);
       await _audioPlayer.setAsset(tone.assetPath!);
-      await _audioPlayer.play();
+      unawaited(_audioPlayer.play().catchError((Object _) {}));
     } catch (_) {
       // Ignore audio playback failures and still show the notification.
     }
@@ -579,6 +584,9 @@ class LocalNotificationService {
     }
     return NotificationTone.fromId(toneId);
   }
+
+  Future<String> getCurrentGroupToneId() async =>
+      (await _preferencesStore.load()).groupTone.id;
 
   Future<String> getCurrentNotificationToneId() async {
     final tone = await _loadSelectedTone();

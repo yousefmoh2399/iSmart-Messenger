@@ -37,6 +37,11 @@ const pushDeviceSchema = new mongoose.Schema(
       default: null,
       trim: true,
     },
+    groupNotificationToneId: {
+      type: String,
+      enum: ["default", "chime", "alert", "silent"],
+      default: null,
+    },
     notificationToneId: {
       type: String,
       enum: ["default", "chime", "alert", "silent"],

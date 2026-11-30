@@ -1,10 +1,12 @@
 const fs = require("fs");
 const path = require("path");
+const { pathToFileURL } = require("url");
 
 function registerPrintIpcHandlers({
   ipcMain,
   pdfPrintService,
   htmlPrintService,
+  openPdfPreview,
   app,
   downloadFileAndValidate,
   fsOverride,
@@ -103,14 +105,14 @@ function registerPrintIpcHandlers({
 
   async function printImageFile(imagePath, printerName, jobId, tempDirectory) {
     const htmlPath = _path.join(tempDirectory, `print_img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.html`);
-    const normalizedImgPath = imagePath.replace(/\\/g, "/");
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{margin:0;}html,body{margin:0;padding:0;width:100%;height:100%;display:flex;justify-content:center;align-items:center;background:#fff;}img{max-width:100%;max-height:100vh;object-fit:contain;}</style></head><body><img src="file://${normalizedImgPath}" /></body></html>`;
+    const imageUrl = pathToFileURL(imagePath).href.replace(/&/g, "&amp;");
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{margin:0;}html,body{margin:0;padding:0;width:100%;height:100%;display:flex;justify-content:center;align-items:center;background:#fff;}img{max-width:100%;max-height:100vh;object-fit:contain;}</style></head><body><img src="${imageUrl}" /></body></html>`;
     _fs.writeFileSync(htmlPath, html, "utf8");
     try {
       const result = await htmlPrintService(
-        `file://${htmlPath.replace(/\\/g, "/")}`,
+        pathToFileURL(htmlPath).href,
         printerName || null,
-        { jobId: jobId || "image-job" }
+        { jobId: jobId || "image-job", expectImage: true }
       );
       return { success: true, executionState: "submitted", ...result };
     } finally {
@@ -133,9 +135,11 @@ function registerPrintIpcHandlers({
 
       const buffer = Buffer.from(base64Data, "base64");
       const fileName = payload.fileName || "print_file.pdf";
-      outputPath = writeBufferSafely(tempDir, fileName, buffer);
-
+      const showPrintDialog = payload.showPrintDialog === true;
       const isPdf = buffer.length >= 5 && buffer.slice(0, 5).toString("utf8") === "%PDF-";
+      const outputName = showPrintDialog && isPdf && _path.extname(fileName).toLowerCase() !== ".pdf"
+        ? _path.basename(fileName) + ".pdf" : fileName;
+      outputPath = writeBufferSafely(tempDir, outputName, buffer);
       if (!isPdf) {
         const mime = String(payload.mimeType || payload.contentType || "").trim().toLowerCase();
         if (mime === "application/pdf" || mime.includes("application/pdf")) {
@@ -148,12 +152,16 @@ function registerPrintIpcHandlers({
         if (isImg) {
           const result = await printImageFile(
             outputPath,
-            payload.printerName || null,
+            showPrintDialog ? null : payload.printerName || null,
             payload.jobId,
             tempDir
           );
           safeUnlink(outputPath);
           return { success: true, executionState: "submitted", savedPath: outputPath, ...result };
+        }
+
+        if (showPrintDialog) {
+          throw new Error("اختيار الطابعة من الشات متاح لملفات PDF والصور.");
         }
 
         const text = buffer.toString("utf8");
@@ -168,6 +176,16 @@ function registerPrintIpcHandlers({
         } else {
           throw new Error("Unsupported format (only PDF and HTML are printable).");
         }
+      }
+
+      if (showPrintDialog) {
+        if (await pdfPrintService.printPdfWithDialog(outputPath)) {
+          safeUnlink(outputPath);
+          return { success: true, executionState: "dialog_closed" };
+        }
+        const previewPath = outputPath;
+        await openPdfPreview(previewPath, () => safeUnlink(previewPath));
+        return { success: true, executionState: "preview_opened" };
       }
 
       const result = await pdfPrintService.printPdfNative({

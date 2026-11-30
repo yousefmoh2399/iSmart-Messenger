@@ -135,8 +135,11 @@ function extractRelativePathFromLegacyAbsolute(storedPath) {
   const normalized = normalizeStoredPathInput(storedPath);
   const uploadsBaseName = path.basename(getUploadsRoot()).toLowerCase();
   const parts = normalized.split("/").filter(Boolean);
-  const rootIndex = parts.findIndex(
+  const namedRootIndex = parts.findIndex(
     (part) => part.trim().toLowerCase() === uploadsBaseName,
+  );
+  const rootIndex = namedRootIndex >= 0 ? namedRootIndex : parts.findIndex(
+    (part) => part.trim().toLowerCase() === "uploads",
   );
 
   if (rootIndex < 0) {
@@ -144,7 +147,7 @@ function extractRelativePathFromLegacyAbsolute(storedPath) {
   }
 
   const relativeParts = parts.slice(rootIndex + 1);
-  if (!relativeParts.length) {
+  if (!relativeParts.length || relativeParts.some((part) => part.trim() === "..")) {
     return null;
   }
 
@@ -159,7 +162,7 @@ function resolveStoredUploadPath(storedPath) {
 
   const uploadsRoot = getUploadsRoot();
 
-  if (!path.isAbsolute(raw)) {
+  if (!path.isAbsolute(raw) && !path.win32.isAbsolute(raw) && !path.posix.isAbsolute(raw)) {
     const normalizedRelative = normalizeStoredPathInput(raw);
     const uploadsPrefix = `${path.basename(uploadsRoot).toLowerCase()}/`;
     const relativeWithoutPrefix = normalizedRelative.toLowerCase().startsWith(uploadsPrefix)
@@ -168,9 +171,11 @@ function resolveStoredUploadPath(storedPath) {
     return resolveUploadPath(relativeWithoutPrefix);
   }
 
-  const normalizedAbsolute = path.resolve(raw);
-  if (isPathInsideRoot(uploadsRoot, normalizedAbsolute)) {
-    return normalizedAbsolute;
+  if (path.isAbsolute(raw)) {
+    const normalizedAbsolute = path.resolve(raw);
+    if (isPathInsideRoot(uploadsRoot, normalizedAbsolute)) {
+      return normalizedAbsolute;
+    }
   }
 
   const relativePath = extractRelativePathFromLegacyAbsolute(raw);

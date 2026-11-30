@@ -13,6 +13,7 @@ import '../../../core/settings/user_preferences.dart';
 import '../../../features/auth/data/auth_repository.dart';
 import '../../../shared/services/local_media_storage_service.dart';
 import '../models/chat_models.dart';
+import '../utils/chat_attachment_name.dart';
 import 'chat_local_cache.dart';
 
 class ChatRepository {
@@ -477,8 +478,8 @@ class ChatRepository {
     CancelToken? cancelToken,
     void Function(int sent, int total)? onProgress,
   }) async {
-    final fileName = p.basename(filePath);
-    final safeCustomName = customFileName?.trim();
+    final fileName = chatAttachmentBaseName(filePath) ?? 'attachment';
+    final safeCustomName = chatAttachmentBaseName(customFileName);
     final fileLength = await File(filePath).length();
     final fileSha256 = await _localStorage.calculateFileSha256(filePath);
     final nextMetadata = <String, dynamic>{
@@ -1234,26 +1235,8 @@ class ChatRepository {
   }
 
   Future<Uint8List?> _readLocalAttachmentBytes(ChatMessage message) async {
-    final cachedFile = await _fullAttachmentCacheFile(message);
-    if (await cachedFile.exists()) {
-      final size = await cachedFile.length();
-      if (size > 0 && (message.fileSize == null || message.fileSize! <= 0 ||
-          message.fileSize == size)) return cachedFile.readAsBytes();
-    }
-
-    final archive = _attachmentArchiveMetadata(message);
-    final sha256Hex = archive?['sha256']?.toString().trim().toLowerCase();
-    if (sha256Hex != null && RegExp(r'^[a-f0-9]{64}$').hasMatch(sha256Hex)) {
-      final sentArchive = await _localStorage.findSentChatArchive(
-        messageId: message.id,
-        sha256Hex: sha256Hex,
-        preferredPath: _preferences.localStorageDirectoryPath,
-      );
-      if (sentArchive != null && await sentArchive.exists()) {
-        return sentArchive.readAsBytes();
-      }
-    }
-    return null;
+    final cachedPath = await getCachedAttachmentPath(message);
+    return cachedPath == null ? null : File(cachedPath).readAsBytes();
   }
 
   Future<File> _fullAttachmentCacheFile(ChatMessage message) async {

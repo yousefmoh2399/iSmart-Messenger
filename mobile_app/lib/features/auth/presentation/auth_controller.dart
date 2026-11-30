@@ -128,24 +128,28 @@ class AuthController extends Notifier<AuthState> {
         user: user,
       );
 
-      // Invalidate all dependent providers AFTER the user's session is fully
-      // established in the auth controller. This prevents providers from waking
-      // up and reading an empty or unauthenticated state before the token is ready.
-      ref.invalidate(chatOverviewControllerProvider);
-      ref.invalidate(chatRealtimeControllerProvider);
-      ref.invalidate(usersControllerProvider);
-      ref.invalidate(remoteDocumentsControllerProvider);
-      ref.invalidate(adminDocumentsControllerProvider);
-      ref.invalidate(announcementsControllerProvider);
-      ref.invalidate(adminAnnouncementsControllerProvider);
-      ref.invalidate(ticketsControllerProvider);
-      ref.invalidate(mobilePrinterControllerProvider);
-      ref.invalidate(pendingUploadsControllerProvider);
-      ref.invalidate(scanSessionControllerProvider);
+      _invalidateSessionData();
     } catch (error, stackTrace) {
       state = const AuthState(status: AuthStatus.unauthenticated);
       Error.throwWithStackTrace(error, stackTrace);
     }
+  }
+
+  void _invalidateSessionData() {
+    // These providers can observe auth. Invalidate them at the container
+    // rather than having the auth provider depend on its own consumers.
+    final container = ref.container;
+    container.invalidate(chatOverviewControllerProvider);
+    container.invalidate(chatRealtimeControllerProvider);
+    container.invalidate(usersControllerProvider);
+    container.invalidate(remoteDocumentsControllerProvider);
+    container.invalidate(adminDocumentsControllerProvider);
+    container.invalidate(announcementsControllerProvider);
+    container.invalidate(adminAnnouncementsControllerProvider);
+    container.invalidate(ticketsControllerProvider);
+    container.invalidate(mobilePrinterControllerProvider);
+    container.invalidate(pendingUploadsControllerProvider);
+    container.invalidate(scanSessionControllerProvider);
   }
 
   Future<void> logout() async {
@@ -162,20 +166,9 @@ class AuthController extends Notifier<AuthState> {
       // Reset active conversation
       ref.read(activeConversationIdProvider.notifier).state = null;
 
-      // Invalidate all dependent providers to ensure clean in-memory state
-      ref.invalidate(chatOverviewControllerProvider);
-      ref.invalidate(chatRealtimeControllerProvider);
-      ref.invalidate(usersControllerProvider);
-      ref.invalidate(remoteDocumentsControllerProvider);
-      ref.invalidate(adminDocumentsControllerProvider);
-      ref.invalidate(announcementsControllerProvider);
-      ref.invalidate(adminAnnouncementsControllerProvider);
-      ref.invalidate(ticketsControllerProvider);
-      ref.invalidate(mobilePrinterControllerProvider);
-      ref.invalidate(pendingUploadsControllerProvider);
-      ref.invalidate(scanSessionControllerProvider);
-      ref.invalidate(documentFoldersProvider);
-      ref.invalidate(chatFoldersProvider);
+      _invalidateSessionData();
+      ref.container.invalidate(documentFoldersProvider);
+      ref.container.invalidate(chatFoldersProvider);
 
       // Disconnect socket
       try {
