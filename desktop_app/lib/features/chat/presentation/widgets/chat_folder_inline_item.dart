@@ -168,11 +168,13 @@ class ChatFolderDropZone extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
-            Text(
-              'اسحب محادثة هنا لإخراجها من المجلد',
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 12,
+            Flexible(
+              child: Text(
+                'اسحب محادثة هنا لإخراجها من المجلد',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],

@@ -222,6 +222,7 @@ contextBridge.exposeInMainWorld("electronBridge", {
   saveBase64: (payload) => ipcRenderer.invoke("files:save-base64", payload),
   fileExists: (payload) => ipcRenderer.invoke("files:exists", payload),
   openLocalFile: (payload) => ipcRenderer.invoke("files:open-local", payload),
+  revealLocalFile: (payload) => ipcRenderer.invoke("files:reveal-local", payload),
   getStorageRoot: () => ipcRenderer.invoke("files:get-storage-root"),
   initializeStorage: (payload) => ipcRenderer.invoke("files:initialize-storage", payload),
   appendErrorLog: (payload) => ipcRenderer.invoke("files:append-error-log", payload),

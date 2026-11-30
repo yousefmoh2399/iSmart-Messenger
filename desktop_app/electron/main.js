@@ -3866,6 +3866,21 @@ ipcMain.handle("files:open-local", async (_event, payload = {}) => {
   };
 });
 
+ipcMain.handle("files:reveal-local", async (_event, payload = {}) => {
+  const filePath = String(payload.path || "").trim();
+  if (!path.isAbsolute(filePath)) {
+    return { success: false, message: "Invalid file path." };
+  }
+  try {
+    const stat = await fs.promises.stat(filePath);
+    if (!stat.isFile()) return { success: false, message: "File not found." };
+    shell.showItemInFolder(filePath);
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: error.message };
+  }
+});
+
 ipcMain.handle("files:get-storage-root", async () => ({
   success: true,
   path: localStorageRootPath(),
@@ -4190,6 +4205,12 @@ ipcMain.handle("files:download-chat-attachment", async (_event, payload = {}) =>
   if (!url || !destinationPath) {
     return { success: false, error: "Missing url or destinationPath" };
   }
+  const key = String(transferId || "").trim();
+  if (key && activeDownloadRequests.has(key)) {
+    return { success: false, error: "Download already started." };
+  }
+  const controller = new AbortController();
+  if (key) activeDownloadRequests.set(key, controller);
   try {
     const dir = path.dirname(destinationPath);
     if (payload.uniqueName) {
@@ -4215,11 +4236,12 @@ ipcMain.handle("files:download-chat-attachment", async (_event, payload = {}) =>
           total,
         });
       }
-    }, transferId, { paceChatDownload: true });
+    }, { paceChatDownload: true, signal: controller.signal });
     return { success: true, path: destinationPath };
   } catch (err) {
     return { success: false, error: String(err && err.message ? err.message : err) };
   } finally {
+    if (key) activeDownloadRequests.delete(key);
     if (payload.uniqueName) reservedDownloadPaths.delete(destinationPath.toLowerCase());
   }
 });
@@ -4229,18 +4251,7 @@ ipcMain.handle("files:cancel-download", async (_event, transferId) => {
   const key = String(transferId).trim();
   const active = activeDownloadRequests.get(key);
   if (active) {
-    try {
-      if (active.request) active.request.destroy();
-    } catch (_) {}
-    try {
-      if (active.fileStream) active.fileStream.close();
-    } catch (_) {}
-    try {
-      if (active.destinationPath && fs.existsSync(active.destinationPath)) {
-        fs.unlinkSync(active.destinationPath);
-      }
-    } catch (_) {}
-    activeDownloadRequests.delete(key);
+    active.abort();
     return { success: true, canceled: true };
   }
   return { success: false, message: "Download not found or already finished." };
@@ -4721,9 +4732,10 @@ function calculateFileSha256(filePath) {
   });
 }
 
-function downloadFile(url, destinationPath, token, onProgress, transferId, options = {}) {
+function downloadFile(url, destinationPath, token, onProgress, options = {}) {
   return new Promise((resolve, reject) => {
-    const downloadKey = transferId ? String(transferId).trim() : null;
+    const signal = options.signal;
+    let stopAttempt;
     const partPath = destinationPath + ".part";
     const partMetaPath = destinationPath + ".part.meta.json";
     const expectedChecksum = options && options.checksumSha256 ? String(options.checksumSha256).trim().toLowerCase() : "";
@@ -4743,11 +4755,13 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
     const settleResolve = (value) => {
       if (isSettled) return;
       isSettled = true;
+      signal?.removeEventListener("abort", cancel);
       resolve(value);
     };
     const settleReject = (err) => {
       if (isSettled) return;
       isSettled = true;
+      signal?.removeEventListener("abort", cancel);
       reject(err);
     };
 
@@ -4792,26 +4806,22 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
       }
     }
 
-    if (downloadKey) {
-      activeDownloadRequests.set(downloadKey, {
-        get request() { return currentRequest; },
-        get fileStream() { return currentStream; },
-        destinationPath,
-        partPath,
-        cancel: () => {
-          isCancelled = true;
-          if (retryTimer) {
-            clearTimeout(retryTimer);
-            retryTimer = null;
-          }
-          try { if (currentRequest) currentRequest.destroy(); } catch (_) {}
-          try { if (currentStream) currentStream.destroy(); } catch (_) {}
-          clearPartialArtifacts();
-          try { if (fs.existsSync(destinationPath)) fs.unlinkSync(destinationPath); } catch (_) {}
-          settleReject(new Error("Download cancelled by user."));
-        }
-      });
-    }
+    const cancel = () => {
+      if (isSettled || isCancelled) return;
+      isCancelled = true;
+      clearTimeout(retryTimer);
+      stopAttempt?.();
+      currentRequest?.destroy();
+      const error = new Error("Download cancelled by user.");
+      if (currentStream && !currentStream.closed) {
+        currentStream.once("close", () => settleReject(error));
+        currentStream.destroy();
+      } else {
+        settleReject(error);
+      }
+    };
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
 
     const runAttempt = (targetUrl) => {
       if (isCancelled) {
@@ -4821,6 +4831,10 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
       let attemptSettled = false;
       let responseEndedNormally = false;
       let timeoutTimer = null;
+      stopAttempt = () => {
+        attemptSettled = true;
+        clearTimeout(timeoutTimer);
+      };
 
       let existingBytes = 0;
       try {
@@ -5135,7 +5149,6 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
             }
             fs.renameSync(partPath, destinationPath);
             try { if (fs.existsSync(partMetaPath)) fs.unlinkSync(partMetaPath); } catch (_) {}
-            if (downloadKey) activeDownloadRequests.delete(downloadKey);
             settleResolve({
               filePath: destinationPath,
               totalBytes: totalBytes || actualSize,
@@ -5183,7 +5196,6 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
       } else {
         console.error("[downloadFile] Download permanently failed after " + maxAttempts + " attempts:", err);
         clearPartialArtifacts();
-        if (downloadKey) activeDownloadRequests.delete(downloadKey);
         settleReject(err);
       }
     };
@@ -5367,7 +5379,6 @@ ipcMain.handle("updater:start-update", async (event, payload = {}) => {
           message: message,
         });
       },
-      null,
       {
         checksumSha256, branchCode, deviceUid, paceUpdateDownload: true,
         onWaiting: (seconds) => sendUpdaterProgress({

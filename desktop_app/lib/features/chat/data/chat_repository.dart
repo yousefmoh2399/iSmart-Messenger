@@ -1152,6 +1152,7 @@ class ChatRepository {
           fileName: safeFileName,
           preferredDirectoryPath: targetFilePath == null && targetDirPath.isNotEmpty ? targetDirPath : null,
         );
+        if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
         if (cachedPath != null && cachedPath.isNotEmpty) {
           final saved = await web_bridge.copyElectronAttachment(
             sourcePath: cachedPath,
@@ -1165,6 +1166,7 @@ class ChatRepository {
         if (message.fileUrl != null && message.fileUrl!.isNotEmpty) {
           final downloadUrl = _downloadUrlFor(message.fileUrl!);
           final token = _authRepository.currentToken ?? await _authRepository.getToken();
+          if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
           final res = await web_bridge.downloadElectronChatAttachment(
             url: downloadUrl,
             destinationPath: existingPath,

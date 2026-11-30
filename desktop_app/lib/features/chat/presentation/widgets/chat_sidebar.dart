@@ -2,7 +2,6 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iconsax/iconsax.dart';
 
 import '../../../../shared/models/app_user.dart';
 import '../../../../shared/widgets/safe_network_avatar.dart';
@@ -434,21 +433,10 @@ class ChatSidebar extends ConsumerWidget {
                     searchController.clear();
                     onFilterChanged(ChatSidebarFilter.unread);
                   },
-                  canOpenAdmin:
-                      currentUser?.can('canCreateUsers') == true ||
-                      currentUser?.can('canCreateDepartments') == true,
-                  currentThemeMode: currentThemeMode,
                   isDark: isDark,
                   appearance: appearance,
                   onCreateConversation: onCreateConversation,
-                  onRefresh: onRefresh,
-                  onOpenAdmin: onOpenAdmin,
-                  onOpenTickets: onOpenTickets,
-                  onOpenFiles: onOpenFiles,
-                  onOpenServers: onOpenServers,
-                  onOpenProfile: onOpenProfile,
                   onOpenFavoriteMessages: onOpenFavoriteMessages,
-                  onToggleTheme: onToggleTheme,
                   conversations: conversations,
                   currentUserId: currentUserId,
                 ),
@@ -1199,7 +1187,6 @@ class _CompactChatSidebar extends StatelessWidget {
                 //   color: appearance.accent,
                 //   onPressed: onToggleTheme,
                 // ),
-                const ChatTransferQueueButton(),
                 IconButton(
                   tooltip: showUnread ? 'عرض كل المحادثات' : 'غير مقروء',
                   isSelected: showUnread,
@@ -1207,57 +1194,12 @@ class _CompactChatSidebar extends StatelessWidget {
                   selectedIcon: Icon(Icons.mark_chat_unread, color: appearance.accent),
                   onPressed: onToggleUnread,
                 ),
-                // const SizedBox(height: 6),
-                // _CompactSidebarIconButton(
-                //   tooltip: 'تحديث',
-                //   icon: Icons.refresh_rounded,
-                //   color: isDark ? Colors.white70 : const Color(0xFF708499),
-                //   onPressed: onRefresh,
-                // ),
-                // const SizedBox(height: 6),
-                // _CompactSidebarIconButton(
-                //   tooltip: 'الملفات',
-                //   icon: Icons.folder_copy_outlined,
-                //   color: isDark ? Colors.white70 : const Color(0xFF708499),
-                //   onPressed: onOpenFiles,
-                // ),
-                // const SizedBox(height: 6),
-                // _CompactSidebarIconButton(
-                //   tooltip: 'السيرفرات',
-                //   icon: Icons.dns_rounded,
-                //   color: isDark ? Colors.white70 : const Color(0xFF708499),
-                //   onPressed: onOpenServers,
-                // ),
-                // const SizedBox(height: 6),
-                // _CompactSidebarIconButton(
-                //   tooltip: 'الملف الشخصي',
-                //   icon: Icons.account_circle_outlined,
-                //   color: isDark ? Colors.white70 : const Color(0xFF708499),
-                //   onPressed: onOpenProfile,
-                // ),
-                const SizedBox(height: 6),
-                _CompactSidebarIconButton(
-                  tooltip: 'محادثة جديدة',
-                  icon: Iconsax.message,
-                  color: appearance.accent,
-                  onPressed: onCreateConversation,
-                ),
-                const SizedBox(height: 6),
-                Consumer(
-                  builder: (context, ref, _) => _CompactSidebarIconButton(
-                    tooltip: 'الحافظة المشتركة الفورية (الكمبيوتر ⇄ الموبايل)',
-                    icon: Icons.content_paste_go_rounded,
-                    color: isDark ? Colors.white70 : const Color(0xFF708499),
-                    onPressed: () =>
-                        showDesktopInstantClipboardSyncDialog(context, ref),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                _CompactSidebarIconButton(
-                  tooltip: 'الرسائل المفضلة',
-                  icon: Icons.star_outline_rounded,
-                  color: isDark ? Colors.white70 : const Color(0xFF708499),
-                  onPressed: onOpenFavoriteMessages,
+                _SidebarActionsMenu(
+                  accent: appearance.accent,
+                  conversations: conversations,
+                  currentUserId: currentUserId,
+                  onCreateConversation: onCreateConversation,
+                  onOpenFavoriteMessages: onOpenFavoriteMessages,
                 ),
                 // if (canOpenAdmin) ...[
                 //   const SizedBox(height: 6),
@@ -1435,24 +1377,15 @@ class _CompactConversationAvatar extends StatelessWidget {
 }
 
 // ── Sidebar Header ─────────────────────────────────────────────────────────────
-class _SidebarHeader extends ConsumerWidget {
+class _SidebarHeader extends StatelessWidget {
   const _SidebarHeader({
     required this.userLabel,
     required this.unreadTotal,
     required this.onShowUnread,
-    required this.canOpenAdmin,
-    required this.currentThemeMode,
     required this.isDark,
     required this.appearance,
     required this.onCreateConversation,
-    required this.onRefresh,
-    required this.onOpenAdmin,
-    required this.onOpenTickets,
-    required this.onOpenFiles,
-    required this.onOpenServers,
-    required this.onOpenProfile,
     required this.onOpenFavoriteMessages,
-    required this.onToggleTheme,
     this.conversations = const [],
     this.currentUserId,
   });
@@ -1462,25 +1395,16 @@ class _SidebarHeader extends ConsumerWidget {
   final String userLabel;
   final int unreadTotal;
   final VoidCallback onShowUnread;
-  final bool canOpenAdmin;
-  final ThemeMode currentThemeMode;
   final bool isDark;
   final ChatResolvedAppearance appearance;
   final VoidCallback onCreateConversation;
-  final VoidCallback onRefresh;
-  final VoidCallback onOpenAdmin;
-  final VoidCallback onOpenTickets;
-  final VoidCallback onOpenFiles;
-  final VoidCallback onOpenServers;
-  final VoidCallback onOpenProfile;
   final VoidCallback onOpenFavoriteMessages;
-  final VoidCallback onToggleTheme;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < (canOpenAdmin ? 332 : 304);
+        final isNarrow = constraints.maxWidth < 304;
         final isVeryNarrow = constraints.maxWidth < 288;
 
         return Container(
@@ -1544,190 +1468,55 @@ class _SidebarHeader extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      userLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: isDark ? Colors.white : const Color(0xFF1C2B3A),
+                    Tooltip(
+                      message: userLabel,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        userLabel,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1C2B3A),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 1),
                     InkWell(
                       onTap: onShowUnread,
                       child: Text(
-                      unreadTotal > 0 ? '$unreadTotal غير مقروءة' : 'لا رسائل غير مقروءة',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: unreadTotal > 0
-                            ? const Color(0xFF3390EC)
-                            : (isDark
-                                  ? Colors.white38
-                                  : const Color(0xFF708499)),
-                        fontWeight: unreadTotal > 0
-                            ? FontWeight.w500
-                            : FontWeight.w400,
-                      ),
+                        unreadTotal > 0
+                            ? '$unreadTotal غير مقروءة'
+                            : 'لا رسائل غير مقروءة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: unreadTotal > 0
+                              ? const Color(0xFF3390EC)
+                              : (isDark
+                                    ? Colors.white38
+                                    : const Color(0xFF708499)),
+                          fontWeight: unreadTotal > 0
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const ChatTransferQueueButton(),
-              _TgIconButton(
-                tooltip: 'محادثة جديدة',
-                icon: Iconsax.message,
-                isDark: isDark,
-                accentColor: appearance.accent,
-                onPressed: onCreateConversation,
-                accent: true,
-                dense: true,
-              ),
               const SizedBox(width: 6),
-              _TgIconButton(
-                tooltip: 'إنشاء مجلد محادثات',
-                icon: Icons.create_new_folder_rounded,
-                isDark: isDark,
-                accentColor: appearance.accent,
-                onPressed: () {
-                  showCreateOrEditChatFolderDialog(
-                    context,
-                    availableConversations: conversations,
-                    currentUserId: currentUserId,
-                  );
-                },
-                dense: true,
+              _SidebarActionsMenu(
+                accent: appearance.accent,
+                conversations: conversations,
+                currentUserId: currentUserId,
+                onCreateConversation: onCreateConversation,
+                onOpenFavoriteMessages: onOpenFavoriteMessages,
               ),
-              const SizedBox(width: 6),
-              _TgIconButton(
-                tooltip: 'الحافظة المشتركة الفورية (الكمبيوتر ⇄ الموبايل)',
-                icon: Icons.content_paste_go_rounded,
-                isDark: isDark,
-                accentColor: appearance.accent,
-                onPressed: () =>
-                    showDesktopInstantClipboardSyncDialog(context, ref),
-                dense: true,
-              ),
-              const SizedBox(width: 6),
-              _TgIconButton(
-                tooltip: 'الرسائل المفضلة',
-                icon: Icons.star_outline_rounded,
-                isDark: isDark,
-                accentColor: appearance.accent,
-                onPressed: onOpenFavoriteMessages,
-                dense: true,
-              ),
-              // if (isNarrow) ...[
-              //   if (showThemeInCompact)
-              //     // _TgIconButton(
-              //     //   tooltip: switch (currentThemeMode) {
-              //     //     ThemeMode.dark => 'الوضع الداكن',
-              //     //     ThemeMode.system => 'الوضع الفاتح',
-              //     //     ThemeMode.light => 'الوضع الفاتح',
-              //     //   },
-              //     //   icon: switch (currentThemeMode) {
-              //     //     ThemeMode.dark => Icons.dark_mode_outlined,
-              //     //     ThemeMode.system => Icons.light_mode_outlined,
-              //     //     ThemeMode.light => Icons.light_mode_outlined,
-              //     //   },
-              //     //   isDark: isDark,
-              //     //   accentColor: appearance.accent,
-              //     //   onPressed: onToggleTheme,
-              //     //   dense: true,
-              //     // ),
-              //   if (showComposeInCompact)
-              //     _TgIconButton(
-              //         tooltip: 'محادثة جديدة',
-              //         icon: Icons.edit_outlined,
-              //         isDark: isDark,
-              //         accentColor: appearance.accent,
-              //         onPressed: onCreateConversation,
-              //         accent: true,
-              //         dense: true,
-              //       ),
-              //   // _SidebarHeaderMoreButton(
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   canOpenAdmin: canOpenAdmin,
-              //   //   onRefresh: onRefresh,
-              //   //   onOpenFiles: onOpenFiles,
-              //   //   onOpenServers: onOpenServers,
-              //   //   onOpenProfile: onOpenProfile,
-              //   //   onOpenAdmin: onOpenAdmin,
-              //   //   onOpenTickets: onOpenTickets,
-              //   // ),
-              // ] else ...[
-              //   // _TgIconButton(
-              //   //   tooltip: switch (currentThemeMode) {
-              //   //     ThemeMode.dark => 'الوضع الداكن',
-              //   //     ThemeMode.system => 'الوضع الفاتح',
-              //   //     ThemeMode.light => 'الوضع الفاتح',
-              //   //   },
-              //   //   icon: switch (currentThemeMode) {
-              //   //     ThemeMode.dark => Icons.dark_mode_outlined,
-              //   //     ThemeMode.system => Icons.light_mode_outlined,
-              //   //     ThemeMode.light => Icons.light_mode_outlined,
-              //   //   },
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   onPressed: onToggleTheme,
-              //   // ),
-              //   // _TgIconButton(
-              //   //   tooltip: 'تحديث',
-              //   //   icon: Icons.refresh_rounded,
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   onPressed: onRefresh,
-              //   // ),
-              //   // _TgIconButton(
-              //   //   tooltip: 'الملفات',
-              //   //   icon: Icons.folder_copy_outlined,
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   onPressed: onOpenFiles,
-              //   // ),
-              //   // _TgIconButton(
-              //   //   tooltip: 'السيرفرات',
-              //   //   icon: Icons.dns_rounded,
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   onPressed: onOpenServers,
-              //   // ),
-              //   _TgIconButton(
-              //     tooltip: 'الملف الشخصي',
-              //     icon: Icons.account_circle_outlined,
-              //     isDark: isDark,
-              //     accentColor: appearance.accent,
-              //     onPressed: onOpenProfile,
-              //   ),
-              //   _TgIconButton(
-              //     tooltip: 'محادثة جديدة',
-              //     icon: Icons.edit_outlined,
-              //     isDark: isDark,
-              //     accentColor: appearance.accent,
-              //     onPressed: onCreateConversation,
-              //     accent: true,
-              //   ),
-              //   // if (canOpenAdmin)
-              //   //   _TgIconButton(
-              //   //     tooltip: 'لوحة الإدارة',
-              //   //     icon: Icons.admin_panel_settings_outlined,
-              //   //     isDark: isDark,
-              //   //     accentColor: appearance.accent,
-              //   //     onPressed: onOpenAdmin,
-              //   //   ),
-              //   // _TgIconButton(
-              //   //   tooltip: 'تذاكر الدعم',
-              //   //   icon: Icons.support_agent_rounded,
-              //   //   isDark: isDark,
-              //   //   accentColor: appearance.accent,
-              //   //   onPressed: onOpenTickets,
-              //   // ),
-              // ],
             ],
           ),
         );
@@ -1736,42 +1525,102 @@ class _SidebarHeader extends ConsumerWidget {
   }
 }
 
-// ── Telegram-style icon button ─────────────────────────────────────────────────
-class _TgIconButton extends StatelessWidget {
-  const _TgIconButton({
-    required this.icon,
-    required this.onPressed,
-    required this.isDark,
-    required this.accentColor,
-    this.tooltip,
-    this.accent = false,
-    this.dense = false,
-  });
+enum _SidebarAction {
+  newConversation(Icons.chat_bubble_outline_rounded, 'محادثة جديدة'),
+  newFolder(Icons.create_new_folder_outlined, 'إنشاء مجلد محادثات'),
+  downloads(Icons.download_outlined, 'تنزيلات الشات'),
+  favorites(Icons.star_outline_rounded, 'الرسائل المفضلة'),
+  clipboard(Icons.content_paste_go_rounded, 'الحافظة المشتركة');
+
+  const _SidebarAction(this.icon, this.label);
 
   final IconData icon;
-  final VoidCallback onPressed;
-  final bool isDark;
-  final Color accentColor;
-  final String? tooltip;
-  final bool accent;
-  final bool dense;
+  final String label;
+}
+
+class _SidebarActionsMenu extends ConsumerWidget {
+  const _SidebarActionsMenu({
+    required this.accent,
+    required this.conversations,
+    required this.currentUserId,
+    required this.onCreateConversation,
+    required this.onOpenFavoriteMessages,
+  });
+
+  final Color accent;
+  final List<ChatConversation> conversations;
+  final String? currentUserId;
+  final VoidCallback onCreateConversation;
+  final VoidCallback onOpenFavoriteMessages;
 
   @override
-  Widget build(BuildContext context) {
-    final color = accent
-        ? accentColor
-        : (isDark ? Colors.white60 : const Color(0xFF708499));
-
-    return Tooltip(
-      message: tooltip ?? '',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onPressed,
-        child: Padding(
-          padding: EdgeInsets.all(dense ? 5 : 7),
-          child: Icon(icon, size: dense ? 18 : 20, color: color),
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pendingDownloads = ref.watch(
+      chatTransferManagerProvider.select(
+        (state) => state.tasks
+            .where((task) => task.isDownload && !task.isCompleted)
+            .length,
       ),
+    );
+    final colors = Theme.of(context).colorScheme;
+
+    return PopupMenuButton<_SidebarAction>(
+      tooltip: 'إجراءات المحادثات',
+      position: PopupMenuPosition.under,
+      color: colors.surface,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      icon: Badge(
+        isLabelVisible: pendingDownloads > 0,
+        label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
+        child: const Icon(Icons.more_horiz_rounded, size: 22),
+      ),
+      style: IconButton.styleFrom(
+        foregroundColor: accent,
+        backgroundColor: accent.withValues(alpha: 0.10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onSelected: (action) {
+        switch (action) {
+          case _SidebarAction.newConversation:
+            onCreateConversation();
+          case _SidebarAction.newFolder:
+            showCreateOrEditChatFolderDialog(
+              context,
+              availableConversations: conversations,
+              currentUserId: currentUserId,
+            );
+          case _SidebarAction.downloads:
+            showChatTransfers(context);
+          case _SidebarAction.favorites:
+            onOpenFavoriteMessages();
+          case _SidebarAction.clipboard:
+            showDesktopInstantClipboardSyncDialog(context, ref);
+        }
+      },
+      itemBuilder: (context) => [
+        for (final action in _SidebarAction.values) ...[
+          if (action == _SidebarAction.favorites) const PopupMenuDivider(),
+          PopupMenuItem(
+            value: action,
+            child: Row(
+              children: [
+                Icon(action.icon, color: colors.onSurfaceVariant, size: 19),
+                const SizedBox(width: 12),
+                Flexible(child: Text(action.label)),
+                if (action == _SidebarAction.downloads &&
+                    pendingDownloads > 0) ...[
+                  const SizedBox(width: 12),
+                  Text('$pendingDownloads', style: TextStyle(color: accent)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

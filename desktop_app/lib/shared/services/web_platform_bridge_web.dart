@@ -554,6 +554,12 @@ Future<bool> electronFileExists(String filePath) async {
   return result['success'] == true && result['exists'] == true;
 }
 
+Future<bool> revealElectronLocalFile(String filePath) async {
+  if (!isElectron()) return false;
+  final result = _asStringMap(await _callElectron('revealLocalFile', {'path': filePath}));
+  return result['success'] == true;
+}
+
 Future<bool> openElectronLocalFile(String filePath) async {
   if (!isElectron()) {
     return false;

@@ -532,6 +532,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
 
   void _handleWorkspaceAction(String value) {
     switch (value) {
+      case 'downloads':
+        showChatDownloadQueue(context);
+        break;
       case 'clipboardSync':
         showInstantClipboardSyncSheet(context, ref);
         break;
@@ -783,22 +786,17 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   : null,
               actions: [
                 if (_selectedNavIndex == 0 && authUser != null) ...[
-                  const ChatDownloadQueueButton(),
-                  Center(
-                    child: _HeaderIconButton(
-                      tooltip: 'محادثة جديدة',
-                      icon: CupertinoIcons.square_pencil,
-                      appearance: appearance,
-                      isDark: isDark,
-                      onPressed: () => _showCreateDialog(authUser),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Center(
                     child: _HeaderMoreButton(
                       appearance: appearance,
                       isDark: isDark,
-                      onSelected: _handleWorkspaceAction,
+                      onSelected: (value) {
+                        if (value == 'newConversation') {
+                          _showCreateDialog(authUser);
+                        } else {
+                          _handleWorkspaceAction(value);
+                        }
+                      },
                       showAdmin: authUser.can('canCreateUsers') == true ||
                           authUser.can('canCreateDepartments') == true,
                       themeMode: themeMode,
@@ -1153,7 +1151,16 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Tooltip(
+                                message: displayName,
+                                excludeFromSemantics: true,
+                                child: Text(
+                                  displayName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                              ),
                               TextButton.icon(
                                 onPressed: () {
                                   _searchController.clear();
@@ -1266,7 +1273,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                               ],
                               if (ungroupedConversations.isEmpty && folders.isEmpty)
                                 _InlineEmptyState(
-                                  label: 'لا توجد محادثات نشطة بعد.\nيمكنك بدء محادثة جديدة عبر زر الإنشاء بالأعلى.',
+                                  label: 'لا توجد محادثات نشطة بعد.\nيمكنك بدء محادثة جديدة من قائمة الثلاث نقاط بالأعلى.',
                                   appearance: appearance,
                                   isDark: isDark,
                                   icon: Icons.chat_bubble_outline_rounded,
@@ -2991,7 +2998,7 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
-class _HeaderMoreButton extends StatelessWidget {
+class _HeaderMoreButton extends ConsumerWidget {
   const _HeaderMoreButton({
     required this.appearance,
     required this.isDark,
@@ -3007,112 +3014,80 @@ class _HeaderMoreButton extends StatelessWidget {
   final ThemeMode themeMode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final pendingDownloads = ref.watch(chatPendingDownloadCountProvider);
+
+    PopupMenuItem<String> action(
+      String value,
+      IconData icon,
+      String label, {
+      Color? color,
+      int? count,
+    }) {
+      final foreground = color ?? colors.onSurface;
+      return PopupMenuItem(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color ?? colors.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label, style: TextStyle(color: foreground)),
+            ),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              Text('$count', style: TextStyle(color: appearance.accent)),
+            ],
+          ],
+        ),
+      );
+    }
+
     return PopupMenuButton<String>(
-      tooltip: 'المزيد من الخيارات',
+      tooltip: 'إجراءات المحادثات',
       onSelected: onSelected,
-      color: isDark ? const Color(0xFF1E1E24) : Colors.white,
-      elevation: 6,
+      position: PopupMenuPosition.under,
+      color: colors.surface,
+      elevation: 3,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       itemBuilder: (context) => [
-        const PopupMenuItem(
-          value: 'clipboardSync',
-          child: Row(
-            children: [
-              Icon(CupertinoIcons.doc_on_clipboard, size: 20),
-              SizedBox(width: 12),
-              Text('الحافظة الفورية (موبايل ⇄ كمبيوتر)'),
-            ],
-          ),
+        action('newConversation', CupertinoIcons.square_pencil, 'محادثة جديدة'),
+        action(
+          'chatFolders',
+          CupertinoIcons.folder_badge_plus,
+          'إنشاء مجلد محادثات',
         ),
-        const PopupMenuItem(
-          value: 'workspace',
-          child: Row(
-            children: [
-              Icon(CupertinoIcons.briefcase, size: 20),
-              SizedBox(width: 12),
-              Text('مساحة العمل والملاحظات'),
-            ],
-          ),
+        action(
+          'downloads',
+          Icons.download_outlined,
+          'تنزيلات الشات',
+          count: pendingDownloads,
         ),
-        const PopupMenuItem(
-          value: 'chatFolders',
-          child: Row(
-            children: [
-              Icon(CupertinoIcons.folder_badge_plus, size: 20),
-              SizedBox(width: 12),
-              Text('مجلدات المحادثات'),
-            ],
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'favoriteMessages',
-          child: Row(
-            children: [
-              Icon(CupertinoIcons.star, size: 20),
-              SizedBox(width: 12),
-              Text('الرسائل المفضلة'),
-            ],
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'appearance',
-          child: Row(
-            children: [
-              Icon(CupertinoIcons.paintbrush, size: 20),
-              SizedBox(width: 12),
-              Text('مظهر المحادثات'),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: 'theme',
-          child: Row(
-            children: [
-              Icon(
-                switch (themeMode) {
-                  ThemeMode.dark => Icons.dark_mode_outlined,
-                  ThemeMode.system => Icons.brightness_auto_outlined,
-                  ThemeMode.light => Icons.light_mode_outlined,
-                },
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              const Text('تبديل الثيم'),
-            ],
-          ),
-        ),
-        if (showAdmin) ...[
-          const PopupMenuDivider(),
-          const PopupMenuItem(
-            value: 'admin',
-            child: Row(
-              children: [
-                Icon(CupertinoIcons.shield, size: 20),
-                SizedBox(width: 12),
-                Text('إدارة الشات'),
-              ],
-            ),
-          ),
-        ],
         const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: 'logout',
-          child: Row(
-            children: [
-              Icon(Icons.logout_rounded, size: 20, color: Color(0xFFEF4444)),
-              SizedBox(width: 12),
-              Text(
-                'تسجيل الخروج',
-                style: TextStyle(
-                  color: Color(0xFFEF4444),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+        action('favoriteMessages', CupertinoIcons.star, 'الرسائل المفضلة'),
+        action(
+          'clipboardSync',
+          CupertinoIcons.doc_on_clipboard,
+          'الحافظة المشتركة',
+        ),
+        action('workspace', CupertinoIcons.briefcase, 'مساحة العمل والملاحظات'),
+        action('appearance', CupertinoIcons.paintbrush, 'مظهر المحادثات'),
+        action('theme', switch (themeMode) {
+          ThemeMode.dark => Icons.dark_mode_outlined,
+          ThemeMode.system => Icons.brightness_auto_outlined,
+          ThemeMode.light => Icons.light_mode_outlined,
+        }, 'تبديل الثيم'),
+        if (showAdmin) action('admin', CupertinoIcons.shield, 'إدارة الشات'),
+        const PopupMenuDivider(),
+        action(
+          'logout',
+          Icons.logout_rounded,
+          'تسجيل الخروج',
+          color: colors.error,
         ),
       ],
       child: Container(
@@ -3122,7 +3097,13 @@ class _HeaderMoreButton extends StatelessWidget {
           color: appearance.accent.withValues(alpha: isDark ? 0.16 : 0.10),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(Icons.more_horiz_rounded, color: appearance.accent),
+        child: Center(
+          child: Badge(
+            isLabelVisible: pendingDownloads > 0,
+            label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
+            child: Icon(Icons.more_horiz_rounded, color: appearance.accent),
+          ),
+        ),
       ),
     );
   }

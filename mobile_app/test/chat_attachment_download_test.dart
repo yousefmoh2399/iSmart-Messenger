@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -167,6 +168,35 @@ void main() {
       expect(ifRangeHeaders, [null, '"first"']);
       });
     }
+
+    test('cancel closes a stalled body without waiting for network inactivity', () async {
+      final token = CancelToken();
+      final bodyClosed = Completer<void>();
+      final receivedFirstChunk = Completer<void>();
+      final headers = {Headers.contentLengthHeader: ['4'], 'etag': ['"version"']};
+      final body = StreamController<Uint8List>(onCancel: bodyClosed.complete);
+      downloadDio.interceptors.clear();
+      downloadDio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: ResponseBody(body.stream, 200, headers: headers),
+          headers: Headers.fromMap(headers),
+        ));
+        body.add(Uint8List.fromList([1, 2]));
+      }));
+
+      final download = repository.downloadAttachment(dummyMessage, cancelToken: token,
+        onProgress: (_, _) => receivedFirstChunk.complete());
+      final cancellation = expectLater(download.timeout(const Duration(seconds: 2)),
+        throwsA(isA<DioException>().having((e) => e.type, 'type', DioExceptionType.cancel)));
+      await receivedFirstChunk.future;
+      token.cancel();
+      await cancellation;
+      await bodyClosed.future;
+      await body.close();
+      expect(await repository.isAttachmentCached(dummyMessage), isFalse);
+    });
 
     test('downloadAttachment with forceRefresh re-downloads fresh content from network', () async {
       // 1. Initial download

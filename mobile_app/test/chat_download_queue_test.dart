@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/network/api_client.dart';
@@ -30,11 +33,66 @@ class _TransferRepository extends ChatRepository {
     attempts.add(message.id);
     final result = Completer<String>();
     downloads.add(result);
+    if (cancelToken != null) {
+      unawaited(cancelToken.whenCancel.then((error) {
+        if (!result.isCompleted) result.completeError(error);
+      }));
+    }
     return result.future;
   }
 }
 
 void main() {
+  testWidgets('download sheet fits a narrow screen and shows the saved destination', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 560));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const gallery = MethodChannel('gal');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(gallery, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(gallery, null));
+    final temp = Directory.systemTemp.createTempSync('chat-download-test-');
+    final source = File(temp.uri.resolve('attachment.jpg').toFilePath());
+    source.writeAsBytesSync([1]);
+    addTearDown(() {
+      source.deleteSync();
+      temp.deleteSync();
+    });
+    final repo = _TransferRepository();
+    final container = ProviderContainer(overrides: [
+      chatRepositoryProvider.overrideWithValue(repo),
+      currentUserProvider.overrideWithValue(null),
+    ]);
+    addTearDown(container.dispose);
+    final queue = container.read(chatDownloadQueueProvider.notifier);
+    queue.enqueue([ChatMessage.fromJson({
+      'id': 'file',
+      'conversationId': 'chat',
+      'senderId': 'peer',
+      'messageType': 'image',
+      'fileName': '2026-11-long-workplace-attachment-name.jpg',
+      'fileUrl': '/file/file',
+    })]);
+    repo.downloads.single.complete(source.path);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: Center(child: ChatDownloadQueueButton())),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('تنزيلات الشات'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تم الحفظ'), findsOneWidget);
+    expect(find.text('مكان الحفظ: معرض الصور (iSmart Messenger)'), findsOneWidget);
+    expect(find.byTooltip('فتح الملف'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('queued downloads and failed rows survive closing the chat view', () async {
     final repo = _TransferRepository();
     final container = ProviderContainer(overrides: [
@@ -63,7 +121,29 @@ void main() {
     queue.retryFailed();
     expect(repo.attempts, ['first', 'second', 'first']);
     queue.stop();
-    repo.downloads[2].completeError(StateError('stopped'));
+    await Future<void>.delayed(Duration.zero);
+  });
+
+  test('cancelling the active row leaves the next file queued and starts it', () async {
+    final repo = _TransferRepository();
+    final container = ProviderContainer(overrides: [
+      chatRepositoryProvider.overrideWithValue(repo),
+      currentUserProvider.overrideWithValue(null),
+    ]);
+    addTearDown(container.dispose);
+    final queue = container.read(chatDownloadQueueProvider.notifier);
+    ChatMessage file(String id) => ChatMessage.fromJson({
+      'id': id, 'conversationId': 'chat', 'senderId': 'peer',
+      'messageType': 'file', 'fileName': '$id.pdf', 'fileUrl': '/file/$id',
+    });
+    queue.enqueue([file('one'), file('skip'), file('next')]);
+    queue.cancelFile('skip');
+    queue.cancelFile('one');
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.attempts, ['one', 'next']);
+    expect(container.read(chatDownloadQueueProvider).map((entry) => entry.status.name),
+      ['cancelled', 'cancelled', 'downloading']);
+    queue.stop();
     await Future<void>.delayed(Duration.zero);
   });
 }

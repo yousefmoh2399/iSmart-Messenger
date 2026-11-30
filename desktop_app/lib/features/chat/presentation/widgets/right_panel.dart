@@ -468,7 +468,7 @@ Future<void> _downloadAttachmentFromPanel(
                 label: 'عرض في المجلد',
                 textColor: const Color(0xFF007AFF),
                 onPressed: () =>
-                    ChatTransferManager.revealDownloadedFileInFolder(savedPath),
+                    ChatTransferManager.showSavedFile(context, savedPath, reveal: true),
               ),
             ),
           );

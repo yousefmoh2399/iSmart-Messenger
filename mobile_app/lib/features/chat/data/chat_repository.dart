@@ -857,8 +857,10 @@ class ChatRepository {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       int downloadedBytes = 0;
       RandomAccessFile? fileHandle;
+      StreamIterator<Uint8List>? iterator;
 
       try {
+        if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
         final partial = File(savePath);
         final previousTag = await validator.exists() ? await validator.readAsString() : null;
         if (previousTag != null && await partial.exists()) {
@@ -912,8 +914,15 @@ class ChatRepository {
         if (stream == null) throw const FileSystemException('Missing attachment data.');
         final chunkTimeout = Duration(seconds: isAudio ? 10 : 20);
 
-        await for (final chunk in stream.timeout(chunkTimeout)) {
+        final chunks = StreamIterator(stream.timeout(chunkTimeout));
+        iterator = chunks;
+        if (cancelToken != null) {
+          unawaited(cancelToken.whenCancel.then((_) => chunks.cancel()).catchError((_) {}));
+        }
+
+        while (await chunks.moveNext()) {
           if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+          final chunk = chunks.current;
           await fileHandle.writeFrom(chunk);
           downloadedBytes += chunk.length;
           onProgress?.call(downloadedBytes, expectedSize ?? 0);
@@ -928,6 +937,7 @@ class ChatRepository {
         }
         return;
       } catch (error) {
+        await iterator?.cancel();
         if (fileHandle != null) {
           try { await fileHandle.close(); } catch (_) {}
         }
@@ -943,10 +953,12 @@ class ChatRepository {
               await requestAttachmentRehydrate(
                 message,
                 skipErrorLog: skipErrorLog,
+                cancelToken: cancelToken,
               );
             }
             if (attempt < maxAttempts - 1) {
-              await Future<void>.delayed(
+              await _waitForAttachmentRetry(
+                cancelToken,
                 isAudio
                     ? const Duration(milliseconds: 800)
                     : const Duration(seconds: 3),
@@ -969,7 +981,8 @@ class ChatRepository {
         }
 
         if (attempt < maxAttempts - 1) {
-          await Future<void>.delayed(
+          await _waitForAttachmentRetry(
+            cancelToken,
             isAudio
                 ? const Duration(milliseconds: 800)
                 : Duration(seconds: 2 * (attempt + 1)),
@@ -979,6 +992,20 @@ class ChatRepository {
 
         rethrow;
       }
+    }
+  }
+
+  Future<void> _waitForAttachmentRetry(CancelToken? token, Duration delay) async {
+    if (token == null) {
+      await Future<void>.delayed(delay);
+      return;
+    }
+    final timerDone = Completer<void>();
+    final timer = Timer(delay, timerDone.complete);
+    try {
+      await Future.any<void>([timerDone.future, token.whenCancel.then<void>((error) => throw error)]);
+    } finally {
+      timer.cancel();
     }
   }
 
@@ -1110,10 +1137,12 @@ class ChatRepository {
   Future<void> requestAttachmentRehydrate(
     ChatMessage message, {
     bool skipErrorLog = false,
+    CancelToken? cancelToken,
   }) async {
     try {
       await _apiClient.dio.post<void>(
         '/api/chat/messages/${message.id}/rehydrate/request',
+        cancelToken: cancelToken,
         options: Options(
           extra: <String, Object?>{if (skipErrorLog) 'skipErrorLog': true},
         ),

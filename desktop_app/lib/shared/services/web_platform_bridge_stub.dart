@@ -43,6 +43,8 @@ Future<bool> appendElectronErrorLog({
 
 Future<bool> electronFileExists(String filePath) async => false;
 
+Future<bool> revealElectronLocalFile(String filePath) async => false;
+
 Future<bool> openElectronLocalFile(String filePath) async => false;
 
 Future<void> archiveElectronChatAttachment({

@@ -360,7 +360,10 @@ class _CreateChatFolderDialogState
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -380,7 +383,6 @@ class _CreateChatFolderDialogState
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
                                     Text(
                                       '${_selectedConversationIds.length} محادثة محددة',
                                       style: TextStyle(
@@ -669,8 +671,10 @@ class _CreateChatFolderDialogState
             // ── Footer Buttons ───────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 6,
                 children: [
                   TextButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
@@ -687,7 +691,6 @@ class _CreateChatFolderDialogState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
                   FilledButton(
                     onPressed: folderName.isEmpty || _isSubmitting ? null : _submit,
                     style: FilledButton.styleFrom(

@@ -18,6 +18,9 @@ enum ChatTransferType { upload, download }
 
 enum ChatTransferStatus { queued, running, completed, failed }
 
+const _uploadCancelled = 'تم إلغاء الرفع';
+const _downloadCancelled = 'تم إيقاف التنزيل';
+
 class ChatTransferTask {
   const ChatTransferTask({
     required this.id,
@@ -185,7 +188,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
       _upsertTask(
         task.copyWith(
           status: ChatTransferStatus.failed,
-          errorMessage: task.isUpload ? 'تم إلغاء الرفع' : 'تم إلغاء التحميل',
+          errorMessage: task.isUpload ? _uploadCancelled : _downloadCancelled,
         ),
       );
       if (task.isUpload) _scheduleTaskCleanup(taskId, delay: const Duration(seconds: 2));
@@ -438,6 +441,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
 
       if (generation != _generation) return null;
       _activeCancelTokens.remove(taskId);
+      if (cancelToken.isCancelled) return null;
 
       _upsertTask(
         task.copyWith(
@@ -491,54 +495,39 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
     }
   }
 
+  static bool get canOpenLocalFiles => !kIsWeb || web_bridge.isElectron();
+
   static Future<bool> openDownloadedFilePath(String localPath) async {
-    if (localPath.trim().isEmpty) return false;
-    if (kIsWeb) {
-      if (web_bridge.isElectron()) {
-        return web_bridge.openElectronLocalFile(localPath);
-      }
-      return true;
-    }
-
-    final openResult = await OpenFilex.open(localPath);
-    if (openResult.type == ResultType.done) {
-      return true;
-    }
-    if (Platform.isWindows) {
-      try {
-        final result = await Process.run(
-          'cmd',
-          ['/c', 'start', '', localPath],
-          runInShell: true,
-        );
-        return result.exitCode == 0;
-      } catch (_) {}
-    }
-    return false;
+    if (localPath.trim().isEmpty || !canOpenLocalFiles) return false;
+    if (kIsWeb) return web_bridge.openElectronLocalFile(localPath);
+    return (await OpenFilex.open(localPath)).type == ResultType.done;
   }
 
-  static Future<void> revealDownloadedFileInFolder(String filePath) async {
-    if (filePath.trim().isEmpty) return;
-    if (kIsWeb) {
-      if (web_bridge.isElectron()) {
-        try {
-          await web_bridge.openElectronInboxFileLocation(filePath);
-        } catch (_) {
-          await web_bridge.openElectronLocalFile(p.dirname(filePath));
-        }
-      }
-      return;
-    }
+  static Future<bool> revealDownloadedFileInFolder(String filePath) async {
+    if (filePath.trim().isEmpty || !canOpenLocalFiles) return false;
+    if (kIsWeb) return web_bridge.revealElectronLocalFile(filePath);
+    if (!await File(filePath).exists()) return false;
     if (Platform.isWindows) {
-      try {
-        await Process.run('explorer.exe', ['/select,', filePath]);
-        return;
-      } catch (_) {}
+      await Process.start('explorer.exe', ['/select,$filePath']);
+      return true;
     }
+    return (await OpenFilex.open(p.dirname(filePath))).type == ResultType.done;
+  }
+
+  static Future<void> showSavedFile(BuildContext context, String path, {bool reveal = false}) async {
     try {
-      await OpenFilex.open(p.dirname(filePath));
+      final opened = reveal
+          ? await revealDownloadedFileInFolder(path)
+          : await openDownloadedFilePath(path);
+      if (opened) return;
     } catch (_) {}
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reveal
+          ? 'تعذّر عرض الملف في المجلد. تحقّق من مكان الحفظ.'
+          : 'تعذّر فتح الملف. تأكّد إنه موجود وفيه برنامج يدعم نوعه.')));
+    }
   }
+
 }
 
 final chatTransferManagerProvider =
@@ -546,80 +535,197 @@ final chatTransferManagerProvider =
       ChatTransferManager.new,
     );
 
-class ChatTransferQueueButton extends ConsumerWidget {
-  const ChatTransferQueueButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(chatTransferManagerProvider.select((state) =>
-        state.tasks.where((task) => task.isDownload && !task.isCompleted).length));
-    return IconButton(
-      tooltip: 'تنزيلات الشات',
-      icon: Badge(isLabelVisible: count > 0, label: Text('$count'),
-        child: const Icon(Icons.download_outlined)),
-      onPressed: () => showChatTransfers(context),
-    );
-  }
-}
-
 Future<void> showChatTransfers(BuildContext context) async {
   await showDialog<void>(
     context: context,
-    builder: (context) => Consumer(builder: (context, ref, _) {
-      final tasks = ref.watch(chatTransferManagerProvider).tasks.reversed.toList();
-      final manager = ref.read(chatTransferManagerProvider.notifier);
-      return AlertDialog(
-        title: const Text('نقل ملفات الشات'),
-        content: SizedBox(
-          width: 560,
-          height: 360,
-          child: tasks.isEmpty
-              ? const Center(child: Text('لم تبدأ أي عمليات نقل بعد.'))
-              : ListView.separated(
-                  itemCount: tasks.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final task = tasks[index];
-                    final status = switch (task.status) {
-                      ChatTransferStatus.queued => 'في انتظار التنزيل',
-                      ChatTransferStatus.running => task.isUpload ? 'جارٍ الرفع' : 'جارٍ التنزيل',
-                      ChatTransferStatus.completed => task.savedPath ?? 'اكتمل النقل',
-                      ChatTransferStatus.failed => task.errorMessage ?? 'تعذّر نقل الملف',
-                    };
-                    return ListTile(
-                      leading: Icon(task.isFailed ? Icons.error_outline : Icons.insert_drive_file_outlined),
-                      title: Text(task.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: task.isRunning
-                          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(status),
-                              LinearProgressIndicator(value: task.progress > 0 ? task.progress : null),
-                            ])
-                          : Text(status, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (task.isFailed && task.isDownload)
-                          IconButton(tooltip: 'إعادة المحاولة', icon: const Icon(Icons.refresh),
-                            onPressed: () => manager.retryDownload(task.id)),
-                        if (task.isCompleted && task.savedPath != null)
-                          IconButton(tooltip: 'عرض في المجلد', icon: const Icon(Icons.folder_open),
-                            onPressed: () => ChatTransferManager.revealDownloadedFileInFolder(task.savedPath!)),
-                        IconButton(
-                          tooltip: task.isRunning || task.status == ChatTransferStatus.queued ? 'إيقاف' : 'إزالة من القائمة',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => task.isRunning || task.status == ChatTransferStatus.queued
-                              ? manager.cancelTask(task.id) : manager.dismissTask(task.id),
+    builder: (context) => Consumer(
+      builder: (context, ref, _) {
+        final tasks = ref
+            .watch(chatTransferManagerProvider)
+            .tasks
+            .reversed
+            .toList();
+        final manager = ref.read(chatTransferManagerProvider.notifier);
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        return AlertDialog(
+          icon: Icon(Icons.swap_vert_rounded, color: colors.primary),
+          title: const Text('نقل ملفات الشات'),
+          content: SizedBox(
+            width: 560,
+            height: 360,
+            child: tasks.isEmpty
+                ? Center(
+                    child: Text(
+                      'لم تبدأ أي عمليات نقل بعد.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: tasks.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      final (icon, status, foreground) = switch (task.status) {
+                        ChatTransferStatus.queued => (
+                          Icons.schedule_rounded,
+                          'في انتظار التنزيل',
+                          colors.onSurfaceVariant,
                         ),
-                      ]),
-                    );
-                  },
-                ),
-        ),
-        actions: [
-          if (tasks.any((task) => task.isDownload &&
-              (task.isRunning || task.status == ChatTransferStatus.queued)))
-            TextButton(onPressed: manager.stopDownloads, child: const Text('إيقاف التنزيلات')),
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إغلاق')),
-        ],
-      );
-    }),
+                        ChatTransferStatus.running => (
+                          task.isUpload
+                              ? Icons.upload_rounded
+                              : Icons.download_rounded,
+                          task.isUpload ? 'جارٍ الرفع' : 'جارٍ التنزيل',
+                          colors.primary,
+                        ),
+                        ChatTransferStatus.completed => (
+                          Icons.check_circle_outline_rounded,
+                          task.isUpload
+                              ? 'اكتمل الرفع'
+                              : task.savedPath == null
+                              ? 'اكتمل التنزيل'
+                              : 'تم الحفظ',
+                          colors.primary,
+                        ),
+                        ChatTransferStatus.failed
+                            when task.errorMessage == _uploadCancelled ||
+                                task.errorMessage == _downloadCancelled =>
+                          (
+                            Icons.pause_circle_outline_rounded,
+                            task.errorMessage!,
+                            colors.onSurfaceVariant,
+                          ),
+                        ChatTransferStatus.failed => (
+                          Icons.error_outline_rounded,
+                          'تعذّر نقل الملف',
+                          colors.error,
+                        ),
+                      };
+                      final savedPath = task.savedPath;
+                      final detail = task.isCompleted && savedPath != null
+                          ? 'مكان الحفظ: $savedPath'
+                          : task.errorMessage;
+                      final progress = task.progress > 0 ? task.progress : null;
+                      final percent = (task.progress * 100).round();
+                      return ListTile(
+                        tileColor: colors.surfaceContainerLow,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: colors.outlineVariant),
+                        ),
+                        leading: Icon(icon, color: foreground, size: 22),
+                        title: Tooltip(
+                          message: task.fileName,
+                          excludeFromSemantics: true,
+                          child: Text(
+                            task.fileName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              task.isRunning && progress != null
+                                  ? '$status · $percent%'
+                                  : status,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: foreground,
+                              ),
+                            ),
+                            if (detail != null && detail != status)
+                              Tooltip(
+                                message: detail,
+                                excludeFromSemantics: true,
+                                child: Text(
+                                  detail,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            if (task.isRunning) ...[
+                              const SizedBox(height: 6),
+                              LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 4,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ],
+                          ],
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (task.isFailed && task.isDownload)
+                              IconButton(
+                                tooltip: 'إعادة المحاولة',
+                                icon: const Icon(Icons.refresh),
+                                onPressed: () => manager.retryDownload(task.id),
+                              ),
+                            if (task.isCompleted &&
+                                task.savedPath != null &&
+                                ChatTransferManager.canOpenLocalFiles) ...[
+                              IconButton(
+                                tooltip: 'فتح الملف',
+                                icon: const Icon(Icons.open_in_new),
+                                onPressed: () =>
+                                    ChatTransferManager.showSavedFile(
+                                      context,
+                                      task.savedPath!,
+                                    ),
+                              ),
+                              IconButton(
+                                tooltip: 'عرض في المجلد',
+                                icon: const Icon(Icons.folder_open),
+                                onPressed: () =>
+                                    ChatTransferManager.showSavedFile(
+                                      context,
+                                      task.savedPath!,
+                                      reveal: true,
+                                    ),
+                              ),
+                            ],
+                            IconButton(
+                              tooltip:
+                                  task.isRunning ||
+                                      task.status == ChatTransferStatus.queued
+                                  ? 'إيقاف هذا الملف'
+                                  : 'إزالة من القائمة',
+                              icon: const Icon(Icons.close),
+                              onPressed: () =>
+                                  task.isRunning ||
+                                      task.status == ChatTransferStatus.queued
+                                  ? manager.cancelTask(task.id)
+                                  : manager.dismissTask(task.id),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            if (tasks.any(
+              (task) =>
+                  task.isDownload &&
+                  (task.isRunning || task.status == ChatTransferStatus.queued),
+            ))
+              TextButton(
+                onPressed: manager.stopDownloads,
+                child: const Text('إيقاف التنزيلات'),
+              ),
+            FilledButton.tonal(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        );
+      },
+    ),
   );
 }

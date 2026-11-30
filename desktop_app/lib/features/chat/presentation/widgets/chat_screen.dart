@@ -3474,27 +3474,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     );
   }
 
-  Future<void> _revealFileInFolder(String filePath) async {
-    if (kIsWeb) {
-      if (web_bridge.isElectron()) {
-        try {
-          await web_bridge.openElectronInboxFileLocation(filePath);
-        } catch (_) {
-          await web_bridge.openElectronLocalFile(p.dirname(filePath));
-        }
-      }
-      return;
-    }
-    if (Platform.isWindows) {
-      try {
-        await Process.run('explorer.exe', ['/select,', filePath]);
-        return;
-      } catch (_) {}
-    }
-    try {
-      await OpenFilex.open(p.dirname(filePath));
-    } catch (_) {}
-  }
+  Future<void> _revealFileInFolder(String filePath) =>
+      ChatTransferManager.showSavedFile(context, filePath, reveal: true);
 
   Future<void> _openLocalFilePath(String localPath, ChatMessage message) async {
     if (kIsWeb) {
