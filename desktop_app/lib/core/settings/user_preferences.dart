@@ -90,6 +90,7 @@ class UserPreferences {
     required this.scanSaveDirectoryPath,
     required this.localStorageDirectoryPath,
     required this.preferredPrinterName,
+    this.notificationVolume = 1.0,
     required this.notificationToneId,
     this.notificationDisplayModeId = 'all',
   });
@@ -111,6 +112,7 @@ class UserPreferences {
   final String? scanSaveDirectoryPath;
   final String? localStorageDirectoryPath;
   final String? preferredPrinterName;
+  final double notificationVolume;
   final String notificationToneId;
   final String notificationDisplayModeId;
 
@@ -129,6 +131,7 @@ class UserPreferences {
     bool clearLocalStorageDirectoryPath = false,
     String? preferredPrinterName,
     bool clearPreferredPrinterName = false,
+    double? notificationVolume,
     String? notificationToneId,
     String? notificationDisplayModeId,
   }) {
@@ -144,6 +147,7 @@ class UserPreferences {
       preferredPrinterName: clearPreferredPrinterName
           ? null
           : (preferredPrinterName ?? this.preferredPrinterName),
+      notificationVolume: notificationVolume ?? this.notificationVolume,
       notificationToneId: notificationToneId ?? this.notificationToneId,
       notificationDisplayModeId:
           notificationDisplayModeId ?? this.notificationDisplayModeId,

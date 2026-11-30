@@ -138,3 +138,21 @@ test("printer reports: calculateMonthlyConsumption retains multi-month range", a
     Printer.find = origFind;
   }
 });
+
+test("dynamic Excel caps the worksheet name and preserves the report title", async () => {
+  const ExcelJS = require("exceljs");
+  const { buildDynamicExcelReport } = require("../src/reports/services/report-generator.service");
+  const reportTitle = "استهلاك الفروع للورق عن شهر نوفمبر 2026";
+  const bytes = await buildDynamicExcelReport({
+    template: {
+      columns: [{ key: "branch", label: "الفرع" }],
+      headerConfig: { showLogo1: false, showLogo2: false },
+    },
+    reportTitle,
+  });
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(bytes);
+  const sheet = workbook.worksheets[0];
+  assert.equal(sheet.name.length, 31);
+  assert.equal(sheet.getCell("B5").value, reportTitle);
+});

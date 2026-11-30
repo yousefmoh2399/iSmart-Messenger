@@ -246,6 +246,12 @@ function findExistingReleaseArtifactPath(storedPath) {
   return candidates[0] || null;
 }
 
+function releaseHasDownload(release) {
+  if (release?.externalDownloadUrl) return true;
+  const filePath = release?.filePath && findExistingReleaseArtifactPath(release.filePath);
+  return Boolean(filePath && fsSync.existsSync(filePath));
+}
+
 function releaseDownloadPath(releaseId) {
   return `/api/updates/releases/${releaseId}/download`;
 }
@@ -725,6 +731,7 @@ async function registerDeviceHeartbeat(actor, payload = {}, requestMeta = {}) {
   if (
     activeTask &&
     activeTask.status === "installing" &&
+    Date.now() - new Date(activeTask.updatedAt || activeTask.acknowledgedAt || Date.now()).getTime() > 10 * 60 * 1000 &&
     !deviceAlreadyHasVersion(payload.appVersion, activeTask.releaseVersion)
   ) {
     await failTask(
@@ -764,6 +771,10 @@ async function registerDeviceHeartbeat(actor, payload = {}, requestMeta = {}) {
         );
         continue;
       }
+      if (!releaseHasDownload(task.releaseId)) {
+        await failTask(task, "ملف التحديث غير موجود على السيرفر.");
+        continue;
+      }
       if ((task.attempts || 0) >= MAX_TASK_ATTEMPTS) {
         await failTask(
           task,
@@ -801,9 +812,12 @@ async function registerDeviceHeartbeat(actor, payload = {}, requestMeta = {}) {
         { targetType: "branch", targetBranches: branchCode },
       ],
     };
-    latestReleaseDoc = await UpdateRelease.findOne(releaseQuery)
+    const release = await UpdateRelease.findOne(releaseQuery)
       .sort({ createdAt: -1 })
       .lean();
+    if (release && !deviceAlreadyHasVersion(payload.appVersion, release.version) && releaseHasDownload(release)) {
+      latestReleaseDoc = release;
+    }
   }
 
   return {
@@ -1267,6 +1281,9 @@ async function createUpdateJob(actor, payload = {}) {
   if (release.isEnabled === false) {
     throw new ApiError(400, "Release is disabled.");
   }
+  if (!releaseHasDownload(release)) {
+    throw new ApiError(409, "ملف الإصدار غير موجود على السيرفر. ارفع الحزمة قبل النشر.");
+  }
 
   const targetType =
     payload.targetType === "branch"
@@ -1678,6 +1695,29 @@ async function reportTaskProgress(actor, payload = {}) {
     throw new ApiError(403, "Task does not belong to this device.");
   }
 
+  const priorStatus = task.status;
+  if (["cancelled", "completed"].includes(priorStatus) && status !== priorStatus) {
+    throw new ApiError(409, "انتهت مهمة التحديث أو ألغتها الإدارة.");
+  }
+  if (status === "pending" && priorStatus === "failed") {
+    if (String(device.lastKnownUserId || "") !== String(actor.id)) {
+      throw new ApiError(403, "إعادة المحاولة متاحة من الجهاز المسجل فقط.");
+    }
+    const [release, job] = await Promise.all([
+      UpdateRelease.findById(task.releaseId).lean(),
+      task.jobId ? UpdateJob.findById(task.jobId).lean() : null,
+    ]);
+    if (!release || release.isEnabled === false || !releaseHasDownload(release) ||
+        !job || job.status === "cancelled" || (task.attempts || 0) >= MAX_TASK_ATTEMPTS ||
+        deviceAlreadyHasVersion(device.appVersion, task.releaseVersion)) {
+      throw new ApiError(409, "مهمة التحديث غير قابلة لإعادة المحاولة. راجع مسؤول التحديثات.");
+    }
+    task.completedAt = null;
+    task.lastError = null;
+  } else if (priorStatus === "failed" && status !== "failed") {
+    throw new ApiError(409, "ابدأ إعادة المحاولة أولًا.");
+  }
+  task.$where = { status: priorStatus };
   const now = new Date();
   const progress = clampNumber(payload.progress, 0, 100, task.progress || 0);
   const message =
@@ -1712,7 +1752,14 @@ async function reportTaskProgress(actor, payload = {}) {
     message,
     at: now,
   });
-  await task.save();
+  try {
+    await task.save();
+  } catch (error) {
+    if (error.name === "DocumentNotFoundError") {
+      throw new ApiError(409, "تغيرت حالة مهمة التحديث. أعد فحص التحديثات.");
+    }
+    throw error;
+  }
 
   device.connectionStatus =
     payload.connectionStatus === "idle"
@@ -1794,7 +1841,7 @@ async function validateReleaseDownloadAccess({
   downloadToken = null,
 }) {
   const resolvedReleaseId = String(releaseId || "");
-  if (actor) {
+  if (actor && !downloadToken) {
     return { valid: true, deviceUid: actor.deviceUid || null, taskId: null };
   }
 
@@ -1970,8 +2017,8 @@ async function checkForMobileUpdates(
       `[UpdateService] Found pending task: ${pendingTask._id.toString()}, release: ${release.version}`,
     );
 
-    if (release.isEnabled) {
-      console.log(`[UpdateService] Returning update task to device`);
+    if (release.isEnabled !== false && releaseHasDownload(release) &&
+        !deviceAlreadyHasVersion(currentVersion, release.version)) {
       const serializedTask = serializeTask(pendingTask, release, {
         baseUrlOverride,
       });

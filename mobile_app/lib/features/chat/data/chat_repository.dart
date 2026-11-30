@@ -28,16 +28,16 @@ class ChatRepository {
         _downloadDio = downloadDio;
 
   final Set<String> _missingAttachmentPreviewUrls = <String>{};
-  static const int _maxConcurrentPreviewDownloads = 3;
+  static const int _maxConcurrentPreviewDownloads = 2;
   int _activePreviewDownloads = 0;
   final Queue<Completer<void>> _previewDownloadQueue = Queue<Completer<void>>();
-  final Map<String, Future<Uint8List>> _attachmentBytesInFlight =
-      <String, Future<Uint8List>>{};
   final Map<String, Future<Uint8List>> _attachmentPreviewInFlight =
       <String, Future<Uint8List>>{};
   final Map<String, Future<String>> _downloadAttachmentInFlight =
       <String, Future<String>>{};
-  static const int _maxPreviewMemoryEntries = 250;
+  static const int _maxPreviewMemoryEntries = 100;
+  static const int _maxPreviewBytes = 12 * 1024 * 1024;
+  int _previewMemoryBytes = 0;
   final LinkedHashMap<String, Uint8List> _previewMemoryCache =
       LinkedHashMap<String, Uint8List>();
 
@@ -51,11 +51,15 @@ class ChatRepository {
 
   void _putPreviewMemory(String messageId, Uint8List bytes) {
     if (bytes.isEmpty) return;
-    _previewMemoryCache.remove(messageId);
-    if (_previewMemoryCache.length >= _maxPreviewMemoryEntries) {
-      _previewMemoryCache.remove(_previewMemoryCache.keys.first);
+    _previewMemoryBytes -= _previewMemoryCache.remove(messageId)?.length ?? 0;
+    if (bytes.length > _maxPreviewBytes) return;
+    while (_previewMemoryCache.isNotEmpty &&
+        (_previewMemoryCache.length >= _maxPreviewMemoryEntries ||
+         _previewMemoryBytes + bytes.length > _maxPreviewBytes)) {
+      _previewMemoryBytes -= _previewMemoryCache.remove(_previewMemoryCache.keys.first)!.length;
     }
     _previewMemoryCache[messageId] = bytes;
+    _previewMemoryBytes += bytes.length;
   }
 
   final ApiClient _apiClient;
@@ -564,6 +568,16 @@ class ChatRepository {
     );
   }
 
+  Future<void> nudgeMessage(String messageId) async {
+    try {
+      await _apiClient.dio.post<dynamic>('/api/chat/messages/$messageId/nudge');
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      throw Exception(data is Map && data['message'] is String
+          ? data['message'] : 'تعذّر إرسال التنبيه');
+    }
+  }
+
   Future<ChatMessage> toggleReaction({
     required String messageId,
     required String emoji,
@@ -728,7 +742,10 @@ class ChatRepository {
     final targetFile = await _fullAttachmentCacheFile(message);
     if (await targetFile.exists()) {
       final length = await targetFile.length();
-      if (length > 0) return targetFile.path;
+      if (length > 0 && (message.fileSize == null ||
+          message.fileSize! <= 0 || length == message.fileSize)) {
+        return targetFile.path;
+      }
     }
 
     final archive = _attachmentArchiveMetadata(message);
@@ -763,9 +780,10 @@ class ChatRepository {
         await for (final entry in cacheDirectory.list()) {
           if (entry is File) {
             final name = p.basename(entry.path);
-            if (name.startsWith(prefix) && await entry.length() > 0) {
-              return entry.path;
-            }
+            if (entry.path == targetFile.path || !name.startsWith(prefix)) continue;
+            final length = await entry.length();
+            if (length > 0 && (message.fileSize == null ||
+                message.fileSize! <= 0 || length == message.fileSize)) return entry.path;
           }
         }
       }
@@ -785,61 +803,48 @@ class ChatRepository {
     CancelToken? cancelToken,
     void Function(int received, int total)? onProgress,
   }) async {
-    final targetFile = await _fullAttachmentCacheFile(message);
-    if (!forceRefresh) {
-      final cachedPath = await getCachedAttachmentPath(message);
-      if (cachedPath != null) {
-        if (cachedPath == targetFile.path) {
-          return cachedPath;
-        }
-        try {
-          if (!await targetFile.exists()) {
-            await File(cachedPath).copy(targetFile.path);
-          }
-          return targetFile.path;
-        } catch (_) {
-          return cachedPath;
-        }
-      }
-    }
-
-    // In-flight deduplication: if already downloading, reuse existing future
-    final inFlight = _downloadAttachmentInFlight[message.id];
-    if (inFlight != null && !forceRefresh) {
-      return inFlight;
-    }
-
-    if (forceRefresh && await targetFile.exists()) {
-      try {
-        await targetFile.delete();
-      } catch (_) {}
-    }
-
-    final downloadUrl = _downloadUrlFor(message.fileUrl!);
-    
-    final future = () async {
-      await _downloadAttachmentFileWithRestore(
-        message,
-        downloadUrl,
-        targetFile.path,
-        cancelToken: cancelToken,
-        onProgress: onProgress,
-      );
-      return targetFile.path;
-    }();
-
-    _downloadAttachmentInFlight[message.id] = future;
+    final pending = _downloadAttachmentInFlight[message.id];
+    if (pending != null) return pending;
+    final download = _loadAttachment(message, forceRefresh, cancelToken, onProgress);
+    _downloadAttachmentInFlight[message.id] = download;
     try {
-      return await future;
+      return await download;
     } finally {
       _downloadAttachmentInFlight.remove(message.id);
     }
+  }
+
+  Future<String> _loadAttachment(ChatMessage message, bool forceRefresh,
+      CancelToken? cancelToken, void Function(int, int)? onProgress) async {
+    final target = await _fullAttachmentCacheFile(message);
+    if (!forceRefresh) {
+      final cached = await getCachedAttachmentPath(message);
+      if (cached != null) return cached;
+    }
+
+    final partialDirectory = Directory(p.join(target.parent.path, '.partial'));
+    await partialDirectory.create(recursive: true);
+    final partial = File(p.join(partialDirectory.path, p.basename(target.path)));
+    final validator = File('${partial.path}.etag');
+    if (forceRefresh) {
+      if (await partial.exists()) await partial.delete();
+      if (await validator.exists()) await validator.delete();
+    }
+    await _downloadAttachmentFileWithRestore(
+      message, _downloadUrlFor(message.fileUrl!), partial.path,
+      validator: validator, cancelToken: cancelToken, onProgress: onProgress,
+    );
+    if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+    await partial.rename(target.path);
+    if (await validator.exists()) await validator.delete();
+    return target.path;
   }
 
   Future<void> _downloadAttachmentFileWithRestore(
     ChatMessage message,
     String downloadUrl,
     String savePath, {
+    required File validator,
     CancelToken? cancelToken,
     void Function(int received, int total)? onProgress,
     bool skipErrorLog = false,
@@ -851,11 +856,12 @@ class ChatRepository {
 
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       int downloadedBytes = 0;
-      IOSink? fileSink;
+      RandomAccessFile? fileHandle;
 
       try {
         final partial = File(savePath);
-        if (await partial.exists()) {
+        final previousTag = await validator.exists() ? await validator.readAsString() : null;
+        if (previousTag != null && await partial.exists()) {
           downloadedBytes = await partial.length();
         }
 
@@ -871,65 +877,63 @@ class ChatRepository {
             headers: {
               if (authHeader != null) 'Authorization': authHeader,
               if (downloadedBytes > 0) 'Range': 'bytes=$downloadedBytes-',
+              if (downloadedBytes > 0) 'If-Range': previousTag!,
             },
           ),
         );
 
-        // If server ignored the Range header and sent 200 instead of 206, reset file
-        if (response.statusCode == 200 && downloadedBytes > 0) {
-          downloadedBytes = 0;
-          if (await partial.exists()) await partial.delete();
+        final rawETag = response.headers.value('etag');
+        final strongETag = rawETag != null && rawETag.startsWith('"') && rawETag.endsWith('"')
+            ? rawETag : null;
+        if (response.statusCode == 200) downloadedBytes = 0;
+        final contentLength = int.tryParse(response.headers.value(Headers.contentLengthHeader) ?? '');
+        int? expectedSize = contentLength ??
+            (message.fileSize != null && message.fileSize! > 0 ? message.fileSize : null);
+        if (response.statusCode == 206) {
+          final contentRange = response.headers.value('content-range') ?? '';
+          final match = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$').firstMatch(contentRange);
+          if (downloadedBytes == 0 || strongETag != previousTag ||
+              match == null || int.parse(match[1]!) != downloadedBytes ||
+              int.parse(match[2]!) + 1 != int.parse(match[3]!)) {
+            if (await partial.exists()) await partial.delete();
+            await response.data?.stream.listen((_) {}).cancel();
+            throw const FileSystemException('Invalid attachment range.');
+          }
+          expectedSize = int.parse(match[3]!);
         }
 
-        fileSink = partial.openWrite(
-          mode: downloadedBytes > 0 ? FileMode.append : FileMode.write,
-        );
-
-        int totalBytes = downloadedBytes;
-        final contentLengthHeader = response.headers.value(Headers.contentLengthHeader);
-        if (contentLengthHeader != null) {
-          totalBytes += int.tryParse(contentLengthHeader) ?? 0;
+        fileHandle = await partial.open(mode: downloadedBytes > 0 ? FileMode.append : FileMode.write);
+        if (strongETag != null) {
+          await validator.writeAsString(strongETag, flush: true);
+        } else if (await validator.exists()) {
+          await validator.delete();
         }
-
         final stream = response.data?.stream;
-        if (stream == null) throw Exception('No data stream');
-
-        final chunkTimeout = isAudio
-            ? const Duration(seconds: 10)
-            : const Duration(seconds: 20);
+        if (stream == null) throw const FileSystemException('Missing attachment data.');
+        final chunkTimeout = Duration(seconds: isAudio ? 10 : 20);
 
         await for (final chunk in stream.timeout(chunkTimeout)) {
-          fileSink.add(chunk);
+          if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+          await fileHandle.writeFrom(chunk);
           downloadedBytes += chunk.length;
-          if (onProgress != null && totalBytes > 0) {
-            onProgress(downloadedBytes, totalBytes);
-          }
+          onProgress?.call(downloadedBytes, expectedSize ?? 0);
         }
 
-        await fileSink.flush();
-        await fileSink.close();
-        fileSink = null;
-        return; // success
+        await fileHandle.close();
+        fileHandle = null;
+        if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
+        if (downloadedBytes == 0 || (expectedSize != null && downloadedBytes != expectedSize)) {
+          if (expectedSize != null && downloadedBytes > expectedSize) await partial.delete();
+          throw const FileSystemException('Incomplete attachment.');
+        }
+        return;
       } catch (error) {
+        if (fileHandle != null) {
+          try { await fileHandle.close(); } catch (_) {}
+        }
         if (cancelToken?.isCancelled == true ||
-            (error is DioException && error.type == DioExceptionType.cancel)) {
-          if (fileSink != null) {
-            try {
-              await fileSink.flush();
-              await fileSink.close();
-            } catch (_) {}
-            fileSink = null;
-          }
-          rethrow;
-        }
-        if (fileSink != null) {
-          try {
-            await fileSink.flush();
-            await fileSink.close();
-          } catch (_) {}
-          fileSink = null;
-        }
-        
+            (error is DioException && error.type == DioExceptionType.cancel)) rethrow;
+
         if (error is DioException) {
           final statusCode = error.response?.statusCode ?? 0;
 
@@ -1005,33 +1009,8 @@ class ChatRepository {
     return candidate;
   }
 
-  Future<Uint8List> fetchAttachmentBytes(ChatMessage message) async {
-    final cacheFile = await _fullAttachmentCacheFile(message);
-    if (await cacheFile.exists()) {
-      return cacheFile.readAsBytes();
-    }
-
-    final cacheKey = cacheFile.path;
-    final existing = _attachmentBytesInFlight[cacheKey];
-    if (existing != null) return existing;
-
-    final future =
-        _downloadAttachmentBytesWithRestore(
-          message,
-          _downloadUrlFor(message.fileUrl!),
-        ).then((bytes) async {
-          if (bytes.isNotEmpty) {
-            await cacheFile.writeAsBytes(bytes, flush: true);
-          }
-          return bytes;
-        });
-    _attachmentBytesInFlight[cacheKey] = future;
-    try {
-      return await future;
-    } finally {
-      _attachmentBytesInFlight.remove(cacheKey);
-    }
-  }
+  Future<Uint8List> fetchAttachmentBytes(ChatMessage message) async =>
+      File(await downloadAttachment(message)).readAsBytes();
 
   Future<Uint8List> fetchAttachmentPreviewBytes(ChatMessage message) async {
     final cachedInMemory = getCachedPreviewMemory(message.id);
@@ -1228,7 +1207,9 @@ class ChatRepository {
   Future<Uint8List?> _readLocalAttachmentBytes(ChatMessage message) async {
     final cachedFile = await _fullAttachmentCacheFile(message);
     if (await cachedFile.exists()) {
-      return cachedFile.readAsBytes();
+      final size = await cachedFile.length();
+      if (size > 0 && (message.fileSize == null || message.fileSize! <= 0 ||
+          message.fileSize == size)) return cachedFile.readAsBytes();
     }
 
     final archive = _attachmentArchiveMetadata(message);

@@ -132,11 +132,12 @@ class ChatSocketService implements PrintStatusEmitter {
               .disableAutoConnect()
               .enableReconnection()
               .setReconnectionDelay(2000)
-              .setReconnectionDelayMax(10000)
+              .setReconnectionDelayMax(30000)
               .setReconnectionAttempts(999999)
               .setRandomizationFactor(0.4)
               .setAuth({
-                'token': token, 
+                'token': token,
+                'monitorOnDemand': true,
                 'clientType': clientType,
                 'deviceInfo': deviceInfo,
               })
@@ -180,13 +181,6 @@ class ChatSocketService implements PrintStatusEmitter {
         completer.complete();
       }
     }
-    socket.onReconnect((_) {
-      _manualDisconnect = false;
-      _rejoinConversations();
-      _eventsController.add(
-        const ChatSocketEvent(type: 'socket_connected', payload: {}),
-      );
-    });
     socket.onConnectError((error) {
       if (_isSessionExpiredError(error)) {
         _eventsController.add(
@@ -317,6 +311,7 @@ class ChatSocketService implements PrintStatusEmitter {
     bind('unread_count_updated');
     bind('message_deleted');
     bind('message_updated');
+    bind('message_nudge');
     bind('message_reaction_added');
     bind('conversation_deleted');
     bind('conversation_state_changed');

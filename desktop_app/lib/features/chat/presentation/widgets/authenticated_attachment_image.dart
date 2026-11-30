@@ -47,7 +47,9 @@ class _AuthenticatedAttachmentImageState
   void didUpdateWidget(covariant AuthenticatedAttachmentImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.message.id != widget.message.id ||
-        oldWidget.message.updatedAt != widget.message.updatedAt) {
+        oldWidget.message.fileUrl != widget.message.fileUrl ||
+        oldWidget.message.fileName != widget.message.fileName ||
+        oldWidget.message.metadata?['localFilePath'] != widget.message.metadata?['localFilePath']) {
       _bytesFuture = _loadBytes();
     }
   }

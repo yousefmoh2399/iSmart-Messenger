@@ -134,6 +134,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               : (message.fileName ?? 'تم إرسال مرفق');
           await notifications.showIncomingMessage(title: title, body: body);
           break;
+        case 'message_nudge':
         case 'message_reaction_added':
           final authUser = ref.read(authControllerProvider).valueOrNull;
           if (authUser == null) {
@@ -142,7 +143,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final conversationId =
               event.payload['conversationId']?.toString() ?? '';
           final reactorName =
-              event.payload['reactorName']?.toString() ?? 'تفاعل جديد';
+              (event.payload['reactorName'] ?? event.payload['title'])?.toString() ?? 'تفاعل جديد';
           final emoji = event.payload['emoji']?.toString() ?? '❤️';
           final activeConversationId = ref.read(activeConversationIdProvider);
           final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
@@ -170,7 +171,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
-            body: 'تفاعل على رسالتك: $emoji',
+            body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',
           );
           break;
         case 'ticket_updated':

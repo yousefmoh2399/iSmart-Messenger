@@ -1184,6 +1184,12 @@ class ChatMessage {
   }
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    var fileName = json['fileName'] as String?;
+    if (json['messageType'] == 'pdf' ||
+        json['mimeType']?.toString().split(';').first.trim().toLowerCase() == 'application/pdf') {
+      final base = (fileName ?? '').trim().replaceFirst(RegExp(r'[. ]+$'), '');
+      fileName = base.toLowerCase().endsWith('.pdf') ? base : (base.isEmpty ? 'attachment.pdf' : '$base.pdf');
+    }
     return ChatMessage(
       id: (json['_id'] ?? json['id'])?.toString() ?? '',
       conversationId: json['conversationId']?.toString() ?? '',
@@ -1200,7 +1206,7 @@ class ChatMessage {
       content: json['content'] as String? ?? '',
       messageType: json['messageType'] as String? ?? 'text',
       fileUrl: resolveMediaUrl(json['fileUrl'] as String?),
-      fileName: json['fileName'] as String?,
+      fileName: fileName,
       fileSize: (json['fileSize'] as num?)?.toInt(),
       mimeType: json['mimeType'] as String?,
       replyToMessageId: json['replyToMessageId']?.toString(),

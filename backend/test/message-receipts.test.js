@@ -69,3 +69,47 @@ test("buildLastMessagePayload formats lastMessage with correct status and filter
   assert.equal(payload.deliveredTo.length, 1);
   assert.equal(payload.deliveredTo[0].userId, recipientId);
 });
+
+test("nudge claims an unread direct message once before notifying only the other member", async (t) => {
+  const { nudgeChatMessage } = require("../src/chat/controllers/chat.controller");
+  const Message = require("../src/chat/models/message.model");
+  const Conversation = require("../src/chat/models/conversation.model");
+  const sender = "66f000000000000000000001";
+  const recipient = "66f000000000000000000002";
+  const conversationId = "66f000000000000000000003";
+  const messageId = "66f000000000000000000004";
+  t.mock.method(Message, "findOne", (filter) => {
+    assert.equal(filter.senderId, sender);
+    assert.equal(filter.isDeleted, false);
+    return { select: () => ({ lean: async () => ({ _id: messageId, conversationId }) }) };
+  });
+  const conversation = { _id: conversationId, type: "direct", members: [{ _id: sender }, { _id: recipient }] };
+  t.mock.method(Conversation, "findOne", () => ({
+    populate() { return this; }, exec: async () => conversation,
+  }));
+  let claimed = false;
+  t.mock.method(Message, "updateOne", async (filter, update) => {
+    assert.equal(filter._id, messageId);
+    assert.equal(filter["seenBy.userId"].$ne, recipient);
+    assert.equal(update.$set.lastNudgedAt - filter.$or[1].lastNudgedAt.$lte, 300000);
+    if (claimed) return { modifiedCount: 0 };
+    claimed = true;
+    return { modifiedCount: 1 };
+  });
+  const MemberState = require("../src/chat/models/conversation-member-state.model");
+  const PushDevice = require("../src/models/push-device.model");
+  t.mock.method(MemberState, "find", () => ({ lean: async () => [] }));
+  t.mock.method(PushDevice, "find", () => ({ lean: async () => [] }));
+  const events = [];
+  const io = { to: (room) => ({ emit: (event, data) => events.push({ room, event, data }) }) };
+  const req = { user: { id: sender, role: "admin" }, params: { id: messageId }, app: { get: () => io } };
+  const res = { sendStatus: (code) => assert.equal(code, 204) };
+  await nudgeChatMessage(req, res, (error) => { throw error; });
+  await nudgeChatMessage(req, res, (error) => assert.equal(error.statusCode, 409));
+  conversation.type = "group";
+  await nudgeChatMessage(req, res, (error) => assert.equal(error.statusCode, 400));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].room, "user:" + recipient);
+  assert.equal(events[0].event, "message_nudge");
+  assert.equal(events[0].data.messageId, messageId);
+});

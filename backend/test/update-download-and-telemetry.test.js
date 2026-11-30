@@ -115,7 +115,7 @@ test("download admission control limits concurrent transfers per branch/subnet a
       deviceKey: "dev-b1-2",
     });
     assert.equal(b1a.acquired, true);
-    assert.equal(b1b.acquired, true);
+    assert.equal(b1b.acquired, false);
 
     // 3rd simultaneous PC from same branch must receive backoff
     const b1c = _downloadAdmission.tryAcquireDownloadSlot({
@@ -241,4 +241,65 @@ test("requestTelemetryMiddleware skips noisy avatar, attachment file, progress, 
     assert.equal(finishedHook, null, `Expected telemetry listener NOT registered on ${skipPath}`);
   }
   assert.equal(io.roomEmits.length, 0);
+});
+
+test("heartbeat does not advertise a missing artifact or an older release", async (t) => {
+  const { registerDeviceHeartbeat } = require("../src/admin/updates/update.service");
+  const Device = require("../src/admin/updates/device.model");
+  const Task = require("../src/admin/updates/update-task.model");
+  const Release = require("../src/admin/updates/release.model");
+  const device = { _id: "6500000000000000000000a1", deviceUid: "test-fleet-device",
+    branchCode: "B105", platform: "desktop_windows", appVersion: "1.1.27" };
+  const query = (value) => ({
+    sort() { return this; },
+    limit() { return this; },
+    populate() { return Promise.resolve(value); },
+    lean() { return Promise.resolve(value); },
+  });
+  t.mock.method(Device, "findOneAndUpdate", async () => device);
+  t.mock.method(Task, "findOne", () => query(null));
+  t.mock.method(Task, "find", () => query([]));
+  const passive = { _id: "6500000000000000000000a2",
+    version: "1.1.99", isEnabled: true, filePath: "not-present-in-test-artifacts.exe" };
+  t.mock.method(Release, "findOne", () => query(passive));
+  const actor = { id: "6500000000000000000000a3" };
+  const payload = { deviceUid: device.deviceUid, appVersion: device.appVersion };
+  assert.equal((await registerDeviceHeartbeat(actor, payload)).latestRelease, null);
+  passive.version = "1.1.20";
+  passive.externalDownloadUrl = "https://example.invalid/previous.exe";
+  assert.equal((await registerDeviceHeartbeat(actor, payload)).latestRelease, null);
+  passive.version = "1.1.28";
+  assert.equal((await registerDeviceHeartbeat(actor, payload)).latestRelease.version, "1.1.28");
+});
+
+test("late updater progress cannot reopen an admin-cancelled task", async (t) => {
+  const { reportTaskProgress } = require("../src/admin/updates/update.service");
+  const Device = require("../src/admin/updates/device.model");
+  const Task = require("../src/admin/updates/update-task.model");
+  const deviceId = "6500000000000000000000a1";
+  t.mock.method(Device, "findOne", async () => ({ _id: deviceId }));
+  t.mock.method(Task, "findById", async () => ({ status: "cancelled", deviceId }));
+  await assert.rejects(
+    () => reportTaskProgress({ id: "6500000000000000000000a3" }, {
+      deviceUid: "cancelled-device", taskId: "6500000000000000000000a4", status: "downloading",
+    }),
+    { statusCode: 409 },
+  );
+});
+
+test("publishing a release with a missing installer stops before making a job", async (t) => {
+  const { createUpdateJob } = require("../src/admin/updates/update.service");
+  const Release = require("../src/admin/updates/release.model");
+  const Job = require("../src/admin/updates/update-job.model");
+  const create = t.mock.method(Job, "create", async () => { throw new Error("unexpected job"); });
+  t.mock.method(Release, "findById", () => ({
+    lean: async () => ({ isEnabled: true, filePath: "missing-rollout-installer.exe" }),
+  }));
+  await assert.rejects(
+    () => createUpdateJob({ id: "6500000000000000000000a3" }, {
+      releaseId: "6500000000000000000000a2", targetType: "all",
+    }),
+    { statusCode: 409 },
+  );
+  assert.equal(create.mock.callCount(), 0);
 });

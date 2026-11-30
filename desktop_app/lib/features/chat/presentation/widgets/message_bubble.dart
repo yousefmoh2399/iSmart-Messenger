@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/providers/providers.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -69,6 +71,7 @@ class MessageBubble extends StatefulWidget {
     this.onOpenAlbum,
     this.onRetry,
     this.onForward,
+    this.onNudge,
     this.onRemindMessage,
     this.onConvertToTicket,
     this.isDownloadingAttachment = false,
@@ -116,6 +119,7 @@ class MessageBubble extends StatefulWidget {
   final ValueChanged<ChatMessage>? onOpenAlbum;
   final VoidCallback? onRetry;
   final VoidCallback? onForward;
+  final VoidCallback? onNudge;
   final VoidCallback? onRemindMessage;
   final VoidCallback? onConvertToTicket;
   final bool isDownloadingAttachment;
@@ -178,6 +182,9 @@ class _MessageBubbleState extends State<MessageBubble> {
         break;
       case _BubbleMenuAction.details:
         widget.onShowDetails?.call();
+        break;
+      case _BubbleMenuAction.nudge:
+        widget.onNudge?.call();
         break;
       case _BubbleMenuAction.remind:
         widget.onRemindMessage?.call();
@@ -282,6 +289,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                   color: Color(0xFF708499),
                 ),
               ),
+              if (widget.onNudge != null)
+                const PopupMenuItem(value: _BubbleMenuAction.nudge,
+                  child: _PopupActionRow(icon: Icons.notifications_active_outlined,
+                    label: 'تنبيه المستلم مرة أخرى', color: Color(0xFF2563EB))),
               if (widget.onRemindMessage != null)
                 const PopupMenuItem(
                   value: _BubbleMenuAction.remind,
@@ -797,6 +808,8 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ],
                       if (status != null) ...[
                         const SizedBox(width: 6),
+                        if (widget.message.isPending)
+                          const Text('في انتظار الإرسال', style: TextStyle(fontSize: 11)),
                         if (widget.message.metadata?['status'] == 'failed')
                           Tooltip(
                             message: 'خيارات الرسالة (إعادة المحاولة / حذف)',
@@ -815,7 +828,11 @@ class _MessageBubbleState extends State<MessageBubble> {
                             ),
                           )
                         else
-                          Icon(status.icon, size: 15, color: status.color),
+                          Tooltip(
+                            message: widget.message.isFailed ? 'تعذّر إرسال الرسالة'
+                                : widget.message.isPending ? 'الرسالة في انتظار الإرسال' : 'حالة الرسالة',
+                            child: Icon(status.icon, size: 15, color: status.color),
+                          ),
                       ],
                     ],
                   ),
@@ -2109,7 +2126,36 @@ class _ReactionBar extends StatelessWidget {
               isMine: isMine,
               isDark: isDark,
               staggerIndex: i,
-              onTap: () => onReact(reactions[i].key),
+              onTap: () {
+                final overview = ProviderScope.containerOf(context, listen: false)
+                    .read(chatOverviewControllerProvider).valueOrNull;
+                final conversation = overview?.conversations.where((c) => c.id == message.conversationId).firstOrNull;
+                final names = {
+                  for (final user in [...?overview?.users, ...?conversation?.members])
+                    user.id: user.displayName,
+                };
+                final savedNames = message.metadata?['reactorNames'];
+                final entry = reactions[i];
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text('تفاعل ${entry.key}'),
+                    content: SizedBox(width: 300, child: ListView.builder(
+                      shrinkWrap: true, itemCount: entry.value.length,
+                      itemBuilder: (_, index) => ListTile(
+                        title: Text(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
+                      ),
+                    )),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+                      TextButton(onPressed: () {
+                        Navigator.pop(ctx);
+                        onReact(entry.key);
+                      }, child: Text(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
+                    ],
+                  ),
+                );
+              },
             ),
         ],
       ),
@@ -2131,6 +2177,7 @@ enum _BubbleMenuAction {
   pin,
   retry,
   details,
+  nudge,
   remind,
   convertToTicket,
 }

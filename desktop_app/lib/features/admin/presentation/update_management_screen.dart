@@ -527,9 +527,7 @@ class _UpdateManagementScreenState
 
         final topologyBtn = FilledButton.icon(
           onPressed: () {
-            final targetVer = _selectedReleaseId != null
-                ? _releases.firstWhere((r) => r.id == _selectedReleaseId, orElse: () => _releases.first).version
-                : (_releases.isNotEmpty ? _releases.first.version : '1.1.22');
+            final targetVer = _releases.where((release) => release.id == _selectedReleaseId && release.isEnabled).firstOrNull?.version;
             Navigator.of(context).push(
               PageRouteBuilder(
                 pageBuilder: (context, anim, secAnim) => UpdateDistributionTopologyScreen(
@@ -789,9 +787,7 @@ class _UpdateManagementScreenState
   }
 
   Widget _buildTopologySection(bool wide, bool isDark) {
-    final targetVer = _selectedReleaseId != null
-        ? _releases.firstWhere((r) => r.id == _selectedReleaseId, orElse: () => _releases.first).version
-        : (_releases.isNotEmpty ? _releases.first.version : '1.1.22');
+    final targetVer = _releases.where((release) => release.id == _selectedReleaseId && release.isEnabled).firstOrNull?.version;
 
     return Container(
       height: 720,

@@ -6,6 +6,7 @@ import '../../models/chat_models.dart';
 
 enum ChatSidebarFilter {
   all,
+  unread,
   direct,
   departments,
   branches,

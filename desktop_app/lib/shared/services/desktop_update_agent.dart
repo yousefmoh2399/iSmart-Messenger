@@ -126,6 +126,7 @@ class DesktopUpdateAgent {
   String? _deviceUid;
   DeviceHeartbeatResponse? _lastHeartbeatResponse;
   Future<DeviceHeartbeatResponse?>? _activeHeartbeatFuture;
+  int _heartbeatGeneration = 0;
 
   static const int _progressReportStepPercent = 5;
   int _lastProgressReported = -1;
@@ -212,6 +213,9 @@ class DesktopUpdateAgent {
     _isHeartbeatRunning = false;
     _isTaskRunning = false;
     _currentUser = null;
+    _heartbeatGeneration++;
+    _activeHeartbeatFuture = null;
+    _lastHeartbeatResponse = null;
   }
 
   void dispose() {
@@ -236,7 +240,14 @@ class DesktopUpdateAgent {
       }
     }
 
-    final future = _doRunHeartbeat();
+    final generation = ++_heartbeatGeneration;
+    final future = _doRunHeartbeat(generation).timeout(const Duration(seconds: 25), onTimeout: () {
+      if (_heartbeatGeneration == generation) {
+        _heartbeatGeneration++;
+        _addEvent(DesktopUpdateEvent.heartbeatError('انتهت مهلة فحص التحديثات.'));
+      }
+      throw TimeoutException('انتهت مهلة فحص التحديثات.');
+    });
     _activeHeartbeatFuture = future;
     try {
       final response = await future;
@@ -245,11 +256,11 @@ class DesktopUpdateAgent {
       if (throwOnError) rethrow;
       return _lastHeartbeatResponse;
     } finally {
-      _activeHeartbeatFuture = null;
+      if (identical(_activeHeartbeatFuture, future)) _activeHeartbeatFuture = null;
     }
   }
 
-  Future<DeviceHeartbeatResponse> _doRunHeartbeat() async {
+  Future<DeviceHeartbeatResponse> _doRunHeartbeat(int generation) async {
     _isHeartbeatRunning = true;
     try {
       _deviceUid ??= await _loadOrCreateDeviceUid();
@@ -296,13 +307,14 @@ class DesktopUpdateAgent {
         autoUpdateEnabled: !kIsWeb,
         silentInstallEnabled: !kIsWeb,
       );
+      if (_disposed || generation != _heartbeatGeneration) return response;
       _lastHeartbeatResponse = response;
       if (!kIsWeb && response.pendingTasks.isNotEmpty && !_isTaskRunning) {
         unawaited(_executePendingTask(response.pendingTasks.first));
       }
       return response;
     } catch (error) {
-      _addEvent(DesktopUpdateEvent.heartbeatError(error.toString()));
+      if (generation == _heartbeatGeneration) _addEvent(DesktopUpdateEvent.heartbeatError(error.toString()));
       rethrow;
     } finally {
       _isHeartbeatRunning = false;
@@ -809,7 +821,14 @@ class DesktopUpdateAgent {
         await File(state.artifactPath!).delete();
       } catch (_) {}
     }
-    await checkNow();
+    final local = await _stateStore.load();
+    final taskId = local.taskId;
+    final uid = _deviceUid ??= await _loadOrCreateDeviceUid();
+    if (local.status == 'failed' && taskId != null && RegExp(r'^[0-9a-f]{24}$', caseSensitive: false).hasMatch(taskId)) {
+      await _repository.reportTaskProgress(taskId: taskId, deviceUid: uid,
+        status: 'pending', progress: 0, message: 'إعادة المحاولة من الجهاز');
+    }
+    await checkNowDetailed();
   }
 
   Future<String> _loadOrCreateDeviceUid() async {
@@ -1356,4 +1375,4 @@ class _DigestSink implements Sink<Digest> {
 
   @override
   void close() {}
-}
+}

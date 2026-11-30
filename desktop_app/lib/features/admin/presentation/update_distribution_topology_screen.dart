@@ -10,6 +10,7 @@ import '../../../shared/providers/providers.dart';
 import '../../chat/data/chat_socket_service.dart';
 import '../../chat/models/chat_models.dart';
 import '../models/update_management_models.dart';
+import '../models/system_monitor_models.dart' show compareAppVersions;
 
 /// Active device pulling an update on the live n8n canvas (100% real data).
 /// Appears when an update command is dispatched or when real telemetry arrives,
@@ -136,6 +137,8 @@ class _UpdateDistributionTopologyScreenState
   bool _isAutoRolloutActive = false;
   bool _isReloading = false;
   bool _isSyncInFlight = false;
+  DateTime? _lastSync;
+  bool _syncFailed = false;
 
   String _targetVersion = AppConfig.fallbackAppVersion;
   ManagedUpdateRelease? _activeRelease;
@@ -235,7 +238,7 @@ class _UpdateDistributionTopologyScreenState
     });
 
     // Periodic real backend sync (skipped while window is minimized/hidden)
-    _backendSyncTicker = Timer.periodic(const Duration(seconds: 20), (_) {
+    _backendSyncTicker = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted || !ref.read(chatAppVisibilityProvider)) return;
       unawaited(_reloadRealData(silent: true));
     });
@@ -269,10 +272,10 @@ class _UpdateDistributionTopologyScreenState
     if (oldWidget.releases != widget.releases ||
         oldWidget.devices != widget.devices ||
         oldWidget.targetVersion != widget.targetVersion) {
-      if (_liveDevices.isEmpty && widget.devices.isNotEmpty) {
+      if (_lastSync == null && widget.devices.isNotEmpty) {
         _liveDevices = List.from(widget.devices);
       }
-      if (_liveReleases.isEmpty && widget.releases.isNotEmpty) {
+      if (_lastSync == null && widget.releases.isNotEmpty) {
         _liveReleases = List.from(widget.releases);
       }
       _initTargetRelease();
@@ -293,16 +296,11 @@ class _UpdateDistributionTopologyScreenState
   }
 
   void _initTargetRelease() {
-    final releasesPool = _liveReleases.isNotEmpty ? _liveReleases : widget.releases;
-    if (releasesPool.isNotEmpty) {
-      _activeRelease = releasesPool.firstWhere(
-        (r) => widget.targetVersion != null && r.version == widget.targetVersion,
-        orElse: () => releasesPool.first,
-      );
-      _targetVersion = widget.targetVersion ?? _activeRelease!.version;
-    } else {
-      _targetVersion = widget.targetVersion ?? AppConfig.fallbackAppVersion;
-    }
+    final releases = _liveReleases.where((release) => release.isEnabled);
+    _activeRelease = widget.targetVersion == null
+        ? releases.firstOrNull
+        : releases.where((release) => compareAppVersions(release.version, widget.targetVersion) == 0).firstOrNull;
+    _targetVersion = widget.targetVersion ?? _activeRelease?.version ?? AppConfig.fallbackAppVersion;
   }
 
   void _buildInitialLogs() {
@@ -310,10 +308,10 @@ class _UpdateDistributionTopologyScreenState
     final now = DateTime.now();
     _distributionLogs.add({
       'time': _formatTime(now),
-      'level': 'SUCCESS',
+      'level': 'INFO',
       'source': 'ReleaseHub',
       'message':
-          'خادم التحديثات المركزي جاهز بالنسخة المعتمدة v$_targetVersion (يعرض الأجهزة والبيانات الحقيقية فقط من السيرفر).',
+          _activeRelease == null ? 'لا توجد حزمة مفعّلة للتوزيع.' : 'حزمة التوزيع المحددة: v$_targetVersion.',
     });
   }
 
@@ -345,11 +343,10 @@ class _UpdateDistributionTopologyScreenState
   }
 
   void _scheduleParentReload() {
-    if (widget.onReload == null || !mounted) return;
-    _onReloadDebounceTimer?.cancel();
-    _onReloadDebounceTimer = Timer(const Duration(milliseconds: 800), () {
+    if (!mounted || _onReloadDebounceTimer?.isActive == true) return;
+    _onReloadDebounceTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
-      unawaited(widget.onReload?.call() ?? Future.value());
+      unawaited(_reloadRealData(silent: true));
     });
   }
 
@@ -358,9 +355,9 @@ class _UpdateDistributionTopologyScreenState
 
     final action = (data['action'] ?? '').toString();
     if (action == 'release_created' ||
-        action == 'release_updated' ||
+        action == 'release_updated' || action == 'release_deleted' ||
         action == 'job_created') {
-      _scheduleParentReload();
+      unawaited(_reloadRealData(silent: true));
       if (action == 'job_created') {
         return;
       }
@@ -456,7 +453,7 @@ class _UpdateDistributionTopologyScreenState
           onCanvas.hasError = false;
           onCanvas.statusMessage = 'تم التثبيت والمطابقة بنجاح ✓';
           onCanvas.remainingSeconds = 25;
-          match!.isUpdated = true;
+          match!.isUpdated = _activeRelease != null && compareAppVersions(targetVer, _targetVersion) >= 0;
           match.currentVersion = targetVer;
           match.updateStatus = 'completed';
           match.updateProgress = 100;
@@ -505,7 +502,8 @@ class _UpdateDistributionTopologyScreenState
     _allFleetDevices.clear();
 
     // Populate strictly from real devices stored in database
-    final devicesPool = _liveDevices.isNotEmpty ? _liveDevices : widget.devices;
+    final devicesPool = _liveDevices.where((device) =>
+        _activeRelease == null || device.platform == _activeRelease!.platform);
     final branchesPool = _liveBranches.isNotEmpty ? _liveBranches : widget.branches;
 
     for (final d in devicesPool) {
@@ -538,9 +536,8 @@ class _UpdateDistributionTopologyScreenState
 
       final currentVer =
           d.appVersion.trim().isNotEmpty ? d.appVersion.trim() : 'غير معروف';
-      final isUp = currentVer == _targetVersion.trim() ||
-          (d.updateStatus.toLowerCase() == 'completed' &&
-              d.updateTargetVersion == _targetVersion.trim());
+      final isUp = _activeRelease != null && d.appVersion.trim().isNotEmpty &&
+          compareAppVersions(currentVer, _targetVersion) >= 0;
 
       final fleetDev = _FleetUpdateDevice(
         id: d.id,
@@ -553,7 +550,7 @@ class _UpdateDistributionTopologyScreenState
         ipAddress: (d.localIp != null && d.localIp!.trim().isNotEmpty)
             ? d.localIp!.trim()
             : '-',
-        currentVersion: isUp ? _targetVersion : currentVer,
+        currentVersion: currentVer,
         targetVersion: _targetVersion,
         isOnline: d.isOnline,
         os: d.platform == 'mobile_android' ? 'Android' : 'Windows Desktop',
@@ -668,23 +665,26 @@ class _UpdateDistributionTopologyScreenState
       final results = await Future.wait([
         repository.listDevices(limit: 200),
         repository.listReleases(),
-        widget.onReload?.call() ?? Future.value(),
+        if (!silent) widget.onReload?.call() ?? Future.value(),
       ]);
       if (!mounted) return;
       final freshDevices = results[0] as List<ManagedUpdateDevice>;
       final freshReleases = results[1] as List<ManagedUpdateRelease>;
 
-      _liveDevices = freshDevices;
-      if (freshReleases.isNotEmpty) {
+      setState(() {
+        _liveDevices = freshDevices;
         _liveReleases = freshReleases;
+        _lastSync = DateTime.now();
+        _syncFailed = false;
         _initTargetRelease();
-      }
-      _buildFleetDevices();
+        _buildFleetDevices();
+      });
       if (!silent) {
         _logEvent('SUCCESS', 'Server',
             '🔄 [بيانات حقيقية] تم مزامنة أجهزة الفروع (${_allFleetDevices.length} جهاز) مباشرة من قاعدة البيانات.');
       }
     } catch (e) {
+      if (mounted) setState(() => _syncFailed = true);
       if (!silent) {
         _logEvent('WARN', 'Server', 'تعذر جلب التحديثات من السيرفر: $e');
       }
@@ -967,272 +967,61 @@ class _UpdateDistributionTopologyScreenState
   // 1. TOP HEADER & TABS BAR
   // ══════════════════════════════════════════════════════════════════════════════
   Widget _buildTopHeader(bool isDark, int outdatedCount, int updatedCount) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141722) : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF222938) : const Color(0xFFE2E8F0),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!widget.isEmbedded) ...[
-                IconButton(
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                  tooltip: 'العودة',
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: IconButton.styleFrom(
-                    backgroundColor: isDark
-                        ? const Color(0xFF1E2536)
-                        : const Color(0xFFF1F5F9),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.cloud_sync_rounded,
-                    size: 20, color: Color(0xFF10B981)),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final tabs = [
+      ('خريطة التوزيع', Icons.hub_outlined),
+      ('تحتاج تحديثًا ($outdatedCount)', Icons.timelapse_outlined),
+      ('محدّثة ($updatedCount)', Icons.check_circle_outline),
+      ('سجل العمليات', Icons.history),
+    ];
+    final status = _syncFailed
+        ? 'تعذّرت المزامنة · البيانات المعروضة من آخر تحديث'
+        : _lastSync == null ? 'في انتظار المزامنة'
+            : 'آخر مزامنة ${_formatTime(_lastSync!)}';
+    return Material(
+      color: colors.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            if (!widget.isEmbedded) const BackButton(),
+            Text('شبكة توزيع التحديثات', style: theme.textTheme.titleLarge),
+            FilledButton.tonalIcon(
+              onPressed: _isReloading || _isSyncInFlight ? null : () => _reloadRealData(silent: false),
+              icon: const Icon(Icons.refresh),
+              label: const Text('مزامنة الآن'),
+            ),
+            FilledButton.icon(
+              onPressed: _activeRelease == null || _syncFailed || _isAutoRolloutActive ? null : _triggerFleetRollout,
+              icon: const Icon(Icons.rocket_launch_outlined),
+              label: Text(_isAutoRolloutActive ? 'جارٍ إعداد التوزيع' : 'نشر التحديث'),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Wrap(spacing: 16, runSpacing: 6, children: [
+            Text(_activeRelease == null ? 'لا توجد حزمة مفعّلة للتوزيع' : 'الإصدار المستهدف $_targetVersion'),
+            Text(status, style: TextStyle(color: _syncFailed ? colors.error : colors.onSurfaceVariant)),
+            Text(_isSocketConnected ? 'البث الحي متصل' : 'البث الحي غير متصل'),
+            if (_liveDevices.length >= 200) const Text('تعرض القائمة أول 200 جهاز'),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (var i = 0; i < tabs.length; i++)
+              ChoiceChip(
+                label: Text(tabs[i].$1),
+                avatar: Icon(tabs[i].$2, size: 17),
+                selected: i == _activeTab,
+                onSelected: (selected) {
+                  if (selected) setState(() => _activeTab = i);
+                },
               ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'شبكة سحب وتوزيع التحديثات الحقيقية',
-                        style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color:
-                              const Color(0xFF10B981).withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          'السيرفر: v$_targetVersion 🟢',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            fontFamily: 'monospace',
-                            color: Color(0xFF10B981),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'بيانات فعلية 100%: لا ينتقل أي جهاز للأجهزة المحدثة إلا بعد إتمام سحب وتثبيت التحديث فعلياً',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Tabs Switcher & Actions
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF0E1118)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF222938)
-                        : const Color(0xFFCBD5E1),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _tabPill(
-                      index: 0,
-                      label: '⚡ خريطة n8n لسحب التحديثات',
-                      icon: Icons.donut_large_rounded,
-                      color: const Color(0xFF10B981),
-                      isDark: isDark,
-                    ),
-                    const SizedBox(width: 4),
-                    _tabPill(
-                      index: 1,
-                      label: '🔴 غير محدثة ($outdatedCount)',
-                      icon: Icons.warning_amber_rounded,
-                      color: const Color(0xFFEF4444),
-                      isDark: isDark,
-                    ),
-                    const SizedBox(width: 4),
-                    _tabPill(
-                      index: 2,
-                      label: '🟢 محدثة فعلياً ($updatedCount)',
-                      icon: Icons.check_circle_rounded,
-                      color: const Color(0xFF10B981),
-                      isDark: isDark,
-                    ),
-                    const SizedBox(width: 4),
-                    _tabPill(
-                      index: 3,
-                      label: '📜 السجل (${_distributionLogs.length})',
-                      icon: Icons.history_rounded,
-                      color: const Color(0xFF6366F1),
-                      isDark: isDark,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Real Rollout Button
-              FilledButton.icon(
-                onPressed: _isAutoRolloutActive ? null : _triggerFleetRollout,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: _isAutoRolloutActive
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.rocket_launch_rounded, size: 16),
-                label: Text(
-                  _isAutoRolloutActive
-                      ? 'جارٍ إرسال الأوامر...'
-                      : 'نشر التحديث للفروع الآن',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Manual Real-time Refresh Button
-              IconButton(
-                onPressed: _isReloading ? null : () => _reloadRealData(silent: false),
-                style: IconButton.styleFrom(
-                  backgroundColor:
-                      isDark ? const Color(0xFF1E2536) : const Color(0xFFF1F5F9),
-                  foregroundColor:
-                      isDark ? Colors.white : const Color(0xFF0F172A),
-                  padding: const EdgeInsets.all(9),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                tooltip: 'مزامنة وتحديث البيانات لحظياً من السيرفر',
-                icon: _isReloading
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh_rounded, size: 18),
-              ),
-            ],
-          ),
-        ],
+          ]),
+        ]),
       ),
     );
   }
 
-  Widget _tabPill({
-    required int index,
-    required String label,
-    required IconData icon,
-    required Color color,
-    required bool isDark,
-  }) {
-    final isSelected = _activeTab == index;
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _activeTab = index);
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? const Color(0xFF1E2536) : Colors.white)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1), blurRadius: 4)
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: isSelected
-                  ? color
-                  : (isDark ? Colors.white60 : Colors.black54),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: isSelected
-                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                    : (isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF64748B)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ══════════════════════════════════════════════════════════════════════════════
-  // TAB 0: AUTHENTIC n8n UPDATE FLOW (CENTER SERVER + REAL PULLING DEVICES)
-  // ══════════════════════════════════════════════════════════════════════════════
   Widget _buildN8nUpdateFlowTab(bool isDark) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1507,7 +1296,7 @@ class _UpdateDistributionTopologyScreenState
   Widget _buildCentralServerHeroNode(bool isDark) {
     const green = Color(0xFF10B981);
     final fileName =
-        _activeRelease?.fileName ?? 'iSmartMessenger-Setup-v$_targetVersion.exe';
+        _activeRelease?.fileName ?? (_activeRelease?.externalDownloadUrl != null ? 'حزمة خارجية' : 'لا توجد حزمة');
     final fileSizeMb = _activeRelease != null && _activeRelease!.fileSize > 0
         ? (_activeRelease!.fileSize / (1024 * 1024)).toStringAsFixed(1)
         : null;
@@ -1596,7 +1385,7 @@ class _UpdateDistributionTopologyScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'الإصدار المعتمد: v$_targetVersion',
+                          _activeRelease == null ? 'لا يوجد إصدار محدد' : 'الإصدار المعتمد: v$_targetVersion',
                           style: TextStyle(
                             fontSize: 13.0,
                             fontWeight: FontWeight.w900,

@@ -92,6 +92,7 @@ const messageSchema = new mongoose.Schema(
       type: [receiptSchema],
       default: [],
     },
+    lastNudgedAt: Date,
     isDeleted: {
       type: Boolean,
       default: false,

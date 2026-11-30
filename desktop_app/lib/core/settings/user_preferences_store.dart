@@ -25,6 +25,7 @@ class UserPreferencesStore {
       preferredPrinterName: _normalizeOptionalString(
         preferences.getString(_preferredPrinterNameKey),
       ),
+      notificationVolume: preferences.getDouble('prefs_notification_volume') ?? 1.0,
       notificationToneId:
           preferences.getString(_notificationToneIdKey) ??
           NotificationTone.defaultTone.id,
@@ -64,6 +65,7 @@ class UserPreferencesStore {
       await preferences.setString(_preferredPrinterNameKey, preferredPrinter);
     }
 
+    await preferences.setDouble('prefs_notification_volume', value.notificationVolume);
     await preferences.setString(
       _notificationToneIdKey,
       value.notificationToneId,

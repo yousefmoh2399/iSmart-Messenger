@@ -848,7 +848,13 @@ function initializeChatSocketServer(httpServer) {
       currentUser.role === "admin";
     const canManageUpdates = currentUser.permissions?.canManageUpdates === true;
     if (canViewMonitor) {
-      socket.join("admin:monitor");
+      if (socket.handshake?.auth?.monitorOnDemand !== true) {
+        socket.join("admin:monitor");
+      }
+      socket.on("system_monitor_subscription", (enabled) => {
+        if (enabled === true) socket.join("admin:monitor");
+        if (enabled === false) socket.leave("admin:monitor");
+      });
     }
     if (canViewMonitor || canManageUpdates) {
       socket.join("admin:updates");

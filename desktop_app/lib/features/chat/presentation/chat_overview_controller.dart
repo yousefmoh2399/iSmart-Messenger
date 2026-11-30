@@ -30,6 +30,8 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   final _processedIncomingMessageIds = <String>{};
   // Throttle: last time socket_connected triggered a full refresh
   DateTime? _lastSocketRefreshAt;
+  DateTime? _lastDirectoryLoad;
+  bool _directoryLoadRunning = false;
   Future<void>? _refreshInFlight;
   Timer? _directoryRefreshTimer;
   Timer? _presenceBatchTimer;
@@ -206,6 +208,11 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     }
 
     Future<List<ChatDirectoryUser>> loadAllUsers() async {
+      if (_directoryLoadRunning ||
+          (_lastDirectoryLoad != null && DateTime.now().difference(_lastDirectoryLoad!) < const Duration(minutes: 5))) {
+        return const [];
+      }
+      _directoryLoadRunning = true;
       final collectedUsers = <String, ChatDirectoryUser>{};
       try {
         var currentPage = 1;
@@ -223,8 +230,11 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
           currentPage++;
           if (currentPage > 20) break;
         }
+        _lastDirectoryLoad = DateTime.now();
       } catch (error) {
         if (_isUnauthorized(error)) rethrow;
+      } finally {
+        _directoryLoadRunning = false;
       }
       return collectedUsers.values.toList();
     }
@@ -311,6 +321,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     final cachedUsers = (results[5] as List<ChatDirectoryUser>?) ?? const <ChatDirectoryUser>[];
     final userMap = <String, ChatDirectoryUser>{
       for (final u in cachedUsers) u.id: u,
+      for (final u in state.valueOrNull?.users ?? const <ChatDirectoryUser>[]) u.id: u,
     };
     for (final conv in conversations) {
       for (final member in conv.members) {
@@ -563,6 +574,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   }
 
   void _scheduleDirectoryRefresh() {
+    _lastDirectoryLoad = null;
     _directoryRefreshTimer?.cancel();
     final jitterMs = 1500 + Random().nextInt(3501);
     _directoryRefreshTimer = Timer(Duration(milliseconds: jitterMs), () {

@@ -12,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gal/gal.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:open_filex/open_filex.dart';
@@ -34,6 +33,9 @@ import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../data/chat_draft_store.dart';
 import '../data/chat_socket_service.dart';
 import '../models/chat_models.dart';
+import '../data/chat_attachment_storage.dart';
+import 'chat_download_queue.dart';
+import '../widgets/chat_connection_banner.dart';
 import '../utils/chat_attachment_policy.dart';
 import 'attachment_send_dialogs.dart';
 import 'chat_appearance.dart';
@@ -195,8 +197,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   void _cancelDownload(String messageId) {
-    final token = _activeDownloadCancelTokens.remove(messageId);
-    token?.cancel('تم إلغاء التنزيل من قبل المستخدم.');
+    final token = _activeDownloadCancelTokens[messageId];
+    if (token == null || token.isCancelled) return;
+    token.cancel('تم إلغاء التنزيل من قبل المستخدم.');
     if (mounted) {
       setState(() {
         _downloadStates.remove(messageId);
@@ -717,6 +720,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _audioRecorder.dispose();
     _subscription?.cancel();
     _cachedSyncDebounceTimer?.cancel();
+    for (final token in _activeDownloadCancelTokens.values) {
+      token.cancel('Conversation closed');
+    }
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -2590,31 +2596,36 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return fileUrl;
   }
 
-  Future<void> _downloadAttachment(
+  Future<bool> _downloadAttachment(
     ChatMessage message, {
     bool openAfterDownload = false,
     bool forceRedownload = false,
   }) async {
+    if (!mounted || _activeDownloadCancelTokens.containsKey(message.id)) return false;
     if (!message.attachmentDownloadAllowed) {
       if (!mounted) {
-        return;
+        return false;
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
         ),
       );
-      return;
+      return false;
     }
+    if (!openAfterDownload) {
+      ref.read(chatDownloadQueueProvider.notifier).enqueue([message], refresh: forceRedownload);
+      showChatDownloadQueue(context);
+      return true;
+    }
+    final cancelToken = CancelToken();
+    _activeDownloadCancelTokens[message.id] = cancelToken;
     try {
       final repository = ref.read(chatRepositoryProvider);
       final isCached = !forceRedownload && await repository.isAttachmentCached(message);
 
-      CancelToken? cancelToken;
       // Register download state for this message only if we actually need to download
       if (!isCached && mounted) {
-        cancelToken = CancelToken();
-        _activeDownloadCancelTokens[message.id] = cancelToken;
         setState(() {
           _downloadStates[message.id] = _MessageDownloadState(
             fileName: message.fileName ?? 'مرفق',
@@ -2622,6 +2633,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           );
         });
       }
+      if (!mounted || cancelToken.isCancelled) return false;
       var lastReportTime = DateTime.fromMillisecondsSinceEpoch(0);
       var lastRatio = 0.0;
       final localPath = await repository.downloadAttachment(
@@ -2629,7 +2641,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         forceRefresh: forceRedownload,
         cancelToken: cancelToken,
         onProgress: (received, total) {
-          if (!mounted) {
+          if (!mounted || cancelToken.isCancelled) {
             return;
           }
           final ratio = total <= 0
@@ -2637,8 +2649,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               : (received / total).clamp(0, 1).toDouble();
           final now = DateTime.now();
           if (ratio < 1.0 &&
-              (ratio - lastRatio).abs() < 0.05 &&
-              now.difference(lastReportTime).inMilliseconds < 150) {
+              (ratio == lastRatio || now.difference(lastReportTime).inMilliseconds < 150)) {
             return;
           }
           lastRatio = ratio;
@@ -2651,26 +2662,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           });
         },
       );
+      if (!mounted || cancelToken.isCancelled) return false;
       _cachedAttachmentIds.add(message.id);
       _checkedAttachmentIds.add(message.id);
-      if (!mounted) return;
+      if (!mounted) return false;
 
       // Automatically save to the device public storage (Gallery for photos/videos, Downloads for files)
       String? savedFolder;
       try {
-        savedFolder = await _saveAttachmentForMobile(
+        savedFolder = await saveAttachmentForMobile(
           message: message,
           localPath: localPath,
         );
       } catch (e) {
+        if (!openAfterDownload) rethrow;
         debugPrint('[Attachment] Auto-save to device failed: $e');
       }
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
       if (openAfterDownload) {
         final result = await OpenFilex.open(localPath);
-        if (!mounted) return;
+        if (!mounted) return false;
 
         if (result.type != ResultType.done) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -2697,13 +2710,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           ),
         );
       }
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       if (error is DioException && error.type == DioExceptionType.cancel) {
-        return;
+        return false;
       }
       if (error.toString().contains('إلغاء')) {
-        return;
+        return false;
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2715,6 +2729,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           ),
         ),
       );
+      return false;
     } finally {
       _activeDownloadCancelTokens.remove(message.id);
       if (mounted) {
@@ -2723,104 +2738,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         });
       }
     }
-  }
-
-  Future<String> _saveAttachmentForMobile({
-    required ChatMessage message,
-    required String localPath,
-  }) async {
-    final sourceFile = File(localPath);
-    if (!sourceFile.existsSync()) {
-      throw Exception('الملف غير متوفر محليًا');
-    }
-
-    final isVideo = (message.mimeType?.startsWith('video/') ?? false) ||
-        ['.mp4', '.mov', '.avi', '.mkv'].contains(
-          p.extension(message.fileName ?? localPath).toLowerCase(),
-        );
-
-    // 1. Photos -> Mobile Gallery / Studio (album: iSmart Messenger)
-    if (message.isImageMessage) {
-      try {
-        await Gal.putImage(localPath, album: 'iSmart Messenger');
-        return 'معرض الصور (iSmart Messenger)';
-      } catch (e) {
-        debugPrint('[Gal] Save image to gallery error: $e');
-      }
-    }
-
-    // 2. Videos -> Mobile Gallery / Studio (album: iSmart Messenger)
-    if (isVideo) {
-      try {
-        await Gal.putVideo(localPath, album: 'iSmart Messenger');
-        return 'معرض الفيديوهات (iSmart Messenger)';
-      } catch (e) {
-        debugPrint('[Gal] Save video to gallery error: $e');
-      }
-    }
-
-    // 3. Documents and Files (PDF, Word, Excel, ZIP, etc.) -> Mobile Public Downloads
-    final publicDownloadDir = await _resolvePublicMobileDownloadsDirectory();
-    final fileName = p.basename(message.fileName ?? localPath);
-    final destinationPath = _resolveUniquePath(publicDownloadDir.path, fileName);
-    await sourceFile.copy(destinationPath);
-
-    if (Platform.isAndroid) {
-      try {
-        await _scanMediaFile(destinationPath);
-      } catch (_) {}
-    }
-
-    return 'مجلد التنزيلات (${p.basename(publicDownloadDir.path)})';
-  }
-
-  Future<void> _scanMediaFile(String filePath) async {
-    if (!Platform.isAndroid) return;
-    try {
-      const channel = MethodChannel('ismart/doc_scanner');
-      await channel.invokeMethod<bool>('scanMediaFile', {'path': filePath});
-    } catch (_) {}
-  }
-
-  Future<Directory> _resolvePublicMobileDownloadsDirectory() async {
-    if (Platform.isAndroid) {
-      // 1. Primary: public Download/iSmart Messenger folder on device storage
-      final primaryDownload = Directory('/storage/emulated/0/Download/iSmart Messenger');
-      try {
-        if (!await primaryDownload.exists()) {
-          await primaryDownload.create(recursive: true);
-        }
-        return primaryDownload;
-      } catch (_) {}
-
-      // 2. Secondary: public Download folder on device storage
-      final stdDownload = Directory('/storage/emulated/0/Download');
-      try {
-        if (await stdDownload.exists()) {
-          return stdDownload;
-        }
-      } catch (_) {}
-
-      // 3. Tertiary: external storage downloads directory from path_provider
-      try {
-        final extDirs = await getExternalStorageDirectories(type: StorageDirectory.downloads);
-        if (extDirs != null && extDirs.isNotEmpty) {
-          final target = Directory(p.join(extDirs.first.path, 'iSmart Messenger'));
-          if (!await target.exists()) {
-            await target.create(recursive: true);
-          }
-          return target;
-        }
-      } catch (_) {}
-    }
-
-    // 4. Fallback for iOS or restricted devices
-    final appDocs = await getApplicationDocumentsDirectory();
-    final target = Directory(p.join(appDocs.path, 'iSmart Messenger', 'Downloads'));
-    if (!await target.exists()) {
-      await target.create(recursive: true);
-    }
-    return target;
   }
 
   Future<void> _saveReceivedSticker(ChatMessage message) async {
@@ -2833,20 +2750,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       return;
     }
     try {
-      Uint8List? bytes;
-      try {
-        final path = await ref
-            .read(chatRepositoryProvider)
-            .downloadAttachment(message);
-        final file = File(path);
-        if (await file.exists()) {
-          bytes = await file.readAsBytes();
-        }
-      } catch (_) {}
-
-      bytes ??= await ref
-          .read(chatRepositoryProvider)
-          .fetchAttachmentBytes(message);
+      final bytes = await ref.read(chatRepositoryProvider).fetchAttachmentBytes(message);
 
       if (bytes.isEmpty) {
         throw Exception('ملف الملصق فارغ');
@@ -2888,18 +2792,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return directory;
   }
 
-  String _resolveUniquePath(String directoryPath, String fileName) {
-    final baseName = p.basenameWithoutExtension(fileName);
-    final extension = p.extension(fileName);
-    var candidate = p.join(directoryPath, fileName);
-    var counter = 1;
-    while (File(candidate).existsSync()) {
-      candidate = p.join(directoryPath, '${baseName}_$counter$extension');
-      counter++;
-    }
-    return candidate;
-  }
-
   Future<void> _openAttachment(ChatMessage message) async {
     if (message.isImageMessage) {
       return _showImagePreview(message);
@@ -2939,7 +2831,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
 
     // If not cached yet, download once and open
-    return _downloadAttachment(message, openAfterDownload: true);
+    await _downloadAttachment(message, openAfterDownload: true);
   }
 
   void _scrollToBottom({bool animated = false}) {
@@ -3311,6 +3203,37 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _nudgeMessage(ChatMessage message) async {
+    var result = 'تم إرسال طلب التنبيه';
+    try {
+      await ref.read(chatRepositoryProvider).nudgeMessage(message.id);
+    } catch (error) {
+      result = error.toString().replaceFirst('Exception: ', '');
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+  }
+
+  List<ChatMessage> _selectedFiles(List<ChatMessage> messages) {
+    if (_selectedMessageIds.isEmpty) return const [];
+    final albumIds = {
+      for (final message in messages)
+        if (_selectedMessageIds.contains(message.id) && message.isImageMessage)
+          message.metadata?['mediaGroupId']?.toString(),
+    }..removeWhere((id) => id == null || id.isEmpty);
+    return messages.where((message) {
+      if (message.isDeleted || message.id.startsWith('temp_') ||
+          !message.hasAttachment || !message.attachmentDownloadAllowed) return false;
+      return _selectedMessageIds.contains(message.id) || (message.isImageMessage &&
+          albumIds.contains(message.metadata?['mediaGroupId']?.toString()));
+    }).toList();
+  }
+
+  void _downloadSelected(List<ChatMessage> files) {
+    _clearSelection();
+    ref.read(chatDownloadQueueProvider.notifier).enqueue(files);
+    showChatDownloadQueue(context);
   }
 
   Future<void> _forwardSelectedMessages(List<ChatMessage> allMessages) async {
@@ -3958,6 +3881,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                         );
                                   },
                                 ),
+                                if (isMine && _data.type == 'direct' && !message.isScheduled && !message.isDeleted && !message.id.startsWith('temp_') && !message.seenBy.any((r) => r.userId != message.senderId)) ...[
+                                  _buildWhatsAppMenuDivider(isDark),
+                                  _buildWhatsAppContextMenuItem(title: 'تنبيه المستلم مرة أخرى',
+                                    icon: CupertinoIcons.bell, onTap: () => _nudgeMessage(message)),
+                                ],
                                 if (isMine) ...[
                                   _buildWhatsAppMenuDivider(isDark),
                                   _buildWhatsAppContextMenuItem(
@@ -5344,6 +5272,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 ),
           actions: [
             if (_selectionMode) ...[
+              if (_selectedFiles(loadedMessages).isNotEmpty)
+                IconButton(onPressed: () => _downloadSelected(_selectedFiles(loadedMessages)),
+                  icon: const Icon(Icons.download_rounded), tooltip: 'تنزيل الملفات المحددة'),
               IconButton(
                 onPressed: () => _forwardSelectedMessages(loadedMessages),
                 icon: const Icon(Icons.forward_to_inbox_rounded),
@@ -5355,6 +5286,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 tooltip: 'إلغاء التحديد',
               ),
             ] else ...[
+              const ChatDownloadQueueButton(),
               if (_data.type == 'group' && _data.createdBy == authUser?.id)
                 IconButton(
                   onPressed: () async {
@@ -5644,6 +5576,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ),
             Column(
               children: [
+                const ChatConnectionBanner(),
                 ValueListenableBuilder<GlobalVoiceSession?>(
                   valueListenable:
                       ChatAudioPlaybackCoordinator.activeSessionNotifier,
@@ -5926,6 +5859,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           (_data.pinnedMessage != null &&
                               _data.pinnedMessage!.content.trim().isNotEmpty);
 
+                      final albums = <String, List<ChatMessage>>{};
+                      for (final item in messages) {
+                        final group = item.metadata?['mediaGroupId']?.toString();
+                        if (item.isImageMessage && group != null && group.isNotEmpty) {
+                          (albums[group] ??= []).add(item);
+                        }
+                      }
+                      for (final album in albums.values) {
+                        album.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+                      }
                       return ListView.builder(
                         controller: _scrollController,
                         physics: const BouncingScrollPhysics(
@@ -6051,7 +5994,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           );
                           final isFocused = _focusedMessageId == message.id;
                           final isFavorited = message.isFavoritedBy(authUser?.id);
-                          final albumMessages = _albumFor(message, messages);
+                          final albumMessages = message.isImageMessage
+                              ? albums[message.metadata?['mediaGroupId']?.toString()] ?? const <ChatMessage>[]
+                              : const <ChatMessage>[];
                           final stableItemKey =
                               message.metadata?['clientMessageId']
                                   ?.toString() ??
@@ -6970,6 +6915,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                             color: status.color,
                                                                           ),
                                                                         )
+                                                                      else if (message.isPending)
+                                                                        Text(
+                                                                          'في انتظار الإرسال',
+                                                                          style: TextStyle(fontSize: 11, color: subTextColor),
+                                                                        )
                                                                       else
                                                                         AnimatedSwitcher(
                                                                           duration: const Duration(milliseconds: 220),
@@ -6983,6 +6933,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                           child: Icon(
                                                                             status.icon,
                                                                             key: ValueKey(status.icon),
+                                                                            semanticLabel: message.isPending ? 'الرسالة في انتظار الإرسال' : 'حالة الرسالة',
                                                                             size: 15,
                                                                             color: status.color,
                                                                           ),
@@ -7778,7 +7729,36 @@ class _ReactionWrap extends StatelessWidget {
             isMine: isMine,
             isDark: isDark,
             staggerIndex: i,
-            onTap: () => onToggle(reactions[i].key),
+            onTap: () {
+                final overview = ProviderScope.containerOf(context, listen: false)
+                    .read(chatOverviewControllerProvider).valueOrNull;
+                final conversation = overview?.conversations.where((c) => c.id == message.conversationId).firstOrNull;
+                final names = {
+                  for (final user in [...?overview?.users, ...?conversation?.members])
+                    user.id: user.displayName,
+                };
+                final savedNames = message.metadata?['reactorNames'];
+                final entry = reactions[i];
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text('تفاعل ${entry.key}'),
+                    content: SizedBox(width: 300, child: ListView.builder(
+                      shrinkWrap: true, itemCount: entry.value.length,
+                      itemBuilder: (_, index) => ListTile(
+                        title: Text(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
+                      ),
+                    )),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+                      TextButton(onPressed: () {
+                        Navigator.pop(ctx);
+                        onToggle(entry.key);
+                      }, child: Text(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
+                    ],
+                  ),
+                );
+              },
           ),
       ],
     );

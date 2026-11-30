@@ -24,7 +24,6 @@ class SystemMonitorScreen extends ConsumerStatefulWidget {
 class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
   int _currentTab = 0; // 0 = Deployment & Ops, 1 = Polls, 2 = Sessions, 3 = Errors
   final TextEditingController _searchController = TextEditingController();
-  bool? _errorResolvedFilter; // null = all, false = unresolved, true = resolved
 
   @override
   void dispose() {
@@ -34,7 +33,6 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
 
   void _openLiveTopologyScreen(
     BuildContext context,
-    SystemMonitorState state,
     SystemMonitorController notifier,
     bool isDark,
     ColorScheme cs,
@@ -43,7 +41,6 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, anim, secAnim) => LiveOperationsTopologyScreen(
-          state: state,
           notifier: notifier,
           isDark: isDark,
           cs: cs,
@@ -108,7 +105,16 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             // 1. Executive Apple SaaS Header
             _buildExecutiveHeader(context, state, notifier, isDark, cs),
 
-            // 2. Scrollable Body Content
+            _buildSegmentedTabsHeader(notifier),
+            if (state.failedSections.contains(['deployment', 'polls', 'sessions', 'errors'][_currentTab]) ||
+                state.failedSections.contains('stats'))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Text('تعذّر تحديث بعض البيانات. استخدم تحديث القسم لإعادة المحاولة.',
+                  style: TextStyle(color: cs.error)),
+              ),
+
+            // Scrollable content
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
@@ -116,14 +122,11 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Top Bento Telemetry KPI Strip (Shown on Sessions & Errors tabs)
-                    if (_currentTab >= 2) ...[
+                    if (_currentTab >= 2 && state.stats != null) ...[
                       _buildResponsiveTelemetryRow(state, isDark, cs),
                       const SizedBox(height: 18),
                     ],
 
-                    // Segmented Tabs Header
-                    _buildSegmentedTabsHeader(state, isDark, cs),
-                    const SizedBox(height: 16),
 
                     // Active Tab View
                     if (_currentTab == 0)
@@ -164,305 +167,54 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
   // ---------------------------------------------------------------------------
   // 1. EXECUTIVE APPLE SAAS HEADER
   // ---------------------------------------------------------------------------
-  Widget _buildExecutiveHeader(
-    BuildContext context,
-    SystemMonitorState state,
-    SystemMonitorController notifier,
-    bool isDark,
-    ColorScheme cs,
-  ) {
-    final isLoading =
-        state.isLoadingStats || state.isLoadingSessions || state.isLoadingErrors;
-    final dbOnline = state.stats?.databaseStatus == 'connected';
-    final latency = state.requestTelemetry?.avgLatencyMs ?? 14;
-    final uptimeStr = _formatUptime(state.stats?.uptimeSeconds ?? 0);
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(24, 18, 24, 16),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131926) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : const Color(0xFFE2E8F0),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 880;
-
-          // Title & Status Badges
-          final infoSection = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Live Telemetry Badges Strip
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // Server status pill
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: dbOnline
-                          ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                          : const Color(0xFFEF4444).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: dbOnline
-                            ? const Color(0xFF10B981).withValues(alpha: 0.3)
-                            : const Color(0xFFEF4444).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: dbOnline
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFEF4444),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          dbOnline ? 'الخادم متصل وجاهز' : 'الخادم غير متصل',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: dbOnline
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFEF4444),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Latency badge
-                  _buildHeaderPill(
-                    icon: Icons.bolt_rounded,
-                    label: '$latency ms زمن الاستجابة',
-                    color: const Color(0xFF0284C7),
-                    isDark: isDark,
-                  ),
-
-                  // Uptime badge
-                  _buildHeaderPill(
-                    icon: Icons.timer_outlined,
-                    label: 'مدة التشغيل: $uptimeStr',
-                    color: const Color(0xFF8B5CF6),
-                    isDark: isDark,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Title and Description
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF2563EB).withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.analytics_rounded,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'مراقبة وتشخيص النظام',
-                          style: TextStyle(
-                            fontSize: isCompact ? 22 : 26,
-                            fontWeight: FontWeight.w800,
-                            color:
-                                isDark ? Colors.white : const Color(0xFF0F172A),
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'لوحة القيادة المركزية لمتابعة أسطول الفروع، استهلاك الموارد، الجلسات الحية، وسجلات الاستقرار',
-                          style: TextStyle(
-                            fontSize: isCompact ? 13 : 14,
-                            height: 1.35,
-                            fontWeight: FontWeight.w500,
-                            color: isDark
-                                ? const Color(0xFF94A3B8)
-                                : const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-
-          // Action Buttons
-          final actionButtons = Wrap(
+  Widget _buildExecutiveHeader(BuildContext context, SystemMonitorState state,
+      SystemMonitorController notifier, bool isDark, ColorScheme cs) {
+    final loading = state.isLoadingStats || state.isLoadingDeployment ||
+        state.isLoadingTelemetry || state.isLoadingPolls ||
+        state.isLoadingSessions || state.isLoadingErrors;
+    final latency = state.requestTelemetry?.avgLatencyMs;
+    final database = switch (state.stats?.databaseStatus) {
+      'connected' => 'قاعدة البيانات متصلة',
+      null => 'حالة قاعدة البيانات غير متاحة',
+      _ => 'قاعدة البيانات غير متصلة',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
             spacing: 12,
-            runSpacing: 10,
+            runSpacing: 12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              // Refresh Button
+              if (!widget.isWrapped)
+                IconButton(tooltip: 'رجوع', onPressed: () => Navigator.maybePop(context),
+                  icon: const BackButtonIcon()),
+              Text('مراقبة وتشخيص النظام', style: Theme.of(context).textTheme.headlineSmall),
               FilledButton.tonalIcon(
-                onPressed: isLoading ? null : () => notifier.refreshAll(),
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh_rounded, size: 20),
-                label: Text(
-                  isLoading ? 'جاري الفحص...' : 'تحديث البيانات',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                onPressed: loading ? null : () => notifier.refreshSection(_currentTab),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(loading ? 'جارٍ التحديث' : 'تحديث القسم'),
               ),
-
-              // Interactive n8n Topology Button
-              FilledButton.icon(
-                onPressed: () => _openLiveTopologyScreen(
-                  context,
-                  state,
-                  notifier,
-                  isDark,
-                  cs,
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF6D5A), // n8n Coral
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  shadowColor: const Color(0xFFFF6D5A).withValues(alpha: 0.35),
-                ),
-                icon: const Icon(Icons.hub_rounded, size: 20),
-                label: const Text(
-                  'خريطة العمارة والشبكة (n8n)',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: () => _openLiveTopologyScreen(context, notifier, isDark, cs),
+                icon: const Icon(Icons.hub_outlined),
+                label: const Text('خريطة الشبكة'),
               ),
             ],
-          );
-
-          if (isCompact) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                infoSection,
-                const SizedBox(height: 14),
-                actionButtons,
-              ],
-            );
-          }
-
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: infoSection),
-              const SizedBox(width: 16),
-              actionButtons,
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildHeaderPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required bool isDark,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: color.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
           ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 20, runSpacing: 6, children: [
+            Text(database, style: TextStyle(color: cs.onSurfaceVariant)),
+            if (latency != null) Text('متوسط زمن طلبات السيرفر ${latency.round()} ms',
+              style: TextStyle(color: cs.onSurfaceVariant)),
+          ]),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 2. RESPONSIVE TELEMETRY BENTO ROW (SESSIONS & ERRORS TABS)
-  // ---------------------------------------------------------------------------
   Widget _buildResponsiveTelemetryRow(
     SystemMonitorState state,
     bool isDark,
@@ -804,192 +556,35 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
   // ---------------------------------------------------------------------------
   // 3. SEGMENTED TABS HEADER
   // ---------------------------------------------------------------------------
-  Widget _buildSegmentedTabsHeader(
-    SystemMonitorState state,
-    bool isDark,
-    ColorScheme cs,
-  ) {
-    final liveCount = state.stats?.liveSocketsCount ?? 0;
-    final errorsCount = state.errorsTotal;
-    final installedBranches =
-        state.deploymentData?.summary.installedBranchesCount ?? 0;
-    final totalBranches = state.deploymentData?.summary.totalBranches ?? 0;
-    final pollsCount =
-        state.pollsData?.total ?? (state.pollsData?.items.length ?? 0);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 920;
-
-        return Container(
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF131926)
-                : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : const Color(0xFFE2E8F0),
+  Widget _buildSegmentedTabsHeader(SystemMonitorController notifier) {
+    const tabs = [
+      ('الفروع والتحديثات', Icons.hub_outlined),
+      ('الاستطلاعات', Icons.poll_outlined),
+      ('جلسات الأجهزة', Icons.devices_outlined),
+      ('سجل الأخطاء', Icons.error_outline_rounded),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            ChoiceChip(
+              label: Text(tabs[i].$1),
+              avatar: Icon(tabs[i].$2, size: 18),
+              selected: i == _currentTab,
+              onSelected: (selected) {
+                if (!selected) return;
+                setState(() => _currentTab = i);
+                notifier.refreshSection(i);
+              },
             ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildSegmentedTabItem(
-                  title: isCompact ? 'الفروع والعمليات' : 'انتشار الفروع والعمليات',
-                  badge: totalBranches > 0
-                      ? '$installedBranches/$totalBranches'
-                      : null,
-                  icon: Icons.hub_rounded,
-                  index: 0,
-                  isDark: isDark,
-                  cs: cs,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: _buildSegmentedTabItem(
-                  title: isCompact ? 'استطلاعات الرأي' : 'استطلاعات الرأي والتصويت',
-                  badge: '$pollsCount',
-                  icon: Icons.poll_rounded,
-                  index: 1,
-                  isDark: isDark,
-                  cs: cs,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: _buildSegmentedTabItem(
-                  title: isCompact ? 'الجلسات الحية' : 'الأجهزة والجلسات الحية',
-                  badge: '$liveCount',
-                  icon: Icons.devices_rounded,
-                  index: 2,
-                  isDark: isDark,
-                  cs: cs,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: _buildSegmentedTabItem(
-                  title: isCompact ? 'سجل الأخطاء' : 'سجل المشاكل والأخطاء',
-                  badge: '$errorsCount',
-                  badgeColor: errorsCount > 0 ? const Color(0xFFEF4444) : null,
-                  icon: Icons.bug_report_rounded,
-                  index: 3,
-                  isDark: isDark,
-                  cs: cs,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSegmentedTabItem({
-    required String title,
-    required IconData icon,
-    required int index,
-    required bool isDark,
-    required ColorScheme cs,
-    String? badge,
-    Color? badgeColor,
-  }) {
-    final isSelected = _currentTab == index;
-
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _currentTab = index);
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? const Color(0xFF1E2638) : Colors.white)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: isSelected
-                  ? cs.primary
-                  : (isDark
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF64748B)),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected
-                      ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                      : (isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF64748B)),
-                ),
-              ),
-            ),
-            if (badge != null) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? (badgeColor ?? cs.primary).withValues(alpha: 0.15)
-                      : (isDark
-                          ? Colors.white.withValues(alpha: 0.07)
-                          : const Color(0xFFE2E8F0)),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'monospace',
-                    color: isSelected
-                        ? (badgeColor ?? cs.primary)
-                        : (isDark
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFF475569)),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+        ],
       ),
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 4. SESSIONS TAB
-  // ---------------------------------------------------------------------------
   Widget _buildSessionsTab(
     SystemMonitorState state,
     SystemMonitorController notifier,
@@ -1542,13 +1137,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
     bool isDark,
     ColorScheme cs,
   ) {
-    // Filter errors locally or via controller
-    final filteredErrors = state.errors.where((e) {
-      if (_errorResolvedFilter != null) {
-        return e.resolved == _errorResolvedFilter;
-      }
-      return true;
-    }).toList();
+    final filteredErrors = state.errors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1587,22 +1176,22 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   // Filter chips
                   _buildErrorFilterChip(
                     label: 'الكل',
-                    selected: _errorResolvedFilter == null,
-                    onTap: () => setState(() => _errorResolvedFilter = null),
+                    selected: state.resolvedFilter == null,
+                    onTap: () => notifier.loadErrors(userId: state.selectedUserId, sessionId: state.selectedSessionId, resolved: null),
                     isDark: isDark,
                     cs: cs,
                   ),
                   _buildErrorFilterChip(
                     label: '🔴 بانتظار الحل',
-                    selected: _errorResolvedFilter == false,
-                    onTap: () => setState(() => _errorResolvedFilter = false),
+                    selected: state.resolvedFilter == false,
+                    onTap: () => notifier.loadErrors(userId: state.selectedUserId, sessionId: state.selectedSessionId, resolved: false),
                     isDark: isDark,
                     cs: cs,
                   ),
                   _buildErrorFilterChip(
                     label: '🟢 تم الحل',
-                    selected: _errorResolvedFilter == true,
-                    onTap: () => setState(() => _errorResolvedFilter = true),
+                    selected: state.resolvedFilter == true,
+                    onTap: () => notifier.loadErrors(userId: state.selectedUserId, sessionId: state.selectedSessionId, resolved: true),
                     isDark: isDark,
                     cs: cs,
                   ),
@@ -1686,7 +1275,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
         else if (filteredErrors.isEmpty)
           _buildEmptyState(
             title: 'لا توجد أخطاء مسجلة',
-            subtitle: 'كافة التطبيقات والأنظمة تعمل باستقرار تام ودون بلاغات برمجية',
+            subtitle: 'لا توجد نتائج مطابقة للفلتر الحالي.',
             icon: Icons.check_circle_outline_rounded,
             isDark: isDark,
             cs: cs,

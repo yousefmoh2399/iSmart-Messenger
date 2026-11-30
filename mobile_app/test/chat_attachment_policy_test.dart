@@ -1,8 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app/features/chat/models/chat_models.dart';
 import 'package:mobile_app/features/chat/utils/chat_attachment_policy.dart';
 
 void main() {
+  test('legacy PDF metadata restores missing names and preserves existing PDF extensions', () {
+    ChatMessage parse(String? name) => ChatMessage.fromJson({
+      'id': 'message', 'conversationId': 'chat', 'senderId': 'sender',
+      'mimeType': 'application/pdf', 'messageType': 'file', 'fileName': name,
+    });
+    expect(parse('تقرير').fileName, 'تقرير.pdf');
+    expect(parse(null).fileName, 'attachment.pdf');
+    expect(parse('تقرير.PDF').fileName, 'تقرير.PDF');
+  });
   test('allows extensions when the blocklist is empty', () {
     expect(isChatAttachmentExtensionBlocked('archive.EXE'), isFalse);
   });

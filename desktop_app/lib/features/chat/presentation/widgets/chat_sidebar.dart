@@ -14,6 +14,7 @@ import 'create_chat_folder_dialog.dart';
 import '../../utils/chat_search_utils.dart';
 import 'chat_list_item.dart';
 import 'chat_ui_helpers.dart';
+import '../chat_transfer_manager.dart';
 import 'instant_clipboard_sync_dialog.dart';
 
 class ChatSidebar extends ConsumerWidget {
@@ -79,6 +80,7 @@ class ChatSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = ref.watch(chatFoldersProvider).valueOrNull ?? [];
+    final conversationById = {for (final conversation in conversations) conversation.id: conversation};
     final folderConversationIds = folders.expand((f) => f.conversationIds).toSet();
     final baseTheme = Theme.of(context);
     final colorScheme = baseTheme.colorScheme;
@@ -120,7 +122,7 @@ class ChatSidebar extends ConsumerWidget {
         ? currentUser!.fullName
         : (currentUser?.username ?? 'مستخدم');
 
-    final unreadTotal = conversations.fold<int>(
+    final unreadTotal = overview.conversations.fold<int>(
       0,
       (sum, c) => sum + c.unreadCount,
     );
@@ -254,7 +256,8 @@ class ChatSidebar extends ConsumerWidget {
     final matchingUsers = <ChatDirectoryUser>[];
     final usersByDepartment = <DepartmentSummary?, List<ChatDirectoryUser>>{};
     final usersByBranch = <BranchSummary?, List<ChatDirectoryUser>>{};
-    if (currentFilter != ChatSidebarFilter.rooms &&
+    if (currentFilter != ChatSidebarFilter.unread &&
+        currentFilter != ChatSidebarFilter.rooms &&
         currentFilter != ChatSidebarFilter.favorites &&
         currentFilter != ChatSidebarFilter.archived) {
       for (final user in allKnownUsers.values) {
@@ -343,8 +346,9 @@ class ChatSidebar extends ConsumerWidget {
       return conversationActivityAt(b).compareTo(conversationActivityAt(a));
     }
 
+    final showUnread = currentFilter == ChatSidebarFilter.unread;
     final matchingConversations = conversations
-        .where((c) => !folderConversationIds.contains(c.id))
+        .where((c) => showUnread || !folderConversationIds.contains(c.id))
         .where((c) => ChatSearchUtils.matchesConversation(
               conversation: c,
               query: query,
@@ -353,7 +357,7 @@ class ChatSidebar extends ConsumerWidget {
         .toList();
 
     final unarchivedConversations = matchingConversations
-        .where((c) => !c.isArchived)
+        .where((c) => showUnread || !c.isArchived)
         .toList()
       ..sort(compareConversations);
 
@@ -391,6 +395,11 @@ class ChatSidebar extends ConsumerWidget {
               currentThemeMode: currentThemeMode,
               isDark: isDark,
               appearance: appearance,
+              showUnread: showUnread,
+              onToggleUnread: () {
+                searchController.clear();
+                onFilterChanged(showUnread ? ChatSidebarFilter.all : ChatSidebarFilter.unread);
+              },
               conversations: conversations,
               currentUserId: currentUserId,
               selectedConversationId: selectedConversationId,
@@ -421,6 +430,10 @@ class ChatSidebar extends ConsumerWidget {
                 _SidebarHeader(
                   userLabel: userLabel,
                   unreadTotal: unreadTotal,
+                  onShowUnread: () {
+                    searchController.clear();
+                    onFilterChanged(ChatSidebarFilter.unread);
+                  },
                   canOpenAdmin:
                       currentUser?.can('canCreateUsers') == true ||
                       currentUser?.can('canCreateDepartments') == true,
@@ -526,6 +539,14 @@ class ChatSidebar extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           _FilterChip(
+                            label: 'غير مقروء',
+                            selected: currentFilter == ChatSidebarFilter.unread,
+                            isDark: isDark,
+                            appearance: appearance,
+                            onTap: () => onFilterChanged(ChatSidebarFilter.unread),
+                          ),
+                          const SizedBox(width: 6),
+                          _FilterChip(
                             label: 'مباشر',
                             selected: currentFilter == ChatSidebarFilter.direct,
                             isDark: isDark,
@@ -603,7 +624,7 @@ class ChatSidebar extends ConsumerWidget {
                       primary: true,
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
                       children: [
-                        if (folders.isNotEmpty)
+                        if (!showUnread && folders.isNotEmpty)
                           ...folders.map((folder) => Padding(
                                 padding: const EdgeInsets.only(bottom: 2),
                                 child: ChatFolderInlineItem(
@@ -611,32 +632,8 @@ class ChatSidebar extends ConsumerWidget {
                                   unreadBadgeColor: appearance.unreadBadgeColor,
                                   currentUserId: currentUserId,
                                   conversations: folder.conversationIds
-                                      .map((id) => conversations.firstWhere(
-                                            (c) => c.id == id,
-                                            orElse: () => ChatConversation(
-                                              id: id,
-                                              type: 'unknown',
-                                              name: '',
-                                              description: '',
-                                              departmentId: null,
-                                              createdBy: null,
-                                              members: [],
-                                              admins: [],
-                                              broadcastPublisherIds: [],
-                                              blockedMemberIds: [],
-                                              pinnedMessage: null,
-                                              lastMessage: null,
-                                              unreadCount: 0,
-                                              isArchived: false,
-                                              isMuted: false,
-                                              isPinned: false,
-                                              isFavorite: false,
-                                              isActive: false,
-                                              createdAt: DateTime.now(),
-                                              updatedAt: DateTime.now(),
-                                            ),
-                                          ))
-                                      .where((c) => c.type != 'unknown')
+                                      .map((id) => conversationById[id])
+                                      .whereType<ChatConversation>()
                                       .toList(),
                                   buildConversation: (c) => ChatListItem(
                                     conversation: c,
@@ -714,10 +711,10 @@ class ChatSidebar extends ConsumerWidget {
                         // ── Regular Filtering (when not searching) ─────────────────
                         if (query.isEmpty) ...[
                           // 1. ALL TAB: Unified chronological stream of all conversations (Latest first)
-                          if (currentFilter == ChatSidebarFilter.all) ...[
+                          if (currentFilter == ChatSidebarFilter.all || showUnread) ...[
                             if (unarchivedConversations.isEmpty)
                               _SidebarInlineNotice(
-                                label: 'لا توجد محادثات مفتوحة حاليًا. اختر زميلًا من تبويب "مباشر" أو "الأقسام" لبدء محادثة.',
+                                label: showUnread ? 'لا توجد محادثات غير مقروءة.' : 'لا توجد محادثات مفتوحة حاليًا.',
                                 appearance: appearance,
                                 isDark: isDark,
                               )
@@ -1039,7 +1036,7 @@ class ChatSidebar extends ConsumerWidget {
                             isDark: isDark,
                           )
                         else if (query.isEmpty &&
-                            currentFilter != ChatSidebarFilter.all &&
+                            !showUnread && currentFilter != ChatSidebarFilter.all &&
                             departmentRooms.isEmpty &&
                             groupConversations.isEmpty &&
                             directConversations.isEmpty &&
@@ -1091,6 +1088,8 @@ class _CompactChatSidebar extends StatelessWidget {
     required this.canOpenAdmin,
     required this.onConversationSelected,
     required this.onCreateConversation,
+    required this.onToggleUnread,
+    required this.showUnread,
     required this.onRefresh,
     required this.onOpenAdmin,
     required this.onOpenTickets,
@@ -1112,6 +1111,8 @@ class _CompactChatSidebar extends StatelessWidget {
   final bool canOpenAdmin;
   final ValueChanged<ChatConversation> onConversationSelected;
   final VoidCallback onCreateConversation;
+  final VoidCallback onToggleUnread;
+  final bool showUnread;
   final VoidCallback onRefresh;
   final VoidCallback onOpenAdmin;
   final VoidCallback onOpenTickets;
@@ -1198,6 +1199,14 @@ class _CompactChatSidebar extends StatelessWidget {
                 //   color: appearance.accent,
                 //   onPressed: onToggleTheme,
                 // ),
+                const ChatTransferQueueButton(),
+                IconButton(
+                  tooltip: showUnread ? 'عرض كل المحادثات' : 'غير مقروء',
+                  isSelected: showUnread,
+                  icon: const Icon(Icons.mark_chat_unread_outlined),
+                  selectedIcon: Icon(Icons.mark_chat_unread, color: appearance.accent),
+                  onPressed: onToggleUnread,
+                ),
                 // const SizedBox(height: 6),
                 // _CompactSidebarIconButton(
                 //   tooltip: 'تحديث',
@@ -1430,6 +1439,7 @@ class _SidebarHeader extends ConsumerWidget {
   const _SidebarHeader({
     required this.userLabel,
     required this.unreadTotal,
+    required this.onShowUnread,
     required this.canOpenAdmin,
     required this.currentThemeMode,
     required this.isDark,
@@ -1451,6 +1461,7 @@ class _SidebarHeader extends ConsumerWidget {
   final String? currentUserId;
   final String userLabel;
   final int unreadTotal;
+  final VoidCallback onShowUnread;
   final bool canOpenAdmin;
   final ThemeMode currentThemeMode;
   final bool isDark;
@@ -1544,8 +1555,10 @@ class _SidebarHeader extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      unreadTotal > 0 ? '$unreadTotal غير مقروءة' : 'متصل',
+                    InkWell(
+                      onTap: onShowUnread,
+                      child: Text(
+                      unreadTotal > 0 ? '$unreadTotal غير مقروءة' : 'لا رسائل غير مقروءة',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1559,10 +1572,12 @@ class _SidebarHeader extends ConsumerWidget {
                             ? FontWeight.w500
                             : FontWeight.w400,
                       ),
+                      ),
                     ),
                   ],
                 ),
               ),
+              const ChatTransferQueueButton(),
               _TgIconButton(
                 tooltip: 'محادثة جديدة',
                 icon: Iconsax.message,

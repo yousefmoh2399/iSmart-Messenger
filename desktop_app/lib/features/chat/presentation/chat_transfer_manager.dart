@@ -16,7 +16,7 @@ import '../utils/chat_attachment_policy.dart';
 
 enum ChatTransferType { upload, download }
 
-enum ChatTransferStatus { running, completed, failed }
+enum ChatTransferStatus { queued, running, completed, failed }
 
 class ChatTransferTask {
   const ChatTransferTask({
@@ -117,12 +117,65 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
   int _lastProgressUpdateTimestamp = 0;
   final Map<String, Timer> _cleanupTimers = <String, Timer>{};
   final Map<String, CancelToken> _activeCancelTokens = <String, CancelToken>{};
+  final _downloadSources = <String, ChatMessage>{};
+  bool _drainingDownloads = false;
+  int _generation = 0;
+
+  void enqueueDownloads(Iterable<ChatMessage> files) {
+    for (final file in files) {
+      if (file.isDeleted || !file.attachmentDownloadAllowed || state.tasks.any((task) =>
+          task.messageId == file.id && (task.isRunning || task.status == ChatTransferStatus.queued))) continue;
+      final id = _nextTaskId('download');
+      _downloadSources[id] = file;
+      _upsertTask(ChatTransferTask(id: id, conversationId: file.conversationId,
+        messageId: file.id, fileName: file.fileName ?? 'مرفق', type: ChatTransferType.download,
+        status: ChatTransferStatus.queued, progress: 0, createdAt: DateTime.now()));
+    }
+    unawaited(_drainDownloads());
+  }
+
+  Future<void> _drainDownloads() async {
+    if (_drainingDownloads) return;
+    _drainingDownloads = true;
+    final generation = _generation;
+    try {
+      while (generation == _generation) {
+        final next = state.tasks.where((task) => task.status == ChatTransferStatus.queued).firstOrNull;
+        if (next == null) return;
+        final source = _downloadSources[next.id];
+        if (source == null) {
+          dismissTask(next.id);
+          continue;
+        }
+        await startDownload(message: source, queuedTaskId: next.id);
+        if (generation != _generation) return;
+        if (state.tasks.any((task) => task.id == next.id && task.status == ChatTransferStatus.queued)) {
+          _upsertTask(next.copyWith(status: ChatTransferStatus.failed, errorMessage: 'تعذّر حفظ الملف'));
+        }
+      }
+    } finally {
+      if (generation == _generation) _drainingDownloads = false;
+    }
+  }
+
+  void retryDownload(String id) {
+    final source = _downloadSources[id];
+    if (source == null) return;
+    dismissTask(id);
+    enqueueDownloads([source]);
+  }
+
+  void stopDownloads() {
+    for (final task in [...state.tasks]) {
+      if (task.isDownload && (task.isRunning || task.status == ChatTransferStatus.queued)) cancelTask(task.id);
+    }
+  }
 
   void cancelTask(String taskId) {
     _cleanupTimers.remove(taskId)?.cancel();
     final cancelToken = _activeCancelTokens.remove(taskId);
     cancelToken?.cancel('تم إلغاء النقل من قبل المستخدم.');
-    if (kIsWeb && web_bridge.isElectron()) {
+    if (cancelToken != null && kIsWeb && web_bridge.isElectron()) {
       unawaited(web_bridge.cancelElectronDownload(taskId));
       unawaited(web_bridge.cancelElectronUpload(taskId));
     }
@@ -135,13 +188,21 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
           errorMessage: task.isUpload ? 'تم إلغاء الرفع' : 'تم إلغاء التحميل',
         ),
       );
-      _scheduleTaskCleanup(taskId, delay: const Duration(seconds: 2));
+      if (task.isUpload) _scheduleTaskCleanup(taskId, delay: const Duration(seconds: 2));
     }
   }
 
   @override
   ChatTransferManagerState build() {
+    ref.watch(currentUserProvider.select((user) => user?.id));
     ref.onDispose(() {
+      _generation++;
+      _drainingDownloads = false;
+      for (final token in _activeCancelTokens.values) {
+        token.cancel();
+      }
+      _activeCancelTokens.clear();
+      _downloadSources.clear();
       for (final timer in _cleanupTimers.values) {
         timer.cancel();
       }
@@ -189,6 +250,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
 
   void dismissTask(String taskId) {
     _cleanupTimers.remove(taskId)?.cancel();
+    _downloadSources.remove(taskId);
     state = state.copyWith(
       tasks: state.tasks.where((t) => t.id != taskId).toList(growable: false),
     );
@@ -320,6 +382,8 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
     bool openAfterDownload = false,
     void Function(String savedPath)? onCompleted,
     void Function(String errorMessage)? onError,
+    void Function(String taskId)? onStarted,
+    String? queuedTaskId,
   }) async {
     final existingRunning = state.tasks
         .where(
@@ -338,7 +402,9 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
     final fileName = targetFilePath != null
         ? p.basename(targetFilePath)
         : (message.fileName ?? 'مرفق');
-    final taskId = _nextTaskId('download');
+    final taskId = queuedTaskId ?? _nextTaskId('download');
+    final generation = _generation;
+    _downloadSources[taskId] = message;
     final task = ChatTransferTask(
       id: taskId,
       conversationId: message.conversationId,
@@ -353,6 +419,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
 
     final cancelToken = CancelToken();
     _activeCancelTokens[taskId] = cancelToken;
+    onStarted?.call(taskId);
 
     try {
       final repo = ref.read(chatRepositoryProvider);
@@ -365,10 +432,11 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
         onProgress: (received, total) {
           final fraction =
               total <= 0 ? 0.0 : (received / total).clamp(0.0, 1.0).toDouble();
-          _updateTaskProgress(taskId, fraction);
+          if (generation == _generation && !cancelToken.isCancelled) _updateTaskProgress(taskId, fraction);
         },
       );
 
+      if (generation != _generation) return null;
       _activeCancelTokens.remove(taskId);
 
       _upsertTask(
@@ -378,7 +446,6 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
           savedPath: savedPath,
         ),
       );
-      _scheduleTaskCleanup(taskId, delay: const Duration(seconds: 3));
 
       if (openAfterDownload && savedPath.isNotEmpty) {
         await openDownloadedFilePath(savedPath);
@@ -407,19 +474,18 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
 
       return savedPath;
     } catch (error) {
+      if (generation != _generation) return null;
       _activeCancelTokens.remove(taskId);
       if (cancelToken.isCancelled) {
         return null;
       }
-      final raw = error.toString().trim();
-      final errMsg = raw.isEmpty ? 'تعذر تنزيل المرفق حاليًا' : raw;
+      final errMsg = 'تعذّر حفظ الملف. تحقق من الاتصال أو مجلد الحفظ.';
       _upsertTask(
         task.copyWith(
           status: ChatTransferStatus.failed,
           errorMessage: errMsg,
         ),
       );
-      _scheduleTaskCleanup(taskId, delay: const Duration(seconds: 6));
       onError?.call(errMsg);
       return null;
     }
@@ -480,277 +546,80 @@ final chatTransferManagerProvider =
       ChatTransferManager.new,
     );
 
-class ChatMultiTransferBanner extends ConsumerWidget {
-  const ChatMultiTransferBanner({
-    super.key,
-    required this.conversationId,
-    required this.isDark,
-  });
-
-  final String conversationId;
-  final bool isDark;
+class ChatTransferQueueButton extends ConsumerWidget {
+  const ChatTransferQueueButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transferState = ref.watch(chatTransferManagerProvider);
-    final localTasks =
-        transferState.recentOrActiveForConversation(conversationId);
-    final otherActiveTasks =
-        transferState.activeInOtherConversations(conversationId);
-
-    if (localTasks.isEmpty && otherActiveTasks.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      child: Material(
-        elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(14),
-        color: isDark ? const Color(0xFF1E2936) : colorScheme.surface,
-        child: Container(
-          constraints: const BoxConstraints(maxHeight: 168),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : colorScheme.outlineVariant,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (localTasks.length > 1 || otherActiveTasks.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.swap_vert_circle_rounded,
-                        size: 16,
-                        color: Color(0xFF3390EC),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          localTasks.isNotEmpty
-                              ? 'عمليات نقل الملفات الجارية (${localTasks.where((t) => t.isRunning).length} نشط)'
-                              : 'يوجد ${otherActiveTasks.length} عملية نقل ملفات تعمل في الخلفية بمحادثات أخرى',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: isDark
-                                ? Colors.white70
-                                : const Color(0xFF3390EC),
-                          ),
-                        ),
-                      ),
-                      if (otherActiveTasks.isNotEmpty && localTasks.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                const Color(0xFF3390EC).withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '+${otherActiveTasks.length} بالخلفية',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF3390EC),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              if (localTasks.isNotEmpty)
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: localTasks.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      final task = localTasks[index];
-                      return _TransferTaskRow(
-                        task: task,
-                        isDark: isDark,
-                        onDismiss: () => ref
-                            .read(chatTransferManagerProvider.notifier)
-                            .dismissTask(task.id),
-                        onCancel: () => ref
-                            .read(chatTransferManagerProvider.notifier)
-                            .cancelTask(task.id),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    final count = ref.watch(chatTransferManagerProvider.select((state) =>
+        state.tasks.where((task) => task.isDownload && !task.isCompleted).length));
+    return IconButton(
+      tooltip: 'تنزيلات الشات',
+      icon: Badge(isLabelVisible: count > 0, label: Text('$count'),
+        child: const Icon(Icons.download_outlined)),
+      onPressed: () => showChatTransfers(context),
     );
   }
 }
 
-class _TransferTaskRow extends StatelessWidget {
-  const _TransferTaskRow({
-    required this.task,
-    required this.isDark,
-    required this.onDismiss,
-    required this.onCancel,
-  });
-
-  final ChatTransferTask task;
-  final bool isDark;
-  final VoidCallback onDismiss;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isUpload = task.isUpload;
-    final accentColor = task.isFailed
-        ? const Color(0xFFE53935)
-        : (task.isCompleted
-              ? const Color(0xFF34C759)
-              : (isUpload ? const Color(0xFF3390EC) : const Color(0xFF007AFF)));
-
-    final percent = (task.progress * 100).clamp(0, 100).toStringAsFixed(0);
-    final statusLabel = task.isFailed
-        ? (task.errorMessage ?? 'فشل النقل')
-        : (task.isCompleted
-              ? (isUpload ? 'تم الإرسال ✓' : 'تم الحفظ ✓')
-              : (isUpload ? 'جاري الرفع $percent%' : 'جاري التحميل $percent%'));
-
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: accentColor.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            task.isFailed
-                ? Icons.error_outline_rounded
-                : (task.isCompleted
-                      ? Icons.check_circle_rounded
-                      : (isUpload
-                            ? Icons.upload_rounded
-                            : Icons.download_rounded)),
-            size: 17,
-            color: accentColor,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      task.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                        color: isDark ? Colors.white : const Color(0xFF1C2B3A),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    statusLabel,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                      color: accentColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  minHeight: 3.5,
-                  value: task.isRunning && task.progress <= 0
-                      ? null
-                      : task.progress.clamp(0.0, 1.0),
-                  backgroundColor: colorScheme.surfaceContainerHighest,
-                  valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+Future<void> showChatTransfers(BuildContext context) async {
+  await showDialog<void>(
+    context: context,
+    builder: (context) => Consumer(builder: (context, ref, _) {
+      final tasks = ref.watch(chatTransferManagerProvider).tasks.reversed.toList();
+      final manager = ref.read(chatTransferManagerProvider.notifier);
+      return AlertDialog(
+        title: const Text('نقل ملفات الشات'),
+        content: SizedBox(
+          width: 560,
+          height: 360,
+          child: tasks.isEmpty
+              ? const Center(child: Text('لم تبدأ أي عمليات نقل بعد.'))
+              : ListView.separated(
+                  itemCount: tasks.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final task = tasks[index];
+                    final status = switch (task.status) {
+                      ChatTransferStatus.queued => 'في انتظار التنزيل',
+                      ChatTransferStatus.running => task.isUpload ? 'جارٍ الرفع' : 'جارٍ التنزيل',
+                      ChatTransferStatus.completed => task.savedPath ?? 'اكتمل النقل',
+                      ChatTransferStatus.failed => task.errorMessage ?? 'تعذّر نقل الملف',
+                    };
+                    return ListTile(
+                      leading: Icon(task.isFailed ? Icons.error_outline : Icons.insert_drive_file_outlined),
+                      title: Text(task.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: task.isRunning
+                          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(status),
+                              LinearProgressIndicator(value: task.progress > 0 ? task.progress : null),
+                            ])
+                          : Text(status, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (task.isFailed && task.isDownload)
+                          IconButton(tooltip: 'إعادة المحاولة', icon: const Icon(Icons.refresh),
+                            onPressed: () => manager.retryDownload(task.id)),
+                        if (task.isCompleted && task.savedPath != null)
+                          IconButton(tooltip: 'عرض في المجلد', icon: const Icon(Icons.folder_open),
+                            onPressed: () => ChatTransferManager.revealDownloadedFileInFolder(task.savedPath!)),
+                        IconButton(
+                          tooltip: task.isRunning || task.status == ChatTransferStatus.queued ? 'إيقاف' : 'إزالة من القائمة',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => task.isRunning || task.status == ChatTransferStatus.queued
+                              ? manager.cancelTask(task.id) : manager.dismissTask(task.id),
+                        ),
+                      ]),
+                    );
+                  },
                 ),
-              ),
-            ],
-          ),
         ),
-        if (task.isCompleted && task.isDownload && task.savedPath != null) ...[
-          const SizedBox(width: 6),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-            tooltip: 'عرض في المجلد',
-            icon: const Icon(
-              Icons.folder_open_rounded,
-              size: 16,
-              color: Color(0xFF007AFF),
-            ),
-            onPressed: () =>
-                ChatTransferManager.revealDownloadedFileInFolder(task.savedPath!),
-          ),
+        actions: [
+          if (tasks.any((task) => task.isDownload &&
+              (task.isRunning || task.status == ChatTransferStatus.queued)))
+            TextButton(onPressed: manager.stopDownloads, child: const Text('إيقاف التنزيلات')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إغلاق')),
         ],
-        if (task.isRunning) ...[
-          const SizedBox(width: 4),
-          Tooltip(
-            message: 'إلغاء التحميل',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: onCancel,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 16,
-                  color: isDark ? Colors.redAccent : const Color(0xFFEF4444),
-                ),
-              ),
-            ),
-          ),
-        ] else ...[
-          const SizedBox(width: 4),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onDismiss,
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(
-                Icons.close_rounded,
-                size: 15,
-                color: isDark ? Colors.white38 : const Color(0xFF9AA7B6),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
+      );
+    }),
+  );
 }

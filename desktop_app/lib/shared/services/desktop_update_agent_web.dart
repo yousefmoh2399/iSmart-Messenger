@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config/app_config.dart';
 import '../../features/admin/data/update_management_repository.dart';
 import '../../features/admin/models/update_management_models.dart';
+import '../../features/admin/models/system_monitor_models.dart' show compareAppVersions;
 import '../models/app_user.dart';
 import 'desktop_update_state.dart';
 import 'desktop_update_state_store_web.dart';
@@ -120,6 +121,7 @@ class DesktopUpdateAgent {
   String? _deviceUid;
   DeviceHeartbeatResponse? _lastHeartbeatResponse;
   Future<DeviceHeartbeatResponse?>? _activeHeartbeatFuture;
+  int _heartbeatGeneration = 0;
   int _lastProgressReported = -1;
   String? _lastReportedStatus;
   String? _lastNotifiedAvailableVersion;
@@ -171,7 +173,6 @@ class DesktopUpdateAgent {
 
     if (web_bridge.isElectron()) {
       await _reconcilePostRestartState();
-      await _emitPreparedUpdateStateIfNeeded();
       // Register our device and LAN IP once on startup/login without background timers:
       unawaited(_runHeartbeat());
     }
@@ -193,6 +194,9 @@ class DesktopUpdateAgent {
     _isHeartbeatRunning = false;
     _isTaskRunning = false;
     _currentUser = null;
+    _heartbeatGeneration++;
+    _activeHeartbeatFuture = null;
+    _lastHeartbeatResponse = null;
   }
 
   void dispose() {
@@ -217,7 +221,14 @@ class DesktopUpdateAgent {
       }
     }
 
-    final future = _doRunHeartbeat();
+    final generation = ++_heartbeatGeneration;
+    final future = _doRunHeartbeat(generation).timeout(const Duration(seconds: 25), onTimeout: () {
+      if (_heartbeatGeneration == generation) {
+        _heartbeatGeneration++;
+        _addEvent(DesktopUpdateEvent.heartbeatError('انتهت مهلة فحص التحديثات.'));
+      }
+      throw TimeoutException('انتهت مهلة فحص التحديثات.');
+    });
     _activeHeartbeatFuture = future;
     try {
       final response = await future;
@@ -226,11 +237,11 @@ class DesktopUpdateAgent {
       if (throwOnError) rethrow;
       return _lastHeartbeatResponse;
     } finally {
-      _activeHeartbeatFuture = null;
+      if (identical(_activeHeartbeatFuture, future)) _activeHeartbeatFuture = null;
     }
   }
 
-  Future<DeviceHeartbeatResponse> _doRunHeartbeat() async {
+  Future<DeviceHeartbeatResponse> _doRunHeartbeat(int generation) async {
     _isHeartbeatRunning = true;
     try {
       final isElectron = web_bridge.isElectron();
@@ -265,10 +276,11 @@ class DesktopUpdateAgent {
         autoUpdateEnabled: isElectron,
         silentInstallEnabled: isElectron,
       );
+      if (_disposed || generation != _heartbeatGeneration) return response;
       _lastHeartbeatResponse = response;
       final hasPending = response.pendingTasks.isNotEmpty;
       final hasNewer = response.latestRelease != null &&
-          !_areVersionsEqual(appVersion, response.latestRelease!.version);
+          compareAppVersions(response.latestRelease!.version, appVersion) > 0;
 
       if (hasPending || hasNewer) {
         hasUpdateAvailableNotifier.value = true;
@@ -293,11 +305,16 @@ class DesktopUpdateAgent {
         }
       } else {
         hasUpdateAvailableNotifier.value = false;
+        if (!_isTaskRunning) {
+          hasPreparedUpdateNotifier.value = false;
+          downloadProgressNotifier.value = null;
+          statusMessageNotifier.value = null;
+        }
         _lastNotifiedAvailableVersion = null;
         _lastNotifiedDownloadedVersion = null;
         try {
           final currentState = await _stateStore.load();
-          if (currentState.status == 'downloaded') {
+          if (!_isTaskRunning && ['downloaded', 'rolled_back', 'downloading'].contains(currentState.status)) {
             await _stateStore.clear();
           }
         } catch (_) {}
@@ -308,14 +325,16 @@ class DesktopUpdateAgent {
         }
       }
 
-      if (isElectron && response.pendingTasks.isNotEmpty && !_isTaskRunning) {
-        unawaited(_executePendingTask(response.pendingTasks.first));
+      if (isElectron && !_isTaskRunning) {
+        if (response.pendingTasks.isNotEmpty) {
+          unawaited(_executePendingTask(response.pendingTasks.first));
+        } else if (hasNewer) {
+          unawaited(_emitPreparedUpdateStateIfNeeded(response.latestRelease!.version).catchError((_) {}));
+        }
       }
       return response;
     } catch (error) {
-      _eventsController.add(
-        DesktopUpdateEvent.heartbeatError(error.toString()),
-      );
+      if (generation == _heartbeatGeneration) _addEvent(DesktopUpdateEvent.heartbeatError(error.toString()));
       rethrow;
     } finally {
       _isHeartbeatRunning = false;
@@ -405,8 +424,10 @@ class DesktopUpdateAgent {
       // Deterministic per-device stagger before initiating automatic update
       // download so all PCs in a branch do not flood the VPN tunnel together.
       final stagger = computeAutoUpdateStagger(_deviceUid ?? task.id);
+      final userId = _currentUser?.id;
       await Future<void>.delayed(stagger);
-      if (_disposed || _currentUser == null) {
+      if (_disposed || userId == null || _currentUser?.id != userId ||
+          _lastHeartbeatResponse?.pendingTasks.any((pending) => pending.id == task.id) != true) {
         return;
       }
 
@@ -438,7 +459,8 @@ class DesktopUpdateAgent {
           ? resolvedUrl
           : '${_repository.baseUrl.replaceAll(RegExp(r'/+$'), '')}${resolvedUrl.startsWith('/') ? '' : '/'}$resolvedUrl';
 
-      final token = await _repository.getAccessToken();
+      final token = Uri.parse(absoluteUrl).queryParameters.containsKey('token')
+          ? null : await _repository.getAccessToken();
 
       hasUpdateAvailableNotifier.value = true;
       downloadProgressNotifier.value = 0.0;
@@ -454,16 +476,16 @@ class DesktopUpdateAgent {
         downloadProgressNotifier.value = progress / 100.0;
         statusMessageNotifier.value = message;
 
-        if (status == 'downloading') {
+        if (status == 'downloading' || status == 'waiting') {
           _eventsController.add(
             DesktopUpdateEvent.status(
               taskId: task.id,
-              status: 'downloading',
+              status: status,
               message: message,
               progress: progress,
             ),
           );
-          unawaited(
+          if (status == 'downloading') unawaited(
             _reportTaskProgress(
               taskId: task.id,
               status: 'downloading',
@@ -528,6 +550,8 @@ class DesktopUpdateAgent {
         ),
       );
     } catch (error) {
+      downloadProgressNotifier.value = null;
+      statusMessageNotifier.value = 'تعذّر تنزيل التحديث. يمكنك إعادة المحاولة.';
       await _stateStore.markFailed(error.toString());
       await _reportTaskProgress(
         taskId: task.id,
@@ -868,7 +892,14 @@ class DesktopUpdateAgent {
       await restartToApplyPreparedUpdate();
       return;
     }
-    await checkNow();
+    final local = await _stateStore.load();
+    final taskId = local.taskId;
+    final uid = _deviceUid ??= await _loadOrCreateDeviceUid();
+    if (local.status == 'failed' && taskId != null && RegExp(r'^[0-9a-f]{24}$', caseSensitive: false).hasMatch(taskId)) {
+      await _repository.reportTaskProgress(taskId: taskId, deviceUid: uid,
+        status: 'pending', progress: 0, message: 'إعادة المحاولة من الجهاز');
+    }
+    await checkNowDetailed();
   }
 
   Future<void> _reconcilePostRestartState() async {
@@ -934,8 +965,9 @@ class DesktopUpdateAgent {
     }
   }
 
-  Future<void> _emitPreparedUpdateStateIfNeeded() async {
+  Future<void> _emitPreparedUpdateStateIfNeeded(String approvedVersion) async {
     final taskState = await _stateStore.load();
+    if (taskState.targetVersion == null || !_areVersionsEqual(taskState.targetVersion!, approvedVersion)) return;
     final taskId = taskState.taskId?.trim();
     if (taskId == null || taskId.isEmpty) {
       return;

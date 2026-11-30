@@ -363,18 +363,17 @@ Future<String?> pickElectronSavePath({
   return null;
 }
 
-Future<bool> copyElectronFile({
+Future<String?> copyElectronAttachment({
   required String sourcePath,
   required String destinationPath,
+  required bool uniqueName,
 }) async {
-  if (!isElectron()) return false;
-  final result = _asStringMap(
-    await _callElectron('copyFile', {
-      'sourcePath': sourcePath,
-      'destinationPath': destinationPath,
-    }),
-  );
-  return result['success'] == true;
+  final result = _asStringMap(await _callElectron('copyFile', {
+    'sourcePath': sourcePath,
+    'destinationPath': destinationPath,
+    'uniqueName': uniqueName,
+  }));
+  return result['success'] == true ? result['path']?.toString() : null;
 }
 
 Future<String?> pickElectronDirectory({
@@ -855,9 +854,10 @@ void _ensureVisibilityListener() {
   html.window.onFocus.listen((_) => clearBrowserAttention());
 }
 
-Future<void> playBrowserAudioAsset(String assetPath) async {
+Future<void> playBrowserAudioAsset(String assetPath, {double volume = 1.0}) async {
   try {
-    if (isElectron()) {
+    if (volume <= 0) return;
+    if (isElectron() && volume == 1) {
       final result = await _callElectron('playAudioAsset', {
         'assetPath': assetPath,
       });
@@ -883,6 +883,7 @@ Future<void> playBrowserAudioAsset(String assetPath) async {
     }
     html.window.console.log('[web-bridge] playBrowserAudioAsset src: $src');
     final audio = html.AudioElement(src)
+      ..volume = volume
       ..preload = 'auto'
       ..autoplay = false;
     await audio.play();
@@ -1477,6 +1478,7 @@ Future<Map<String, dynamic>> cancelElectronUpload(String transferId) async {
 Future<Map<String, dynamic>> downloadElectronChatAttachment({
   required String url,
   required String destinationPath,
+  bool uniqueName = false,
   String? token,
   String? transferId,
   void Function(int received, int total)? onProgress,
@@ -1497,6 +1499,7 @@ Future<Map<String, dynamic>> downloadElectronChatAttachment({
   }
   try {
     final res = await _callElectron('downloadChatAttachment', {
+      'uniqueName': uniqueName,
       'url': url,
       'destinationPath': destinationPath,
       if (token != null && token.isNotEmpty) 'token': token,

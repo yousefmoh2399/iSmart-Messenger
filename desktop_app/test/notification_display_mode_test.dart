@@ -5,6 +5,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('legacy preferences default to full volume and preserve a saved mute', () async {
+    SharedPreferences.setMockInitialValues({'prefs_notification_tone_id': 'chime'});
+    final store = UserPreferencesStore();
+    final original = await store.load();
+    expect(original.notificationVolume, 1.0);
+    await store.save(original.copyWith(notificationVolume: 0));
+    final restored = await store.load();
+    expect(restored.notificationVolume, 0);
+    expect(restored.notificationToneId, 'chime');
+  });
 
   group('NotificationDisplayMode Tests', () {
     test('defaultMode is all', () {

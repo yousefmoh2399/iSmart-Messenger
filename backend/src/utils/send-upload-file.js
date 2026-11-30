@@ -1,7 +1,9 @@
 const path = require("path");
 const fs = require("fs").promises;
 
-const { fileExists, resolveStoredUploadPath } = require("./storage-paths");
+const { resolveStoredUploadPath } = require("./storage-paths");
+
+const unreachableCodes = new Set(["EHOSTUNREACH", "ENETUNREACH", "ENETDOWN"]);
 
 async function sendUploadFile(
   res,
@@ -16,12 +18,35 @@ async function sendUploadFile(
   } = {},
 ) {
   const resolvedPath = resolveStoredUploadPath(storedPath);
-  if (!resolvedPath || !(await fileExists(resolvedPath))) {
+  if (!resolvedPath) {
     console.warn(`[${logLabel}] Missing file`, {
       storedPath,
       resolvedPath,
     });
     res.status(404).json({ message: notFoundMessage });
+    return;
+  }
+
+  try {
+    const stat = await fs.stat(resolvedPath, { bigint: true });
+    if (!stat.isFile()) {
+      res.status(404).json({ message: notFoundMessage });
+      return;
+    }
+    res.setHeader("ETag", ['"', stat.ino.toString(16), "-", stat.size.toString(16),
+      "-", stat.mtimeNs.toString(16), "-", stat.ctimeNs.toString(16), '"'].join(""));
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR"].includes(error.code)) {
+      res.status(404).json({ message: notFoundMessage });
+    } else {
+      console.warn(`[${logLabel}] upload storage unavailable`, {
+        resolvedPath,
+        code: error.code,
+        syscall: error.syscall ?? null,
+      });
+      const status = unreachableCodes.has(error.code) ? 503 : 500;
+      res.status(status).json({ message: "File storage is temporarily unavailable." });
+    }
     return;
   }
 
@@ -50,7 +75,11 @@ async function sendUploadFile(
     res.setHeader("Content-Type", resolvedContentType);
   }
   if (disposition) {
-    const resolvedFileName = String(fileName || path.basename(resolvedPath)).trim() || "file";
+    let resolvedFileName = String(fileName || path.basename(resolvedPath)).trim() || "file";
+    if (resolvedContentType?.split(";")[0].trim().toLowerCase() === "application/pdf" &&
+        !resolvedFileName.toLowerCase().endsWith(".pdf")) {
+      resolvedFileName = resolvedFileName.replace(/[. ]+$/, "") + ".pdf";
+    }
     res.setHeader(
       "Content-Disposition",
       `${disposition}; filename="${encodeURIComponent(resolvedFileName)}"`,
@@ -67,16 +96,22 @@ async function sendUploadFile(
       error.message === "Request aborted" ||
       error.status === 416;
 
+    const networkFailure = unreachableCodes.has(error.code);
+    const disconnected = Boolean(res.req?.aborted || res.socket?.destroyed || res.destroyed);
     if (!isClientAbort) {
-      console.warn(`[${logLabel}] sendFile failed`, {
+      console.warn(`[${logLabel}] ${networkFailure ? "network unreachable while serving file" : "sendFile failed"}`, {
         storedPath,
         resolvedPath,
         code: error.code,
+        syscall: error.syscall ?? null,
+        headersSent: res.headersSent,
+        clientDisconnected: disconnected,
+        source: error.path ? "storage" : disconnected ? "connection" : "unknown",
         message: error.message,
       });
     }
 
-    if (res.headersSent) {
+    if (res.destroyed || res.writableEnded || res.socket?.destroyed || res.headersSent) {
       return;
     }
 
@@ -90,6 +125,10 @@ async function sendUploadFile(
       return;
     }
 
+    if (networkFailure) {
+      res.status(503).json({ message: "File transfer temporarily unavailable." });
+      return;
+    }
     res.status(500).json({ message: "Failed to read file." });
   });
 }

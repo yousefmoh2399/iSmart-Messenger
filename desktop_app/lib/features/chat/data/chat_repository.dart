@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -36,6 +37,12 @@ class ChatRepository {
   final Set<String> _missingAttachmentPreviewUrls = <String>{};
   final Map<String, Future<Uint8List>> _attachmentPreviewLoads =
       <String, Future<Uint8List>>{};
+
+  int _activePreviewLoads = 0;
+  final _previewWaiters = Queue<Completer<void>>();
+  final Map<String, Uint8List> _previewBytes = {};
+  int _previewByteCount = 0;
+  static const _previewByteLimit = 12 * 1024 * 1024;
 
   final ApiClient _apiClient;
   final AuthRepository _authRepository;
@@ -690,6 +697,16 @@ class ChatRepository {
     );
   }
 
+  Future<void> nudgeMessage(String messageId) async {
+    try {
+      await _apiClient.dio.post<dynamic>('/api/chat/messages/$messageId/nudge');
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      throw Exception(data is Map && data['message'] is String
+          ? data['message'] : 'تعذّر إرسال التنبيه');
+    }
+  }
+
   Future<ChatMessage> toggleReaction({
     required String messageId,
     required String emoji,
@@ -1136,15 +1153,12 @@ class ChatRepository {
           preferredDirectoryPath: targetFilePath == null && targetDirPath.isNotEmpty ? targetDirPath : null,
         );
         if (cachedPath != null && cachedPath.isNotEmpty) {
-          if (targetFilePath != null) {
-            final copied = await web_bridge.copyElectronFile(
-              sourcePath: cachedPath,
-              destinationPath: targetFilePath,
-            );
-            if (copied) return targetFilePath;
-          } else {
-            return cachedPath;
-          }
+          final saved = await web_bridge.copyElectronAttachment(
+            sourcePath: cachedPath,
+            destinationPath: existingPath,
+            uniqueName: targetFilePath == null,
+          );
+          if (saved != null) return saved;
         }
 
         // Direct streaming download via Electron (zero Dart memory, zero UI thread lag)
@@ -1154,10 +1168,12 @@ class ChatRepository {
           final res = await web_bridge.downloadElectronChatAttachment(
             url: downloadUrl,
             destinationPath: existingPath,
+            uniqueName: targetFilePath == null,
             token: token,
             transferId: transferId,
             onProgress: onProgress,
           );
+          if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
           if (res['success'] == true && res['path'] != null) {
             return res['path'].toString();
           }
@@ -1282,26 +1298,48 @@ class ChatRepository {
 
   Future<Uint8List> fetchAttachmentPreviewBytes(ChatMessage message) async {
     final cacheKey = _attachmentPreviewCacheKey(message);
-    final existingLoad = _attachmentPreviewLoads[cacheKey];
-    if (existingLoad != null) {
-      return existingLoad;
+    final cached = _previewBytes.remove(cacheKey);
+    if (cached != null) {
+      _previewBytes[cacheKey] = cached;
+      return cached;
     }
-    final load = _fetchAttachmentPreviewBytes(message);
+    final pending = _attachmentPreviewLoads[cacheKey];
+    if (pending != null) return pending;
+    final load = _loadPreviewWithLimit(message);
     _attachmentPreviewLoads[cacheKey] = load;
-    
-    // Prevent infinite growth: max 100 items
-    if (_attachmentPreviewLoads.length > 100) {
-      final firstKey = _attachmentPreviewLoads.keys.first;
-      _attachmentPreviewLoads.remove(firstKey);
-    }
-    
-    load.catchError((e, st) {
-      if (identical(_attachmentPreviewLoads[cacheKey], load)) {
-        _attachmentPreviewLoads.remove(cacheKey);
+    try {
+      final bytes = await load;
+      if (bytes.length <= _previewByteLimit) {
+        while (_previewBytes.isNotEmpty && (_previewByteCount + bytes.length > _previewByteLimit ||
+            _previewBytes.length >= 100)) {
+          _previewByteCount -= _previewBytes.remove(_previewBytes.keys.first)!.length;
+        }
+        _previewBytes[cacheKey] = bytes;
+        _previewByteCount += bytes.length;
       }
-      Error.throwWithStackTrace(e, st);
-    });
-    return load;
+      return bytes;
+    } finally {
+      _attachmentPreviewLoads.remove(cacheKey);
+    }
+  }
+
+  Future<Uint8List> _loadPreviewWithLimit(ChatMessage message) async {
+    if (_activePreviewLoads >= 2) {
+      final waiter = Completer<void>();
+      _previewWaiters.add(waiter);
+      await waiter.future;
+    } else {
+      _activePreviewLoads++;
+    }
+    try {
+      return await _fetchAttachmentPreviewBytes(message);
+    } finally {
+      if (_previewWaiters.isEmpty) {
+        _activePreviewLoads--;
+      } else {
+        _previewWaiters.removeFirst().complete();
+      }
+    }
   }
 
   Future<Uint8List> _fetchAttachmentPreviewBytes(ChatMessage message) async {
@@ -1561,7 +1599,7 @@ class ChatRepository {
   String _attachmentPreviewCacheKey(ChatMessage message) {
     return [
       message.id,
-      message.updatedAt.toIso8601String(),
+      message.metadata?['localFilePath']?.toString() ?? '',
       message.fileUrl ?? '',
       message.fileName ?? '',
     ].join('|');

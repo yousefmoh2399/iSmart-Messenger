@@ -32,6 +32,7 @@ const {
   getMessageReadReceiptsHandler,
   postChatMessage,
   patchChatMessage,
+  nudgeChatMessage,
   reactToChatMessage,
   toggleFavoriteChatMessage,
   markSeen,
@@ -339,6 +340,8 @@ router.patch(
   validateRequest,
   reactToChatMessage,
 );
+
+router.post("/messages/:id/nudge", [param("id").isMongoId()], validateRequest, nudgeChatMessage);
 
 router.patch("/messages/:id/favorite", toggleFavoriteChatMessage);
 

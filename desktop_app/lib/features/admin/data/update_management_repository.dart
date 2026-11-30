@@ -304,7 +304,7 @@ class UpdateManagementRepository {
         },
       },
       options: Options(
-        extra: {'requestSource': 'updateCheck.manualOrSocketEvent'},
+        extra: {'requestSource': 'updateCheck.manualOrSocketEvent', 'boundedUpdateRequest': true},
       ),
     );
     final payload = _extractData(response.data);
@@ -331,6 +331,7 @@ class UpdateManagementRepository {
       },
       options: Options(
         extra: {
+          'boundedUpdateRequest': true,
           'requestSource': 'update.progressTelemetry',
           'skipErrorLog': true,
         },

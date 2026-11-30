@@ -21,33 +21,12 @@ const https = require("https");
 const os = require("os");
 const path = require("path");
 
-// Windows 7 / Electron 22 compatibility: Apply GPU/sandbox flags early (before app 'ready').
-// These prevent crashes on Windows 7 which lacks modern GPU compositing APIs.
-if (process.platform === 'win32') {
-  const release = os.release(); // e.g. "6.1.7601" for Win7, "6.2.xxxx" for Win8+
-  const major = parseInt(release.split('.')[0], 10);
-  const minor = parseInt(release.split('.')[1], 10);
-  const isWin7OrOlder = major < 6 || (major === 6 && minor < 2);
-  const forceSoftwareGpu = process.argv.includes('--disable-gpu') || process.env.ISMART_DISABLE_GPU === '1';
-  if (forceSoftwareGpu) {
-    app.disableHardwareAcceleration();
-  } else if (isWin7OrOlder) {
-    // Disable GPU sandbox — Windows 7 sandbox layer is incompatible with Chromium 108+
-    app.commandLine.appendSwitch('disable-gpu-sandbox');
-
-
-    // Disable Direct2D font rendering (uses GDI fallback on Win7)
-    app.commandLine.appendSwitch('disable-directwrite-for-ui');
-    // Force hardware rasterization with D3D9 ANGLE backend (fast 60fps on Win7 legacy drivers)
-    app.commandLine.appendSwitch('enable-gpu-rasterization');
-    app.commandLine.appendSwitch('enable-zero-copy');
-    app.commandLine.appendSwitch('ignore-gpu-blocklist');
-    // Disable DX12 (not available on Win7)
-    app.commandLine.appendSwitch('use-angle', 'd3d9');
-  } else {
-    app.commandLine.appendSwitch('enable-gpu-rasterization');
-    app.commandLine.appendSwitch('enable-zero-copy');
-  }
+// Apply the known-working software rendering path before app readiness on Win7.
+if (process.platform === "win32" &&
+    (/^6\.[01]\./.test(os.release()) || process.argv.includes("--disable-gpu") ||
+     process.env.ISMART_DISABLE_GPU === "1")) {
+  app.commandLine.appendSwitch("disable-gpu");
+  app.disableHardwareAcceleration();
 }
 
 const { createPrintToolResolver } = require("./printing/print_tool_resolver");
@@ -513,7 +492,8 @@ app.on("second-instance", () => {
 app.commandLine.appendSwitch("disable-dev-shm-usage");
 app.commandLine.appendSwitch("no-sandbox");
 app.commandLine.appendSwitch("ignore-certificate-errors");
-app.commandLine.appendSwitch("proxy-bypass-list", "<-loopback>,127.0.0.1,localhost");
+// Private server IPs should follow Windows' local/VPN routes.
+app.commandLine.appendSwitch("proxy-bypass-list", "127.0.0.1;localhost;10.0.0.0/8;172.16.0.0/12;192.168.0.0/16");
 
 
 app.commandLine.appendSwitch("renderer-process-limit", "3");
@@ -526,29 +506,6 @@ app.commandLine.appendSwitch("js-flags", "--max-old-space-size=512");
 app.commandLine.appendSwitch("disk-cache-size", "67108864");
 app.commandLine.appendSwitch("font-render-hinting", "medium");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
-
-// Graphics Performance Tuning:
-// On Windows 7 (NT 6.1), disabling hardware acceleration forces CPU software emulation (SwiftShader),
-// which pegs dual-core CPUs at 100% and freezes the app when scrolling or typing.
-// Instead, we force the mature DirectX 9 ANGLE backend with GPU rasterization,
-// which runs at 60fps on virtually all legacy Intel/AMD/Nvidia drivers on Windows 7.
-/* Graphics tuning configured in early init
-if (os.release().startsWith("6.1")) {
-  const forceSoftware = process.argv.includes("--disable-gpu") || process.env.ISMART_DISABLE_GPU === "1";
-  if (forceSoftware) {
-    app.disableHardwareAcceleration();
-  } else {
-    app.commandLine.appendSwitch("use-angle", "d3d9");
-    app.commandLine.appendSwitch("ignore-gpu-blocklist");
-    app.commandLine.appendSwitch("enable-gpu-rasterization");
-    app.commandLine.appendSwitch("enable-zero-copy");
-  }
-} else {
-  app.commandLine.appendSwitch("enable-gpu-rasterization");
-  app.commandLine.appendSwitch("enable-zero-copy");
-}
-
-*/
 
 app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
   event.preventDefault();
@@ -1707,11 +1664,11 @@ function safeFileName(value) {
   return clean || "file";
 }
 
-function uniqueOutputPath(directory, fileName) {
+function uniqueOutputPath(directory, fileName, reserved) {
   const parsed = path.parse(safeFileName(fileName));
   let candidate = path.join(directory, `${parsed.name}${parsed.ext}`);
   let index = 1;
-  while (fs.existsSync(candidate)) {
+  while (fs.existsSync(candidate) || reserved?.has(candidate.toLowerCase())) {
     candidate = path.join(directory, `${parsed.name} (${index})${parsed.ext}`);
     index += 1;
   }
@@ -2144,10 +2101,10 @@ function _doFetchOnce(targetUrl, headers, redirectCount) {
 // prevents duplicate avatar/image downloads from flooding slow branch VPNs.
 let _fetchUrlBufferActive = 0;
 const _fetchUrlBufferQueue = [];
-const _FETCH_URL_BUFFER_CONCURRENCY = 4;
+const _FETCH_URL_BUFFER_CONCURRENCY = 2;
 const _fetchUrlBufferInFlight = new Map();
 const _fetchUrlBufferCache = new Map();
-const _FETCH_URL_BUFFER_CACHE_MAX_ENTRIES = 64;
+const _FETCH_URL_BUFFER_CACHE_MAX_ENTRIES = 32;
 const _FETCH_URL_BUFFER_CACHE_MAX_ITEM_BYTES = 512 * 1024;
 const _FETCH_URL_BUFFER_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -4219,14 +4176,26 @@ ipcMain.handle("chat:upload-attachment", async (_event, payload = {}) => {
 });
 
 const activeDownloadRequests = new Map();
+const reservedDownloadPaths = new Set();
+const configuredChatRate = Number(process.env.ISMART_CHAT_DOWNLOAD_KIB_PER_SEC);
+const chatBytesPerSecond = Number.isFinite(configuredChatRate) && configuredChatRate >= 32
+  ? configuredChatRate * 1024 : 256 * 1024;
+let nextChatReadAt = 0;
+const updateBytesPerSecond = 128 * 1024;
+
 
 ipcMain.handle("files:download-chat-attachment", async (_event, payload = {}) => {
-  const { url, destinationPath, token, transferId } = payload;
+  const { url, token, transferId } = payload;
+  let destinationPath = payload.destinationPath;
   if (!url || !destinationPath) {
     return { success: false, error: "Missing url or destinationPath" };
   }
   try {
     const dir = path.dirname(destinationPath);
+    if (payload.uniqueName) {
+      destinationPath = uniqueOutputPath(dir, path.basename(destinationPath), reservedDownloadPaths);
+      reservedDownloadPaths.add(destinationPath.toLowerCase());
+    }
     if (!fs.existsSync(dir)) {
       await fs.promises.mkdir(dir, { recursive: true });
     }
@@ -4246,10 +4215,12 @@ ipcMain.handle("files:download-chat-attachment", async (_event, payload = {}) =>
           total,
         });
       }
-    }, transferId);
+    }, transferId, { paceChatDownload: true });
     return { success: true, path: destinationPath };
   } catch (err) {
     return { success: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    if (payload.uniqueName) reservedDownloadPaths.delete(destinationPath.toLowerCase());
   }
 });
 
@@ -4285,8 +4256,16 @@ ipcMain.handle("files:copy-file", async (_event, payload = {}) => {
     if (!fs.existsSync(dir)) {
       await fs.promises.mkdir(dir, { recursive: true });
     }
-    await fs.promises.copyFile(sourcePath, destinationPath);
-    return { success: true, path: destinationPath };
+    const output = payload.uniqueName
+      ? uniqueOutputPath(dir, path.basename(destinationPath), reservedDownloadPaths)
+      : destinationPath;
+    if (payload.uniqueName) reservedDownloadPaths.add(output.toLowerCase());
+    try {
+      await fs.promises.copyFile(sourcePath, output, payload.uniqueName ? fs.constants.COPYFILE_EXCL : 0);
+      return { success: true, path: output };
+    } finally {
+      if (payload.uniqueName) reservedDownloadPaths.delete(output.toLowerCase());
+    }
   } catch (err) {
     return { success: false, error: String(err && err.message ? err.message : err) };
   }
@@ -4758,7 +4737,8 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
     let attempt = 0;
     let busyWaitCount = 0;
     const maxAttempts = 10;
-    const maxBusyWaits = 20;
+    const queueDeadline = Date.now() + 4 * 60 * 60 * 1000;
+    let redirectCount = 0;
 
     const settleResolve = (value) => {
       if (isSettled) return;
@@ -4804,9 +4784,10 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
     // Guard against stale or mismatched .part files from a previous version or failed run
     if (fs.existsSync(partPath)) {
       const savedMeta = readPartMeta();
+      const strongValidator = savedMeta?.etag?.startsWith('"') && savedMeta.etag.endsWith('"');
       const urlMatches = savedMeta && savedMeta.urlKey === baseUrlKey;
       const checksumMatches = !expectedChecksum || !savedMeta || !savedMeta.checksumSha256 || savedMeta.checksumSha256.toLowerCase() === expectedChecksum;
-      if (!savedMeta || !urlMatches || !checksumMatches) {
+      if (!savedMeta || !urlMatches || !checksumMatches || (options.paceChatDownload && !strongValidator)) {
         clearPartialArtifacts();
       }
     }
@@ -4858,13 +4839,14 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
         "Accept": "*/*",
         "Cache-Control": "no-cache",
       };
-      if (token) {
+      const sameOrigin = parsedUrl.origin === new URL(url).origin;
+      if (token && sameOrigin) {
         headers["Authorization"] = "Bearer " + token;
       }
-      if (branchCodeHeader) {
+      if (sameOrigin && branchCodeHeader) {
         headers["X-Branch-Code"] = branchCodeHeader;
       }
-      if (deviceUidHeader) {
+      if (sameOrigin && deviceUidHeader) {
         headers["X-Device-Uid"] = deviceUidHeader;
       }
       if (existingBytes > 0) {
@@ -4919,8 +4901,11 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
           attemptSettled = true;
           if (timeoutTimer) clearTimeout(timeoutTimer);
           response.resume();
-          const redirectUrl = new URL(response.headers.location, parsedUrl).toString();
-          return runAttempt(redirectUrl);
+          const redirectUrl = new URL(response.headers.location, parsedUrl);
+          if (++redirectCount > 5 || !["https:", "http:"].includes(redirectUrl.protocol)) {
+            return settleReject(new Error("Invalid download redirect."));
+          }
+          return runAttempt(redirectUrl.toString());
         }
 
         // Handle 429 / 503 update download admission queue without burning fatal retries or deleting .part
@@ -4932,7 +4917,9 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
           }
           response.resume();
           busyWaitCount += 1;
-          if (busyWaitCount > maxBusyWaits) {
+          const hasQueueHint = options.paceUpdateDownload && response.headers["retry-after"];
+          if (hasQueueHint ? Date.now() >= queueDeadline : busyWaitCount > 4) {
+            attempt = maxAttempts;
             attemptSettled = false;
             return failAttempt(
               new Error("Download server busy too long. Status code: " + statusCode),
@@ -4945,15 +4932,14 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
               : 15;
           const jitterMs = Math.floor(Math.random() * 9000) + 1000;
           const waitMs = baseWaitSec * 1000 + jitterMs;
-          console.warn(
-            `[downloadFile] Server busy (HTTP ${statusCode}), keeping partial file and retrying in ${waitMs}ms (wait ${busyWaitCount}/${maxBusyWaits})...`,
-          );
+          options.onWaiting?.(Math.ceil(waitMs / 1000));
           if (retryTimer) {
             clearTimeout(retryTimer);
           }
           retryTimer = setTimeout(() => {
             retryTimer = null;
             if (!isCancelled) {
+              redirectCount = 0;
               runAttempt(url);
             }
           }, waitMs);
@@ -4962,11 +4948,14 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
 
         // Handle 416 Range Not Satisfiable (file size changed on server or corrupted .part)
         if (statusCode === 416) {
-          attemptSettled = true;
-          if (timeoutTimer) clearTimeout(timeoutTimer);
           response.resume();
-          clearPartialArtifacts();
-          return runAttempt(url);
+          return failAttempt(new Error("HTTP 416 for update or attachment"), { resetPartial: true });
+        }
+
+        if ([401, 403, 410].includes(statusCode) || (statusCode === 404 && !options.paceChatDownload)) {
+          attempt = maxAttempts;
+          response.resume();
+          return failAttempt(new Error("File unavailable. HTTP " + statusCode));
         }
 
         const isPartial = statusCode === 206;
@@ -4979,6 +4968,10 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
         let receivedBytes = 0;
 
         if (isPartial) {
+          if (options.paceChatDownload && (!existingBytes || savedMeta?.etag !== response.headers.etag)) {
+            response.resume();
+            return failAttempt(new Error("Attachment changed during download."), { resetPartial: true });
+          }
           const contentRange = response.headers["content-range"] || "";
           const rangeMatch = contentRange.match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
           if (!rangeMatch) {
@@ -5041,8 +5034,32 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
             return;
           }
           receivedBytes += chunk.length;
-          if (currentStream) {
-            currentStream.write(chunk);
+          const fileStream = currentStream;
+          const needsDrain = fileStream && !fileStream.write(chunk);
+          const now = Date.now();
+          let delay = 0;
+          if (options.paceChatDownload) {
+            nextChatReadAt = Math.max(now, nextChatReadAt) +
+              chunk.length * 1000 / chatBytesPerSecond;
+            delay = Math.ceil(nextChatReadAt - now);
+          } else if (options.paceUpdateDownload) {
+            delay = Math.ceil(chunk.length * 1000 / updateBytesPerSecond);
+          }
+          if (needsDrain || delay > 0) {
+            response.pause();
+            let readyToRead = delay === 0;
+            let readyToWrite = !needsDrain;
+            const resumeIfReady = () => {
+              if (readyToRead && readyToWrite && !isCancelled && !attemptSettled) response.resume();
+            };
+            if (needsDrain) fileStream.once("drain", () => {
+              readyToWrite = true;
+              resumeIfReady();
+            });
+            if (delay > 0) setTimeout(() => {
+              readyToRead = true;
+              resumeIfReady();
+            }, delay);
           }
           resetInactivityTimer();
           if (onProgress) {
@@ -5159,6 +5176,7 @@ function downloadFile(url, destinationPath, token, onProgress, transferId, optio
         retryTimer = setTimeout(() => {
           retryTimer = null;
           if (!isCancelled) {
+            redirectCount = 0;
             runAttempt(targetUrl);
           }
         }, delay);
@@ -5350,7 +5368,14 @@ ipcMain.handle("updater:start-update", async (event, payload = {}) => {
         });
       },
       null,
-      { checksumSha256, branchCode, deviceUid }
+      {
+        checksumSha256, branchCode, deviceUid, paceUpdateDownload: true,
+        onWaiting: (seconds) => sendUpdaterProgress({
+          status: "waiting",
+          progress: 0,
+          message: "في انتظار دور التنزيل على شبكة الفرع (" + seconds + " ث).",
+        }, { force: true }),
+      }
     );
 
     const effectiveChecksum =

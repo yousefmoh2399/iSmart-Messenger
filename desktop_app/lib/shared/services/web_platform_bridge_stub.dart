@@ -119,10 +119,11 @@ Future<List<Map<String, dynamic>>?> pickElectronFiles({
 
 Future<bool> cancelElectronDownload(String transferId) async => false;
 
-Future<bool> copyElectronFile({
+Future<String?> copyElectronAttachment({
   required String sourcePath,
   required String destinationPath,
-}) async => false;
+  required bool uniqueName,
+}) async => null;
 
 Future<String?> pickElectronSavePath({
   required String defaultFileName,
@@ -200,7 +201,7 @@ void showBrowserAttention(String title) {}
 
 void clearBrowserAttention() {}
 
-Future<void> playBrowserAudioAsset(String assetPath) async {}
+Future<void> playBrowserAudioAsset(String assetPath, {double volume = 1.0}) async {}
 
 Future<void> playElectronAudioAsset(String assetPath) async {}
 
@@ -403,6 +404,7 @@ Future<Map<String, dynamic>> cancelElectronUpload(String transferId) async =>
 Future<Map<String, dynamic>> downloadElectronChatAttachment({
   required String url,
   required String destinationPath,
+  bool uniqueName = false,
   String? token,
   String? transferId,
   void Function(int received, int total)? onProgress,

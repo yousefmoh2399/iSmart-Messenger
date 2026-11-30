@@ -1116,6 +1116,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _InsetGroup(
           title: 'نغمة الإشعارات والتنبيه الصوتي',
           children: [
+            ListTile(
+              title: const Text('مستوى صوت التنبيه داخل التطبيق'),
+              trailing: DropdownButton<double>(
+                value: preferences.notificationVolume,
+                items: [0.0, 0.25, 0.5, 0.75, 1.0].map((v) =>
+                  DropdownMenuItem(value: v, child: Text('${(v * 100).round()}%'))).toList(),
+                onChanged: (v) {
+                  if (v != null) ref.read(userPreferencesControllerProvider.notifier).setNotificationVolume(v);
+                },
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(

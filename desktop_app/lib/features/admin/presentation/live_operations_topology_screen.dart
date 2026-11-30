@@ -183,13 +183,11 @@ class _CoreServiceNode {
 class LiveOperationsTopologyScreen extends ConsumerStatefulWidget {
   const LiveOperationsTopologyScreen({
     super.key,
-    required this.state,
     required this.notifier,
     required this.isDark,
     required this.cs,
   });
 
-  final SystemMonitorState state;
   final SystemMonitorController notifier;
   final bool isDark;
   final ColorScheme cs;
@@ -232,6 +230,8 @@ class _LiveOperationsTopologyScreenState
   double _lastCanvasWidth = 1220.0;
   double _lastCanvasHeight = 740.0;
   bool _isSocketConnected = false;
+  late final ChatSocketService _monitorSocket;
+  SystemMonitorState get _monitorState => ref.read(systemMonitorControllerProvider);
 
   // Card layout constants (sized generously so text NEVER overflows outside cards)
   static const Size _gatewayCardSize = Size(290, 126);
@@ -251,6 +251,14 @@ class _LiveOperationsTopologyScreenState
       duration: const Duration(milliseconds: 1200),
     )..addListener(_onAnimationFrame);
 
+    _monitorSocket = ref.read(chatSocketServiceProvider);
+    ref.listenManual(systemMonitorControllerProvider, (previous, next) {
+      if (previous?.deploymentData == next.deploymentData &&
+          previous?.sessions == next.sessions && previous?.stats == next.stats &&
+          previous?.requestTelemetry == next.requestTelemetry) return;
+      setState(_initCoreNodesAndFleet);
+      _syncWireFlowAnimation();
+    });
     _initCoreNodesAndFleet();
     _buildInitialLogs();
     _syncWireFlowAnimation();
@@ -265,6 +273,9 @@ class _LiveOperationsTopologyScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _listenToLiveSocket();
+        if (_monitorState.sessions.isEmpty && !_monitorState.isLoadingSessions) {
+          widget.notifier.refreshSessions();
+        }
       }
     });
   }
@@ -281,17 +292,6 @@ class _LiveOperationsTopologyScreenState
     }
     if (stateChanged) {
       setState(() {});
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant LiveOperationsTopologyScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.state.deploymentData != widget.state.deploymentData ||
-        oldWidget.state.sessions != widget.state.sessions ||
-        oldWidget.state.stats != widget.state.stats) {
-      _initCoreNodesAndFleet();
-      _syncWireFlowAnimation();
     }
   }
 
@@ -314,6 +314,7 @@ class _LiveOperationsTopologyScreenState
     _wireFlowController.dispose();
     _interactiveController.dispose();
     _socketSub?.cancel();
+    if (_monitorSocket.isConnected) _monitorSocket.socket?.emit('system_monitor_subscription', false);
     _countdownTicker?.cancel();
     _searchCtrl.dispose();
     super.dispose();
@@ -323,18 +324,18 @@ class _LiveOperationsTopologyScreenState
   // CORE NODES & REAL FLEET DATA INITIALIZATION
   // ══════════════════════════════════════════════════════════════════════════════
   void _initCoreNodesAndFleet() {
-    final stats = widget.state.stats;
-    final telemetry = widget.state.requestTelemetry;
-    final summary = widget.state.deploymentData?.summary;
+    final stats = _monitorState.stats;
+    final telemetry = _monitorState.requestTelemetry;
+    final summary = _monitorState.deploymentData?.summary;
     final targetVer =
         summary?.targetAppVersion ?? summary?.currentAppVersion ?? '1.1.22';
 
     final rps = telemetry?.rps ?? 0.0;
-    final latency = telemetry?.avgLatencyMs ?? (stats != null ? 14 : 0);
+    final latency = telemetry?.avgLatencyMs;
     final activeReqs = telemetry?.activeRequests ?? 0;
-    final dbStatus = stats?.databaseStatus ?? 'connected';
-    final dbHost = stats?.databaseHost ?? 'cluster0.ismart';
-    final dbName = stats?.databaseName ?? 'ismart-prod';
+    final dbStatus = stats?.databaseStatus ?? 'غير متاح';
+    final dbHost = stats?.databaseHost ?? 'غير متاح';
+    final dbName = stats?.databaseName ?? 'غير متاح';
     final cpuCores = stats?.cpuCores ?? 8;
     final memUsedGb = stats != null
         ? (stats.usedMemoryBytes / (1024 * 1024 * 1024)).toStringAsFixed(1)
@@ -369,7 +370,7 @@ class _LiveOperationsTopologyScreenState
       executionCount: prevCounts['node_gateway'] ?? 0,
       metrics: {
         'معدل الطلبات': '$rps req/s',
-        'زمن الاستجابة': '$latency ms',
+        'زمن الاستجابة': latency == null ? 'غير متاح' : '${latency.round()} ms',
         'العمليات الجارية': '$activeReqs طلب نشط',
         'حالة الاتصال': 'متصل 🟢 100%',
       },
@@ -511,8 +512,8 @@ class _LiveOperationsTopologyScreenState
 
     // 3. Extract all physical devices strictly from REAL data (branches & sessions)
     _allFleetDevices.clear();
-    final allBranches = widget.state.deploymentData?.branches ?? [];
-    final allSessions = widget.state.sessions;
+    final allBranches = _monitorState.deploymentData?.branches ?? [];
+    final allSessions = _monitorState.sessions;
 
     for (final branch in allBranches) {
       if (branch.devices.isNotEmpty) {
@@ -590,7 +591,7 @@ class _LiveOperationsTopologyScreenState
 
   void _buildInitialLogs() {
     _liveLogs.clear();
-    final recent = widget.state.requestTelemetry?.recentRequests ?? [];
+    final recent = _monitorState.requestTelemetry?.recentRequests ?? [];
     if (recent.isNotEmpty) {
       for (final req in recent.take(15)) {
         final timeStr = _formatTime(req.timestamp);
@@ -627,10 +628,10 @@ class _LiveOperationsTopologyScreenState
 
   void _populateInitialCanvasFromRecent() {
     if (_activeDevices.isNotEmpty) return;
-    final recent = widget.state.requestTelemetry?.recentRequests ?? [];
+    final recent = _monitorState.requestTelemetry?.recentRequests ?? [];
     if (recent.isEmpty) return;
 
-    final targetVer = widget.state.deploymentData?.summary.targetAppVersion ?? '1.1.22';
+    final targetVer = _monitorState.deploymentData?.summary.targetAppVersion ?? '1.1.22';
     // Display up to 3 most recent real requests initially in completed state
     for (final req in recent.take(3)) {
       final userOrHost = (req.fullName != null && req.fullName!.isNotEmpty)
@@ -711,7 +712,8 @@ class _LiveOperationsTopologyScreenState
 
   void _listenToLiveSocket() {
     _socketSub?.cancel();
-    final socketService = ref.read(chatSocketServiceProvider);
+    final socketService = _monitorSocket;
+    if (socketService.isConnected) socketService.socket?.emit('system_monitor_subscription', true);
     setState(() {
       _isSocketConnected = socketService.isConnected;
     });
@@ -719,6 +721,7 @@ class _LiveOperationsTopologyScreenState
     _socketSub = socketService.events.listen((event) {
       if (!mounted) return;
       if (event.type == 'socket_connected') {
+        socketService.socket?.emit('system_monitor_subscription', true);
         setState(() => _isSocketConnected = true);
         _logSystemEvent('SUCCESS', 'WebSocket',
             '🟢 متصل بالسيرفر المركزي لحظياً - نظام المراقبة نشط');
@@ -845,7 +848,7 @@ class _LiveOperationsTopologyScreenState
       branchCode: branchCode.isNotEmpty ? branchCode : '00',
       ipAddress: clientIp,
       appVersion:
-          widget.state.deploymentData?.summary.targetAppVersion ?? '1.1.22',
+          _monitorState.deploymentData?.summary.targetAppVersion ?? '1.1.22',
       isOutdated: false,
       isOnline: true,
       clientType: isMobile ? 'mobile' : 'desktop',
@@ -1376,10 +1379,15 @@ class _LiveOperationsTopologyScreenState
 
   Future<void> _triggerDiagnosticTestPulse() async {
     final sw = Stopwatch()..start();
-    // Real refresh of stats and telemetry to measure ACTUAL backend roundtrip latency!
-    await widget.notifier.refreshAll();
+    if (_monitorState.isLoadingStats) return;
+    await widget.notifier.refreshStats();
     sw.stop();
-    final realLatency = sw.elapsedMilliseconds.clamp(4, 999);
+    if (!mounted) return;
+    if (_monitorState.failedSections.contains('stats')) {
+      _logSystemEvent('ERROR', 'HTTP', 'تعذّر جلب قياسات السيرفر.');
+      return;
+    }
+    final realLatency = sw.elapsedMilliseconds;
 
     final authUser = ref.read(authControllerProvider).user;
     final adminDev = _FleetDeviceModel(
@@ -1392,7 +1400,7 @@ class _LiveOperationsTopologyScreenState
       branchName: 'المقر الرئيسي (HQ)',
       branchCode: authUser?.branchCode ?? '00',
       ipAddress: '127.0.0.1',
-      appVersion: widget.state.deploymentData?.summary.targetAppVersion ?? '1.1.22',
+      appVersion: _monitorState.deploymentData?.summary.targetAppVersion ?? '1.1.22',
       isOutdated: false,
       isOnline: true,
       clientType: 'desktop',

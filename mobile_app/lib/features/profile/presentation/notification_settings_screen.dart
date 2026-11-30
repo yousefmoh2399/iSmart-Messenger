@@ -499,6 +499,17 @@ class _NotificationSettingsScreenState
                   },
                 ),
                 const _AppleDivider(),
+                ListTile(
+              title: const Text('مستوى صوت التنبيه داخل التطبيق'),
+              trailing: DropdownButton<double>(
+                value: preferences.notificationVolume,
+                items: [0.0, 0.25, 0.5, 0.75, 1.0].map((v) =>
+                  DropdownMenuItem(value: v, child: Text('${(v * 100).round()}%'))).toList(),
+                onChanged: (v) {
+                  if (v != null) ref.read(userPreferencesControllerProvider.notifier).setNotificationVolume(v);
+                },
+              ),
+            ),
                 _AppleTonePickerTile(
                   icon: Icons.music_note_rounded,
                   iconColor: const Color(0xFFFF9500),

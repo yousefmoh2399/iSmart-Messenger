@@ -85,7 +85,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
         _statusMessage =
             response.requiresUpdate && response.availableRelease != null
             ? 'تم العثور على إصدار ${response.availableRelease!.version}.'
-            : 'أنت على آخر إصدار متاح حاليًا.';
+            : 'لا يوجد تحديث متاح لهذا الجهاز.';
       });
       if (response.requiresUpdate && response.availableRelease != null) {
         await UpdateDialog.show(
@@ -112,7 +112,8 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
         return;
       }
       setState(() {
-        _statusMessage = error.toString();
+        _lastResponse = null;
+        _statusMessage = 'تعذّر فحص التحديثات. تحقق من الاتصال ثم أعد المحاولة.';
       });
     } finally {
       if (mounted) {

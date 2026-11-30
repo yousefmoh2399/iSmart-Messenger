@@ -154,8 +154,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   int _serverFailureStreak = 0;
   bool _lastKnownWindowVisible = true;
   bool _lastKnownWindowMinimized = false;
-  // Throttle: last time we fired a health-ping from updates_updated event
-  DateTime? _lastUpdatesRefreshAt;
+
   Timer? _updatesCheckTimer;
   String? _lastNotifiedUpdateVersion;
   Timer? _updateBannerAutoDismissTimer;
@@ -478,8 +477,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   Future<void> _retryServerConnection() async {
     if (!mounted) return;
     try {
-      await ref.read(serverConnectionControllerProvider.notifier).refresh();
-      if (!mounted) return;
+      final result = await ref.read(serverConnectionControllerProvider.notifier).refresh();
+      if (!mounted || !result.isConnected) return;
       ref.invalidate(chatSocketConnectionProvider);
       try {
         await ref.read(authControllerProvider.notifier).refreshCurrentUser();
@@ -955,16 +954,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         if (action == 'telemetry') {
           return;
         }
-        // Debounce: skip health-ping if we refreshed within the last 8 seconds
-        final now = DateTime.now();
-        if (_lastUpdatesRefreshAt == null ||
-            now.difference(_lastUpdatesRefreshAt!).inSeconds >= 8) {
-          _lastUpdatesRefreshAt = now;
-          unawaited(_refreshServerConnectionState());
-        }
         if (!kIsWeb || web_bridge.isElectron()) {
           _updatesCheckTimer?.cancel();
-          final jitterMs = 1000 + Random().nextInt(5001);
+          final jitterMs = 5000 + Random().nextInt(30001);
           _updatesCheckTimer = Timer(Duration(milliseconds: jitterMs), () {
             if (!mounted) return;
             if (ref.read(currentUserProvider) == null) return;

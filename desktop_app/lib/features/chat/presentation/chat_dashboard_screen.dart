@@ -661,6 +661,7 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
         .where(
           (c) => switch (_sidebarFilter) {
             ChatSidebarFilter.all => true,
+            ChatSidebarFilter.unread => c.unreadCount > 0,
             ChatSidebarFilter.direct => c.type == 'direct',
             ChatSidebarFilter.departments => c.type == 'department',
             ChatSidebarFilter.branches => true,

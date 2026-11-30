@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,7 +47,7 @@ void main() {
       'messageType': 'file',
       'fileUrl': '/uploads/test_contract.pdf',
       'fileName': 'test_contract.pdf',
-      'fileSize': 1024,
+      'fileSize': 4,
       'mimeType': 'application/pdf',
       'isDeleted': false,
       'createdAt': '2026-04-01T12:00:00.000Z',
@@ -122,6 +123,51 @@ void main() {
       expect(networkCallCount, equals(1)); // Still 1! No second network call.
     });
 
+    for (final serverVersionChanged in [false, true]) {
+      test('resumes a partial safely when server version changed: $serverVersionChanged', () async {
+      final cancel = CancelToken();
+      downloadDio.interceptors.clear();
+      final rangeHeaders = <Object?>[];
+      final ifRangeHeaders = <Object?>[];
+      downloadDio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        final initial = rangeHeaders.isEmpty;
+        rangeHeaders.add(options.headers['Range']);
+        ifRangeHeaders.add(options.headers['If-Range']);
+        final resumed = !initial && !serverVersionChanged;
+        final status = resumed ? 206 : 200;
+        final bytes = initial ? [65, 66] : resumed ? [67, 68] : [1, 2, 3, 4];
+        final headers = {
+          Headers.contentLengthHeader: [resumed ? '2' : '4'],
+          'etag': [initial || resumed ? '"first"' : '"replacement"'],
+          if (resumed) 'content-range': ['bytes 2-3/4'],
+        };
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: status,
+          headers: Headers.fromMap(headers),
+          data: ResponseBody(
+            Stream.fromIterable([Uint8List.fromList(bytes)]),
+            status,
+            headers: headers,
+          ),
+        ));
+      }));
+
+      await expectLater(
+        repository.downloadAttachment(dummyMessage, cancelToken: cancel,
+          onProgress: (_, _) => cancel.cancel('Stopped')),
+        throwsA(isA<DioException>()),
+      );
+      expect(await repository.isAttachmentCached(dummyMessage), isFalse);
+      final partialFiles = tempDir.listSync(recursive: true).whereType<File>().toList();
+      expect(partialFiles.where((file) => !file.path.endsWith('.etag')).map((file) => file.lengthSync()), [2]);
+      final resumed = await repository.downloadAttachment(dummyMessage);
+      expect(await File(resumed).readAsBytes(), serverVersionChanged ? [1, 2, 3, 4] : [65, 66, 67, 68]);
+      expect(rangeHeaders, [null, 'bytes=2-']);
+      expect(ifRangeHeaders, [null, '"first"']);
+      });
+    }
+
     test('downloadAttachment with forceRefresh re-downloads fresh content from network', () async {
       // 1. Initial download
       final path1 = await repository.downloadAttachment(dummyMessage);
@@ -170,7 +216,7 @@ void main() {
         'messageType': 'audio',
         'fileUrl': '/uploads/voice_note_01.m4a',
         'fileName': 'voice_note_01.m4a',
-        'fileSize': 2048,
+        'fileSize': 4,
         'mimeType': 'audio/mp4',
         'isDeleted': false,
         'createdAt': '2026-04-01T12:00:00.000Z',

@@ -135,6 +135,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
             },
           );
           break;
+        case 'message_nudge':
         case 'message_reaction_added':
           final authUser = ref.read(authControllerProvider).valueOrNull;
           if (authUser == null) {
@@ -143,7 +144,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final conversationId =
               event.payload['conversationId']?.toString() ?? '';
           final reactorName =
-              event.payload['reactorName']?.toString() ?? 'تفاعل جديد';
+              (event.payload['reactorName'] ?? event.payload['title'])?.toString() ?? 'تفاعل جديد';
           final emoji = event.payload['emoji']?.toString() ?? '❤️';
           final activeConversationId = ref.read(activeConversationIdProvider);
           final isAppVisible = ref.read(chatAppVisibilityProvider);
@@ -167,9 +168,9 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
-            body: 'تفاعل على رسالتك: $emoji',
+            body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',
             payload: <String, dynamic>{
-              'type': 'chat_reaction',
+              'type': event.type == 'message_nudge' ? 'chat' : 'chat_reaction',
               'conversationId': conversationId,
               'messageId': event.payload['messageId']?.toString() ?? '',
               'emoji': emoji,

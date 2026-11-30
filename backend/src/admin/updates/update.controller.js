@@ -28,15 +28,15 @@ const MAX_CONCURRENT_UPDATES_GLOBAL = Math.max(
 );
 const MAX_CONCURRENT_UPDATES_PER_BRANCH = Math.max(
   1,
-  Number(process.env.UPDATE_MAX_CONCURRENT_PER_BRANCH) || 2,
+  Number(process.env.UPDATE_MAX_CONCURRENT_PER_BRANCH) || 1,
 );
 const DEFAULT_UPDATE_MAX_BYTES_PER_SEC = (() => {
   const raw = process.env.UPDATE_MAX_BYTES_PER_SEC;
   if (raw !== undefined && String(raw).trim() !== "") {
     const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 768 * 1024;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 128 * 1024;
   }
-  return 768 * 1024; // ~6 Mbps per download stream to prevent branch VPN bufferbloat
+  return 128 * 1024; // ~1 Mbps per download stream to prevent branch VPN bufferbloat
 })();
 const STALE_DOWNLOAD_SLOT_MS = 15 * 60 * 1000;
 const activeDownloadSlots = new Map();
@@ -134,13 +134,13 @@ function extractBranchDownloadBucket({ branchCode, clientIp }) {
 
 function pruneStaleDownloadSlots(now = Date.now()) {
   for (const [slotId, slot] of activeDownloadSlots.entries()) {
-    if (now - slot.startedAt > STALE_DOWNLOAD_SLOT_MS) {
+    if (now - slot.startedAt > STALE_DOWNLOAD_SLOT_MS && !slot.isActive?.()) {
       activeDownloadSlots.delete(slotId);
     }
   }
 }
 
-function tryAcquireDownloadSlot({ branchCode, clientIp, deviceKey } = {}) {
+function tryAcquireDownloadSlot({ branchCode, clientIp, deviceKey, isActive } = {}) {
   const now = Date.now();
   pruneStaleDownloadSlots(now);
 
@@ -148,7 +148,7 @@ function tryAcquireDownloadSlot({ branchCode, clientIp, deviceKey } = {}) {
   // previous lingering slot belonging to it before evaluating capacity.
   if (deviceKey) {
     for (const [slotId, slot] of activeDownloadSlots.entries()) {
-      if (slot.deviceKey && slot.deviceKey === deviceKey) {
+      if (slot.deviceKey === deviceKey && !slot.isActive?.()) {
         activeDownloadSlots.delete(slotId);
       }
     }
@@ -182,6 +182,7 @@ function tryAcquireDownloadSlot({ branchCode, clientIp, deviceKey } = {}) {
     branchBucket,
     deviceKey: deviceKey || null,
     startedAt: now,
+    isActive,
   });
   return {
     acquired: true,
@@ -341,7 +342,6 @@ const reportTaskState = asyncHandler(async (req, res) => {
       currentVersion: result.device?.appVersion,
       message: result.task?.message || req.body?.message || "",
       connectionStatus: result.device?.connectionStatus || "online",
-      speed: "14.5 MB/s",
     });
   }
 
@@ -406,6 +406,7 @@ const downloadReleaseArtifact = (req, res, next) => {
         branchCode,
         clientIp,
         deviceKey: targetIdentifier,
+        isActive: () => !res.destroyed && !res.writableEnded,
       });
       if (!slot.acquired) {
         res.setHeader("Retry-After", String(slot.retryAfterSeconds));

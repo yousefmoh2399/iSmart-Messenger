@@ -544,6 +544,8 @@ class LocalNotificationService {
         return;
       }
       await _audioPlayer.stop();
+      final prefs = await SharedPreferences.getInstance();
+      await _audioPlayer.setVolume(prefs.getDouble('prefs_notification_volume') ?? 1.0);
       await _audioPlayer.setAsset(tone.assetPath!);
       await _audioPlayer.play();
     } catch (_) {
@@ -559,6 +561,8 @@ class LocalNotificationService {
     }
     try {
       await _audioPlayer.stop();
+      final prefs = await SharedPreferences.getInstance();
+      await _audioPlayer.setVolume(prefs.getDouble('prefs_notification_volume') ?? 1.0);
       await _audioPlayer.setAsset(tone.assetPath!);
       await _audioPlayer.play();
     } catch (_) {}

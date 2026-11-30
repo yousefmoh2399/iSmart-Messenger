@@ -38,6 +38,7 @@ import 'chat_forward_dialog.dart';
 import 'broadcast_target_picker_dialog.dart';
 import 'authenticated_attachment_image.dart';
 import 'chat_animated_reaction_picker.dart';
+import '../../widgets/chat_connection_banner.dart';
 import 'chat_audio_attachment_player.dart';
 import 'chat_input.dart';
 import 'chat_ui_helpers.dart';
@@ -1078,6 +1079,37 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _forwardSingleMessage(ChatMessage message) async {
     await _forwardMessages([message]);
+  }
+
+  Future<void> _nudgeMessage(ChatMessage message) async {
+    var result = 'تم إرسال طلب التنبيه';
+    try {
+      await ref.read(chatRepositoryProvider).nudgeMessage(message.id);
+    } catch (error) {
+      result = error.toString().replaceFirst('Exception: ', '');
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+  }
+
+  List<ChatMessage> _selectedFiles(List<ChatMessage> messages) {
+    if (_selectedMessageIds.isEmpty) return const [];
+    final albumIds = {
+      for (final message in messages)
+        if (_selectedMessageIds.contains(message.id) && message.isImageMessage)
+          message.metadata?['mediaGroupId']?.toString(),
+    }..removeWhere((id) => id == null || id.isEmpty);
+    return messages.where((message) {
+      if (message.isDeleted || message.id.startsWith('temp_') ||
+          !message.hasAttachment || !message.attachmentDownloadAllowed) return false;
+      return _selectedMessageIds.contains(message.id) || (message.isImageMessage &&
+          albumIds.contains(message.metadata?['mediaGroupId']?.toString()));
+    }).toList();
+  }
+
+  void _downloadSelected(List<ChatMessage> files) {
+    _clearSelection();
+    _container.read(chatTransferManagerProvider.notifier).enqueueDownloads(files);
+    showChatTransfers(context);
   }
 
   Future<void> _forwardSelectedMessages(List<ChatMessage> allMessages) async {
@@ -3640,8 +3672,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       return;
     }
     final transferManager = _container.read(chatTransferManagerProvider.notifier);
-    unawaited(
-      transferManager.startDownload(
+    await transferManager.startDownload(
         message: message,
         openAfterDownload: false,
         onCompleted: (savedPath) {
@@ -3692,8 +3723,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
             SnackBar(content: Text(errMsg)),
           );
         },
-      ),
-    );
+      );
   }
   Future<void> _saveReceivedSticker(ChatMessage message) async {
     if (!message.attachmentDownloadAllowed) {
@@ -4774,11 +4804,14 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 isResolvingRemotePeer: _isResolvingRemotePeer,
                 selectionMode: _selectionMode,
                 onClearSelection: _clearSelection,
+                onDownloadSelected: _selectedFiles(messages).isNotEmpty
+                    ? () => _downloadSelected(_selectedFiles(messages)) : null,
                 onForwardSelected: () => _forwardSelectedMessages(messages),
                 isDark: isDark,
                 appearance: appearance,
               ),
 
+              const ChatConnectionBanner(),
               const DesktopDueReminderBanner(),
 
               GlobalDesktopMiniAudioPlayerBar(
@@ -5204,6 +5237,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                            _toggleMessageSelection(message.id),
                                        onForward: () =>
                                            _forwardSingleMessage(message),
+                                      onNudge: isMine && liveConversation.type == 'direct' && !message.isScheduled && !message.isDeleted && !message.id.startsWith('temp_') && !message.seenBy.any((r) => r.userId != message.senderId) ? () => _nudgeMessage(message) : null,
                                        onRemindMessage: !message.isDeleted
                                            ? () =>
                                                  showDesktopMessageReminderDialog(
@@ -5551,10 +5585,6 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   }),
                 ),
 
-              ChatMultiTransferBanner(
-                conversationId: _conversationId,
-                isDark: isDark,
-              ),
 
               if (_slashReplyQuery != null && !isReadOnly)
                 Padding(
@@ -5745,6 +5775,7 @@ class _ChatHeader extends StatelessWidget {
     required this.isResolvingRemotePeer,
     required this.selectionMode,
     required this.onClearSelection,
+    required this.onDownloadSelected,
     required this.onForwardSelected,
     required this.onShowScheduled,
     required this.isDark,
@@ -5768,6 +5799,7 @@ class _ChatHeader extends StatelessWidget {
   final bool isResolvingRemotePeer;
   final bool selectionMode;
   final VoidCallback onClearSelection;
+  final VoidCallback? onDownloadSelected;
   final VoidCallback onForwardSelected;
   final VoidCallback onShowScheduled;
   final bool isDark;
@@ -5911,6 +5943,9 @@ class _ChatHeader extends StatelessWidget {
               color: iconColor,
               onPressed: onShowScheduled,
             ),
+          if (selectionMode && onDownloadSelected != null)
+            _TgHeaderIcon(icon: Icons.download_rounded, tooltip: 'تنزيل الملفات المحددة',
+              color: appearance.accent, onPressed: onDownloadSelected!),
           _TgHeaderIcon(
             icon: selectionMode
                 ? Icons.forward_to_inbox_rounded

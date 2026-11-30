@@ -440,7 +440,9 @@ async function buildDynamicExcelReport({
   entityName = "الفروع",
 }) {
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet(reportTitle || "التقرير", {
+  const worksheetName = String(reportTitle || "التقرير")
+    .replace(/[\\/*?:\[\]]/g, " ").trim().slice(0, 31).replace(/^'+|'+$/g, "").trim();
+  const sheet = workbook.addWorksheet(worksheetName || "التقرير", {
     views: [{ rightToLeft: true }],
   });
 

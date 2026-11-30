@@ -18,7 +18,6 @@ class UpdateCheckService {
     required String currentVersion,
     required String branchCode,
   }) async {
-    try {
       final response = await _apiClient.dio.post<Map<String, dynamic>>(
         '/api/updates/mobile/check',
         data: {
@@ -26,19 +25,10 @@ class UpdateCheckService {
           'currentVersion': currentVersion,
           'branchCode': branchCode,
         },
-        options: Options(extra: {'requestSource': 'mobileUpdate.check'}),
-      );
+        options: Options(extra: {'requestSource': 'mobileUpdate.check', 'boundedUpdateRequest': true}),
+      ).timeout(const Duration(seconds: 25));
       final payload = _extractData(response.data);
       return MobileUpdateCheckResponse.fromJson(payload);
-    } catch (e) {
-      debugPrint('Error checking for updates: $e');
-      return const MobileUpdateCheckResponse(
-        availableRelease: null,
-        currentTask: null,
-        requiresUpdate: false,
-        isMandatory: false,
-      );
-    }
   }
 
   Future<void> downloadAndInstallApk({

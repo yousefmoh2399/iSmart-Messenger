@@ -3,6 +3,7 @@ const ApiError = require("../../utils/api-error");
 const asyncHandler = require("../../utils/async-handler");
 const logger = require("../../utils/logger");
 const { sendUploadFile } = require("../../utils/send-upload-file");
+const Message = require("../models/message.model");
 const Conversation = require("../models/conversation.model");
 const User = require("../../models/user.model");
 const { listRoles } = require("../services/role.service");
@@ -797,6 +798,39 @@ const patchChatMessage = asyncHandler(async (req, res) => {
   });
 });
 
+const nudgeChatMessage = asyncHandler(async (req, res) => {
+  const senderId = String(req.user.id);
+  const message = await Message.findOne({
+    _id: req.params.id, senderId, isDeleted: false, isScheduled: { $ne: true },
+  }).select("conversationId").lean();
+  if (!message) throw new ApiError(404, "الرسالة غير متاحة.");
+  const conversation = await getConversationById(message.conversationId);
+  await assertConversationAccess(req.user, conversation);
+  const recipient = conversation.members.find((user) => user && String(user._id) !== senderId);
+  if (conversation.type !== "direct" || !conversation.members.some((u) => String(u?._id) === senderId) || !recipient) {
+    throw new ApiError(400, "التنبيه متاح في المحادثات الفردية فقط.");
+  }
+  const recipientId = String(recipient._id);
+  const now = new Date();
+  const claim = await Message.updateOne({
+    _id: message._id, senderId, isDeleted: false, "seenBy.userId": { $ne: recipient._id },
+    $or: [{ lastNudgedAt: null }, { lastNudgedAt: { $lte: new Date(now.getTime() - 300000) } }],
+  }, { $set: { lastNudgedAt: now } });
+  if (!claim.modifiedCount) throw new ApiError(409, "تمت قراءة الرسالة أو سبق التنبيه بها خلال آخر خمس دقائق.");
+  const title = req.user.fullName || req.user.username;
+  const body = "يذكّرك برسالة لم تقرأها بعد";
+  const conversationId = String(message.conversationId);
+  const messageId = String(message._id);
+  const io = req.app.get("io");
+  if (io) io.to("user:" + recipientId).emit("message_nudge", { title, conversationId, messageId });
+  await sendChatPushNotifications({
+    recipientUserIds: [recipientId], conversation, senderName: title,
+    message: { id: messageId, senderId, conversationId, content: body },
+    shouldNotifyUser: () => !io || !getUserDeliveryContext(io, recipientId).hasMobile,
+  });
+  res.sendStatus(204);
+});
+
 const reactToChatMessage = asyncHandler(async (req, res) => {
   const toggleResult = await toggleMessageReaction(
     req.user,
@@ -1137,6 +1171,7 @@ module.exports = {
   getConversationMessages,
   postChatMessage,
   patchChatMessage,
+  nudgeChatMessage,
   reactToChatMessage,
   toggleFavoriteChatMessage,
   markSeen,

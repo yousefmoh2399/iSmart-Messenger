@@ -1,8 +1,8 @@
 import 'chat_realtime_controller.dart';
+import 'chat_download_queue.dart';
 import '../../workspace/presentation/workspace_home_screen.dart';
 import 'dart:async';
 
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -783,6 +783,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   : null,
               actions: [
                 if (_selectedNavIndex == 0 && authUser != null) ...[
+                  const ChatDownloadQueueButton(),
                   Center(
                     child: _HeaderIconButton(
                       tooltip: 'محادثة جديدة',
@@ -915,6 +916,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
               overview.conversations,
               currentUserId,
             );
+            final folderConversationsById = {
+              for (final conversation in overview.conversations) conversation.id: conversation,
+            };
             final ungroupedConversations = conversations
                 .where(
                   (conversation) =>
@@ -1132,7 +1136,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             // ── Tab 0: Chats ──
             return DefaultTabController(
               key: const ValueKey('chat_home_chats_tab_controller'),
-              length: 5,
+              length: 6,
               child: Column(
                 children: [
                   _buildSearchBar(
@@ -1140,7 +1144,31 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                     colorScheme: colorScheme,
                     hintText: 'ابحث في المحادثات...',
                   ),
-                  _buildPillTabBar(['الكل', 'مباشر', 'المجموعات', 'المفضلة', 'المؤرشفة'], appearance, isDark),
+                  Builder(builder: (context) {
+                    return Column(children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              TextButton.icon(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  DefaultTabController.of(context).index = 1;
+                                },
+                                icon: const Icon(Icons.mark_chat_unread_outlined, size: 16),
+                                label: Text('$totalUnread رسالة غير مقروءة'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _buildPillTabBar(['الكل', 'غير مقروء', 'مباشر', 'المجموعات', 'المفضلة', 'المؤرشفة'], appearance, isDark),
+                    ]);
+                  }),
                   Expanded(
                     child: TabBarView(
                       children: [
@@ -1167,39 +1195,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                       folder: folder,
                                       currentUserId: currentUserId,
                                       conversations: folder.conversationIds
-                                          .map(
-                                            (id) => overview.conversations
-                                                .firstWhere(
-                                                  (c) => c.id == id,
-                                                  orElse: () =>
-                                                      ChatConversation(
-                                                        id: id,
-                                                        type: 'unknown',
-                                                        name: '',
-                                                        description: '',
-                                                        departmentId: null,
-                                                        createdBy: null,
-                                                        members: [],
-                                                        admins: [],
-                                                        broadcastPublisherIds:
-                                                            [],
-                                                        blockedMemberIds: [],
-                                                        pinnedMessage: null,
-                                                        lastMessage: null,
-                                                        unreadCount: 0,
-                                                        isArchived: false,
-                                                        isMuted: false,
-                                                        isPinned: false,
-                                                        isFavorite: false,
-                                                        isActive: false,
-                                                        createdAt:
-                                                            DateTime.now(),
-                                                        updatedAt:
-                                                            DateTime.now(),
-                                                      ),
-                                                ),
-                                          )
-                                          .where((c) => c.type != 'unknown')
+                                          .map((id) => folderConversationsById[id])
+                                          .whereType<ChatConversation>()
                                           .toList(),
                                       buildConversation: (c) => Padding(
                                         padding: EdgeInsets.zero,
@@ -1278,6 +1275,10 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                           ),
                         ),
                         // ── Tab 1: Direct Chats ──
+                        _buildUnreadConversations(
+                          conversations.where((chat) => chat.unreadCount > 0).toList(),
+                          currentUserId, appearance, isDark,
+                        ),
                         RefreshIndicator(
                           onRefresh: () async {
                             await ref
@@ -1461,6 +1462,37 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     );
   }
 
+  Widget _buildUnreadConversations(List<ChatConversation> conversations,
+      String currentUserId, ChatResolvedAppearance appearance, bool isDark) {
+    return RefreshIndicator(
+      onRefresh: () => ref.read(chatOverviewControllerProvider.notifier).refresh(),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 80),
+        itemCount: conversations.isEmpty ? 1 : conversations.length,
+        itemBuilder: (context, index) {
+          if (conversations.isEmpty) {
+            return _InlineEmptyState(label: 'لا توجد محادثات غير مقروءة.',
+              appearance: appearance, isDark: isDark);
+          }
+          final conversation = conversations[index];
+          return _ConversationCard(
+            conversation: conversation,
+            currentUserId: currentUserId,
+            typingPreviewText: _typingPreviewText(conversation),
+            appearance: appearance,
+            isDark: isDark,
+            onTap: () => _openConversation(conversation),
+            onTogglePin: () => _updateConversationPreferences(conversation, isPinned: !conversation.isPinned),
+            onToggleMute: () => _handleMuteToggle(conversation),
+            onToggleFavorite: () => _updateConversationPreferences(conversation, isFavorite: !conversation.isFavorite),
+            onDeleteConversation: () => _deleteConversation(conversation),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildPillTabBar(
     List<String> tabTitles,
     ChatResolvedAppearance appearance,
@@ -1623,14 +1655,11 @@ class _AppleBottomNavigationBar extends StatelessWidget {
       ),
     ];
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
-        child: Container(
+    return Container(
           decoration: BoxDecoration(
             color: isDark
-                ? const Color(0xFF141416).withValues(alpha: 0.88)
-                : Colors.white.withValues(alpha: 0.92),
+                ? const Color(0xFF141416)
+                : Colors.white,
             border: Border(
               top: BorderSide(
                 color: isDark
@@ -1639,13 +1668,6 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                 width: 0.5,
               ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-                blurRadius: 16,
-                offset: const Offset(0, -3),
-              ),
-            ],
           ),
           padding: EdgeInsets.only(
             bottom: bottomPadding > 0 ? bottomPadding : 8,
@@ -1776,8 +1798,6 @@ class _AppleBottomNavigationBar extends StatelessWidget {
               );
             }),
           ),
-        ),
-      ),
     );
   }
 }

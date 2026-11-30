@@ -6,6 +6,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../features/admin/models/update_management_models.dart';
+import '../../../features/admin/models/system_monitor_models.dart' show compareAppVersions;
 import '../../../shared/providers/providers.dart';
 import '../../../shared/services/desktop_update_agent.dart'
     if (dart.library.html) '../../../shared/services/desktop_update_agent_web.dart';
@@ -90,12 +91,18 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
   }
 
   Future<void> _loadLocalState() async {
-    final state = await ref.read(desktopUpdateAgentProvider).loadState();
+    DesktopUpdateState state;
+    try {
+      state = await ref.read(desktopUpdateAgentProvider).loadState().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      return;
+    }
     if (!mounted) return;
     setState(() => _localState = state);
   }
 
   Future<void> _checkNow() async {
+    if (_isChecking) return;
     final agent = ref.read(desktopUpdateAgentProvider);
     final user = ref.read(authControllerProvider).valueOrNull;
     if (user != null && agent.currentUser == null) {
@@ -113,12 +120,14 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
         _lastResponse = response;
         if (response == null) {
           _statusMessage = 'تعذر الاتصال بمركز التحديثات.';
-        } else if (_localState?.status == 'downloaded') {
+        } else if (response.pendingTasks.isNotEmpty) {
+          _statusMessage = 'يوجد تحديث مخصص لهذا الجهاز.';
+        } else if (_localState?.status == 'downloaded' && response.latestRelease != null) {
           _statusMessage = 'التحديث جاهز للتثبيت على هذا الجهاز.';
         } else if (response.pendingTasks.isEmpty && response.latestRelease == null) {
-          _statusMessage = 'أنت تستخدم بالفعل أحدث إصدار معتمد (' + currentVersion + ').';
+          _statusMessage = 'لا يوجد تحديث متاح لهذا الجهاز.';
         } else if (response.latestRelease != null) {
-          final isNewer = response.latestRelease!.version.trim().toLowerCase() != currentVersion.trim().toLowerCase();
+          final isNewer = compareAppVersions(response.latestRelease!.version, currentVersion) > 0;
           if (isNewer) {
             _statusMessage = 'يوجد إصدار جديد معتمد متاح للتحميل (' + response.latestRelease!.version + ').';
           } else {
@@ -129,7 +138,10 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
     } catch (error) {
       if (!mounted) return;
       String friendlyError = 'تعذر الاتصال بمركز التحديثات.';
-      if (error is DioException) {
+      _lastResponse = null;
+      if (error is TimeoutException) {
+        friendlyError = 'انتهت مهلة الفحص. تحقق من الاتصال ثم أعد المحاولة.';
+      } else if (error is DioException) {
         if (error.response?.statusCode == 401) {
           friendlyError = 'انتهت صلاحية الجلسة. برجاء إعادة تسجيل الدخول.';
         } else if (error.response?.statusCode == 429) {
@@ -165,13 +177,13 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
     final currentTask = _lastResponse?.pendingTasks.isNotEmpty == true
         ? _lastResponse!.pendingTasks.first
         : null;
-    final latestRelease = _lastResponse?.latestRelease ?? currentTask?.release;
+    final latestRelease = currentTask?.release ?? _lastResponse?.latestRelease;
 
     final hasPreparedUpdate = _localState?.status == 'downloaded';
     final isFailed = _localState?.status == 'failed';
 
     final isNewerAvailable = latestRelease != null &&
-        latestRelease.version.trim().toLowerCase() != currentVersion.trim().toLowerCase();
+        compareAppVersions(latestRelease.version, currentVersion) > 0;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -212,7 +224,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                 ValueListenableBuilder<double?>(
                   valueListenable: agent.downloadProgressNotifier,
                   builder: (context, progress, _) {
-                    final isDownloading = progress != null || _localState?.status == 'downloading';
+                    final isDownloading = progress != null && progress < 1;
                     return _buildHeroStatusCard(
                       context: context,
                       isDark: isDark,
@@ -227,6 +239,12 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                       isNewerAvailable: isNewerAvailable,
                     );
                   },
+                ),
+                ValueListenableBuilder<String?>(
+                  valueListenable: agent.statusMessageNotifier,
+                  builder: (context, status, _) => status == null || status.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(padding: const EdgeInsets.only(top: 8), child: Text(status)),
                 ),
                 const SizedBox(height: 20),
 

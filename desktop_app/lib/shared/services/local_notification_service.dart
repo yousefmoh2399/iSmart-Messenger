@@ -62,10 +62,11 @@ class LocalNotificationService {
     if (kIsWeb) {
       final tone = await _loadSelectedTone();
       final soundAssetPath = tone.isSilent ? null : tone.assetPath;
-      if (!web_bridge.isElectron() && soundAssetPath != null) {
+      final volume = await _notificationVolume();
+      if ((!web_bridge.isElectron() || volume < 1) && soundAssetPath != null) {
         await _playNotificationTone();
       }
-      if (web_bridge.isElectron() &&
+      if (web_bridge.isElectron() && volume == 1 &&
           soundAssetPath != null &&
           displayMode == NotificationDisplayMode.soundOnly) {
         await _playNotificationTone();
@@ -89,7 +90,7 @@ class LocalNotificationService {
         title: effectiveTitle,
         body: effectiveBody,
         silent: true,
-        soundAssetPath: soundAssetPath,
+        soundAssetPath: volume == 1 ? soundAssetPath : null,
       );
       return;
     }
@@ -146,6 +147,9 @@ class LocalNotificationService {
     );
   }
 
+  Future<double> _notificationVolume() async =>
+      (await SharedPreferences.getInstance()).getDouble('prefs_notification_volume') ?? 1.0;
+
   Future<bool> _playNotificationTone() async {
     try {
       final tone = await _loadSelectedTone();
@@ -160,7 +164,7 @@ class LocalNotificationService {
       }
       if (kIsWeb) {
         try {
-          await web_bridge.playBrowserAudioAsset(tone.assetPath!);
+          await web_bridge.playBrowserAudioAsset(tone.assetPath!, volume: await _notificationVolume());
           debugPrint(
             '[local-notif] web audio playback requested for ${tone.assetPath}',
           );
@@ -194,7 +198,7 @@ class LocalNotificationService {
     }
     try {
       if (kIsWeb) {
-        await web_bridge.playBrowserAudioAsset(tone.assetPath!);
+        await web_bridge.playBrowserAudioAsset(tone.assetPath!, volume: await _notificationVolume());
         return;
       }
       if (Platform.isWindows || Platform.isLinux) {

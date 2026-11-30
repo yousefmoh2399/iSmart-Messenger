@@ -341,7 +341,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   }
 
   Future<void> _downloadWithRetry(String downloadUrl, String filePath) async {
-    while (_retryCount < _maxRetries) {
+    final queueDeadline = DateTime.now().add(const Duration(minutes: 15));
+    while (_retryCount < _maxRetries && mounted) {
       try {
         debugPrint(
           '[UpdateDialog] Attempt ${_retryCount + 1} of $_maxRetries to download',
@@ -350,6 +351,16 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
         debugPrint('[UpdateDialog] Download successful');
         return;
       } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final wait = int.tryParse(e.response?.headers.value('retry-after') ?? '');
+        if ((status == 429 || status == 503) && wait != null && wait > 0 &&
+            DateTime.now().isBefore(queueDeadline)) {
+          final seconds = wait.clamp(5, 120);
+          if (mounted) setState(() => _currentStatus = 'في انتظار دور التنزيل على شبكة الفرع.');
+          await Future<void>.delayed(Duration(seconds: seconds));
+          continue;
+        }
+        if ([401, 403, 404, 410].contains(status)) rethrow;
         _retryCount++;
 
         // Token refresh is now handled automatically by the ApiClient interceptor
@@ -381,18 +392,24 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
         }
       }
     }
+    throw StateError('تم إيقاف تنزيل التحديث.');
   }
 
   Future<void> _performDownload(String downloadUrl, String filePath) async {
     final apiClient = ref.read(authenticatedApiClientProvider);
+    final progressClock = Stopwatch()..start();
     await apiClient.dio.download(
       downloadUrl,
       filePath,
       onReceiveProgress: (received, total) {
         if (mounted) {
           final progress = total > 0 ? ((received / total) * 100).toInt() : 0;
+          if (progress == _downloadProgress ||
+              (progress < 100 && progressClock.elapsedMilliseconds < 200)) return;
+          progressClock.reset();
           setState(() {
             _downloadProgress = progress;
+            _currentStatus = 'جارٍ تنزيل التحديث';
           });
           _reportProgress(status: 'downloading', progress: progress);
         }

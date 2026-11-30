@@ -105,11 +105,9 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         baseUrl ??
         ref.read(apiBaseUrlControllerProvider).valueOrNull ??
         AppConfig.defaultApiBaseUrl;
-    var result = await _check(resolvedBaseUrl);
-    for (var attempt = 0; attempt < 2 && !result.isConnected; attempt++) {
-      await Future<void>.delayed(Duration(seconds: attempt + 1));
-      result = await _check(resolvedBaseUrl);
-    }
+    final result = await _check(resolvedBaseUrl);
+    final activeUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+    if (activeUrl != null && ApiBaseUrlStore.normalize(activeUrl) != result.baseUrl) return result;
     final previous = state.valueOrNull;
     if (!preserveConnectedStateOnFailure ||
         result.isConnected ||
@@ -123,49 +121,43 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
 
   Future<ServerConnectionState> probe(String baseUrl) => _check(baseUrl);
 
-  Future<ServerConnectionState>? _checkFuture;
-  String? _checkFutureBaseUrl;
+  final _checks = <String, Future<ServerConnectionState>>{};
 
-  Future<ServerConnectionState> _check(String baseUrl) async {
-    final normalizedBaseUrl =
-        ApiBaseUrlStore.normalize(baseUrl) ?? AppConfig.defaultApiBaseUrl;
-    if (_checkFuture != null && _checkFutureBaseUrl == normalizedBaseUrl) {
-      return _checkFuture!;
+  Future<ServerConnectionState> _check(String baseUrl) {
+    final normalized = ApiBaseUrlStore.normalize(baseUrl);
+    if (normalized == null) {
+      return Future.value(ServerConnectionState(isConnected: false,
+        message: 'عنوان السيرفر غير صالح.', baseUrl: baseUrl));
     }
-
-    _checkFutureBaseUrl = normalizedBaseUrl;
-    _checkFuture = () async {
-      final client = ApiClient(baseUrl: normalizedBaseUrl);
+    return _checks.putIfAbsent(normalized, () async {
+      final client = Dio(BaseOptions(
+        baseUrl: normalized,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
+      ));
       try {
-        final response = await client.dio.get<void>(
-          '/health',
-          options: Options(
-            validateStatus: (code) => code != null && code < 500,
-            extra: {'requestSource': 'connectionCheck.startup'},
-          ),
-        );
-        final code = response.statusCode ?? 0;
-        final connected =
-            code == 200 || code == 401 || code == 403 || code == 404;
+        final response = await client.get<dynamic>('/health',
+          options: Options(validateStatus: (code) => code != null, followRedirects: false));
+        final connected = response.statusCode == 200 &&
+            response.data is Map && response.data['service'] == 'workplace-document-backend' &&
+            response.data['status'] == 'ok';
         return ServerConnectionState(
           isConnected: connected,
-          message: connected
-              ? 'الخادم متصل'
-              : 'الخادم لا يستجيب بشكل صحيح (${response.statusCode ?? 'بدون كود'})',
-          baseUrl: normalizedBaseUrl,
+          message: connected ? 'الخادم متصل' :
+            'العنوان ردّ بحالة HTTP ${response.statusCode} بدون نتيجة فحص صالحة. راجع عنوان السيرفر والمنفذ.',
+          baseUrl: normalized,
         );
-      } catch (error) {
-        return ServerConnectionState(
-          isConnected: false,
-          message: client.mapError(error).message,
-          baseUrl: normalizedBaseUrl,
-        );
+      } on DioException catch (error) {
+        final host = Uri.parse(normalized).host;
+        final message = error.type == DioExceptionType.badCertificate
+            ? 'تعذّر التحقق من شهادة السيرفر $host.'
+            : 'تعذّر الوصول إلى $host. بعد اتصال OpenVPN، تأكّد إن عنوان ومنفذ السيرفر متاحين عبر النفق.';
+        return ServerConnectionState(isConnected: false, message: message, baseUrl: normalized);
       } finally {
-        _checkFuture = null;
-        _checkFutureBaseUrl = null;
+        client.close(force: true);
+        _checks.remove(normalized);
       }
-    }();
-    return _checkFuture!;
+    });
   }
 }
 
@@ -288,6 +280,11 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
           ? current.copyWith(clearPreferredPrinterName: true)
           : current.copyWith(preferredPrinterName: printerName.trim()),
     );
+  }
+
+  Future<void> setNotificationVolume(double value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationVolume: value));
   }
 
   Future<void> setNotificationTone(String value) async {

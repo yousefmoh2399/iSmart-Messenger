@@ -106,7 +106,11 @@ class ApiClient {
           final isFastEndpoint = requestPath.contains('/auth/login') ||
               requestPath.contains('/auth/register') ||
               requestPath.contains('/health');
-          if (isFastEndpoint) {
+          if (options.extra['boundedUpdateRequest'] == true) {
+            options.connectTimeout = const Duration(seconds: 8);
+            options.receiveTimeout = const Duration(seconds: 12);
+            if (!kIsWeb) options.sendTimeout = const Duration(seconds: 12);
+          } else if (isFastEndpoint) {
             options.connectTimeout = const Duration(seconds: 15);
             options.receiveTimeout = const Duration(seconds: 20);
             if (!kIsWeb) {

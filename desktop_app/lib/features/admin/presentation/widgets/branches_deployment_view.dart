@@ -132,7 +132,6 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, anim, secAnim) => LiveOperationsTopologyScreen(
-          state: widget.state,
           notifier: widget.notifier,
           isDark: widget.isDark,
           cs: widget.cs,

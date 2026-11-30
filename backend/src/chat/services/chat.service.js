@@ -2853,6 +2853,13 @@ async function toggleMessageReaction(currentUser, messageId, emoji) {
     reactions[normalizedEmoji] = [...userIds];
   }
 
+  const reactorNames = { ...metadata.reactorNames };
+  if (reactionAdded) {
+    reactorNames[reactorId] = currentUser.fullName || currentUser.username;
+  } else if (!Object.values(reactions).some((ids) => Array.isArray(ids) && ids.includes(reactorId))) {
+    delete reactorNames[reactorId];
+  }
+  metadata.reactorNames = reactorNames;
   metadata.reactions = reactions;
   message.metadata = metadata;
   await message.save();
