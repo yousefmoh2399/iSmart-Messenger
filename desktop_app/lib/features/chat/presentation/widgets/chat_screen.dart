@@ -101,7 +101,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   late final ProviderContainer _container;
 
   ChatMessage? _replyingTo;
-  bool _isSendingText = false;
+  bool _isChoosingBroadcastTargetsForText = false;
   ChatMessage? _editingMessage;
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   bool _draggingFiles = false;
@@ -1406,7 +1406,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     bool isSilent = false,
     DateTime? scheduledFor,
   }) async {
-    if (_isSendingText) return;
+    if (_isChoosingBroadcastTargetsForText) return;
 
 
 
@@ -1428,9 +1428,18 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final content = _messageController.text.trim();
     if (content.isEmpty) return;
 
-    final broadcastMetadata = await _pickBroadcastTargetsMetadata();
-    if (conversation.type == 'broadcast' && broadcastMetadata == null) {
-      return;
+    Map<String, dynamic>? broadcastMetadata;
+    if (conversation.type == 'broadcast') {
+      _isChoosingBroadcastTargetsForText = true;
+      try {
+        broadcastMetadata = await _pickBroadcastTargetsMetadata();
+        if (!mounted || conversation.id != _conversationId ||
+            broadcastMetadata == null) {
+          return;
+        }
+      } finally {
+        _isChoosingBroadcastTargetsForText = false;
+      }
     }
     final payloadMetadata = <String, dynamic>{
       ...?_replyMetadata(_replyingTo),
@@ -1443,7 +1452,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       conversationMessagesControllerProvider(_conversationId).notifier,
     );
 
-    _isSendingText = true;
     final wasEditing = _editingMessage != null;
     final targetEditingMessage = _editingMessage;
     final targetReplyingTo = _replyingTo;
@@ -1485,8 +1493,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         );
       }
-    } finally {
-      _isSendingText = false;
     }
   }
 

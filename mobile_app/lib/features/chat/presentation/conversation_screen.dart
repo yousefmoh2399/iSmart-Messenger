@@ -114,7 +114,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   ChatConversation? _conversation;
   ChatMessage? _replyingTo;
-  bool _isSendingText = false;
+  bool _isChoosingBroadcastTargetsForText = false;
   ChatMessage? _editingMessage;
 
   late final ProviderContainer _container;
@@ -1210,17 +1210,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     bool isSilent = false,
     DateTime? scheduledFor,
   }) async {
-    if (_isSendingText) return;
-
-    if (_isUploadingAttachment) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('انتظر حتى يكتمل رفع الملف الحالي أولًا.'),
-        ),
-      );
-      return;
-    }
+    if (_isChoosingBroadcastTargetsForText) return;
 
     final authUserId = ref.read(authControllerProvider).valueOrNull?.id;
     if (_isReadOnlyFor(authUserId)) {
@@ -1234,9 +1224,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
 
-    final broadcastMetadata = await _pickBroadcastTargetsMetadata();
-    if (_data.type == 'broadcast' && broadcastMetadata == null) {
-      return;
+    final conversationId = widget.conversation.id;
+    Map<String, dynamic>? broadcastMetadata;
+    if (_data.type == 'broadcast') {
+      _isChoosingBroadcastTargetsForText = true;
+      try {
+        broadcastMetadata = await _pickBroadcastTargetsMetadata();
+        if (!mounted || conversationId != widget.conversation.id ||
+            broadcastMetadata == null) {
+          return;
+        }
+      } finally {
+        _isChoosingBroadcastTargetsForText = false;
+      }
     }
 
     final payloadMetadata = <String, dynamic>{
@@ -1246,17 +1246,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     };
 
     final notifier = ref.read(
-      conversationMessagesControllerProvider(widget.conversation.id).notifier,
+      conversationMessagesControllerProvider(conversationId).notifier,
     );
 
-    _isSendingText = true;
     final wasEditing = _editingMessage != null;
     final targetEditingMessage = _editingMessage;
     final targetReplyingTo = _replyingTo;
 
     // Immediately clear text field and draft for instant UI response and prevent double sends
     _messageController.clear();
-    unawaited(_draftStore.clear(widget.conversation.id));
+    unawaited(_draftStore.clear(conversationId));
 
     if (mounted) {
       setState(() {
@@ -1306,8 +1305,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           ),
         );
       }
-    } finally {
-      _isSendingText = false;
     }
   }
 
@@ -8147,8 +8144,8 @@ class _DownloadBanner extends StatelessWidget {
   }
 }
 
-class _TelegramComposerUploadStrip extends StatelessWidget {
-  const _TelegramComposerUploadStrip({
+class _ComposerUploadStrip extends StatelessWidget {
+  const _ComposerUploadStrip({
     required this.colorScheme,
     required this.fileName,
     required this.progress,
@@ -8162,81 +8159,73 @@ class _TelegramComposerUploadStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = (progress * 100).clamp(0, 100).toStringAsFixed(0);
-    final track = colorScheme.surfaceContainerHighest;
-    return Row(
-      children: [
-        SizedBox(
-          width: 40,
-          height: 40,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox.expand(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.8,
-                  value: progress <= 0 ? null : progress,
-                  color: const Color(0xFF3390EC),
-                  backgroundColor: track,
-                ),
+    final fraction = progress.clamp(0.0, 1.0).toDouble();
+    final status = fraction >= 1
+        ? 'جارٍ تأكيد الحفظ'
+        : fraction > 0
+            ? '${(fraction * 100).round()}%'
+            : 'جارٍ الرفع';
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_upload_outlined,
+                size: 22, color: colorScheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      minHeight: 3,
+                      value: fraction <= 0 || fraction >= 1 ? null : fraction,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                      color: colorScheme.primary,
+                      semanticsLabel: 'تقدّم رفع الملف',
+                    ),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.upload_rounded,
-                size: 18,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              status,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
                 color: colorScheme.onSurfaceVariant,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                fileName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  minHeight: 3,
-                  value: progress <= 0 ? null : progress,
-                  backgroundColor: track,
-                  color: const Color(0xFF3390EC),
-                ),
+            ),
+            if (onCancel != null) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: onCancel,
+                icon: const Icon(Icons.close_rounded, size: 20),
+                tooltip: 'إلغاء الرفع',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.compact,
               ),
             ],
-          ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Text(
-          '$pct%',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 12,
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        if (onCancel != null) ...[
-          const SizedBox(width: 4),
-          IconButton(
-            onPressed: onCancel,
-            icon: const Icon(Icons.close_rounded, size: 20),
-            tooltip: 'إلغاء الرفع',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -8691,7 +8680,7 @@ class _MessageComposerState extends State<_MessageComposer> {
           if (isUploading)
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
-              child: _TelegramComposerUploadStrip(
+              child: _ComposerUploadStrip(
                 colorScheme: colorScheme,
                 fileName: uploadFileName ?? 'مرفق',
                 progress: uploadProgress,
@@ -8935,7 +8924,6 @@ class _MessageComposerState extends State<_MessageComposer> {
                     colorScheme: colorScheme,
                     enabled: enabled,
                     isUploading: isUploading,
-                    uploadProgress: uploadProgress,
                     isEditing: isEditing,
                     showVoiceActionButtons: showVoiceActionButtons,
                     onSendVoiceNote: onSendVoiceNote,
@@ -8961,7 +8949,6 @@ class _MessageComposerState extends State<_MessageComposer> {
     required ColorScheme colorScheme,
     required bool enabled,
     required bool isUploading,
-    required double uploadProgress,
     required bool isEditing,
     required bool showVoiceActionButtons,
     required VoidCallback onSendVoiceNote,
@@ -9022,32 +9009,17 @@ class _MessageComposerState extends State<_MessageComposer> {
                   ),
                   child: Material(
                     color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: enabled && !isUploading ? onSend : null,
-                      onLongPress: enabled && !isUploading && !isEditing
-                          ? onSendOptions
-                          : null,
-                      child: Center(
-                        child: isUploading
-                            ? SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  value: uploadProgress <= 0
-                                      ? null
-                                      : uploadProgress,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Icon(
-                                isEditing
-                                    ? Icons.check_rounded
-                                    : Icons.send_rounded,
-                                size: 21,
-                                color: enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
-                              ),
+                    child: Tooltip(
+                      message: isEditing ? 'حفظ التعديل' : 'إرسال الرسالة',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: enabled ? onSend : null,
+                        onLongPress: enabled && !isEditing ? onSendOptions : null,
+                        child: Icon(
+                          isEditing ? Icons.check_rounded : Icons.send_rounded,
+                          size: 21,
+                          color: enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

@@ -1476,28 +1476,30 @@ class ChatBackdrop extends StatelessWidget {
       colorScheme: Theme.of(context).colorScheme,
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: resolved.wallpaperColors,
-          stops: _buildGradientStops(resolved.wallpaperColors.length),
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: resolved.wallpaperColors,
+            stops: _buildGradientStops(resolved.wallpaperColors.length),
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          if (preferences.doodles && resolved.showDoodles)
-            Positioned.fill(
-              child: ClipRect(
-                child: CustomPaint(
-                  painter: WhatsAppDoodlePainter(
-                    doodleColor: resolved.patternColor,
+        child: Stack(
+          children: [
+            if (preferences.doodles && resolved.showDoodles)
+              Positioned.fill(
+                child: ClipRect(
+                  child: CustomPaint(
+                    painter: WhatsAppDoodlePainter(
+                      doodleColor: resolved.patternColor,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

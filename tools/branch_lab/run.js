@@ -6,7 +6,7 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
-const { createBranchLink } = require('./link');
+const { createBranchLink, profiles } = require('./link');
 
 const repo = path.resolve(__dirname, '../..');
 const processes = [];
@@ -16,7 +16,8 @@ const password = process.env.ISMART_LAB_PASSWORD;
 const bind = process.env.ISMART_LAB_BIND || '127.0.0.1';
 const bindPort = Number(process.env.ISMART_LAB_PORT || 52172);
 const keep = process.argv.includes('--keep');
-const testProfile = process.argv.includes('--severe') ? 'severe' : 'weak';
+const testProfile = process.argv.find((arg) => arg.startsWith('--profile='))?.slice(10) ||
+  (process.argv.includes('--severe') ? 'severe' : 'weak');
 let link;
 let gatewayMonitor;
 
@@ -109,7 +110,7 @@ async function testBranch(url, runDirectory) {
   }
   async function request(route, { token, data, ...options } = {}) {
     const response = await fetch(url + route, {
-      signal: AbortSignal.timeout(testProfile === 'severe' ? 150000 : 45000),
+      signal: AbortSignal.timeout(150000),
       ...options,
       method: options.method || (data ? 'POST' : 'GET'),
       headers: {
@@ -127,6 +128,13 @@ async function testBranch(url, runDirectory) {
   measure('Normal link health', start);
 
   link.setProfile(testProfile);
+  const probeSamples = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    start = performance.now();
+    await (await request('/health')).arrayBuffer();
+    probeSamples.push(Math.round(performance.now() - start));
+  }
+  report.push({ name: 'Shaped HTTP health round trip', samplesMs: probeSamples });
   start = performance.now();
   const session = await (await request('/api/auth/login', {
     data: { username, password, deviceUid: 'branch-lab-api', platform: 'desktop_electron' },
@@ -241,6 +249,24 @@ async function testBranch(url, runDirectory) {
   assert.equal(createHash('sha256').update(merged).digest('hex'), createHash('sha256').update(file).digest('hex'));
   measure('Resumed attachment after outage', start, { bytes: merged.length });
 
+  if (testProfile.startsWith('rtt-')) {
+    const largeContent = randomBytes(512 * 1024);
+    const uploadForm = new FormData();
+    uploadForm.set('conversationId', id);
+    uploadForm.set('file', new Blob([largeContent]), 'concurrent-transfer.bin');
+    start = performance.now();
+    const transfer = request('/api/chat/messages', { token, method: 'POST', body: uploadForm })
+      .then((response) => response.json())
+      .then(() => measure('512 KiB upload concurrent with text', start, { bytes: largeContent.length }));
+    const duringUpload = performance.now();
+    message.clientMessageId = randomUUID();
+    message.content = 'Message while uploading large file';
+    await Promise.all([
+      transfer,
+      sleep(700).then(send).then(() => measure('Text confirmation while uploading', duringUpload)),
+    ]);
+  }
+
   start = performance.now();
   const update = await request('/api/updates/devices/heartbeat', {
     token,
@@ -265,7 +291,7 @@ async function testBranch(url, runDirectory) {
   assert.equal(registered.notificationToneId, 'alert');
   assert.equal(registered.groupNotificationToneId, 'chime');
   measure('Register distinct direct and group push tones', start);
-  const summary = { profile: testProfile, scenarios: report, traffic: link.counters };
+  const summary = { profile: testProfile, configuration: profiles[testProfile], scenarios: report, traffic: link.counters };
   fs.writeFileSync(path.join(runDirectory, 'results.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary, null, 2));
 }
@@ -277,6 +303,7 @@ function stop() {
 }
 
 async function main() {
+  assert.ok(profiles[testProfile], 'Unknown test profile: ' + testProfile);
   assert.ok(password, 'Set ISMART_LAB_PASSWORD before starting the lab');
   if (bind !== '127.0.0.1') {
     const isolatedInterface = Object.entries(os.networkInterfaces()).some(([name, addresses]) =>
@@ -342,7 +369,7 @@ async function main() {
       if (error.code !== 'ENOENT') console.error('Unable to read lab link profile: ' + error.message);
       return;
     }
-    if (profile !== last && ['normal', 'weak', 'severe', 'down'].includes(profile)) {
+    if (profile !== last && Object.hasOwn(profiles, profile)) {
       link.setProfile(profile);
       last = profile;
     }

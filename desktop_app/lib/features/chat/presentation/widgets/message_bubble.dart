@@ -511,13 +511,6 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ? 1.2
                       : 1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.05),
-                    blurRadius: isDark ? 10 : 8,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

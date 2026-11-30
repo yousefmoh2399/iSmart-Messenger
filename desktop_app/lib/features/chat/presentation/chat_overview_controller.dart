@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
@@ -2475,9 +2476,7 @@ class ConversationMessagesController
     final keepAliveLink = ref.keepAlive();
     try {
       _socketService?.markActivity();
-      final stableClientMessageId =
-          clientMessageId ??
-          '${DateTime.now().microsecondsSinceEpoch}_${arg.hashCode}';
+      final stableClientMessageId = clientMessageId ?? const Uuid().v4();
 
       final cleanMetadata = Map<String, dynamic>.from(metadata ?? {});
       cleanMetadata.remove('status');

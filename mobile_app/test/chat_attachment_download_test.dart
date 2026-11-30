@@ -212,9 +212,9 @@ void main() {
 
       final download = repository.downloadAttachment(dummyMessage, cancelToken: token,
         onProgress: (_, _) => receivedFirstChunk.complete());
+      await receivedFirstChunk.future;
       final cancellation = expectLater(download.timeout(const Duration(seconds: 2)),
         throwsA(isA<DioException>().having((e) => e.type, 'type', DioExceptionType.cancel)));
-      await receivedFirstChunk.future;
       token.cancel();
       await cancellation;
       await bodyClosed.future;

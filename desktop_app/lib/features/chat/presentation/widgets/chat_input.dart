@@ -121,7 +121,7 @@ class _ChatInputState extends State<ChatInput> {
   }
 
   void _submitMessage() {
-    if (!widget.enabled || widget.isUploading) return;
+    if (!widget.enabled) return;
     final text = widget.controller.text.trim();
     if (text.isEmpty) return;
     widget.onSend();
@@ -533,9 +533,7 @@ class _ChatInputState extends State<ChatInput> {
                   valueListenable: widget.controller,
                   builder: (context, value, _) {
                     final canSend =
-                        widget.enabled &&
-                        !widget.isUploading &&
-                        value.text.trim().isNotEmpty;
+                        widget.enabled && value.text.trim().isNotEmpty;
                     return GestureDetector(
                       onSecondaryTap: canSend && !widget.isEditing
                           ? widget.onSendOptions

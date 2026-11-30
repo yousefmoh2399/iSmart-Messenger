@@ -103,4 +103,40 @@ void main() {
     expect(replies, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('upload progress does not take over text send controls', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'First');
+    addTearDown(controller.dispose);
+    final sent = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatInput(
+            controller: controller,
+            isUploading: true,
+            uploadProgress: 0.4,
+            onChanged: (_) {},
+            onSend: () {
+              sent.add(controller.text);
+              controller.clear();
+            },
+            onSendOptions: () {},
+            onAttachFile: () {},
+            onPickImage: () {},
+            onSendScreenshot: () {},
+            onOpenReactionPicker: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
+    await tester.enterText(find.byType(TextField), 'Second');
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
+    expect(sent, ['First', 'Second']);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
 }

@@ -9,8 +9,11 @@ class ChatConnectionBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(chatRealtimeControllerProvider.select((state) => state.status));
-    if (status == ChatConnectionStatus.connected) return const SizedBox.shrink();
+    final status = ref.watch(
+      chatRealtimeControllerProvider.select((state) => state.status),
+    );
+    if (status == ChatConnectionStatus.connected)
+      return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
     final offline = status == ChatConnectionStatus.disconnected;
     final label = switch (status) {
@@ -19,22 +22,44 @@ class ChatConnectionBanner extends ConsumerWidget {
       ChatConnectionStatus.disconnected => 'الاتصال بالشات متوقف',
       ChatConnectionStatus.connected => '',
     };
-    return Material(
-      color: offline ? colors.errorContainer : colors.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
-        child: Row(children: [
-          Icon(offline ? Icons.cloud_off_outlined : Icons.sync, size: 18),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.labelLarge)),
-          if (offline || status == ChatConnectionStatus.reconnecting)
-            TextButton(
-              onPressed: () => ref.invalidate(chatSocketConnectionProvider),
-              child: const Text('إعادة الاتصال'),
-            )
-          else
-            const SizedBox(height: 40),
-        ]),
+    final ink = offline ? colors.onErrorContainer : colors.onSecondaryContainer;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+      child: Material(
+        color: offline ? colors.errorContainer : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+          child: Row(
+            children: [
+              Icon(
+                offline ? Icons.cloud_off_outlined : Icons.sync_rounded,
+                size: 18,
+                color: ink,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    label,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelLarge?.copyWith(color: ink),
+                  ),
+                ),
+              ),
+              if (offline || status == ChatConnectionStatus.reconnecting)
+                TextButton(
+                  onPressed: () => ref.invalidate(chatSocketConnectionProvider),
+                  style: TextButton.styleFrom(foregroundColor: ink),
+                  child: const Text('إعادة المحاولة'),
+                )
+              else
+                const SizedBox(height: 40),
+            ],
+          ),
+        ),
       ),
     );
   }

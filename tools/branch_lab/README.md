@@ -17,4 +17,6 @@ With `--keep`, change `link-profile.txt` in the run directory to `normal`, `weak
 
 The automated scenario covers login, the chat list, live message delivery, connection loss and reconnection, idempotent resending, attachment upload, range resumption and an update check with no release. For desktop UI testing, use an isolated Windows VM configured for 1,024 MiB and one CPU, with graphics acceleration disabled and a host-only adapter. The packaged app on Windows 7 enables software rendering automatically.
 
+Use `--profile=rtt-2000` to set 40 KiB/s in each direction and a simulated propagation round trip of 1,800–2,000 ms. Use `--profile=rtt-2800` for 20 KiB/s in each direction and 2,200–2,800 ms. Both profiles record sample HTTP round trips and test text confirmation while a 512 KiB attachment uses the same shaped link. These figures include HTTP and application overhead and can exceed the selected propagation range when other traffic is queued. The link profile can be switched without rebuilding clients.
+
 `memory_job.py` runs a chosen Windows lab executable under a process-tree commit limit and reports peak committed memory. Run it on a Windows host for an additional bounded startup test. The process-tree limit measures a different constraint from the guest's total physical RAM.
