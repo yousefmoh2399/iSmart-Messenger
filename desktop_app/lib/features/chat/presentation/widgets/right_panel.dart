@@ -12,6 +12,7 @@ import '../../../../shared/models/app_user.dart';
 import '../../../../shared/providers/providers.dart';
 import '../../../../shared/widgets/safe_network_avatar.dart';
 import '../../models/chat_models.dart';
+import '../download_action_snackbar.dart';
 import '../chat_transfer_manager.dart';
 import 'authenticated_attachment_image.dart';
 import 'chat_ui_helpers.dart';
@@ -445,7 +446,7 @@ Future<void> _downloadAttachmentFromPanel(
           final fileName = p.basename(savedPath);
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            buildDownloadActionSnackBar(
               content: Row(
                 children: [
                   const Icon(
@@ -463,13 +464,9 @@ Future<void> _downloadAttachmentFromPanel(
                   ),
                 ],
               ),
-              duration: const Duration(seconds: 4),
-              action: SnackBarAction(
-                label: 'عرض في المجلد',
-                textColor: const Color(0xFF007AFF),
-                onPressed: () =>
-                    ChatTransferManager.showSavedFile(context, savedPath, reveal: true),
-              ),
+              actionLabel: 'عرض في المجلد',
+              onAction: () =>
+                  ChatTransferManager.showSavedFile(context, savedPath, reveal: true),
             ),
           );
         },

@@ -38,6 +38,7 @@ import 'attachment_send_dialogs.dart';
 import 'chat_forward_dialog.dart';
 import 'broadcast_target_picker_dialog.dart';
 import 'authenticated_attachment_image.dart';
+import '../download_action_snackbar.dart';
 import 'chat_animated_reaction_picker.dart';
 import '../../widgets/chat_connection_banner.dart';
 import 'chat_audio_attachment_player.dart';
@@ -3477,14 +3478,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         final success = await web_bridge.openElectronLocalFile(localPath);
         if (!success && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            buildDownloadActionSnackBar(
               content: const Text(
                 'تعذر فتح الملف مباشرة. يمكنك نقله أو حفظه في مجلد آخر.',
               ),
-              action: SnackBarAction(
-                label: 'نقل / حفظ في...',
-                onPressed: () => _saveAttachmentAs(message),
-              ),
+              actionLabel: 'نقل / حفظ في...',
+              onAction: () => _saveAttachmentAs(message),
             ),
           );
         }
@@ -3508,17 +3507,14 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       }
       if (!openedByFallback && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          buildDownloadActionSnackBar(
             content: Text(
               openResult.type == ResultType.noAppToOpen
                   ? 'تم حفظ الملف، ولكن لا يوجد برنامج مثبت لفتحه (${p.extension(localPath)}).'
                   : 'تم حفظ الملف. تعذر فتحه تلقائيًا: ${openResult.message}',
             ),
-            action: SnackBarAction(
-              label: 'عرض في المجلد',
-              textColor: const Color(0xFF007AFF),
-              onPressed: () => _revealFileInFolder(localPath),
-            ),
+            actionLabel: 'عرض في المجلد',
+            onAction: () => _revealFileInFolder(localPath),
           ),
         );
       }
@@ -3573,7 +3569,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
             final fileName = p.basename(savedPath);
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
+              buildDownloadActionSnackBar(
                 content: Row(
                   children: [
                     const Icon(
@@ -3591,12 +3587,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                     ),
                   ],
                 ),
-                duration: const Duration(seconds: 4),
-                action: SnackBarAction(
-                  label: 'عرض في المجلد',
-                  textColor: const Color(0xFF007AFF),
-                  onPressed: () => _revealFileInFolder(savedPath),
-                ),
+                actionLabel: 'عرض في المجلد',
+                onAction: () => _revealFileInFolder(savedPath),
               ),
             );
           },
@@ -3665,7 +3657,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           final fileName = p.basename(savedPath);
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            buildDownloadActionSnackBar(
               content: Row(
                 children: [
                   const Icon(
@@ -3683,12 +3675,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   ),
                 ],
               ),
-              duration: const Duration(seconds: 4),
-              action: SnackBarAction(
-                label: 'عرض في المجلد',
-                textColor: const Color(0xFF007AFF),
-                onPressed: () => _revealFileInFolder(savedPath),
-              ),
+              actionLabel: 'عرض في المجلد',
+              onAction: () => _revealFileInFolder(savedPath),
             ),
           );
         },
@@ -3790,7 +3778,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           final fileName = p.basename(savedPath);
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            buildDownloadActionSnackBar(
               content: Row(
                 children: [
                   const Icon(
@@ -3808,12 +3796,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   ),
                 ],
               ),
-              duration: const Duration(seconds: 4),
-              action: SnackBarAction(
-                label: 'عرض في المجلد',
-                textColor: const Color(0xFF007AFF),
-                onPressed: () => _revealFileInFolder(savedPath),
-              ),
+              actionLabel: 'عرض في المجلد',
+              onAction: () => _revealFileInFolder(savedPath),
             ),
           );
         },
