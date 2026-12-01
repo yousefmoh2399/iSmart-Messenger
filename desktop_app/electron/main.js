@@ -22,10 +22,11 @@ const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-// Apply the known-working software rendering path before app readiness on Win7.
-if (process.platform === "win32" &&
+const softwareRendering = process.platform === "win32" &&
     (/^6\.[01]\./.test(os.release()) || process.argv.includes("--disable-gpu") ||
-     process.env.ISMART_DISABLE_GPU === "1")) {
+     process.env.ISMART_DISABLE_GPU === "1");
+// Apply the known-working software rendering path before app readiness on Win7.
+if (softwareRendering) {
   app.commandLine.appendSwitch("disable-gpu");
   app.disableHardwareAcceleration();
 }
@@ -1130,6 +1131,7 @@ function createWindow(startUrl) {
     },
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      additionalArguments: softwareRendering ? ["--ismart-software-rendering"] : [],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,

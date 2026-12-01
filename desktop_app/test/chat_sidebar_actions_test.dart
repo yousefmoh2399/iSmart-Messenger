@@ -1,5 +1,6 @@
 import 'package:desktop_app/features/chat/data/chat_repository.dart';
 import 'package:desktop_app/features/chat/models/chat_models.dart';
+import 'package:desktop_app/features/chat/presentation/chat_transfer_manager.dart';
 import 'package:desktop_app/features/chat/presentation/widgets/chat_sidebar.dart';
 import 'package:desktop_app/features/chat/presentation/widgets/chat_ui_helpers.dart';
 import 'package:desktop_app/shared/models/app_user.dart';
@@ -13,6 +14,23 @@ import 'package:flutter_test/flutter_test.dart';
 class _ChatRepository extends Fake implements ChatRepository {
   @override
   Future<List<ChatFolder>> getFolders() async => [];
+}
+
+class _WaitingTransfer extends ChatTransferManager {
+  @override
+  ChatTransferManagerState build() => ChatTransferManagerState(
+    tasks: [
+      ChatTransferTask(
+        id: 'queued',
+        conversationId: 'chat',
+        fileName: 'اختبار.pdf',
+        type: ChatTransferType.download,
+        progress: 0,
+        status: ChatTransferStatus.queued,
+        createdAt: DateTime.utc(2026),
+      ),
+    ],
+  );
 }
 
 void main() {
@@ -39,6 +57,7 @@ void main() {
           overrides: [
             currentUserProvider.overrideWithValue(user),
             chatRepositoryProvider.overrideWithValue(_ChatRepository()),
+            chatTransferManagerProvider.overrideWith(_WaitingTransfer.new),
           ],
           child: MaterialApp(
             theme: ThemeData(
@@ -106,12 +125,18 @@ void main() {
       final menu = find.byTooltip('إجراءات المحادثات');
       expect(menu, findsOneWidget);
       expect(find.byTooltip('محادثة جديدة'), findsNothing);
-      expect(find.byTooltip('تنزيلات الشات'), findsNothing);
+      final downloads = find.byTooltip('تنزيلات الشات');
+      expect(downloads, findsOneWidget);
+      expect(
+        find.descendant(of: downloads, matching: find.text('1')),
+        findsOneWidget,
+      );
 
       Future<void> select(String label) async {
         await tester.tap(menu);
         await tester.pumpAndSettle();
         expect(find.text('الحافظة المشتركة'), findsOneWidget);
+        expect(find.text('تنزيلات الشات'), findsNothing);
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
@@ -120,8 +145,10 @@ void main() {
       expect(composeCount, 1);
       await select('الرسائل المفضلة');
       expect(favoritesCount, 1);
-      await select('تنزيلات الشات');
+      await tester.tap(downloads);
+      await tester.pumpAndSettle();
       expect(find.text('نقل ملفات الشات'), findsOneWidget);
+      expect(find.text('اختبار.pdf'), findsOneWidget);
       await tester.tap(find.text('إغلاق'));
       await tester.pumpAndSettle();
       await select('إنشاء مجلد محادثات');

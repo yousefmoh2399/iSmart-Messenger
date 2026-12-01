@@ -67,15 +67,27 @@ class ShimmerSkeleton extends StatefulWidget {
 }
 
 class _ShimmerSkeletonState extends State<ShimmerSkeleton> {
+  bool _animates = false;
+
   @override
-  void initState() {
-    super.initState();
-    GlobalShimmerController.instance.addListener(_onShimmerTick);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animates =
+        TickerMode.of(context) && !MediaQuery.disableAnimationsOf(context);
+    if (_animates == animates) return;
+    _animates = animates;
+    if (_animates) {
+      GlobalShimmerController.instance.addListener(_onShimmerTick);
+    } else {
+      GlobalShimmerController.instance.removeListener(_onShimmerTick);
+    }
   }
 
   @override
   void dispose() {
-    GlobalShimmerController.instance.removeListener(_onShimmerTick);
+    if (_animates) {
+      GlobalShimmerController.instance.removeListener(_onShimmerTick);
+    }
     super.dispose();
   }
 
@@ -108,12 +120,15 @@ class _ShimmerSkeletonState extends State<ShimmerSkeleton> {
         height: widget.height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          gradient: LinearGradient(
-            begin: Alignment(-2.0 + (value * 4.0), -1.0),
-            end: Alignment(-1.0 + (value * 4.0), 1.0),
-            colors: [base, highlight, base],
-            stops: const [0.25, 0.5, 0.75],
-          ),
+          color: _animates ? null : base,
+          gradient: _animates
+              ? LinearGradient(
+                  begin: Alignment(-2.0 + (value * 4.0), -1.0),
+                  end: Alignment(-1.0 + (value * 4.0), 1.0),
+                  colors: [base, highlight, base],
+                  stops: const [0.25, 0.5, 0.75],
+                )
+              : null,
         ),
       ),
     );

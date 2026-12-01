@@ -1172,7 +1172,12 @@ class _CompactChatSidebar extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                _SidebarDownloadsButton(
+                  accent: appearance.accent,
+                  compact: true,
+                ),
+                const SizedBox(height: 4),
                 // _CompactSidebarIconButton(
                 //   tooltip: switch (currentThemeMode) {
                 //     ThemeMode.dark => 'الوضع الداكن',
@@ -1509,7 +1514,12 @@ class _SidebarHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: isNarrow ? 4 : 6),
+              _SidebarDownloadsButton(
+                accent: appearance.accent,
+                compact: isNarrow,
+              ),
+              const SizedBox(width: 4),
               _SidebarActionsMenu(
                 accent: appearance.accent,
                 conversations: conversations,
@@ -1528,7 +1538,6 @@ class _SidebarHeader extends StatelessWidget {
 enum _SidebarAction {
   newConversation(Icons.chat_bubble_outline_rounded, 'محادثة جديدة'),
   newFolder(Icons.create_new_folder_outlined, 'إنشاء مجلد محادثات'),
-  downloads(Icons.download_outlined, 'تنزيلات الشات'),
   favorites(Icons.star_outline_rounded, 'الرسائل المفضلة'),
   clipboard(Icons.content_paste_go_rounded, 'الحافظة المشتركة');
 
@@ -1536,6 +1545,43 @@ enum _SidebarAction {
 
   final IconData icon;
   final String label;
+}
+
+class _SidebarDownloadsButton extends ConsumerWidget {
+  const _SidebarDownloadsButton({required this.accent, required this.compact});
+
+  final Color accent;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pendingDownloads = ref.watch(
+      chatTransferManagerProvider.select(
+        (state) => state.tasks
+            .where((task) => task.isDownload && !task.isCompleted)
+            .length,
+      ),
+    );
+    final size = compact ? 36.0 : 40.0;
+    return IconButton(
+      tooltip: 'تنزيلات الشات',
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(size),
+        minimumSize: Size.zero,
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: accent,
+        backgroundColor: accent.withValues(alpha: 0.10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: Badge(
+        isLabelVisible: pendingDownloads > 0,
+        label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
+        child: const Icon(Icons.download_outlined, size: 21),
+      ),
+      onPressed: () => showChatTransfers(context),
+    );
+  }
 }
 
 class _SidebarActionsMenu extends ConsumerWidget {
@@ -1555,13 +1601,6 @@ class _SidebarActionsMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pendingDownloads = ref.watch(
-      chatTransferManagerProvider.select(
-        (state) => state.tasks
-            .where((task) => task.isDownload && !task.isCompleted)
-            .length,
-      ),
-    );
     final colors = Theme.of(context).colorScheme;
 
     return PopupMenuButton<_SidebarAction>(
@@ -1573,11 +1612,7 @@ class _SidebarActionsMenu extends ConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: colors.outlineVariant),
       ),
-      icon: Badge(
-        isLabelVisible: pendingDownloads > 0,
-        label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
-        child: const Icon(Icons.more_horiz_rounded, size: 22),
-      ),
+      icon: const Icon(Icons.more_horiz_rounded, size: 22),
       style: IconButton.styleFrom(
         foregroundColor: accent,
         backgroundColor: accent.withValues(alpha: 0.10),
@@ -1593,8 +1628,6 @@ class _SidebarActionsMenu extends ConsumerWidget {
               availableConversations: conversations,
               currentUserId: currentUserId,
             );
-          case _SidebarAction.downloads:
-            showChatTransfers(context);
           case _SidebarAction.favorites:
             onOpenFavoriteMessages();
           case _SidebarAction.clipboard:
@@ -1611,11 +1644,6 @@ class _SidebarActionsMenu extends ConsumerWidget {
                 Icon(action.icon, color: colors.onSurfaceVariant, size: 19),
                 const SizedBox(width: 12),
                 Flexible(child: Text(action.label)),
-                if (action == _SidebarAction.downloads &&
-                    pendingDownloads > 0) ...[
-                  const SizedBox(width: 12),
-                  Text('$pendingDownloads', style: TextStyle(color: accent)),
-                ],
               ],
             ),
           ),

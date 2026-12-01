@@ -291,7 +291,12 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
                     _mountedTabIndices.contains(8)
                         ? const WorkspaceHomeScreen(isWrapped: true)
                         : const SizedBox.shrink(),
-                  ],
+                  ].indexed.map((entry) {
+                    return TickerMode(
+                      enabled: entry.$1 == activeIndex,
+                      child: entry.$2,
+                    );
+                  }).toList(growable: false),
                 ),
               ),
               DesktopWorkspaceSidebar(

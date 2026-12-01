@@ -53,6 +53,9 @@ bool isElectron() =>
     _electronBridgeJs != null ||
     _looksLikeElectron();
 
+bool usesSoftwareRendering() =>
+    _electronBridgeJs?['softwareRendering'] == true;
+
 Future<bool> secureStoreSet(String key, String value) async {
   if (!isElectron()) {
     return false;

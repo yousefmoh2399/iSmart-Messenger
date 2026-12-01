@@ -77,20 +77,22 @@ class WorkplaceDesktopApp extends ConsumerWidget {
       themeMode: themeMode,
       themeAnimationDuration: Duration.zero,
       builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
         if (web_bridge.isElectron()) {
           return Directionality(
             textDirection: TextDirection.rtl,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 34),
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.only(top: 34),
+              child: web_bridge.usesSoftwareRendering()
+                  ? MediaQuery(
+                      data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                      child: content,
+                    )
+                  : content,
             ),
           );
         }
-        return child ?? const SizedBox.shrink();
+        return content;
       },
       home: bootstrap.when(
         loading: () =>

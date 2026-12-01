@@ -180,6 +180,7 @@ ipcRenderer.on("download-progress", (_event, payload) => {
 
 contextBridge.exposeInMainWorld("electronBridge", {
   isElectron: true,
+  softwareRendering: process.argv.includes("--ismart-software-rendering"),
   getDeviceInfo: () => ipcRenderer.invoke("app:get-device-info"),
   debugLog: (payload) => ipcRenderer.invoke("debug:log", payload),
   secureStoreSet: (payload) => ipcRenderer.invoke("secure-store:set", payload),

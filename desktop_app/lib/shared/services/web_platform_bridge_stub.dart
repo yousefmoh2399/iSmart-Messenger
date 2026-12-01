@@ -28,6 +28,8 @@ Future<String?> downloadBytes({
 
 bool isElectron() => false;
 
+bool usesSoftwareRendering() => false;
+
 Future<String?> getElectronStorageRoot() async => null;
 
 Future<void> initializeElectronStorage({

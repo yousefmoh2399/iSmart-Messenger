@@ -114,7 +114,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   bool _broadcastSendToAllDepartments = true;
   Set<String> _broadcastTargetDepartmentIds = <String>{};
   Set<String> _broadcastTargetUserIds = <String>{};
-  bool _showScrollToBottomButton = false;
+  final _showScrollToBottomButton = ValueNotifier(false);
   int _unreadBelowCount = 0;
   String? _lastSeenMessageId;
   String? _lastLatestMessageId;
@@ -260,7 +260,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       _lastMessageCount = 0;
       _activeSearchMatchIndex = 0;
       _focusedMessageId = widget.initialTargetMessageId;
-      _showScrollToBottomButton = false;
+      _showScrollToBottomButton.value = false;
       _lastSeenMessageId = null;
       _lastLatestMessageId = null;
       _unreadBelowCount = 0;
@@ -296,6 +296,8 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   void dispose() {
     _messageController.removeListener(_onMessageTextChanged);
     _messageController.removeListener(_onMessageDraftChanged);
+    _scrollController.removeListener(_onScroll);
+    _showScrollToBottomButton.dispose();
     unawaited(_draftStore.flush());
     final disposedConversationId = _conversationId;
     Future<void>(() {
@@ -735,31 +737,19 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
 
   // ── Scroll ─────────────────────────────────────────────────────────────────
   void _onScroll() {
-    if (!_scrollController.hasClients) return;
+    if (!mounted || !_scrollController.hasClients) return;
     final isNear = _isNearBottom();
-    final shouldShowButton = !isNear;
-    if (isNear && mounted) {
-      if (_unreadBelowCount > 0) {
-        setState(() {
-          _unreadBelowCount = 0;
-        });
-      }
-      final currentMessages = ref
-          .read(conversationMessagesControllerProvider(_conversationId))
-          .valueOrNull
-          ?.messages;
+    final messagesData = ref
+        .read(conversationMessagesControllerProvider(_conversationId))
+        .valueOrNull;
+    if (isNear) {
+      _unreadBelowCount = 0;
+      final currentMessages = messagesData?.messages;
       if (currentMessages != null && currentMessages.isNotEmpty) {
         _markConversationSeenForLatestMessage(currentMessages);
       }
     }
-    if (shouldShowButton != _showScrollToBottomButton && mounted) {
-      setState(() {
-        _showScrollToBottomButton = shouldShowButton;
-      });
-    }
-    final messagesData = ref
-        .read(conversationMessagesControllerProvider(_conversationId))
-        .valueOrNull;
+    _showScrollToBottomButton.value = !isNear;
     final canLoadMore =
         (messagesData?.hasMore ?? false) &&
         !(messagesData?.isLoadingMore ?? false);
@@ -781,13 +771,9 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _scrollToBottom({bool jump = false}) {
-    if (!_scrollController.hasClients) return;
-    if (mounted && (_showScrollToBottomButton || _unreadBelowCount > 0)) {
-      setState(() {
-        _showScrollToBottomButton = false;
-        _unreadBelowCount = 0;
-      });
-    }
+    if (!mounted || !_scrollController.hasClients) return;
+    _unreadBelowCount = 0;
+    _showScrollToBottomButton.value = false;
     final currentMessages = ref
         .read(conversationMessagesControllerProvider(_conversationId))
         .valueOrNull
@@ -795,7 +781,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     if (currentMessages != null && currentMessages.isNotEmpty) {
       _markConversationSeenForLatestMessage(currentMessages);
     }
-    if (jump) {
+    if (jump || MediaQuery.disableAnimationsOf(context)) {
       _scrollController.jumpTo(0);
     } else {
       _scrollController.animateTo(
@@ -5036,6 +5022,10 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                     final renderedMessages = _collapseMediaAlbums(
                       filteredMessages,
                     );
+                    final reduceScrollMotion = MediaQuery.disableAnimationsOf(context);
+                    final scrollButtonMotion = reduceScrollMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180);
 
                     return Stack(
                       children: [
@@ -5234,9 +5224,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                         _editingMessage = null;
                                       });
                                     },
-                                    child: RepaintBoundary(
-                                      child: MessageBubble(
-                                        message: message,
+                                    child: MessageBubble(
+                                      message: message,
                                       albumMessages: _albumFromMap(
                                         message,
                                         albumsByGroupId,
@@ -5472,7 +5461,6 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                }
                                              }
                                            : null,
-                                       ),
                                     ),
                                   ),
                                 ],
@@ -5485,53 +5473,58 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         Positioned(
                           right: 18,
                           bottom: 18,
-                          child: AnimatedSlide(
-                            duration: const Duration(milliseconds: 180),
-                            offset: _showScrollToBottomButton
-                                ? Offset.zero
-                                : const Offset(0, 1.5),
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 180),
-                              opacity: _showScrollToBottomButton ? 1 : 0,
-                              child: IgnorePointer(
-                                ignoring: !_showScrollToBottomButton,
-                                child: Badge(
-                                  isLabelVisible: _unreadBelowCount > 0,
-                                  label: Text('$_unreadBelowCount'),
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: () => _scrollToBottom(),
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: Ink(
-                                        width: 46,
-                                        height: 46,
-                                        decoration: BoxDecoration(
-                                          color: isDark
-                                              ? const Color(0xFF202B36)
-                                              : Colors.white,
-                                          shape: BoxShape.circle,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: isDark ? 0.28 : 0.14,
-                                              ),
-                                              blurRadius: 18,
-                                              offset: const Offset(0, 8),
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _showScrollToBottomButton,
+                            builder: (context, showButton, _) => AnimatedSlide(
+                              duration: scrollButtonMotion,
+                              offset: showButton
+                                  ? Offset.zero
+                                  : const Offset(0, 1.5),
+                              child: AnimatedOpacity(
+                                duration: scrollButtonMotion,
+                                opacity: showButton ? 1 : 0,
+                                child: IgnorePointer(
+                                  ignoring: !showButton,
+                                  child: Badge(
+                                    isLabelVisible: _unreadBelowCount > 0,
+                                    label: Text('$_unreadBelowCount'),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap: () => _scrollToBottom(),
+                                        borderRadius: BorderRadius.circular(999),
+                                        child: Ink(
+                                          width: 46,
+                                          height: 46,
+                                          decoration: BoxDecoration(
+                                            color: isDark
+                                                ? const Color(0xFF202B36)
+                                                : Colors.white,
+                                            shape: BoxShape.circle,
+                                            boxShadow: reduceScrollMotion
+                                                ? null
+                                                : [
+                                                    BoxShadow(
+                                                      color: Colors.black.withValues(
+                                                        alpha: isDark ? 0.28 : 0.14,
+                                                      ),
+                                                      blurRadius: 18,
+                                                      offset: const Offset(0, 8),
+                                                    ),
+                                                  ],
+                                            border: Border.all(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.outlineVariant,
                                             ),
-                                          ],
-                                          border: Border.all(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.outlineVariant,
                                           ),
-                                        ),
-                                        child: Icon(
-                                          Icons.keyboard_arrow_down_rounded,
-                                          color: isDark
-                                              ? Colors.white
-                                              : const Color(0xFF1F2937),
-                                          size: 28,
+                                          child: Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            color: isDark
+                                                ? Colors.white
+                                                : const Color(0xFF1F2937),
+                                            size: 28,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -5725,33 +5718,35 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 ),
 
               // ── Input ────────────────────────────────────────────────────
-              ChatInput(
-                controller: _messageController,
-                focusNode: _messageFocusNode,
-                isEditing: _editingMessage != null,
-                isUploading: false,
-                enterSendsMessage: enterSendsMessage,
-                onChanged: (_) => _scheduleStopTyping(),
-                onSend: _sendText,
-                onSendOptions: _showSendOptions,
-                onAttachFile: () => _sendFile(),
-                onPickImage: _sendImage,
-                onSendScreenshot: _sendScreenshotFromOpenWindow,
-                onOpenReactionPicker: _showComposerReactionPicker,
-                onSendPoll: _createPoll,
-                onSendChecklist: _createChecklist,
-                onSendGif: _openGifPicker,
-                onPasteFromClipboard: _handlePasteFromClipboard,
-                onOpenQuickReplies: () {
-                  setState(() {
-                    if (_slashReplyQuery != null) {
-                      _slashReplyQuery = null;
-                    } else {
-                      _slashReplyQuery = '';
-                    }
-                  });
-                },
-                enabled: !isReadOnly,
+              RepaintBoundary(
+                child: ChatInput(
+                  controller: _messageController,
+                  focusNode: _messageFocusNode,
+                  isEditing: _editingMessage != null,
+                  isUploading: false,
+                  enterSendsMessage: enterSendsMessage,
+                  onChanged: (_) => _scheduleStopTyping(),
+                  onSend: _sendText,
+                  onSendOptions: _showSendOptions,
+                  onAttachFile: () => _sendFile(),
+                  onPickImage: _sendImage,
+                  onSendScreenshot: _sendScreenshotFromOpenWindow,
+                  onOpenReactionPicker: _showComposerReactionPicker,
+                  onSendPoll: _createPoll,
+                  onSendChecklist: _createChecklist,
+                  onSendGif: _openGifPicker,
+                  onPasteFromClipboard: _handlePasteFromClipboard,
+                  onOpenQuickReplies: () {
+                    setState(() {
+                      if (_slashReplyQuery != null) {
+                        _slashReplyQuery = null;
+                      } else {
+                        _slashReplyQuery = '';
+                      }
+                    });
+                  },
+                  enabled: !isReadOnly,
+                ),
               ),
             ],
           ),

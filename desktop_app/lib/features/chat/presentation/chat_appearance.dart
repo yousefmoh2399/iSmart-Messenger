@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../shared/models/app_user.dart';
+import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 
 class ChatThemeOption {
   const ChatThemeOption({
@@ -1475,6 +1476,10 @@ class ChatBackdrop extends StatelessWidget {
       isDark: isDark,
       colorScheme: Theme.of(context).colorScheme,
     );
+
+    if (web_bridge.usesSoftwareRendering()) {
+      return ColoredBox(color: resolved.wallpaperColors.first);
+    }
 
     return RepaintBoundary(
       child: DecoratedBox(
