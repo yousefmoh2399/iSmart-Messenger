@@ -162,7 +162,7 @@ function chatSoundSettings(device, conversationType) {
   const androidChannelId = androidChannelIdForToneId(toneId);
   const apnsSound = !device.groupNotificationToneId
     ? "default"
-    : iosSoundForToneId(toneId);
+    : toneId === "silent" ? null : `${toneId}_tone.wav`;
   return { androidChannelId, apnsSound };
 }
 
@@ -207,7 +207,10 @@ function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
     if (platform === "android") {
       bucketKey = `android:${androidChannelId}`;
     } else if (platform === "ios") {
-      bucketKey = `ios:${apnsSound || "silent"}`;
+      const sound = conversationType == null
+        ? iosSoundForToneId(entry.notificationToneId)
+        : apnsSound;
+      bucketKey = `ios:${sound || "silent"}`;
     }
     const bucket = grouped.get(bucketKey) || [];
     bucket.push(entry);

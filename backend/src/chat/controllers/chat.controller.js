@@ -686,6 +686,7 @@ const getConversationMessages = asyncHandler(async (req, res) => {
 
   const result = await listMessagesForConversation(req.user, req.params.id, {
     cursor: req.query.cursor || null,
+    messageId: req.query.messageId || null,
     limit: req.query.limit || 50,
     isScheduled: isScheduledFlag,
   });

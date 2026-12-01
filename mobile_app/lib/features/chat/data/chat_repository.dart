@@ -365,6 +365,21 @@ class ChatRepository {
     }
   }
 
+  Future<ChatMessage?> fetchNotificationMessage(
+    String conversationId,
+    String messageId,
+  ) async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/api/chat/conversations/$conversationId/messages',
+      queryParameters: {'messageId': messageId, 'limit': 1},
+    );
+    return _extractList(response.data, 'messages')
+        .map(ChatMessage.fromJson)
+        .where((message) => message.id == messageId &&
+            message.conversationId == conversationId)
+        .firstOrNull;
+  }
+
   Future<ChatMessagesPage?> getCachedMessages(String conversationId) async {
     final cached = await _cache.loadRawJson('messages_$conversationId');
     if (cached != null) {

@@ -10,7 +10,6 @@ import '../../../core/settings/user_preferences.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
-import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../chat/presentation/chat_admin_management_screen.dart';
 import '../../chat/presentation/chat_appearance_screen.dart';
@@ -555,8 +554,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authControllerProvider);
     final userPreferencesState = ref.watch(userPreferencesControllerProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg =
-        isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
+    final scaffoldBg = isDark
+        ? const Color(0xFF000000)
+        : const Color(0xFFF2F2F7);
 
     final content = authState.when(
       loading: () => ListView(
@@ -579,29 +579,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             userPreferencesState.valueOrNull ?? UserPreferences.defaults();
 
         final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-        final dividerColor =
-            isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
+        final dividerColor = isDark
+            ? const Color(0xFF2C2C2E)
+            : const Color(0xFFE5E5EA);
 
-        final canAdmin = user.can('canCreateUsers') == true ||
+        final canAdmin =
+            user.can('canCreateUsers') == true ||
             user.can('canCreateDepartments') == true ||
             user.role == 'admin';
         final canPrinters =
             user.canViewPrinterModule == true || user.role == 'admin';
-        final canItAssets = user.canScanItAssets == true ||
+        final canItAssets =
+            user.canScanItAssets == true ||
             user.canScanItSpareParts == true ||
             user.canScanItInventory == true ||
             user.role == 'admin';
 
+        final gutter = ((MediaQuery.sizeOf(context).width - 640) / 2)
+            .clamp(16.0, double.infinity);
         return ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            widget.isEmbeddedInTab ? 10 : 16,
-            16,
-            widget.isEmbeddedInTab ? 100 : 40,
-          ),
+          padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
           children: [
+            if (widget.isEmbeddedInTab) ...[
+              Text(
+                'الإعدادات',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             // ── Top Apple Hero Card ──────────────────────────────────────────
             _buildProfileHeroCard(user, isDark),
+            const SizedBox(height: 18),
+
+            // ── Group 3: Notifications ───────────────────────────────────────
+            _buildSectionTitle('الإشعارات والتنبيهات', isDark),
+            _buildAppleGroup(
+              cardColor: cardColor,
+              dividerColor: dividerColor,
+              children: [
+                _AppleTile(
+                  icon: CupertinoIcons.bell_fill,
+                  iconColor: const Color(0xFFFF3B30),
+                  label: 'إعدادات الإشعارات والتنبيهات',
+                  subtitle:
+                      'نغمات الرسائل، الاهتزاز، وتجميع المحادثات كواتساب',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationSettingsScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 18),
 
             // ── Group 1: Appearance & Display ────────────────────────────────
@@ -615,7 +648,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ? CupertinoIcons.moon_fill
                       : CupertinoIcons.sun_max_fill,
                   iconColor: const Color(0xFFFF9500),
-                  label: 'الوضع الداكن (Dark Mode)',
+                  label: 'الوضع الداكن',
                   subtitle: isDark
                       ? 'الوضع الليلي مفعّل حالياً'
                       : 'الوضع النهاري مفعّل حالياً',
@@ -625,11 +658,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     onChanged: (val) {
                       ref
                           .read(themeModeControllerProvider.notifier)
-                          .setThemeMode(val ? ThemeMode.dark : ThemeMode.light);
+                          .setThemeMode(
+                            val ? ThemeMode.dark : ThemeMode.light,
+                          );
                     },
                   ),
                   onTap: () {
-                    ref.read(themeModeControllerProvider.notifier).setThemeMode(
+                    ref
+                        .read(themeModeControllerProvider.notifier)
+                        .setThemeMode(
                           isDark ? ThemeMode.light : ThemeMode.dark,
                         );
                   },
@@ -638,8 +675,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.paintbrush_fill,
                   iconColor: const Color(0xFFAF52DE),
                   label: 'مظهر وألوان المحادثات',
-                  subtitle:
-                      'ثيم رأس السنة والجليد ❄️، وأناقة تلجرام، وحماية العين',
+                  subtitle: 'تخصيص الألوان والخلفيات',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -656,7 +692,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const Divider(height: 1, thickness: 0.5),
                       const SizedBox(height: 10),
                       Text(
-                        'ثيمات المحادثة السريعة 🎨 (تطبيق فوري)',
+                        'سمات سريعة',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -669,133 +705,175 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
-                          children: [
-                            (
-                              id: 'festive_winter',
-                              title: 'رأس السنة والجليد ❄️',
-                              badge: 'ثلج على الحواف',
-                              wpId: 'wp_winter_snow',
-                              color: const Color(0xFF0284C7),
-                            ),
-                            (
-                              id: 'festive_halloween',
-                              title: 'هالوين الاحتفالي 🎃',
-                              badge: 'يقطين متوهج',
-                              wpId: 'wp_halloween',
-                              color: const Color(0xFFEA580C),
-                            ),
-                            (
-                              id: 'telegram_night',
-                              title: 'ليل تلجرام ✈️',
-                              badge: 'كحلي ليلي',
-                              wpId: 'tg_night',
-                              color: const Color(0xFF2AABEE),
-                            ),
-                            (
-                              id: 'whatsapp',
-                              title: 'واتساب الرسمي 💬',
-                              badge: 'كلاسيكي',
-                              wpId: 'wa_classic',
-                              color: const Color(0xFF00A884),
-                            ),
-                            (
-                              id: 'sage_harmony',
-                              title: 'راحة العين 👁️',
-                              badge: 'Zero Blue',
-                              wpId: 'grad_eye_comfort',
-                              color: const Color(0xFF5F8D76),
-                            ),
-                          ].map((t) {
-                            final chatPrefs = user.chatPreferences;
-                            final isSelected = chatPrefs.themeId == t.id;
+                          children:
+                              [
+                                (
+                                  id: 'festive_winter',
+                                  title: 'رأس السنة والجليد ❄️',
+                                  badge: 'ثلج على الحواف',
+                                  wpId: 'wp_winter_snow',
+                                  color: const Color(0xFF0284C7),
+                                ),
+                                (
+                                  id: 'festive_halloween',
+                                  title: 'هالوين الاحتفالي 🎃',
+                                  badge: 'يقطين متوهج',
+                                  wpId: 'wp_halloween',
+                                  color: const Color(0xFFEA580C),
+                                ),
+                                (
+                                  id: 'telegram_night',
+                                  title: 'ليل تلجرام ✈️',
+                                  badge: 'كحلي ليلي',
+                                  wpId: 'tg_night',
+                                  color: const Color(0xFF2AABEE),
+                                ),
+                                (
+                                  id: 'whatsapp',
+                                  title: 'واتساب الرسمي 💬',
+                                  badge: 'كلاسيكي',
+                                  wpId: 'wa_classic',
+                                  color: const Color(0xFF00A884),
+                                ),
+                                (
+                                  id: 'sage_harmony',
+                                  title: 'راحة العين 👁️',
+                                  badge: 'Zero Blue',
+                                  wpId: 'grad_eye_comfort',
+                                  color: const Color(0xFF5F8D76),
+                                ),
+                              ].map((t) {
+                                final chatPrefs = user.chatPreferences;
+                                final isSelected =
+                                    chatPrefs.themeId == t.id;
 
-                            return Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: InkWell(
-                                onTap: () async {
-                                  HapticFeedback.lightImpact();
-                                  final next = chatPrefs.copyWith(
-                                    themeId: t.id,
-                                    wallpaperId: t.wpId,
-                                  );
-                                  await ref
-                                      .read(authControllerProvider.notifier)
-                                      .updateChatPreferences(next);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('تم تفعيل ${t.title} بنجاح!'),
-                                        behavior: SnackBarBehavior.floating,
-                                        duration: const Duration(seconds: 2),
-                                      ),
-                                    );
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  width: 145,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? t.color.withValues(alpha: isDark ? 0.22 : 0.12)
-                                        : (isDark ? const Color(0xFF26262A) : const Color(0xFFF2F2F7)),
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: InkWell(
+                                    onTap: () async {
+                                      HapticFeedback.lightImpact();
+                                      final next = chatPrefs.copyWith(
+                                        themeId: t.id,
+                                        wallpaperId: t.wpId,
+                                      );
+                                      await ref
+                                          .read(
+                                            authControllerProvider.notifier,
+                                          )
+                                          .updateChatPreferences(next);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'تم تفعيل ${t.title} بنجاح!',
+                                            ),
+                                            behavior:
+                                                SnackBarBehavior.floating,
+                                            duration: const Duration(
+                                              seconds: 2,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
                                     borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? t.color
-                                          : (isDark
-                                              ? Colors.white.withValues(alpha: 0.08)
-                                              : Colors.black.withValues(alpha: 0.06)),
-                                      width: isSelected ? 1.8 : 0.8,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Row(
+                                    child: Container(
+                                      width: 145,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? t.color.withValues(
+                                                alpha: isDark ? 0.22 : 0.12,
+                                              )
+                                            : (isDark
+                                                  ? const Color(0xFF26262A)
+                                                  : const Color(
+                                                      0xFFF2F2F7,
+                                                    )),
+                                        borderRadius: BorderRadius.circular(
+                                          14,
+                                        ),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? t.color
+                                              : (isDark
+                                                    ? Colors.white
+                                                          .withValues(
+                                                            alpha: 0.08,
+                                                          )
+                                                    : Colors.black
+                                                          .withValues(
+                                                            alpha: 0.06,
+                                                          )),
+                                          width: isSelected ? 1.8 : 0.8,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
-                                          Container(
-                                            width: 10,
-                                            height: 10,
-                                            decoration: BoxDecoration(
-                                              color: t.color,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              t.title,
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                                color: isDark ? Colors.white : Colors.black87,
+                                          Row(
+                                            children: [
+                                              Container(
+                                                width: 10,
+                                                height: 10,
+                                                decoration: BoxDecoration(
+                                                  color: t.color,
+                                                  shape: BoxShape.circle,
+                                                ),
                                               ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  t.title,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w800
+                                                        : FontWeight.w600,
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : Colors.black87,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              if (isSelected)
+                                                Icon(
+                                                  CupertinoIcons
+                                                      .checkmark_alt_circle_fill,
+                                                  size: 14,
+                                                  color: t.color,
+                                                ),
+                                            ],
                                           ),
-                                          if (isSelected)
-                                            Icon(CupertinoIcons.checkmark_alt_circle_fill, size: 14, color: t.color),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            t.badge,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: isDark
+                                                  ? Colors.white60
+                                                  : Colors.black54,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ],
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        t.badge,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: isDark ? Colors.white60 : Colors.black54,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
+                                );
+                              }).toList(),
                         ),
                       ),
                     ],
@@ -829,14 +907,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () {
                     ref
                         .read(userPreferencesControllerProvider.notifier)
-                        .setEnterSendsMessage(!preferences.enterSendsMessage);
+                        .setEnterSendsMessage(
+                          !preferences.enterSendsMessage,
+                        );
                   },
                 ),
                 _AppleTile(
                   icon: CupertinoIcons.bookmark_fill,
                   iconColor: const Color(0xFF5856D6),
                   label: 'الرسائل المحفوظة (الملاحظات الذاتية)',
-                  subtitle: 'مساحتك السحابية لحفظ الملاحظات، الروابط، والمستندات',
+                  subtitle:
+                      'مساحتك السحابية لحفظ الملاحظات، الروابط، والمستندات',
                   onTap: () => _openSavedMessagesDirect(user.id),
                 ),
                 _AppleTile(
@@ -856,11 +937,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.bolt_horizontal_circle_fill,
                   iconColor: const Color(0xFF007AFF),
                   label: 'الردود السريعة والقوالب الجاهزة (/)',
-                  subtitle: 'إضافة وتخصيص ردودك الجاهزة التي تظهر عند كتابة / في الشات',
+                  subtitle:
+                      'إضافة وتخصيص ردودك الجاهزة التي تظهر عند كتابة / في الشات',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => const QuickRepliesManagementScreen(),
+                        builder: (_) =>
+                            const QuickRepliesManagementScreen(),
                       ),
                     );
                   },
@@ -869,7 +952,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.alarm_fill,
                   iconColor: const Color(0xFFFF9500),
                   label: 'تذكيرات الرسائل',
-                  subtitle: 'استعراض وإدارة تذكيرات المهام والرسائل المجدولة للتنبيه',
+                  subtitle:
+                      'استعراض وإدارة تذكيرات المهام والرسائل المجدولة للتنبيه',
                   onTap: () {
                     showModalBottomSheet(
                       context: context,
@@ -877,8 +961,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       backgroundColor: Colors.transparent,
                       builder: (_) => MessageRemindersSheet(
                         onJumpToMessage: (reminder) {
-                          final overview =
-                              ref.read(chatOverviewControllerProvider).valueOrNull;
+                          final overview = ref
+                              .read(chatOverviewControllerProvider)
+                              .valueOrNull;
                           final conv = overview?.conversations
                               .where((c) => c.id == reminder.conversationId)
                               .firstOrNull;
@@ -911,30 +996,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       availableConversations:
                           overview?.conversations ?? const [],
                       currentUserId: user.id,
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // ── Group 3: Notifications ───────────────────────────────────────
-            _buildSectionTitle('الإشعارات والتنبيهات', isDark),
-            _buildAppleGroup(
-              cardColor: cardColor,
-              dividerColor: dividerColor,
-              children: [
-                _AppleTile(
-                  icon: CupertinoIcons.bell_fill,
-                  iconColor: const Color(0xFFFF3B30),
-                  label: 'إعدادات الإشعارات والتنبيهات',
-                  subtitle:
-                      'نغمات الرسائل، الاهتزاز، وتجميع المحادثات كواتساب',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationSettingsScreen(),
-                      ),
                     );
                   },
                 ),
@@ -979,7 +1040,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () {
                     ref
                         .read(userPreferencesControllerProvider.notifier)
-                        .setAutoSaveAfterScan(!preferences.autoSaveAfterScan);
+                        .setAutoSaveAfterScan(
+                          !preferences.autoSaveAfterScan,
+                        );
                   },
                 ),
                 _AppleTile(
@@ -1004,7 +1067,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.cloud_fill,
                   iconColor: const Color(0xFF007AFF),
                   label: 'ملفاتي ومستنداتي السحابية',
-                  subtitle: 'استعراض وإدارة كافة الملفات والمستندات المرفوعة',
+                  subtitle:
+                      'استعراض وإدارة كافة الملفات والمستندات المرفوعة',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -1069,7 +1133,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const ChatAdminManagementScreen(),
+                            builder: (_) =>
+                                const ChatAdminManagementScreen(),
                           ),
                         );
                       },
@@ -1083,7 +1148,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const MobilePrinterMonitoringScreen(),
+                            builder: (_) =>
+                                const MobilePrinterMonitoringScreen(),
                           ),
                         );
                       },
@@ -1093,11 +1159,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       icon: CupertinoIcons.barcode_viewfinder,
                       iconColor: const Color(0xFF00C7BE),
                       label: 'ماسح أصول IT والمخزون',
-                      subtitle: 'جرد العتاد وقطع الغيار بالكاميرا والباركود',
+                      subtitle:
+                          'جرد العتاد وقطع الغيار بالكاميرا والباركود',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const MobileItAssetScannerScreen(),
+                            builder: (_) =>
+                                const MobileItAssetScannerScreen(),
                           ),
                         );
                       },
@@ -1153,16 +1221,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   label: 'إصدار التطبيق',
                   subtitle: 'iSmart Workplace Messenger',
                   trailing: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+                      color: isDark
+                          ? Colors.white12
+                          : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
                       'v1.2.9',
-                      style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -1187,20 +1261,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: CupertinoIcons.trash,
                   iconColor: const Color(0xFFDC2626),
                   label: 'حذف الحساب نهائيًا',
-                  subtitle: 'مسح الحساب وجميع البيانات والمحادثات المرتبطة به',
+                  subtitle:
+                      'مسح الحساب وجميع البيانات والمحادثات المرتبطة به',
                   isDestructive: true,
                   onTap: _confirmDeleteAccount,
                 ),
               ],
             ),
-            const SizedBox(height: 24),
           ],
         );
       },
     );
 
     if (widget.isEmbeddedInTab) {
-      return content;
+      return ColoredBox(color: scaffoldBg, child: content);
     }
 
     return Scaffold(
@@ -1228,245 +1302,155 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   // ── Profile Hero Card ──────────────────────────────────────────────────────
 
   Widget _buildProfileHeroCard(AppUser user, bool isDark) {
-    final isOnline = user.presenceStatus == 'online';
+    final colors = Theme.of(context).colorScheme;
+    final name = user.fullName.isEmpty ? user.username : user.fullName;
+    final avatar = user.avatarUrl;
     final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
-          width: 0.8,
-        ),
-      ),
-      child: Column(
-        children: [
-          // Avatar + Camera Badge
-          Center(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark
-                        ? const Color(0xFF2C2C2E)
-                        : const Color(0xFFE2E8F0),
-                    border: Border.all(
-                      color: isDark ? Colors.white12 : const Color(0xFFCBD5E1),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: user.avatarUrl != null && user.avatarUrl!.isNotEmpty
-                      ? ClipOval(
-                          child: CachedNetworkImage(
-                            imageUrl: user.avatarUrl!,
-                            width: 90,
-                            height: 90,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => const Center(
-                              child: AppLoadingIndicator(size: 20),
-                            ),
-                            errorWidget: (_, __, ___) => _buildInitialLetter(
-                              user.fullName.isNotEmpty
-                                  ? user.fullName
-                                  : user.username,
-                            ),
+    return _buildAppleGroup(
+      cardColor: cardColor,
+      dividerColor: colors.outlineVariant,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Semantics(
+                label: 'تغيير صورة الحساب',
+                button: true,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _uploadingAvatar ? null : _pickAvatar,
+                  child: Stack(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    children: [
+                      SizedBox.square(
+                        dimension: 64,
+                        child: ClipOval(
+                          child: ColoredBox(
+                            color: colors.primaryContainer,
+                            child: avatar == null || avatar.isEmpty
+                                ? _buildInitialLetter(name)
+                                : CachedNetworkImage(
+                                    imageUrl: avatar,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) =>
+                                        _buildInitialLetter(name),
+                                    errorWidget: (_, __, ___) =>
+                                        _buildInitialLetter(name),
+                                  ),
                           ),
-                        )
-                      : _buildInitialLetter(
-                          user.fullName.isNotEmpty
-                              ? user.fullName
-                              : user.username,
                         ),
-                ),
-                PositionedDirectional(
-                  bottom: -1,
-                  end: -1,
-                  child: GestureDetector(
-                    onTap: _uploadingAvatar ? null : _pickAvatar,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF007AFF),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF1C1C1E)
-                              : Colors.white,
-                          width: 2.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.18),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
-                      child: Center(
+                      Container(
+                        width: 25,
+                        height: 25,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: cardColor, width: 2),
+                        ),
+                        alignment: Alignment.center,
                         child: _uploadingAvatar
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
+                            ? SizedBox.square(
+                                dimension: 11,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: colors.onPrimary,
                                 ),
                               )
-                            : const Icon(
-                                Icons.camera_alt_rounded,
-                                size: 16,
-                                color: Colors.white,
+                            : Icon(
+                                CupertinoIcons.camera_fill,
+                                size: 12,
+                                color: colors.onPrimary,
                               ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Name
-          Text(
-            user.fullName.isNotEmpty ? user.fullName : user.username,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-
-          // Job Title (if present)
-          if (user.jobTitle.isNotEmpty) ...[
-            Text(
-              user.jobTitle,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-          ],
-
-          // Badges Wrap (Username, Role, Branch)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              GestureDetector(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: user.username));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('تم نسخ اسم المستخدم: @${user.username}'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-                child: _buildPill(
-                  icon: Icons.alternate_email_rounded,
-                  label: user.username,
-                  color: const Color(0xFF007AFF),
-                ),
-              ),
-              _buildPill(
-                icon: user.role == 'admin'
-                    ? Icons.shield_rounded
-                    : Icons.person_rounded,
-                label: user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
-                color: user.role == 'admin'
-                    ? const Color(0xFFEA580C)
-                    : const Color(0xFF64748B),
-              ),
-              if (user.branchCode.isNotEmpty)
-                _buildPill(
-                  icon: Icons.storefront_rounded,
-                  label: 'فرع ${user.branchCode}',
-                  color: const Color(0xFF9333EA),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Online Status
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isOnline
-                      ? const Color(0xFF34C759)
-                      : const Color(0xFF94A3B8),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                isOnline
-                    ? 'متصل الآن'
-                    : (user.lastSeen != null
-                        ? 'آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}'
-                        : 'غير متصل'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Action Buttons: Edit Info + Change Password
-          Row(
-            children: [
+              const SizedBox(width: 14),
               Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => _showEditProfileModal(context, user),
-                  icon: const Icon(Icons.edit_rounded, size: 16),
-                  label: const Text(
-                    'تعديل البيانات',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                  ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _showChangePasswordModal(context, user),
-                  icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                  label: const Text(
-                    'كلمة المرور',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    if (user.jobTitle.isNotEmpty)
+                      Text(
+                        user.jobTitle,
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        Text(
+                          user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (user.branchCode.isNotEmpty)
+                          Text(
+                            'فرع ${user.branchCode}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.presenceStatus == 'online'
+                          ? 'متصل الآن'
+                          : user.lastSeen != null
+                          ? 'آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}'
+                          : 'غير متصل',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: user.username));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('تم نسخ اسم المستخدم')),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Text(
+                          user.username,
+                          style: TextStyle(color: colors.primary),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        _AppleTile(
+          icon: CupertinoIcons.pencil,
+          iconColor: colors.primary,
+          label: 'تعديل البيانات',
+          onTap: () => _showEditProfileModal(context, user),
+        ),
+        _AppleTile(
+          icon: CupertinoIcons.lock,
+          iconColor: colors.primary,
+          label: 'كلمة المرور',
+          onTap: () => _showChangePasswordModal(context, user),
+        ),
+      ],
     );
   }
 
@@ -1482,35 +1466,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           fontWeight: FontWeight.w900,
           color: Color(0xFF007AFF),
         ),
-      ),
-    );
-  }
-
-  Widget _buildPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1538,8 +1493,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: dividerColor, width: 0.7),
+        borderRadius: BorderRadius.circular(16),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -1549,11 +1503,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               children[index],
-              Divider(
-                height: 0.6,
-                thickness: 0.6,
-                indent: 60,
-                color: dividerColor,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 62),
+                child: Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  color: dividerColor,
+                ),
               ),
             ],
           );
@@ -1590,7 +1546,7 @@ class _AppleTile extends StatelessWidget {
     final textColor = isDestructive
         ? const Color(0xFFFF3B30)
         : (isDark ? Colors.white : const Color(0xFF0F172A));
-    final subtitleColor = isDark ? Colors.white54 : const Color(0xFF8E8E93);
+    final subtitleColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Material(
       color: Colors.transparent,
@@ -1637,10 +1593,7 @@ class _AppleTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: subtitleColor,
-                        ),
+                        style: TextStyle(fontSize: 12.5, color: subtitleColor),
                       ),
                     ],
                   ],

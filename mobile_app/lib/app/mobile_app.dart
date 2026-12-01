@@ -106,6 +106,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   StreamSubscription<AndroidSharedContent>? _androidShareSubscription;
   AndroidSharedContent? _pendingAndroidShare;
   bool _shareSheetOpen = false;
+  bool _checkingShareInbox = false;
   String? _directShareTargetsSignature;
 
   // Event-driven connection flag.
@@ -194,6 +195,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       unawaited(_refreshServerConnectionState(quiet: true));
       unawaited(_syncPendingUploadsInBackground());
       unawaited(_tryHandleNotificationNavigation());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_drainIncomingShares());
+      });
     }
   }
 
@@ -290,7 +294,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     try {
       final token = await ref.read(authTokenProvider.future);
       if (token == null || token.isEmpty) return;
-      final baseUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull ??
+      final baseUrl =
+          ref.read(apiBaseUrlControllerProvider).valueOrNull ??
           AppConfig.defaultApiBaseUrl;
       await socket.connect(
         baseUrl: baseUrl,
@@ -312,7 +317,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       try {
-        ref.read(chatOverviewControllerProvider.notifier).refresh(showLoader: false);
+        ref
+            .read(chatOverviewControllerProvider.notifier)
+            .refresh(showLoader: false);
       } catch (_) {}
       final activeConversationId = ref.read(activeConversationIdProvider);
       if (activeConversationId != null && activeConversationId.isNotEmpty) {
@@ -363,9 +370,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         AppConfig.defaultApiBaseUrl;
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _ChangeServerBaseUrlDialog(
-        initialUrl: currentBaseUrl,
-      ),
+      builder: (dialogContext) =>
+          _ChangeServerBaseUrlDialog(initialUrl: currentBaseUrl),
     );
     if (!mounted || result == null) {
       return;
@@ -408,103 +414,122 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     _listenToNotificationNavigation();
     _listenToSocketFileRequests();
     _listenToConnectivityChanges();
-    _listenToAndroidShares();
+    _listenToIncomingShares();
+    ref.listenManual(chatOverviewControllerProvider, (previous, next) {
+      if (previous?.valueOrNull == null && next.valueOrNull != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_drainIncomingShares());
+        });
+      }
+    });
   }
 
-  Future<void> _listenToAndroidShares() async {
+  Future<void> _listenToIncomingShares() async {
     _androidShareSubscription = AndroidShareReceiver.events.listen(
       _presentIncomingShare,
     );
-    final initial = await AndroidShareReceiver.initialize();
-    if (initial != null) _presentIncomingShare(initial);
+    if (Platform.isIOS) {
+      await _drainIncomingShares();
+    } else {
+      final initial = await AndroidShareReceiver.initialize();
+      if (initial != null && mounted) _presentIncomingShare(initial);
+    }
+  }
+
+  Future<void> _drainIncomingShares() async {
+    if (!mounted || _shareSheetOpen || _checkingShareInbox) return;
+    if (ref.read(authControllerProvider).status != AuthStatus.authenticated ||
+        ref.read(chatOverviewControllerProvider).valueOrNull == null) {
+      return;
+    }
+    _checkingShareInbox = true;
+    AndroidSharedContent? content;
+    try {
+      content =
+          _pendingAndroidShare ??
+          (Platform.isIOS ? await AndroidShareReceiver.takeNext() : null);
+    } finally {
+      _checkingShareInbox = false;
+    }
+    if (content != null && mounted) await _presentIncomingShare(content);
   }
 
   Future<void> _presentIncomingShare(AndroidSharedContent content) async {
-    _pendingAndroidShare = content;
-    if (_shareSheetOpen) return;
     if (!mounted) return;
+    _pendingAndroidShare = content;
     final auth = ref.read(authControllerProvider);
-    if (auth.status != AuthStatus.authenticated) {
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (mounted && _pendingAndroidShare != null) {
-          _presentIncomingShare(_pendingAndroidShare!);
-        }
-      });
-      return;
-    }
     final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
-    if (overview == null) {
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (mounted && _pendingAndroidShare != null) {
-          _presentIncomingShare(_pendingAndroidShare!);
-        }
-      });
+    if (_shareSheetOpen ||
+        auth.status != AuthStatus.authenticated ||
+        overview == null) {
       return;
     }
     _shareSheetOpen = true;
     _pendingAndroidShare = null;
-    final directConversation = content.conversationId == null
-        ? null
-        : overview.conversations
-              .where((entry) => entry.id == content.conversationId)
-              .firstOrNull;
-    if (directConversation != null) {
-      await _sendSharedContentToConversation(content, directConversation);
-      _shareSheetOpen = false;
-      if (mounted) {
-        Navigator.of(context).push(
-          CupertinoPageRoute(
-            builder: (_) =>
-                ConversationScreen(conversation: directConversation),
-          ),
-        );
+    try {
+      final directConversation = content.conversationId == null
+          ? null
+          : overview.conversations
+                .where((entry) => entry.id == content.conversationId)
+                .firstOrNull;
+      if (directConversation != null) {
+        await _sendSharedContentToConversation(content, directConversation);
+        if (mounted) {
+          await Navigator.of(context).push<void>(
+            CupertinoPageRoute(
+              builder: (_) =>
+                  ConversationScreen(conversation: directConversation),
+            ),
+          );
+        }
+        return;
       }
-      return;
-    }
 
-    final currentUserId = ref.read(currentUserProvider)?.id ?? '';
+      final currentUserId = ref.read(currentUserProvider)?.id ?? '';
 
-    final resolved = await ShareTargetPickerSheet.show(
-      context,
-      content: content,
-      currentUserId: currentUserId,
-    );
-    _shareSheetOpen = false;
+      final resolved = await ShareTargetPickerSheet.show(
+        context,
+        content: content,
+        currentUserId: currentUserId,
+      );
 
-    if (resolved != null && resolved.isNotEmpty && mounted) {
-      if (resolved.length == 1) {
-        Navigator.of(context).push(
-          CupertinoPageRoute(
-            builder: (_) =>
-                ConversationScreen(conversation: resolved.first),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF25D366),
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'تمت مشاركة المحتوى مع ${resolved.length} محادثات بنجاح',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+      if (resolved != null && resolved.isNotEmpty && mounted) {
+        if (resolved.length == 1) {
+          await Navigator.of(context).push<void>(
+            CupertinoPageRoute(
+              builder: (_) => ConversationScreen(conversation: resolved.first),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF25D366),
+                    size: 20,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'تمت مشاركة المحتوى مع ${resolved.length} محادثات بنجاح',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
+          );
+        }
       }
+    } finally {
+      _shareSheetOpen = false;
+      if (mounted) unawaited(_drainIncomingShares());
     }
   }
 
@@ -565,13 +590,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final pushNotifications = ref.read(pushNotificationServiceProvider);
 
     // Initialize local notifications early to catch cold-start launch details
-    unawaited(localNotifications.initialize().then((_) {
-      if (!mounted) return;
-      final pendingLocalPayload = localNotifications.takePendingLaunchPayload();
-      if (pendingLocalPayload != null) {
-        _queueNotificationNavigation(pendingLocalPayload);
-      }
-    }));
+    unawaited(
+      localNotifications.initialize().then((_) {
+        if (!mounted) return;
+        final pendingLocalPayload = localNotifications
+            .takePendingLaunchPayload();
+        if (pendingLocalPayload != null) {
+          _queueNotificationNavigation(pendingLocalPayload);
+        }
+      }),
+    );
 
     _notificationTapSubscription = localNotifications.tapEvents.listen(
       _queueNotificationNavigation,
@@ -591,7 +619,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     _pendingNotificationPayload = payload;
-    unawaited(_tryHandleNotificationNavigation());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_tryHandleNotificationNavigation());
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _tryHandleNotificationNavigation() async {
@@ -607,22 +638,31 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final type = payload['type']?.toString().trim() ?? '';
     final conversationId = payload['conversationId']?.toString().trim() ?? '';
     final ticketId = payload['ticketId']?.toString().trim() ?? '';
+    final messageId = payload['messageId']?.toString().trim();
     final isChatNotification =
-        type == 'chat' || type == 'chat_reaction' || conversationId.isNotEmpty;
+        type == 'chat' ||
+        type == 'chat_reaction' ||
+        type == 'chat_reminder' ||
+        (type.isEmpty && conversationId.isNotEmpty);
 
     if (!isChatNotification && type != 'ticket') {
+      _pendingNotificationPayload = null;
       return;
     }
 
     // Direct inline reply from notification
     final replyText = payload['replyText']?.toString().trim();
-    if (replyText != null && replyText.isNotEmpty && conversationId.isNotEmpty) {
+    if (replyText != null &&
+        replyText.isNotEmpty &&
+        conversationId.isNotEmpty) {
       _pendingNotificationPayload = null;
-      unawaited(_handleDirectNotificationReply(
-        conversationId,
-        replyText,
-        payload['notificationId'],
-      ));
+      unawaited(
+        _handleDirectNotificationReply(
+          conversationId,
+          replyText,
+          payload['notificationId'],
+        ),
+      );
       return;
     }
 
@@ -633,9 +673,11 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         if (!mounted) {
           return;
         }
-        await Navigator.of(context, rootNavigator: true).push(
-          MaterialPageRoute(
-            builder: (_) => TicketDetailsScreen(ticketId: ticketId),
+        unawaited(
+          Navigator.of(context, rootNavigator: true).push<void>(
+            MaterialPageRoute(
+              builder: (_) => TicketDetailsScreen(ticketId: ticketId),
+            ),
           ),
         );
         return;
@@ -645,18 +687,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
 
-      // If user is already looking at this conversation, just refresh messages
       final currentActiveId = ref.read(activeConversationIdProvider);
       if (currentActiveId == conversationId) {
-        try {
+        if (messageId != null && messageId.isNotEmpty) {
           ref
-              .read(
-                conversationMessagesControllerProvider(
-                  conversationId,
-                ).notifier,
-              )
-              .refresh();
-        } catch (_) {}
+                  .read(
+                    conversationNotificationTargetProvider(
+                      conversationId,
+                    ).notifier,
+                  )
+                  .state =
+              messageId;
+        }
         return;
       }
 
@@ -685,9 +727,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       ref
           .read(localNotificationServiceProvider)
           .cancelConversationNotifications(conversation.id);
-      await Navigator.of(context, rootNavigator: true).push(
-        CupertinoPageRoute(
-          builder: (_) => ConversationScreen(conversation: conversation!),
+      unawaited(
+        Navigator.of(context, rootNavigator: true).push<void>(
+          CupertinoPageRoute(
+            builder: (_) => ConversationScreen(
+              conversation: conversation!,
+              initialMessageId: messageId == null || messageId.isEmpty
+                  ? null
+                  : messageId,
+            ),
+          ),
         ),
       );
     } catch (error) {
@@ -699,6 +748,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       );
     } finally {
       _isHandlingNotificationNavigation = false;
+      if (mounted && _pendingNotificationPayload != null) {
+        unawaited(_tryHandleNotificationNavigation());
+      }
     }
   }
 
@@ -709,7 +761,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   ) async {
     if (conversationId.isEmpty || replyText.trim().isEmpty) return;
     try {
-      await ref.read(chatRepositoryProvider).sendTextMessage(
+      await ref
+          .read(chatRepositoryProvider)
+          .sendTextMessage(
             conversationId: conversationId,
             content: replyText.trim(),
           );
@@ -755,14 +809,17 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (event.type == 'force_logout') {
         unawaited(() async {
           try {
-            final targetUid =
-                event.payload['targetDeviceUid']?.toString().trim();
-            final excludeUid =
-                event.payload['excludeDeviceUid']?.toString().trim();
+            final targetUid = event.payload['targetDeviceUid']
+                ?.toString()
+                .trim();
+            final excludeUid = event.payload['excludeDeviceUid']
+                ?.toString()
+                .trim();
             if ((targetUid != null && targetUid.isNotEmpty) ||
                 (excludeUid != null && excludeUid.isNotEmpty)) {
-              final myUid =
-                  await ref.read(authRepositoryProvider).getDeviceUid();
+              final myUid = await ref
+                  .read(authRepositoryProvider)
+                  .getDeviceUid();
               if (excludeUid != null &&
                   excludeUid.isNotEmpty &&
                   myUid == excludeUid) {
@@ -817,7 +874,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (event.type == 'socket_error' || event.type == 'socket_disconnected') {
         // Ignore while still establishing or when app is in background/screen locked.
         if (_isEstablishingConnection ||
-            WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
           return;
         }
         unawaited(_refreshServerConnectionState(quiet: true));
@@ -870,7 +928,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         unawaited(_syncPendingUploadsInBackground());
         unawaited(_drainChatOutbox());
         try {
-          ref.read(chatOverviewControllerProvider.notifier).refresh(showLoader: false);
+          ref
+              .read(chatOverviewControllerProvider.notifier)
+              .refresh(showLoader: false);
         } catch (_) {}
       }
     });
@@ -897,7 +957,11 @@ class _AuthGateState extends ConsumerState<_AuthGate>
             final activeId = ref.read(activeConversationIdProvider);
             if (activeId == item.conversationId) {
               ref
-                  .read(conversationMessagesControllerProvider(item.conversationId).notifier)
+                  .read(
+                    conversationMessagesControllerProvider(
+                      item.conversationId,
+                    ).notifier,
+                  )
                   .applyConfirmedOutboxMessage(item.tempMessageId, confirmed);
             }
           } catch (_) {}
@@ -917,8 +981,15 @@ class _AuthGateState extends ConsumerState<_AuthGate>
             final activeId = ref.read(activeConversationIdProvider);
             if (activeId == item.conversationId) {
               ref
-                  .read(conversationMessagesControllerProvider(item.conversationId).notifier)
-                  .applyFailedOutboxMessage(item.tempMessageId, error.toString());
+                  .read(
+                    conversationMessagesControllerProvider(
+                      item.conversationId,
+                    ).notifier,
+                  )
+                  .applyFailedOutboxMessage(
+                    item.tempMessageId,
+                    error.toString(),
+                  );
             }
           } catch (_) {}
         },
@@ -1340,6 +1411,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final user = ref.read(authControllerProvider).valueOrNull;
     final isVisible = state == AppLifecycleState.resumed;
     _setChatVisibility(isVisible);
+    if (isVisible) unawaited(_drainIncomingShares());
     if (user == null) {
       return;
     }
@@ -1351,6 +1423,13 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         // reconnects or health check succeeds (event-driven, no fixed timer).
         _markConnectionEstablishing();
         socket.setPresenceOnline();
+        if (Platform.isIOS) {
+          unawaited(
+            ref
+                .read(pushNotificationServiceProvider)
+                .registerForAuthenticatedUser(),
+          );
+        }
         unawaited(_refreshSessionAndSocketAfterResume());
         unawaited(_syncPendingUploadsInBackground());
         break;
@@ -1369,12 +1448,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   Future<void> _refreshSessionAndSocketAfterResume() async {
     // 1. Instantly trigger fresh message retrieval over HTTP without blocking on WebSocket or token
     try {
-      ref.read(chatOverviewControllerProvider.notifier).refresh(showLoader: false);
+      ref
+          .read(chatOverviewControllerProvider.notifier)
+          .refresh(showLoader: false);
     } catch (_) {}
     final activeId = ref.read(activeConversationIdProvider);
     if (activeId != null && activeId.isNotEmpty) {
       try {
-        ref.read(conversationMessagesControllerProvider(activeId).notifier).refresh();
+        ref
+            .read(conversationMessagesControllerProvider(activeId).notifier)
+            .refresh();
       } catch (_) {}
     }
 
@@ -1917,7 +2000,6 @@ class _GlobalAnnouncementOverlayState
   }
 }
 
-
 class _ChangeServerBaseUrlDialog extends StatefulWidget {
   const _ChangeServerBaseUrlDialog({required this.initialUrl});
 
@@ -1966,8 +2048,7 @@ class _ChangeServerBaseUrlDialogState
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_controller.text.trim()),
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: const Text('حفظ ومحاولة الاتصال'),
         ),
       ],
@@ -2069,7 +2150,10 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.close_rounded, size: 18),
                         onPressed: () {
-                          ChatMessageRemindersController.dueReminderAlertNotifier.value = null;
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
                         },
                       ),
                     ],
@@ -2083,7 +2167,10 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () {
-                          ChatMessageRemindersController.dueReminderAlertNotifier.value = null;
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
                         },
                         child: const Text('إغلاق'),
                       ),
@@ -2097,7 +2184,10 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                         onPressed: () {
                           final convId = reminder.conversationId;
                           final msgId = reminder.messageId;
-                          ChatMessageRemindersController.dueReminderAlertNotifier.value = null;
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
                           onOpenMessage(convId, msgId);
                         },
                         icon: const Icon(Icons.open_in_new_rounded, size: 16),

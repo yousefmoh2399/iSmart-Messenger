@@ -33,17 +33,18 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     if (type == 'dismiss_chat' &&
         conversationId != null &&
         conversationId.isNotEmpty) {
-      await LocalNotificationService.cancelDeliveredChatNotifications(
-        plugin, {conversationId},
-      );
+      await LocalNotificationService.cancelDeliveredChatNotifications(plugin, {
+        conversationId,
+      });
       return;
     }
 
     final prefs = await SharedPreferences.getInstance();
-    final session = prefs.getString('auth_session_v1') ??
-        prefs.getString('auth_session');
+    final session =
+        prefs.getString('auth_session_v1') ?? prefs.getString('auth_session');
     final token = prefs.getString('auth_token');
-    final isLoggedOut = (session == null || session.isEmpty) &&
+    final isLoggedOut =
+        (session == null || session.isEmpty) &&
         (token == null || token.isEmpty);
     if (isLoggedOut) {
       await plugin.cancelAll();
@@ -71,7 +72,8 @@ class PushNotificationService {
   final StreamController<Map<String, dynamic>> _openedController =
       StreamController<Map<String, dynamic>>.broadcast();
   Future<void> _registrationTail = Future<void>.value();
-  bool _initialized = false;
+  Future<void>? _initialization;
+  Future<void>? _registration;
   bool _firebaseReady = false;
   Map<String, dynamic>? _pendingOpenedPayload;
 
@@ -83,10 +85,15 @@ class PushNotificationService {
   }
 
   Future<void> initialize() async {
-    if (_initialized) {
-      return;
+    try {
+      await (_initialization ??= _initialize());
+    } catch (error) {
+      _initialization = null;
+      debugPrint('[PushNotificationService] Initialization failed: $error');
     }
+  }
 
+  Future<void> _initialize() async {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -97,8 +104,7 @@ class PushNotificationService {
     } catch (e) {
       debugPrint('[PushNotificationService] Firebase initialize failed: $e');
       _firebaseReady = false;
-      _initialized = true;
-      return;
+      rethrow;
     }
 
     final messaging = FirebaseMessaging.instance;
@@ -124,7 +130,9 @@ class PushNotificationService {
       if (type == 'dismiss_chat' &&
           conversationId != null &&
           conversationId.isNotEmpty) {
-        await _localNotificationService.cancelConversationNotifications(conversationId);
+        await _localNotificationService.cancelConversationNotifications(
+          conversationId,
+        );
         return;
       }
 
@@ -154,19 +162,30 @@ class PushNotificationService {
       _emitOpenedPayload(_messagePayload(message));
     });
 
-    final initialMessage = await messaging.getInitialMessage();
-    if (initialMessage != null) {
-      _emitOpenedPayload(_messagePayload(initialMessage));
-    }
-
     _tokenRefreshSubscription = messaging.onTokenRefresh.listen((token) {
       unawaited(_registerToken(token));
     });
 
-    _initialized = true;
+    try {
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        _emitOpenedPayload(_messagePayload(initialMessage));
+      }
+    } catch (error) {
+      debugPrint('[PushNotificationService] Could not read launch notification: $error');
+    }
   }
 
   Future<void> registerForAuthenticatedUser() async {
+    if (_registration != null) return _registration!;
+    try {
+      await (_registration = _registerForAuthenticatedUser());
+    } finally {
+      _registration = null;
+    }
+  }
+
+  Future<void> _registerForAuthenticatedUser() async {
     await initialize();
     if (!_firebaseReady) {
       return;
@@ -181,8 +200,9 @@ class PushNotificationService {
         if (apnsToken == null) {
           debugPrint(
             '[PushNotificationService] APNs token unavailable on iOS '
-            '(normal on simulator; on device verify APNs capability and Firebase APNs .p8 key).',
+            '(check the signed push entitlement and device registration).',
           );
+          return;
         }
       }
       final token = await FirebaseMessaging.instance.getToken();
@@ -192,14 +212,19 @@ class PushNotificationService {
       }
       await _registerToken(token);
     } catch (e) {
-      debugPrint('[PushNotificationService] registerForAuthenticatedUser error: $e');
+      debugPrint(
+        '[PushNotificationService] registerForAuthenticatedUser error: $e',
+      );
     }
   }
 
   Future<String?> getCurrentToken() async {
     try {
       if (!_firebaseReady) await initialize();
-      return await FirebaseMessaging.instance.getToken();
+      if (!_firebaseReady) return null;
+      final messaging = FirebaseMessaging.instance;
+      if (Platform.isIOS && await messaging.getAPNSToken() == null) return null;
+      return await messaging.getToken();
     } catch (_) {
       return null;
     }
@@ -279,8 +304,8 @@ class PushNotificationService {
           'deviceName': Platform.operatingSystem,
           if (appVersion != null) 'appVersion': appVersion,
           'notificationToneId': notificationToneId,
-          'groupNotificationToneId':
-              await _localNotificationService.getCurrentGroupToneId(),
+          'groupNotificationToneId': await _localNotificationService
+              .getCurrentGroupToneId(),
         },
         options: Options(headers: {'Authorization': 'Bearer $authToken'}),
       );
@@ -322,7 +347,10 @@ class PushNotificationService {
     if (payload.isEmpty) {
       return;
     }
-    _pendingOpenedPayload = payload;
-    _openedController.add(payload);
+    if (_openedController.hasListener) {
+      _openedController.add(payload);
+    } else {
+      _pendingOpenedPayload = payload;
+    }
   }
 }

@@ -1637,174 +1637,132 @@ class _AppleBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final colors = Theme.of(context).colorScheme;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 210);
     final items = [
       _NavTabItem(
         label: 'المحادثات',
-        icon: Icons.chat_bubble_outline_rounded,
-        activeIcon: Icons.chat_bubble_rounded,
+        icon: CupertinoIcons.chat_bubble_2,
+        activeIcon: CupertinoIcons.chat_bubble_2_fill,
         badgeCount: totalUnread,
       ),
       const _NavTabItem(
         label: 'الدليل',
-        icon: Icons.people_alt_outlined,
-        activeIcon: Icons.people_alt_rounded,
+        icon: CupertinoIcons.person_2,
+        activeIcon: CupertinoIcons.person_2_fill,
       ),
       const _NavTabItem(
         label: 'المستندات',
-        icon: Icons.folder_copy_outlined,
-        activeIcon: Icons.folder_copy_rounded,
+        icon: CupertinoIcons.folder,
+        activeIcon: CupertinoIcons.folder_fill,
       ),
       const _NavTabItem(
         label: 'الإعدادات',
-        icon: Icons.settings_outlined,
-        activeIcon: Icons.settings_rounded,
+        icon: CupertinoIcons.gear_alt,
+        activeIcon: CupertinoIcons.gear_alt_fill,
       ),
     ];
 
-    return Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF141416)
-                : Colors.white,
-            border: Border(
-              top: BorderSide(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.06),
-                width: 0.5,
+    final surface = isDark ? const Color(0xFF1C1C1E) : colors.surface;
+    final inactive = colors.onSurfaceVariant;
+    return ColoredBox(
+      color: isDark ? Colors.black : const Color(0xFFF2F2F7),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Material(
+              color: surface,
+              borderRadius: BorderRadius.circular(24),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Row(
+                  children: [
+                    for (var index = 0; index < items.length; index++)
+                      Expanded(
+                        child: Semantics(
+                          selected: currentIndex == index,
+                          button: true,
+                          label: items[index].label,
+                          value: items[index].badgeCount > 0
+                              ? '${items[index].badgeCount} غير مقروءة'
+                              : null,
+                          onTap: () {
+                            if (currentIndex == index) return;
+                            HapticFeedback.selectionClick();
+                            onTap(index);
+                          },
+                          excludeSemantics: true,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(19),
+                            onTap: () {
+                              if (currentIndex == index) return;
+                              HapticFeedback.selectionClick();
+                              onTap(index);
+                            },
+                            child: AnimatedContainer(
+                              duration: duration,
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: currentIndex == index
+                                    ? accentColor.withValues(alpha: isDark ? 0.25 : 0.12)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(19),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Badge(
+                                    isLabelVisible: items[index].badgeCount > 0,
+                                    label: Text(items[index].badgeCount > 99 ? '99+' : '${items[index].badgeCount}'),
+                                    child: AnimatedSwitcher(
+                                      duration: duration,
+                                      transitionBuilder: (child, animation) => FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: Tween(begin: 0.86, end: 1.0).animate(animation),
+                                          child: child,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        currentIndex == index ? items[index].activeIcon : items[index].icon,
+                                        key: ValueKey(currentIndex == index),
+                                        size: 22,
+                                        color: currentIndex == index ? accentColor : inactive,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    items[index].label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: currentIndex == index ? FontWeight.w700 : FontWeight.w500,
+                                      color: currentIndex == index ? colors.onSurface : inactive,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-          padding: EdgeInsets.only(
-            bottom: bottomPadding > 0 ? bottomPadding : 8,
-            top: 7,
-          ),
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final item = items[index];
-              final isSelected = currentIndex == index;
-              final activeColor = accentColor;
-              final inactiveColor =
-                  isDark ? const Color(0xFF98989F) : const Color(0xFF64748B);
-
-              return Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      if (!isSelected) {
-                        HapticFeedback.lightImpact();
-                        onTap(index);
-                      }
-                    },
-                    splashColor: Colors.transparent,
-                    highlightColor: Colors.transparent,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Stack(
-                            clipBehavior: Clip.none,
-                            alignment: Alignment.center,
-                            children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 240),
-                                curve: Curves.easeOutCubic,
-                                height: 32,
-                                padding: const EdgeInsets.symmetric(horizontal: 18),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? activeColor.withValues(
-                                          alpha: isDark ? 0.22 : 0.13,
-                                        )
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: AnimatedScale(
-                                  duration: const Duration(milliseconds: 200),
-                                  scale: isSelected ? 1.06 : 1.0,
-                                  curve: Curves.easeOutBack,
-                                  child: Icon(
-                                    isSelected ? item.activeIcon : item.icon,
-                                    size: 23,
-                                    color: isSelected ? activeColor : inactiveColor,
-                                  ),
-                                ),
-                              ),
-                              if (item.badgeCount > 0)
-                                PositionedDirectional(
-                                  top: -3,
-                                  end: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 5,
-                                      vertical: 1.5,
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 18,
-                                      minHeight: 18,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFF3B30),
-                                      borderRadius: BorderRadius.circular(9),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? const Color(0xFF141416)
-                                            : Colors.white,
-                                        width: 1.8,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFFF3B30).withValues(
-                                            alpha: 0.35,
-                                          ),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      item.badgeCount > 99
-                                          ? '99+'
-                                          : '${item.badgeCount}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.05,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? activeColor : inactiveColor,
-                              letterSpacing: -0.15,
-                              height: 1.2,
-                            ),
-                            child: Text(item.label),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
+        ),
+      ),
     );
   }
 }

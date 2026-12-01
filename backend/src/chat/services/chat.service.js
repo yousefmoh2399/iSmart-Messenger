@@ -1795,7 +1795,7 @@ async function deleteConversation(
 async function listMessagesForConversation(
   currentUser,
   conversationId,
-  { cursor = null, limit = 50, isScheduled = false } = {},
+  { cursor = null, messageId = null, limit = 50, isScheduled = false } = {},
 ) {
   const conversation = await getConversationById(conversationId);
   await assertConversationAccess(currentUser, conversation);
@@ -1823,7 +1823,9 @@ async function listMessagesForConversation(
   ) {
     Object.assign(query, getBroadcastRecipientVisibilityQuery(currentUserId));
   }
-  if (cursor) {
+  if (messageId) {
+    query._id = messageId;
+  } else if (cursor) {
     query._id = { $lt: cursor };
   }
 

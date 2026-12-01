@@ -272,6 +272,7 @@ router.get(
   [
     param("id").isMongoId().withMessage("معرّف المحادثة غير صالح."),
     query("cursor").optional().isMongoId().withMessage("المؤشر غير صالح."),
+    query("messageId").optional().isMongoId().withMessage("معرّف الرسالة غير صالح."),
     query("limit").optional().isInt({ min: 1, max: 100 }),
   ],
   validateRequest,

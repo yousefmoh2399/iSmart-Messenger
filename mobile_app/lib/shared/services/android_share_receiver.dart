@@ -38,13 +38,17 @@ class AndroidShareReceiver {
   static Stream<AndroidSharedContent> get events => _events.stream;
 
   static Future<AndroidSharedContent?> initialize() async {
-    if (!Platform.isAndroid) return null;
+    if (!Platform.isAndroid && !Platform.isIOS) return null;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'sharedContent') {
         final content = AndroidSharedContent.fromRaw(call.arguments);
         if (content != null) _events.add(content);
       }
     });
+    return takeNext();
+  }
+
+  static Future<AndroidSharedContent?> takeNext() async {
     try {
       return AndroidSharedContent.fromRaw(
         await _channel.invokeMethod('getInitialSharedContent'),

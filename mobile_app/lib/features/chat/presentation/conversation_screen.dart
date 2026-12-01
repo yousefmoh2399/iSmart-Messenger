@@ -10,7 +10,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' hide RefreshCallback;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
@@ -69,6 +68,9 @@ const List<String> _kChatReactionEmojiFontFallbacks = <String>[
   'Segoe UI Symbol',
 ];
 
+final conversationNotificationTargetProvider =
+    StateProvider.autoDispose.family<String?, String>((ref, id) => null);
+
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({
     super.key,
@@ -121,6 +123,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   late final ProviderContainer _container;
 
   int _lastMessageCount = 0;
+  String? _lastNewestMessageKey;
   bool _isLoadingMore = false;
   bool _showScrollToLatestButton = false;
   int _unreadBelowCount = 0;
@@ -463,21 +466,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               .hydrateMessages([target]);
         }
         if (!mounted) return;
-        await Future<void>.delayed(const Duration(milliseconds: 160));
-        if (!mounted) return;
-        await _scrollToMessageById(targetId);
-
-        Future<void>.delayed(const Duration(milliseconds: 2800), () {
-          if (!mounted) return;
-          if (_focusedMessageId == targetId) {
-            setState(() {
-              _focusedMessageId = null;
-            });
-          }
-        });
+        await _focusNotificationMessage(targetId);
       }
     });
 
+    ref.listenManual(conversationNotificationTargetProvider(widget.conversation.id),
+        (_, target) {
+      if (target != null && ModalRoute.of(context)?.isCurrent == true) {
+        ref.read(conversationNotificationTargetProvider(widget.conversation.id).notifier).state = null;
+        unawaited(_focusNotificationMessage(target));
+      }
+    });
     _scrollController.addListener(_onScroll);
     _messageController.addListener(_onMessageDraftChanged);
     _messageController.addListener(_onMessageTextChanged);
@@ -2878,6 +2877,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return deduped;
   }
 
+  String _messageRowKey(ChatMessage message) {
+    final album = message.isImageMessage
+        ? (message.metadata?['mediaGroupId']?.toString())
+        : null;
+    if (album != null && album.isNotEmpty) return 'album:$album';
+    return message.metadata?['clientMessageId']?.toString() ?? message.id;
+  }
+
   List<ChatMessage> _collapseMediaAlbums(List<ChatMessage> messages) {
     final displayed = <ChatMessage>[];
     final seenGroups = <String>{};
@@ -2945,46 +2952,121 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     });
   }
 
-  Future<void> _scrollToMessageById(String messageId) async {
-    for (int attempt = 0; attempt < 6; attempt++) {
-      var key = _messageKeys[messageId];
-      var targetContext = key?.currentContext;
-      if ((targetContext == null || !targetContext.mounted) &&
-          _scrollController.hasClients) {
-        final messages = ref
-            .read(conversationMessagesControllerProvider(widget.conversation.id))
-            .valueOrNull
-            ?.messages;
-        if (messages != null && messages.isNotEmpty) {
-          final targetIndex = messages.indexWhere((m) => m.id == messageId);
-          if (targetIndex >= 0) {
-            final maxExt = _scrollController.position.maxScrollExtent;
-            if (maxExt > 0) {
-              final ratio = (targetIndex / messages.length).clamp(0.0, 1.0);
-              _scrollController.jumpTo(ratio * maxExt);
-              await WidgetsBinding.instance.endOfFrame;
-              await Future<void>.delayed(const Duration(milliseconds: 40));
-              if (!mounted) return;
-              key = _messageKeys[messageId];
-              targetContext = key?.currentContext;
-            }
-          }
+  Future<void> _focusNotificationMessage(String messageId) async {
+    final provider = conversationMessagesControllerProvider(widget.conversation.id);
+    setState(() => _focusedMessageId = messageId);
+    _isLoadingMore = true;
+    try {
+      await ref.read(provider.future);
+      if (!mounted) return;
+      final controller = ref.read(provider.notifier);
+      await controller.refresh();
+      if (!mounted) return;
+      final firstPage = ref.read(provider).valueOrNull;
+      if (firstPage == null) return;
+      var page = firstPage;
+      if (!page.messages.any((message) => message.id == messageId)) {
+        ChatMessage? target;
+        try {
+          target = await ref.read(chatRepositoryProvider)
+              .fetchNotificationMessage(widget.conversation.id, messageId);
+        } on DioException catch (error) {
+          debugPrint('[ConversationScreen] Target message lookup failed: ${error.type}');
+        }
+        if (!mounted || _focusedMessageId != messageId) return;
+        if (target != null) {
+          await controller.hydrateMessages([target]);
+          if (!mounted) return;
+          page = ref.read(provider).valueOrNull ?? page;
         }
       }
+      for (var attempt = 0;
+          attempt < 10 &&
+              page.hasMore &&
+              !page.messages.any((message) => message.id == messageId);
+          attempt++) {
+        final previousCursor = page.nextCursor;
+        await controller.loadMore();
+        if (!mounted) return;
+        page = ref.read(provider).valueOrNull ?? page;
+        if (page.nextCursor == previousCursor) break;
+      }
+    } catch (error) {
+      debugPrint('[ConversationScreen] Could not load notification message: $error');
+    } finally {
+      _isLoadingMore = false;
+    }
+    if (!mounted || _focusedMessageId != messageId) return;
+    await _scrollToMessageById(messageId);
+    await Future<void>.delayed(const Duration(milliseconds: 2800));
+    if (mounted && _focusedMessageId == messageId) {
+      setState(() => _focusedMessageId = null);
+    }
+  }
+
+  Future<void> _scrollToMessageById(String messageId) async {
+    final animationDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
+    double? lowerOffset;
+    double? upperOffset;
+    for (var attempt = 0; attempt < 16 && mounted; attempt++) {
+      final messages = ref
+          .read(conversationMessagesControllerProvider(widget.conversation.id))
+          .valueOrNull
+          ?.messages;
+      if (messages == null || messages.isEmpty || !_scrollController.hasClients) {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        continue;
+      }
+      final rendered = _collapseMediaAlbums(messages);
+      final target = messages.where((message) => message.id == messageId).firstOrNull;
+      final album = target != null && target.isImageMessage
+          ? (target.metadata?['mediaGroupId'])
+          : null;
+      final targetIndex = rendered.indexWhere(
+        (message) => message.id == messageId ||
+            (album != null && album.toString().isNotEmpty && message.isImageMessage &&
+                message.metadata?['mediaGroupId'] == album),
+      );
+      if (targetIndex < 0) return;
+
+      final row = rendered[targetIndex];
+      final targetContext = _messageKeys[row.id]?.currentContext;
       if (targetContext != null && targetContext.mounted) {
         await Scrollable.ensureVisible(
           targetContext,
-          duration: const Duration(milliseconds: 320),
+          duration: animationDuration,
           curve: Curves.easeOutCubic,
           alignment: 0.25,
         );
         return;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 70));
-      if (!mounted) return;
+
+      final position = _scrollController.position;
+      final maxExtent = position.maxScrollExtent;
+      final nearest = rendered.indexWhere(
+        (message) => _messageKeys[message.id]?.currentContext != null,
+      );
+      if (nearest >= 0) {
+        if (targetIndex < nearest) {
+          upperOffset = position.pixels;
+        } else {
+          lowerOffset = position.pixels;
+        }
+      }
+      final double offset;
+      if (attempt == 0 || nearest < 0) {
+        offset = maxExtent * targetIndex / math.max(1, rendered.length - 1);
+      } else {
+        final lower = lowerOffset ?? 0;
+        final upper = upperOffset ?? maxExtent;
+        offset = (lower + upper) / 2;
+      }
+      _scrollController.jumpTo(offset.clamp(0.0, maxExtent));
+      await WidgetsBinding.instance.endOfFrame;
     }
   }
-
 
   Future<void> _jumpToRepliedMessage(String replyId) async {
     await _scrollToMessageById(replyId);
@@ -5794,9 +5876,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         messagesData.messages,
                       );
                       final renderedMessages = _collapseMediaAlbums(messages);
-                      final visibleIds = messages
-                          .map((message) => message.id)
-                          .toSet();
+                      final visibleIds = {
+                        for (final message in renderedMessages) ...[
+                          message.id,
+                          _messageRowKey(message),
+                        ],
+                      };
                       _messageKeys.removeWhere(
                         (messageId, _) => !visibleIds.contains(messageId),
                       );
@@ -5817,18 +5902,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       }
 
                       if (_lastMessageCount == 0 && messages.isNotEmpty) {
-                        _animatedMessageIds.addAll(messages.map((m) => m.id));
-                        _animatedMessageIds.addAll(
-                          messages
-                              .map((m) => m.metadata?['clientMessageId']?.toString())
-                              .whereType<String>(),
-                        );
+                        _animatedMessageIds.addAll(messages.map(_messageRowKey));
                       }
 
-                      final hasNewMessages =
-                          messages.length > _lastMessageCount;
+                      final newestMessageKey = _messageRowKey(messages.first);
+                      final hasNewMessages = messages.length > _lastMessageCount &&
+                          newestMessageKey != _lastNewestMessageKey;
+                      _lastNewestMessageKey = newestMessageKey;
                       final shouldAutoScroll =
-                          _isNearBottom() && !_isLoadingMore;
+                          _isNearBottom() && !_isLoadingMore && _focusedMessageId == null;
 
                       if (hasNewMessages && shouldAutoScroll && _lastMessageCount > 0) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -5860,7 +5942,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       for (final album in albums.values) {
                         album.sort((a, b) => a.createdAt.compareTo(b.createdAt));
                       }
+                      final rowIndices = {
+                        for (var index = 0; index < renderedMessages.length; index++)
+                          _messageRowKey(renderedMessages[index]): index,
+                      };
                       return ListView.builder(
+                        findChildIndexCallback: (key) =>
+                            key is ValueKey<String> ? rowIndices[key.value] : null,
                         controller: _scrollController,
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
@@ -5983,23 +6071,20 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           final isSelected = _selectedMessageIds.contains(
                             message.id,
                           );
-                          final isFocused = _focusedMessageId == message.id;
                           final isFavorited = message.isFavoritedBy(authUser?.id);
                           final albumMessages = message.isImageMessage
                               ? albums[message.metadata?['mediaGroupId']?.toString()] ?? const <ChatMessage>[]
                               : const <ChatMessage>[];
-                          final stableItemKey =
-                              message.metadata?['clientMessageId']
-                                  ?.toString() ??
-                              message.id;
+                          final isFocused = _focusedMessageId == message.id ||
+                              albumMessages.any((item) => item.id == _focusedMessageId);
+                          final stableItemKey = _messageRowKey(message);
                           final messageGlobalKey = _messageKeys.putIfAbsent(
                             stableItemKey,
                             GlobalKey.new,
                           );
                           _messageKeys[message.id] = messageGlobalKey;
 
-                          Widget child = RepaintBoundary(
-                            key: ValueKey(stableItemKey),
+                          final child = RepaintBoundary(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -7051,30 +7136,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             ),
                           );
 
-                          final animationKey =
-                              message.metadata?['clientMessageId']?.toString() ??
-                              message.id;
-                          final alreadyAnimated =
-                              _animatedMessageIds.contains(animationKey) ||
+                          final wasAnimated =
+                              _animatedMessageIds.contains(stableItemKey) ||
                               _animatedMessageIds.contains(message.id);
-
-                          if (!alreadyAnimated) {
-                            _animatedMessageIds.add(animationKey);
-                            _animatedMessageIds.add(message.id);
-                            child = child
-                                .animate()
-                                .fade(duration: 200.ms)
-                                .slideY(
-                                  begin: 0.2,
-                                  end: 0,
-                                  duration: 200.ms,
-                                  curve: Curves.easeOut,
-                                );
-                          } else {
-                            _animatedMessageIds.add(animationKey);
-                            _animatedMessageIds.add(message.id);
-                          }
-                          return child;
+                          _animatedMessageIds.add(stableItemKey);
+                          _animatedMessageIds.add(message.id);
+                          final animate = !wasAnimated &&
+                              _focusedMessageId == null &&
+                              !MediaQuery.disableAnimationsOf(context);
+                          return TweenAnimationBuilder<double>(
+                            key: ValueKey(stableItemKey),
+                            tween: Tween(begin: animate ? 0 : 1, end: 1),
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, progress, child) => Opacity(
+                              opacity: progress,
+                              child: Transform.translate(
+                                offset: Offset(0, 8 * (1 - progress)),
+                                child: child,
+                              ),
+                            ),
+                            child: child,
+                          );
                         },
                       );
                     },
@@ -7414,7 +7497,9 @@ class _ChatAttachmentImageState extends ConsumerState<_ChatAttachmentImage>
   void didUpdateWidget(covariant _ChatAttachmentImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.message.id != widget.message.id ||
-        oldWidget.message.updatedAt != widget.message.updatedAt) {
+        oldWidget.message.fileUrl != widget.message.fileUrl ||
+        oldWidget.message.metadata?['localPath'] !=
+            widget.message.metadata?['localPath']) {
       _cachedBytes = ref
           .read(chatRepositoryProvider)
           .getCachedPreviewMemory(widget.message.id);
@@ -7424,93 +7509,55 @@ class _ChatAttachmentImageState extends ConsumerState<_ChatAttachmentImage>
     }
   }
 
-  Future<Uint8List> _loadBytes() async {
-    final bytes = await ref
-        .read(chatRepositoryProvider)
-        .fetchAttachmentPreviewBytes(widget.message);
-    if (mounted && bytes.isNotEmpty) {
-      setState(() {
-        _cachedBytes = bytes;
-      });
-    }
-    return bytes;
-  }
+  Future<Uint8List> _loadBytes() => ref
+      .read(chatRepositoryProvider)
+      .fetchAttachmentPreviewBytes(widget.message);
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = Theme.of(context).colorScheme;
 
-    Widget errorWidget() => Container(
-      height: widget.height,
-      width: widget.width,
-      color: colorScheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: const Icon(Icons.broken_image_outlined, size: 30),
-    );
-
-    final memBytes = _cachedBytes ??
-        ref
-            .read(chatRepositoryProvider)
-            .getCachedPreviewMemory(widget.message.id);
-
-    // If already available in memory, display immediately with zero waiting/shimmer!
-    if (memBytes != null && memBytes.isNotEmpty) {
-      if (_isSvgMessage(widget.message, memBytes)) {
-        return SvgPicture.memory(
-          memBytes,
-          fit: widget.fit,
-          width: widget.width,
-          height: widget.height,
-        );
-      }
-      return Image.memory(
-        memBytes,
-        fit: widget.fit,
-        width: widget.width,
-        height: widget.height,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => errorWidget(),
-      );
-    }
-
-    return FutureBuilder<Uint8List>(
-      future: _bytesFuture,
-      initialData: memBytes,
-      builder: (context, snapshot) {
-        final bytes = snapshot.data ?? memBytes;
-        if (bytes == null || bytes.isEmpty) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return AppMediaLoadingPlaceholder(
-              height: widget.height ?? 200,
-              width: widget.width ?? double.infinity,
-              borderRadius: 16,
+    return SizedBox(
+      height: widget.height ?? (widget.message.isStickerMessage ? 162 : double.infinity),
+      width: widget.width ?? double.infinity,
+      child: FutureBuilder<Uint8List>(
+        future: _bytesFuture,
+        initialData: _cachedBytes,
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          if (bytes == null || bytes.isEmpty) {
+            return ColoredBox(
+              color: colorScheme.surfaceContainerHighest,
+              child: Center(
+                child: Icon(
+                  snapshot.connectionState == ConnectionState.done
+                      ? Icons.broken_image_outlined
+                      : Icons.image_outlined,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
             );
           }
-          return errorWidget();
-        }
-        if (_isSvgMessage(widget.message, bytes)) {
-          return SvgPicture.memory(
+          if (_isSvgMessage(widget.message, bytes)) {
+            return SvgPicture.memory(bytes, fit: widget.fit);
+          }
+          final logicalWidth = widget.width ?? MediaQuery.sizeOf(context).width;
+          final decodeWidth = logicalWidth.isFinite &&
+                  (widget.fit == BoxFit.cover || widget.message.isStickerMessage)
+              ? (logicalWidth * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 1800)
+              : null;
+          return Image.memory(
             bytes,
             fit: widget.fit,
-            width: widget.width,
-            height: widget.height,
-            placeholderBuilder: (_) => AppMediaLoadingPlaceholder(
-              height: widget.height ?? 200,
-              width: widget.width ?? double.infinity,
-              borderRadius: 16,
+            cacheWidth: decodeWidth,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => const Center(
+              child: Icon(Icons.broken_image_outlined),
             ),
           );
-        }
-        return Image.memory(
-          bytes,
-          fit: widget.fit,
-          width: widget.width,
-          height: widget.height,
-          gaplessPlayback: true,
-          errorBuilder: (_, __, ___) => errorWidget(),
-        );
-      },
+        },
+      ),
     );
   }
 

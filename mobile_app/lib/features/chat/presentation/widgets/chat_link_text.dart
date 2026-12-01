@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:any_link_preview/any_link_preview.dart';
@@ -25,7 +26,7 @@ class ChatLinkText extends StatelessWidget {
   List<InlineSpan> _parseMentions(String text, TextStyle style) {
     final spans = <InlineSpan>[];
     final matches = _mentionPattern.allMatches(text).toList();
-    
+
     if (matches.isEmpty) {
       spans.add(TextSpan(text: text));
       return spans;
@@ -57,14 +58,19 @@ class ChatLinkText extends StatelessWidget {
     final maxWidth = MediaQuery.of(context).size.width * 0.75;
     final matches = _linkPattern.allMatches(text).toList();
     if (matches.isEmpty) {
-      return Text.rich(TextSpan(children: _parseMentions(text, style)), textAlign: textAlign);
+      return Text.rich(
+        TextSpan(style: style, children: _parseMentions(text, style)),
+        textAlign: textAlign,
+      );
     }
 
     final spans = <InlineSpan>[];
     var cursor = 0;
     for (final match in matches) {
       if (match.start > cursor) {
-        spans.addAll(_parseMentions(text.substring(cursor, match.start), style));
+        spans.addAll(
+          _parseMentions(text.substring(cursor, match.start), style),
+        );
       }
       final rawLink = _trimTrailingPunctuation(match.group(0)!);
       final trailing = text.substring(match.start + rawLink.length, match.end);
@@ -84,11 +90,19 @@ class ChatLinkText extends StatelessWidget {
       spans.addAll(_parseMentions(text.substring(cursor), style));
     }
 
-    final textWidget = Text.rich(TextSpan(children: spans), textAlign: textAlign);
-    final uniqueLinks = matches.map((m) => _trimTrailingPunctuation(m.group(0)!)).toSet().toList();
-    
+    final textWidget = Text.rich(
+      TextSpan(style: style, children: spans),
+      textAlign: textAlign,
+    );
+    final uniqueLinks = matches
+        .map((m) => _trimTrailingPunctuation(m.group(0)!))
+        .toSet()
+        .toList();
+
     return Column(
-      crossAxisAlignment: textAlign == TextAlign.end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: textAlign == TextAlign.end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         textWidget,
@@ -96,28 +110,117 @@ class ChatLinkText extends StatelessWidget {
         for (final link in uniqueLinks)
           Padding(
             padding: const EdgeInsets.only(bottom: 8.0),
-            child: SizedBox(
+            child: _LinkPreviewCard(
+              key: ValueKey(link),
+              label: link,
               width: maxWidth,
-              child: AnyLinkPreview(
-                link: link.contains('://') ? link : 'https://$link',
-                displayDirection: UIDirection.uiDirectionHorizontal,
-                showMultimedia: true,
-                bodyMaxLines: 2,
-                bodyTextOverflow: TextOverflow.ellipsis,
-                titleStyle: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-                bodyStyle: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-                errorWidget: const SizedBox.shrink(),
-                errorImage: "https://via.placeholder.com/150",
-              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _LinkPreviewCard extends StatefulWidget {
+  const _LinkPreviewCard({super.key, required this.label, required this.width});
+
+  final String label;
+  final double width;
+
+  @override
+  State<_LinkPreviewCard> createState() => _LinkPreviewCardState();
+}
+
+class _LinkPreviewCardState extends State<_LinkPreviewCard> {
+  late final Uri? _uri = _linkUri(widget.label);
+  late final Future<Metadata?>? _metadata = _uri == null
+      ? null
+      : AnyLinkPreview.getMetadata(
+          link: _uri.toString(),
+        ).timeout(const Duration(seconds: 6), onTimeout: () => null);
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = _uri;
+    if (uri == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: widget.width,
+      height: 74,
+      child: Material(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => launchUrl(uri, mode: LaunchMode.externalApplication),
+          child: FutureBuilder<Metadata?>(
+            future: _metadata,
+            builder: (context, snapshot) {
+              final metadata = snapshot.data;
+              final title = metadata?.title?.trim() ?? '';
+              final description = metadata?.desc?.trim() ?? '';
+              final image = uri.resolveUri(
+                Uri.tryParse(metadata?.image ?? '') ?? Uri(),
+              );
+              return Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    height: double.infinity,
+                    child:
+                        metadata?.image?.isNotEmpty == true &&
+                            (image.scheme == 'https' || image.scheme == 'http')
+                        ? CachedNetworkImage(
+                            imageUrl: image.toString(),
+                            fit: BoxFit.cover,
+                            memCacheWidth: 192,
+                            placeholder: (_, __) =>
+                                const Icon(Icons.link_rounded),
+                            errorWidget: (_, __, ___) =>
+                                const Icon(Icons.link_rounded),
+                          )
+                        : const Icon(Icons.link_rounded),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        2,
+                        5,
+                        10,
+                        5,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title.isEmpty ? uri.host : title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          Text(
+                            description.isEmpty ? uri.toString() : description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

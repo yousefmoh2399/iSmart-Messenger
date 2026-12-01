@@ -93,6 +93,14 @@ void main() {
       expect(find.text('الملفات والإنتاجية'), findsOneWidget);
       expect(find.text('الأدوات الإدارية والشبكة'), findsOneWidget);
       expect(find.text('عن المنظومة والأمان'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('تسجيل الخروج'),
+        300,
+        scrollable: find.descendant(
+          of: find.byType(ProfileScreen),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
       expect(find.text('تسجيل الخروج'), findsOneWidget);
     });
 

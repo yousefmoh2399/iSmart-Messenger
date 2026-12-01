@@ -23,10 +23,14 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
 
   final input = response.input?.trim();
   final actionId = response.actionId;
-  debugPrint('[BgNotificationReply] Received notification action: $actionId, input: "$input"');
+  debugPrint(
+    '[BgNotificationReply] Received notification action: $actionId, input: "$input"',
+  );
 
   if (actionId != 'reply_action' || input == null || input.isEmpty) {
-    debugPrint('[BgNotificationReply] Ignored: not a valid reply action or empty input');
+    debugPrint(
+      '[BgNotificationReply] Ignored: not a valid reply action or empty input',
+    );
     return;
   }
   final payloadStr = response.payload;
@@ -48,7 +52,9 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
 
   final conversationId = payload['conversationId']?.toString().trim();
   if (conversationId == null || conversationId.isEmpty) {
-    debugPrint('[BgNotificationReply] Aborting: conversationId missing in payload');
+    debugPrint(
+      '[BgNotificationReply] Aborting: conversationId missing in payload',
+    );
     return;
   }
 
@@ -94,19 +100,26 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
       }
     }
     if (token == null || token.isEmpty) {
-      debugPrint('[BgNotificationReply] Aborting: no authenticated token found');
+      debugPrint(
+        '[BgNotificationReply] Aborting: no authenticated token found',
+      );
       return;
     }
 
     // 2. Resolve Base URL reliably using ApiBaseUrlStore
     final baseUrl = await ApiBaseUrlStore().load();
-    debugPrint('[BgNotificationReply] Base URL: $baseUrl | Posting for conv: $conversationId');
+    debugPrint(
+      '[BgNotificationReply] Base URL: $baseUrl | Posting for conv: $conversationId',
+    );
 
     // 3. Post message to backend with badCertificateCallback and timeouts
-    final uri = Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/chat/messages');
+    final uri = Uri.parse(
+      '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/chat/messages',
+    );
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15)
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback =
+          (X509Certificate cert, String host, int port) => true;
 
     final request = await client.postUrl(uri);
     request.headers.contentType = ContentType.json;
@@ -125,7 +138,9 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
 
     request.write(jsonEncode(requestBody));
     final res = await request.close().timeout(const Duration(seconds: 15));
-    final resBody = await utf8.decodeStream(res).timeout(const Duration(seconds: 5));
+    final resBody = await utf8
+        .decodeStream(res)
+        .timeout(const Duration(seconds: 5));
     debugPrint('[BgNotificationReply] Server HTTP ${res.statusCode}: $resBody');
     client.close();
   } catch (e, stack) {
@@ -137,13 +152,17 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
       if (response.id != null) {
         await plugin.cancel(response.id!);
       }
-      final notifIdFromPayload = int.tryParse(payload['notificationId']?.toString() ?? '');
+      final notifIdFromPayload = int.tryParse(
+        payload['notificationId']?.toString() ?? '',
+      );
       if (notifIdFromPayload != null && notifIdFromPayload != response.id) {
         await plugin.cancel(notifIdFromPayload);
       }
       final summaryId = (conversationId.hashCode.abs() % 800000) + 1000000;
       await plugin.cancel(summaryId);
-      debugPrint('[BgNotificationReply] Cancelled notification IDs successfully');
+      debugPrint(
+        '[BgNotificationReply] Cancelled notification IDs successfully',
+      );
     } catch (e) {
       debugPrint('[BgNotificationReply] Error cancelling notifications: $e');
     }
@@ -177,12 +196,13 @@ class LocalNotificationService {
 
   // Active notifications tracking for WhatsApp-style chat grouping
   final Map<String, List<String>> _conversationSnippets = {};
-  final Map<String, Set<int>> _conversationNotificationIds = {};
   final Set<String> _recentMessageIds = <String>{};
   final Queue<String> _recentMessageOrder = Queue<String>();
   static const int _summaryIdOffset = 1000000;
   static const int _maxTrackedMessageIds = 100;
-  static const _chatNotificationsChannel = MethodChannel('ismart/chat_notifications');
+  static const _chatNotificationsChannel = MethodChannel(
+    'ismart/chat_notifications',
+  );
 
   Stream<Map<String, dynamic>> get tapEvents => _tapController.stream;
 
@@ -205,7 +225,10 @@ class LocalNotificationService {
   }
 
   Future<void> cancelReadConversationNotifications(Iterable<String> ids) async {
-    final conversations = ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    final conversations = ids
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
     if (conversations.isEmpty) return;
     for (final id in conversations) {
       _conversationSnippets.remove(id);
@@ -221,7 +244,8 @@ class LocalNotificationService {
     try {
       if (Platform.isIOS) {
         await _chatNotificationsChannel.invokeMethod<void>(
-          'dismissChats', conversationIds.toList(),
+          'dismissChats',
+          conversationIds.toList(),
         );
         return;
       }
@@ -232,8 +256,9 @@ class LocalNotificationService {
       final active = await plugin.getActiveNotifications();
       for (final notification in active) {
         final id = notification.id;
-        if (id == null || (!notificationTags.contains(notification.tag) &&
-            !notificationGroups.contains(notification.groupKey))) {
+        if (id == null ||
+            (!notificationTags.contains(notification.tag) &&
+                !notificationGroups.contains(notification.groupKey))) {
           continue;
         }
         await plugin.cancel(id, tag: notification.tag);
@@ -244,7 +269,9 @@ class LocalNotificationService {
       if (Platform.isAndroid) {
         for (final id in conversationIds) {
           try {
-            await plugin.cancel((id.hashCode.abs() % 800000) + _summaryIdOffset);
+            await plugin.cancel(
+              (id.hashCode.abs() % 800000) + _summaryIdOffset,
+            );
           } catch (_) {}
           try {
             await plugin.cancel(0, tag: 'chat_$id');
@@ -328,13 +355,17 @@ class LocalNotificationService {
   /// Checks if system notification permission is granted by OS
   Future<bool> areNotificationsEnabled() async {
     if (Platform.isAndroid) {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       return (await androidPlugin?.areNotificationsEnabled()) ?? true;
     }
     if (Platform.isIOS) {
-      final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       final options = await iosPlugin?.checkPermissions();
       if (options == null) {
         return true;
@@ -361,7 +392,7 @@ class LocalNotificationService {
       return false;
     }
     final messageId = payload['messageId']?.toString().trim() ?? '';
-    if (messageId.isEmpty) {
+    if (messageId.isEmpty || payload['type'] != 'chat') {
       return false;
     }
     if (_recentMessageIds.contains(messageId)) {
@@ -390,40 +421,57 @@ class LocalNotificationService {
       return;
     }
 
-    final isReminder = payload?['type'] == 'chat_reminder' || payload?['type'] == 'reminder';
+    final isReminder =
+        payload?['type'] == 'chat_reminder' || payload?['type'] == 'reminder';
     final isReaction = payload?['type'] == 'chat_reaction';
     final isTicket = payload?['type'] == 'ticket';
-    final isGroup = payload?['isGroup'] == true ||
-        const {'group', 'department', 'broadcast'}.contains(payload?['conversationType']);
+    final isGroup =
+        payload?['isGroup'] == true ||
+        const {
+          'group',
+          'department',
+          'broadcast',
+        }.contains(payload?['conversationType']);
 
-    final isChat = (payload == null ||
-        payload.isEmpty ||
-        payload['type'] == 'chat' ||
-        payload['type'] == 'chat_reaction' ||
-        payload['conversationId'] != null) && !isReminder;
+    final isChat =
+        (payload == null ||
+            payload.isEmpty ||
+            payload['type'] == 'chat' ||
+            payload['type'] == 'chat_reaction' ||
+            payload['conversationId'] != null) &&
+        !isReminder;
 
-    if (isReaction && !preferences.reactionNotifications && !isTestNotification) {
+    if (isReaction &&
+        !preferences.reactionNotifications &&
+        !isTestNotification) {
       return;
     }
 
     if (isChat && !isReaction) {
-      if (isGroup && !preferences.groupNotificationsEnabled && !isTestNotification) {
+      if (isGroup &&
+          !preferences.groupNotificationsEnabled &&
+          !isTestNotification) {
         return;
       }
-      if (!isGroup && !preferences.messageNotificationsEnabled && !isTestNotification) {
+      if (!isGroup &&
+          !preferences.messageNotificationsEnabled &&
+          !isTestNotification) {
         return;
       }
     }
 
     // Respect preview settings
     final showPreview =
-        preferences.notificationDisplayMode != NotificationDisplayMode.hideDetails &&
+        preferences.notificationDisplayMode !=
+            NotificationDisplayMode.hideDetails &&
         (isGroup ? preferences.groupPreview : preferences.messagePreview);
     String effectiveTitle = title.trim();
     String effectiveBody = body.trim();
     if (!showPreview && !isTicket && !isReminder && !isTestNotification) {
       effectiveTitle = isGroup ? 'مجموعة iSmart' : 'رسالة جديدة';
-      effectiveBody = isGroup ? 'لديك رسالة جديدة في المجموعة' : 'لديك رسالة جديدة';
+      effectiveBody = isGroup
+          ? 'لديك رسالة جديدة في المجموعة'
+          : 'لديك رسالة جديدة';
     }
     if (effectiveTitle.isEmpty) effectiveTitle = appName;
     if (effectiveBody.isEmpty) effectiveBody = 'لديك رسالة جديدة';
@@ -437,20 +485,29 @@ class LocalNotificationService {
     }
 
     // Selected tone & vibration
-    final toneId = isGroup ? preferences.groupToneId : preferences.notificationToneId;
+    final toneId = isGroup
+        ? preferences.groupToneId
+        : preferences.notificationToneId;
     final tone = NotificationTone.fromId(toneId);
-    final shouldVibrate = isGroup ? preferences.groupVibrate : preferences.messageVibrate;
+    final shouldVibrate = isGroup
+        ? preferences.groupVibrate
+        : preferences.messageVibrate;
+    final isSoundOnly =
+        preferences.notificationDisplayMode ==
+            NotificationDisplayMode.soundOnly &&
+        !isTestNotification;
     if (!Platform.isIOS || isSoundOnly) {
       await _playNotificationTone(toneId);
     }
     if (isSoundOnly) return;
-    }
 
     final conversationId = payload?['conversationId']?.toString().trim();
-    final chatTag = isChat && conversationId != null && conversationId.isNotEmpty
+    final chatTag =
+        isChat && conversationId != null && conversationId.isNotEmpty
         ? 'chat_$conversationId'
         : null;
-    final shouldGroup = preferences.groupNotificationsByChat &&
+    final shouldGroup =
+        preferences.groupNotificationsByChat &&
         conversationId != null &&
         conversationId.isNotEmpty;
     final iosThreadId = (shouldGroup && conversationId.isNotEmpty)
@@ -472,10 +529,7 @@ class LocalNotificationService {
     final notificationId = _nextId++;
     final encodedPayload = payload == null || payload.isEmpty
         ? null
-        : jsonEncode({
-            ...payload,
-            'notificationId': notificationId,
-          });
+        : jsonEncode({...payload, 'notificationId': notificationId});
 
     if (shouldGroup) {
       final groupKey = 'com.ismart.messenger.chat.$conversationId';
@@ -510,9 +564,7 @@ class LocalNotificationService {
                     'reply_action',
                     'رد',
                     inputs: <AndroidNotificationActionInput>[
-                      AndroidNotificationActionInput(
-                        label: 'اكتب ردك هنا...',
-                      ),
+                      AndroidNotificationActionInput(label: 'اكتب ردك هنا...'),
                     ],
                     allowGeneratedReplies: true,
                     cancelNotification: false,
@@ -541,7 +593,8 @@ class LocalNotificationService {
       }
 
       // 2. Summary notification for this conversation (Android inbox bundle)
-      final summaryId = (conversationId.hashCode.abs() % 800000) + _summaryIdOffset;
+      final summaryId =
+          (conversationId.hashCode.abs() % 800000) + _summaryIdOffset;
       final summaryText = snippets.length > 1
           ? '${snippets.length} رسائل جديدة'
           : 'رسالة جديدة';
@@ -596,9 +649,7 @@ class LocalNotificationService {
                     'reply_action',
                     'رد',
                     inputs: <AndroidNotificationActionInput>[
-                      AndroidNotificationActionInput(
-                        label: 'اكتب ردك هنا...',
-                      ),
+                      AndroidNotificationActionInput(label: 'اكتب ردك هنا...'),
                     ],
                     allowGeneratedReplies: true,
                     cancelNotification: false,
@@ -681,7 +732,9 @@ class LocalNotificationService {
     try {
       await _audioPlayer.stop();
       final prefs = await SharedPreferences.getInstance();
-      await _audioPlayer.setVolume(prefs.getDouble('prefs_notification_volume') ?? 1.0);
+      await _audioPlayer.setVolume(
+        prefs.getDouble('prefs_notification_volume') ?? 1.0,
+      );
       await _audioPlayer.setAsset(tone.assetPath!);
       await _audioPlayer.play();
     } catch (_) {}
@@ -785,8 +838,11 @@ class LocalNotificationService {
       payload['notificationId'] = response.id;
     }
     if (payload.isNotEmpty) {
-      _pendingLaunchPayload = payload;
-      _tapController.add(payload);
+      if (_tapController.hasListener) {
+        _tapController.add(payload);
+      } else {
+        _pendingLaunchPayload = payload;
+      }
     }
   }
 

@@ -150,3 +150,10 @@ flutter build ipa --release --export-options-plist=ios/exportOptions.plist
 - [x] تم تجهيز حساب تجريبي وملاحظات المراجعة وتوجيهه للسيرفر الخارجي.
 - [x] الكود تم فحصه عبر `flutter analyze` بدون أي أخطاء.
 - [x] تم التأكد من عدم المساس بالبرانش المستقر `release/clean-installer-v1`.
+
+
+## توقيع امتداد المشاركة واختبار الإشعارات
+
+- افتح `mobile_app/ios/Runner.xcworkspace` في Xcode. فعّل App Groups للمشروعين `Runner` و`ShareExtension`، واربطهما بالمجموعة `group.com.ismart.messenger.share` داخل Apple Developer. معرّف الامتداد هو `com.ismart.messenger.ShareExtension`.
+- حدّث ملفات التوقيع للتطبيق والامتداد بعد ربط المجموعة. ملف توقيع `Runner` يحتاج أيضاً إلى صلاحية Push Notifications. بعد تثبيت النسخة الموقّعة، اختر iSmart Messenger من قائمة المشاركة، ثم افتح التطبيق لاختيار المحادثة.
+- اربط مفتاح APNs في Firebase بتطبيق iOS ذي المعرّف `com.ismart.messenger` في مشروع `ismart-messenger`. بعد نشر تحديث الخادم وتثبيت تحديث التطبيق، سجّل الدخول على آيفون حقيقي وأرسل رسالة من حساب آخر. اضغط الإشعار مرة من الخلفية ومرة بعد إغلاق التطبيق، وتأكد من فتح المحادثة وتمييز الرسالة.

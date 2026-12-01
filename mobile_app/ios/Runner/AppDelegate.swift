@@ -58,6 +58,24 @@ import UserNotifications
     UNUserNotificationCenter.current().delegate = self
 
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = registrar(forPlugin: "IncomingShare") {
+      let channel = FlutterMethodChannel(name: "app.share_receiver", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "getInitialSharedContent" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let payload: Any?
+          do {
+            payload = try ShareInbox.takeNext()
+          } catch {
+            payload = FlutterError(code: "share_inbox_unavailable", message: error.localizedDescription, details: nil)
+          }
+          DispatchQueue.main.async { result(payload) }
+        }
+      }
+    }
     if let registrar = registrar(forPlugin: "ChatNotificationDismissal") {
       let channel = FlutterMethodChannel(
         name: "ismart/chat_notifications",
