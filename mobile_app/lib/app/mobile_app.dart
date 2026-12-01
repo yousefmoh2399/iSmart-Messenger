@@ -476,10 +476,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         await _sendSharedContentToConversation(content, directConversation);
         if (mounted) {
           await Navigator.of(context).push<void>(
-            CupertinoPageRoute(
-              builder: (_) =>
-                  ConversationScreen(conversation: directConversation),
-            ),
+            ConversationScreen.route(context, conversation: directConversation),
           );
         }
         return;
@@ -496,9 +493,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (resolved != null && resolved.isNotEmpty && mounted) {
         if (resolved.length == 1) {
           await Navigator.of(context).push<void>(
-            CupertinoPageRoute(
-              builder: (_) => ConversationScreen(conversation: resolved.first),
-            ),
+            ConversationScreen.route(context, conversation: resolved.first),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -729,13 +724,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           .cancelConversationNotifications(conversation.id);
       unawaited(
         Navigator.of(context, rootNavigator: true).push<void>(
-          CupertinoPageRoute(
-            builder: (_) => ConversationScreen(
-              conversation: conversation!,
-              initialMessageId: messageId == null || messageId.isEmpty
-                  ? null
-                  : messageId,
-            ),
+          ConversationScreen.route(
+            context,
+            conversation: conversation,
+            initialMessageId: messageId == null || messageId.isEmpty
+                ? null
+                : messageId,
           ),
         ),
       );

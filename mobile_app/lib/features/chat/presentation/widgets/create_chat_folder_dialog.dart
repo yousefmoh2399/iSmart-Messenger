@@ -509,42 +509,48 @@ class _CreateChatFolderDialogState
                     // 4. Color Palette
                     _buildSectionTitle(context, 'لون التمييز', isDark),
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: kFolderColorOptions.map((c) {
-                        final isSelected = _selectedColor.toARGB32() == c.toARGB32();
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedColor = c),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: c,
-                              shape: BoxShape.circle,
-                              border: isSelected
-                                  ? Border.all(color: Colors.white, width: 2.5)
-                                  : null,
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: c.withValues(alpha: 0.5),
-                                        blurRadius: 8,
-                                        spreadRadius: 1,
-                                      ),
-                                    ]
-                                  : null,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final color in kFolderColorOptions)
+                          Semantics(
+                            button: true,
+                            selected: _selectedColor.toARGB32() == color.toARGB32(),
+                            label: 'لون التمييز ${kFolderColorOptions.indexOf(color) + 1}',
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => setState(() => _selectedColor = color),
+                              child: SizedBox.square(
+                                dimension: 44,
+                                child: Center(
+                                  child: AnimatedContainer(
+                                    duration: MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 160),
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      shape: BoxShape.circle,
+                                      border: _selectedColor.toARGB32() == color.toARGB32()
+                                          ? Border.all(color: Theme.of(context).colorScheme.onSurface, width: 2)
+                                          : null,
+                                    ),
+                                    child: _selectedColor.toARGB32() == color.toARGB32()
+                                        ? Icon(
+                                            Icons.check_rounded, size: 16,
+                                            color: color.computeLuminance() > 0.18
+                                                ? Colors.black
+                                                : Colors.white,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: isSelected
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    size: 16,
-                                    color: Colors.white,
-                                  )
-                                : null,
                           ),
-                        );
-                      }).toList(),
+                      ],
                     ),
 
                     // 5. Optional Initial Conversations Selector
@@ -553,7 +559,9 @@ class _CreateChatFolderDialogState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _buildSectionTitle(context, 'محادثات المجلد (اختياري)', isDark),
+                          Expanded(
+                            child: _buildSectionTitle(context, 'محادثات المجلد', isDark),
+                          ),
                           if (_selectedConversationIds.isNotEmpty)
                             TextButton(
                               onPressed: () => setState(() => _selectedConversationIds.clear()),

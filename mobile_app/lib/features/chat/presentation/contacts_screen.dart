@@ -41,9 +41,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       final conversation = await widget.onStartDirectConversation(user.id);
       if (!mounted) return;
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ConversationScreen(conversation: conversation),
-        ),
+        ConversationScreen.route(context, conversation: conversation,),
       );
     } catch (error) {
       if (!mounted) return;

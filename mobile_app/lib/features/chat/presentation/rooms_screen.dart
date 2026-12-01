@@ -72,9 +72,7 @@ class RoomsScreen extends StatelessWidget {
             : const Color(0xFF4A90E2);
         return InkWell(
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ConversationScreen(conversation: conversation),
-            ),
+            ConversationScreen.route(context, conversation: conversation,),
           ),
           borderRadius: BorderRadius.circular(24),
           child: Ink(

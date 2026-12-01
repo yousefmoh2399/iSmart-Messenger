@@ -115,12 +115,8 @@ class _FavoriteMessagesScreenState
 
   Future<void> _openConversation(ChatFavoriteMessageEntry entry) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ConversationScreen(
-          conversation: entry.conversation,
-          initialTargetMessage: entry.message,
-        ),
-      ),
+      ConversationScreen.route(context, conversation: entry.conversation,
+          initialTargetMessage: entry.message,),
     );
   }
 

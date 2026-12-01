@@ -43,13 +43,14 @@ class HomeScreen extends ConsumerWidget {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = context.appThemePalette;
-    final scaffoldBg = isDark
-        ? const Color(0xFF000000)
-        : const Color(0xFFF2F2F7);
-    final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final borderCol = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : Colors.black.withValues(alpha: 0.05);
+    final colors = Theme.of(context).colorScheme;
+    final scaffoldBg = colors.surfaceContainerLowest;
+    final cardBg = colors.surface;
+    final borderCol = colors.outlineVariant.withValues(alpha: 0.48);
+    final gutter = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+      16.0,
+      double.infinity,
+    );
 
     final printersColor = isDark
         ? const Color(0xFF14B8A6)
@@ -59,16 +60,16 @@ class HomeScreen extends ConsumerWidget {
         : const Color(0xFF6D28D9);
 
     final avatarLetter = user?.fullName.trim().isNotEmpty == true
-        ? user!.fullName.trim()[0].toUpperCase()
+        ? user!.fullName.trim().characters.first.toUpperCase()
         : (user?.username.trim().isNotEmpty == true
-              ? user!.username.trim()[0].toUpperCase()
+              ? user!.username.trim().characters.first.toUpperCase()
               : 'U');
 
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
         title: const Text(
-          'مركز المستندات والعمليات',
+          'مساحة العمل',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -94,7 +95,8 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+        key: const PageStorageKey('workspace-home'),
+        padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 26),
         children: [
           // 1. Apple iOS Bento Profile & Live Counters Header
           Container(
@@ -112,22 +114,15 @@ class HomeScreen extends ConsumerWidget {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            palette.accent,
-                            palette.accent.withValues(alpha: 0.72),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        color: colors.primaryContainer,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
                         child: Text(
                           avatarLetter,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                          style: TextStyle(
+                            color: colors.onPrimaryContainer,
+                            fontWeight: FontWeight.w800,
                             fontSize: 22,
                           ),
                         ),
@@ -162,7 +157,7 @@ class HomeScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  isAdmin ? 'مسؤول النظام (Admin)' : 'حساب موظف',
+                                  isAdmin ? 'مسؤول النظام' : 'حساب موظف',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
@@ -206,6 +201,11 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoQuickStat(
                         label: 'الملفات السحابية',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const MyFilesScreen(),
+                          ),
+                        ),
                         value: '$cloudFilesCount',
                         icon: Icons.cloud_done_rounded,
                         color: const Color(0xFF007AFF),
@@ -216,6 +216,11 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoQuickStat(
                         label: 'الملفات المحلية',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const PendingUploadsScreen(),
+                          ),
+                        ),
                         value: '$localFilesCount',
                         icon: Icons.folder_special_rounded,
                         color: const Color(0xFFF59E0B),
@@ -226,6 +231,11 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _BentoQuickStat(
                         label: 'صفحات المسودة',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ScannerSessionScreen(),
+                          ),
+                        ),
                         value: '$draftPagesCount',
                         icon: Icons.document_scanner_rounded,
                         color: const Color(0xFF10B981),
@@ -280,7 +290,7 @@ class HomeScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'مسودة مسح محفوظة غير مكتملة',
+                          'استكمل مسودة المسح',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: Color(0xFFB45309),
@@ -289,7 +299,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'تحتوي على $draftPagesCount صفحات جاهزة للاستكمال والحفظ.',
+                          '$draftPagesCount صفحات محفوظة',
                           style: TextStyle(
                             fontSize: 12,
                             color: const Color(
@@ -590,16 +600,15 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 _ActionListTile(
                   title: 'تذاكر الدعم الفني',
-                  subtitle: 'متابعة طلبات الصيانة والدعم وحالة التذاكر المفتوحة',
+                  subtitle:
+                      'متابعة طلبات الصيانة والدعم وحالة التذاكر المفتوحة',
                   icon: Icons.confirmation_number_rounded,
                   iconColor: ticketsColor,
                   showTopDivider:
                       canManageChat || canViewPrinters || canViewItAssets,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const TicketsScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const TicketsScreen()),
                     );
                   },
                 ),
@@ -619,6 +628,7 @@ class _BentoQuickStat extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.isDark,
+    required this.onTap,
   });
 
   final String label;
@@ -626,44 +636,57 @@ class _BentoQuickStat extends StatelessWidget {
   final IconData icon;
   final Color color;
   final bool isDark;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
+    return Tooltip(
+      message: label,
+      child: Material(
         color: color.withValues(alpha: isDark ? 0.14 : 0.08),
         borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const Spacer(),
-              Text(
-                value,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                  color: color,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: color),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white70 : Colors.black87,
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

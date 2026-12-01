@@ -290,21 +290,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (ctx) => _ChangeServerUrlDialog(initialUrl: currentUrl),
     );
 
+    if (!mounted || newUrl == null || newUrl.trim().isEmpty) return;
+    final controller = ref.read(apiBaseUrlControllerProvider.notifier);
     if (newUrl == '__reset__') {
-      await ref.read(apiBaseUrlControllerProvider.notifier).reset();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تمت استعادة الرابط الافتراضي للخادم')),
-        );
+      await controller.reset();
+    } else {
+      final result = await ref.read(serverConnectionControllerProvider.notifier)
+          .probe(newUrl);
+      if (!mounted) return;
+      if (!result.isConnected) {
+        ScaffoldMessenger.of(this.context)
+            .showSnackBar(SnackBar(content: Text(result.message)));
+        return;
       }
-    } else if (newUrl != null && newUrl.isNotEmpty) {
-      await ref.read(apiBaseUrlControllerProvider.notifier).save(newUrl);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تحديث رابط الخادم إلى: $newUrl')),
-        );
-      }
+      await controller.save(result.baseUrl);
     }
+    if (mounted) ref.invalidate(authControllerProvider);
   }
 
   Future<void> _openSavedMessagesDirect(String currentUserId) async {
@@ -314,9 +315,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           .openOrCreateSavedMessages(currentUserId);
       if (mounted) {
         Navigator.of(context).push(
-          CupertinoPageRoute(
-            builder: (_) => ConversationScreen(conversation: conv),
-          ),
+          ConversationScreen.route(context, conversation: conv,),
         );
       }
     } catch (e) {
@@ -554,9 +553,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authControllerProvider);
     final userPreferencesState = ref.watch(userPreferencesControllerProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark
-        ? const Color(0xFF000000)
-        : const Color(0xFFF2F2F7);
+    final colors = Theme.of(context).colorScheme;
+    final scaffoldBg = colors.surfaceContainerLowest;
 
     final content = authState.when(
       loading: () => ListView(
@@ -578,10 +576,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final preferences =
             userPreferencesState.valueOrNull ?? UserPreferences.defaults();
 
-        final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-        final dividerColor = isDark
-            ? const Color(0xFF2C2C2E)
-            : const Color(0xFFE5E5EA);
+        final cardColor = colors.surface;
+        final dividerColor = colors.outlineVariant.withValues(alpha: 0.55);
 
         final canAdmin =
             user.can('canCreateUsers') == true ||
@@ -598,6 +594,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final gutter = ((MediaQuery.sizeOf(context).width - 640) / 2)
             .clamp(16.0, double.infinity);
         return ListView(
+          key: const PageStorageKey('profile-settings'),
           padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
           children: [
             if (widget.isEmbeddedInTab) ...[
@@ -610,7 +607,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 14),
             ],
             // ── Top Apple Hero Card ──────────────────────────────────────────
-            _buildProfileHeroCard(user, isDark),
+            _buildProfileHeroCard(user),
             const SizedBox(height: 18),
 
             // ── Group 3: Notifications ───────────────────────────────────────
@@ -969,12 +966,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               .firstOrNull;
                           if (conv != null && mounted) {
                             Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => ConversationScreen(
-                                  conversation: conv,
-                                  initialMessageId: reminder.messageId,
-                                ),
-                              ),
+                              ConversationScreen.route(context, conversation: conv,
+                                  initialMessageId: reminder.messageId,),
                             );
                           }
                         },
@@ -1301,11 +1294,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   // ── Profile Hero Card ──────────────────────────────────────────────────────
 
-  Widget _buildProfileHeroCard(AppUser user, bool isDark) {
+  Widget _buildProfileHeroCard(AppUser user) {
     final colors = Theme.of(context).colorScheme;
     final name = user.fullName.isEmpty ? user.username : user.fullName;
     final avatar = user.avatarUrl;
-    final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final cardColor = colors.surface;
     return _buildAppleGroup(
       cardColor: cardColor,
       dividerColor: colors.outlineVariant,

@@ -22,6 +22,7 @@ import 'package:record/record.dart';
 import 'package:swipe_to/swipe_to.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/utils/app_page_route.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
@@ -83,6 +84,24 @@ class ConversationScreen extends ConsumerStatefulWidget {
   final ChatMessage? initialTargetMessage;
   final String? initialMessageId;
 
+  static PageRoute<void> route(
+    BuildContext context, {
+    required ChatConversation conversation,
+    ChatMessage? initialTargetMessage,
+    String? initialMessageId,
+  }) {
+    final page = ConversationScreen(
+      conversation: conversation,
+      initialTargetMessage: initialTargetMessage,
+      initialMessageId: initialMessageId,
+    );
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (!reduceMotion && Theme.of(context).platform == TargetPlatform.iOS) {
+      return CupertinoPageRoute(builder: (_) => page);
+    }
+    return AppPageRoute(page: page, reduceMotion: reduceMotion);
+  }
+
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
@@ -130,6 +149,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   DateTime? _lastLoadMoreAt;
   bool _didSendTyping = false;
   String? _focusedMessageId;
+  String? _firstUnreadMessageId;
   String? _pulsingHeartMessageId;
   bool _isUploadingAttachment = false;
   double _uploadProgress = 0;
@@ -2847,7 +2867,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _unreadBelowCount = 0;
       });
     }
-    if (animated) {
+    if (animated && !MediaQuery.disableAnimationsOf(context)) {
       _scrollController.animateTo(
         0,
         duration: const Duration(milliseconds: 200),
@@ -2861,6 +2881,21 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   bool _isNearBottom() {
     if (!_scrollController.hasClients) return true;
     return _scrollController.position.pixels < 50;
+  }
+
+  String? _findFirstUnread(List<ChatMessage> messages, String userId) {
+    final original = widget.conversation;
+    if (original.unreadCount <= 0 || userId.isEmpty) return null;
+    final cutoff = original.lastMessage?.createdAt;
+    var remaining = original.unreadCount;
+    for (final message in messages) {
+      if (message.senderId == userId || message.isDeleted ||
+          (cutoff != null && message.createdAt.isAfter(cutoff))) {
+        continue;
+      }
+      if (--remaining == 0) return message.id;
+    }
+    return null;
   }
 
   List<ChatMessage> _deduplicateMessagesById(List<ChatMessage> input) {
@@ -5121,6 +5156,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final motionDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     final authUser = ref.watch(authControllerProvider).valueOrNull;
     final enterSendsMessage =
@@ -5833,7 +5871,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     ),
                   ),
                 Expanded(
-                  child: messagesState.when(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      messagesState.when(
                     skipLoadingOnReload: true,
                     skipLoadingOnRefresh: true,
                     skipError: true,
@@ -5942,6 +5983,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       for (final album in albums.values) {
                         album.sort((a, b) => a.createdAt.compareTo(b.createdAt));
                       }
+                      _firstUnreadMessageId ??= _findFirstUnread(messages, authUser?.id ?? '');
+                      final isDark = theme.brightness == Brightness.dark;
+                      final chatPreferences =
+                          authUser?.chatPreferences ??
+                          ChatPreferences.defaults;
+                      final resolved =
+                          ChatAppearanceCatalog.resolveAppearance(
+                            preferences: chatPreferences,
+                            isDark: isDark,
+                            colorScheme: colorScheme,
+                          );
+
                       final rowIndices = {
                         for (var index = 0; index < renderedMessages.length; index++)
                           _messageRowKey(renderedMessages[index]): index,
@@ -5953,7 +6006,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        cacheExtent: 1500,
+                        cacheExtent: 420,
                         reverse: true,
                         padding: EdgeInsets.fromLTRB(
                           16,
@@ -6040,17 +6093,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               ? null
                               : _status(message, authUser.id);
 
-                          final isDark = theme.brightness == Brightness.dark;
-                          final chatPreferences =
-                              authUser?.chatPreferences ??
-                              ChatPreferences.defaults;
-                          final resolved =
-                              ChatAppearanceCatalog.resolveAppearance(
-                                preferences: chatPreferences,
-                                isDark: isDark,
-                                colorScheme: colorScheme,
-                              );
-
                           final bubbleColor = isMine
                               ? resolved.outgoingBubbleColors.first
                               : resolved.incomingBubbleColor;
@@ -6077,6 +6119,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               : const <ChatMessage>[];
                           final isFocused = _focusedMessageId == message.id ||
                               albumMessages.any((item) => item.id == _focusedMessageId);
+                          final firstUnread = _firstUnreadMessageId;
+                          final startsUnread = firstUnread != null &&
+                              (message.id == firstUnread ||
+                                  albumMessages.any((item) => item.id == firstUnread));
                           final stableItemKey = _messageRowKey(message);
                           final messageGlobalKey = _messageKeys.putIfAbsent(
                             stableItemKey,
@@ -6113,6 +6159,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                       ),
                                     ),
                                   ),
+                                if (startsUnread)
+                                  const _UnreadMessagesDivider(),
                                 SwipeTo(
                                   onRightSwipe: (details) {
                                     setState(() => _replyingTo = message);
@@ -7147,7 +7195,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           return TweenAnimationBuilder<double>(
                             key: ValueKey(stableItemKey),
                             tween: Tween(begin: animate ? 0 : 1, end: 1),
-                            duration: const Duration(milliseconds: 200),
+                            duration: motionDuration,
                             curve: Curves.easeOutCubic,
                             builder: (context, progress, child) => Opacity(
                               opacity: progress,
@@ -7161,6 +7209,36 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         },
                       );
                     },
+                      ),
+                      PositionedDirectional(
+                        end: 14,
+                        bottom: 10,
+                        child: AnimatedSlide(
+                          duration: motionDuration,
+                          curve: Curves.easeOutCubic,
+                          offset: _showScrollToLatestButton ? Offset.zero : const Offset(0, 0.3),
+                          child: AnimatedOpacity(
+                            duration: motionDuration,
+                            opacity: _showScrollToLatestButton ? 1 : 0,
+                            child: ExcludeSemantics(
+                              excluding: !_showScrollToLatestButton,
+                              child: IgnorePointer(
+                                ignoring: !_showScrollToLatestButton,
+                                child: Badge(
+                                  isLabelVisible: _unreadBelowCount > 0,
+                                  label: Text('$_unreadBelowCount'),
+                                  child: IconButton.filledTonal(
+                                    tooltip: 'الانتقال لآخر رسالة',
+                                    onPressed: () => _scrollToBottom(animated: motionDuration != Duration.zero),
+                                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (_replyingTo != null || _editingMessage != null)
@@ -7193,7 +7271,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     }).toList(),
                   ),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: motionDuration,
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   child: typingIndicatorText == null
@@ -7372,36 +7450,34 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 ),
               ],
             ),
-            PositionedDirectional(
-              end: 16,
-              bottom: 96 + MediaQuery.paddingOf(context).bottom,
-              child: AnimatedSlide(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                offset: _showScrollToLatestButton
-                    ? Offset.zero
-                    : const Offset(0, 0.8),
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  opacity: _showScrollToLatestButton ? 1 : 0,
-                  child: IgnorePointer(
-                    ignoring: !_showScrollToLatestButton,
-                    child: Badge(
-                      isLabelVisible: _unreadBelowCount > 0,
-                      label: Text('$_unreadBelowCount'),
-                      child: FloatingActionButton.small(
-                        heroTag: 'scroll_to_latest_btn',
-                        tooltip: 'آخر رسالة',
-                        onPressed: () => _scrollToBottom(animated: true),
-                        child: const Icon(Icons.keyboard_arrow_down_rounded),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UnreadMessagesDivider extends StatelessWidget {
+  const _UnreadMessagesDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: colors.primary.withValues(alpha: 0.35))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              'الرسائل غير المقروءة',
+              style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700, fontSize: 12),
+            ),
+          ),
+          Expanded(child: Divider(color: colors.primary.withValues(alpha: 0.35))),
+        ],
       ),
     );
   }
@@ -8738,16 +8814,16 @@ class _MessageComposerState extends State<_MessageComposer> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // WhatsApp style Input Capsule
               Expanded(
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 48),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? colorScheme.surfaceContainerHigh
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colorScheme.outlineVariant, width: 0.5),
+                    color: colorScheme.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.65),
+                      width: 0.5,
+                    ),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: holdPhase
@@ -9043,9 +9119,18 @@ class _MessageComposerState extends State<_MessageComposer> {
       builder: (context, value, _) {
         final hasText = value.text.trim().isNotEmpty || isEditing;
         return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          transitionBuilder: (child, animation) =>
-              ScaleTransition(scale: animation, child: child),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 170),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.88, end: 1.0).animate(animation),
+              child: child,
+            ),
+          ),
           child: hasText
               ? Container(
                   key: const ValueKey('send_btn'),
@@ -9053,18 +9138,18 @@ class _MessageComposerState extends State<_MessageComposer> {
                   height: 48,
                   decoration: BoxDecoration(
                     color: enabled ? colorScheme.primary : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: Tooltip(
                       message: isEditing ? 'حفظ التعديل' : 'إرسال الرسالة',
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(24),
                         onTap: enabled ? onSend : null,
                         onLongPress: enabled && !isEditing ? onSendOptions : null,
                         child: Icon(
-                          isEditing ? Icons.check_rounded : Icons.send_rounded,
+                          isEditing ? Icons.check_rounded : CupertinoIcons.arrow_up,
                           size: 21,
                           color: enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
                         ),
@@ -9102,14 +9187,6 @@ class _MessageComposerState extends State<_MessageComposer> {
                         decoration: BoxDecoration(
                           color: isHoldingVoice ? whatsappGreen : colorScheme.primary,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (isHoldingVoice ? whatsappGreen : colorScheme.primary)
-                                  .withValues(alpha: isHoldingVoice ? 0.45 : 0.32),
-                              blurRadius: isHoldingVoice ? 12 : 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                         ),
                         child: Center(
                           child: Icon(

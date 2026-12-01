@@ -50,9 +50,25 @@ class ChatHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatHomeScreen> createState() => _ChatHomeScreenState();
 }
 
+enum _InboxOrder {
+  recent('الأحدث أولًا', Icons.schedule_rounded),
+  unread('غير المقروء أولًا', Icons.mark_chat_unread_outlined),
+  name('حسب الاسم', Icons.sort_by_alpha_rounded);
+
+  const _InboxOrder(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
 class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final TextEditingController _directorySearchController =
+      TextEditingController();
+  final FocusNode _directorySearchFocusNode = FocusNode();
+  final PageStorageBucket _tabStorage = PageStorageBucket();
+  _InboxOrder _inboxOrder = _InboxOrder.recent;
+  bool _openingConversation = false;
   final Map<String, Map<String, String>> _typingByConversationId =
       <String, Map<String, String>>{};
   StreamSubscription<ChatSocketEvent>? _chatEventsSubscription;
@@ -118,6 +134,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     _chatEventsSubscription?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _directorySearchController.dispose();
+    _directorySearchFocusNode.dispose();
     super.dispose();
   }
 
@@ -157,10 +175,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
   }
 
   Future<void> _showCreateDialog(AppUser user) async {
-    final created = await NewConversationSheet.show(
-      context,
-      currentUser: user,
-    );
+    final created = await NewConversationSheet.show(context, currentUser: user);
 
     if (created != null && mounted) {
       Navigator.of(context).push(
@@ -176,11 +191,12 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     String currentUserId,
   ) {
     final query = _searchController.text.trim().toLowerCase();
-    final filtered = conversations.where((conversation) {
-      final title = conversation.displayTitle(currentUserId).toLowerCase();
-      final subtitle = conversation.lastMessage?.content.toLowerCase() ?? '';
-      return query.isEmpty || title.contains(query) || subtitle.contains(query);
-    }).toList();
+    final filtered = conversations
+        .where(
+          (conversation) =>
+              _matchesConversationQuery(conversation, currentUserId, query),
+        )
+        .toList();
 
     final active = filtered
         .where((conversation) => !conversation.isArchived)
@@ -293,7 +309,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
 
   Future<void> _deleteConversation(ChatConversation conversation) async {
     final authUser = ref.read(authControllerProvider).valueOrNull;
-    final canDeleteForEveryone = authUser?.role == 'admin' ||
+    final canDeleteForEveryone =
+        authUser?.role == 'admin' ||
         conversation.createdBy == authUser?.id ||
         conversation.type == 'direct';
 
@@ -314,9 +331,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                 'حذف المحادثة من قائمتي',
                 style: TextStyle(color: Color(0xFFB91C1C)),
               ),
-              subtitle: const Text(
-                'إزالة المحادثة ومسح رسائلها من جهازك',
-              ),
+              subtitle: const Text('إزالة المحادثة ومسح رسائلها من جهازك'),
               onTap: () => Navigator.of(context).pop('self'),
             ),
             ListTile(
@@ -469,17 +484,20 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     ChatConversation conversation, {
     String? initialMessageId,
   }) async {
-    if (!mounted) {
-      return;
-    }
-    await Navigator.of(context).push(
-      CupertinoPageRoute(
-        builder: (_) => ConversationScreen(
+    if (!mounted || _openingConversation) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _openingConversation = true;
+    try {
+      await Navigator.of(context).push(
+        ConversationScreen.route(
+          context,
           conversation: conversation,
           initialMessageId: initialMessageId,
         ),
-      ),
-    );
+      );
+    } finally {
+      _openingConversation = false;
+    }
   }
 
   Future<void> _openOrStartDirectConversation(
@@ -545,9 +563,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         Navigator.of(context).popUntil((route) => route.isFirst);
         break;
       case 'workspace':
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const WorkspaceHomeScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const WorkspaceHomeScreen()));
         break;
       case 'chatFolders':
         _showCreateFolderDialog();
@@ -582,7 +600,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         break;
       case 'notifications':
         Navigator.of(context).push(
-          CupertinoPageRoute(builder: (_) => const NotificationSettingsScreen()),
+          CupertinoPageRoute(
+            builder: (_) => const NotificationSettingsScreen(),
+          ),
         );
         break;
       case 'storage':
@@ -609,18 +629,20 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         ).push(MaterialPageRoute(builder: (_) => const ChatAppearanceScreen()));
         break;
       case 'localFiles':
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const PendingUploadsScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PendingUploadsScreen()));
         break;
       case 'scanner':
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ScannerSessionScreen()),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const ScannerSessionScreen()));
         break;
       case 'printers':
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MobilePrinterMonitoringScreen()),
+          MaterialPageRoute(
+            builder: (_) => const MobilePrinterMonitoringScreen(),
+          ),
         );
         break;
       case 'tickets':
@@ -690,18 +712,18 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
 
   bool _matchesUserQuery(
     ChatDirectoryUser user,
-    DepartmentSummary? department,
+    Map<String, DepartmentSummary> departments,
+    BranchSummary? branch,
     String query,
   ) {
-    if (query.isEmpty) {
-      return true;
-    }
-    final displayName = user.displayName.toLowerCase();
-    final username = user.username.toLowerCase();
-    final departmentName = department?.name.toLowerCase() ?? '';
-    return displayName.contains(query) ||
-        username.contains(query) ||
-        departmentName.contains(query);
+    if (query.isEmpty) return true;
+    return [
+      user.displayName,
+      user.username,
+      user.branchCode,
+      branch?.name ?? '',
+      for (final id in user.allDepartmentIds) departments[id]?.name ?? '',
+    ].any((value) => value.toLowerCase().contains(query));
   }
 
   @override
@@ -720,14 +742,14 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       isDark: isDark,
       colorScheme: colorScheme,
     );
-    final shellBackground = isDark ? Colors.black : const Color(0xFFF2F2F7);
+    final shellBackground = colorScheme.surfaceContainerLowest;
 
     return Scaffold(
       backgroundColor: shellBackground,
       appBar: _selectedNavIndex >= 2
           ? null
           : AppBar(
-              backgroundColor: isDark ? Colors.black : const Color(0xFFF2F2F7),
+              backgroundColor: shellBackground,
               surfaceTintColor: Colors.transparent,
               scrolledUnderElevation: 0,
               elevation: 0,
@@ -737,13 +759,16 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   final String? statusText = _selectedNavIndex == 0
                       ? switch (realtime.status) {
                           ChatConnectionStatus.connecting => 'جارٍ الاتصال...',
-                          ChatConnectionStatus.reconnecting => 'جارٍ الاتصال...',
-                          ChatConnectionStatus.disconnected => 'في انتظار الشبكة...',
+                          ChatConnectionStatus.reconnecting =>
+                            'جارٍ الاتصال...',
+                          ChatConnectionStatus.disconnected =>
+                            'في انتظار الشبكة...',
                           _ => null,
                         }
                       : null;
                   return Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         switch (_selectedNavIndex) {
@@ -753,8 +778,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                         },
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 19,
-                          letterSpacing: -0.4,
+                          fontSize: 22,
                         ),
                       ),
                       if (statusText != null)
@@ -770,7 +794,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   );
                 },
               ),
-              centerTitle: true,
+              centerTitle: false,
+              titleSpacing: 8,
               leading: _selectedNavIndex == 0
                   ? Builder(
                       builder: (ctx) => Center(
@@ -790,14 +815,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                     child: _HeaderMoreButton(
                       appearance: appearance,
                       isDark: isDark,
-                      onSelected: (value) {
-                        if (value == 'newConversation') {
-                          _showCreateDialog(authUser);
-                        } else {
-                          _handleWorkspaceAction(value);
-                        }
-                      },
-                      showAdmin: authUser.can('canCreateUsers') == true ||
+                      onSelected: _handleWorkspaceAction,
+                      showAdmin:
+                          authUser.can('canCreateUsers') == true ||
                           authUser.can('canCreateDepartments') == true,
                       themeMode: themeMode,
                     ),
@@ -818,7 +838,10 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       ),
       bottomNavigationBar: _AppleBottomNavigationBar(
         currentIndex: _selectedNavIndex,
-        onTap: (index) => setState(() => _selectedNavIndex = index),
+        onTap: (index) {
+          FocusManager.instance.primaryFocus?.unfocus();
+          setState(() => _selectedNavIndex = index);
+        },
         totalUnread: overviewState.valueOrNull?.totalUnread ?? 0,
         accentColor: appearance.accent,
         isDark: isDark,
@@ -842,626 +865,549 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
               },
             ),
             Expanded(
-              child: _selectedNavIndex == 2
-                  ? const HomeScreen()
-                  : _selectedNavIndex == 3
+              child: PageStorage(
+                bucket: _tabStorage,
+                child: _MobileTabTransition(
+                  key: ValueKey(_selectedNavIndex),
+                  child: _selectedNavIndex == 2
+                      ? const HomeScreen()
+                      : _selectedNavIndex == 3
                       ? const ProfileScreen(isEmbeddedInTab: true)
                       : overviewState.when(
-          skipLoadingOnReload: true,
-          skipLoadingOnRefresh: true,
-          skipError: true,
-          loading: () => ListView(
-            padding: const EdgeInsets.fromLTRB(0, 12, 0, 100),
-            children: const [
-              ShimmerSkeleton(height: 56, borderRadius: 20),
-              SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: ShimmerSkeleton(height: 36, borderRadius: 12),
-                  ),
-                  SizedBox(width: 8),
-                  ShimmerSkeleton(width: 72, height: 36, borderRadius: 12),
-                ],
-              ),
-              SizedBox(height: 12),
-              ShimmerSkeleton(height: 98, borderRadius: 22),
-              SizedBox(height: 8),
-              ShimmerSkeleton(height: 98, borderRadius: 22),
-            ],
-          ),
-          error: (error, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 48,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'تعذر تحميل المحادثات',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.tonalIcon(
-                    onPressed: () => ref
-                        .read(chatOverviewControllerProvider.notifier)
-                        .refresh(),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          data: (overview) {
-            final folders = ref.watch(chatFoldersProvider).valueOrNull ?? [];
-            final folderConversationIds = folders
-                .expand((f) => f.conversationIds)
-                .toSet();
-            final currentUserId = authUser?.id ?? '';
-            final searchQuery = _searchController.text.trim().toLowerCase();
-            final totalUnread = overview.totalUnread;
-            final displayName =
-                (authUser?.fullName.trim().isNotEmpty ?? false)
-                ? authUser!.fullName.trim()
-                : (authUser?.username ?? 'المحادثات');
-            final conversations = _filterConversations(
-              overview.conversations,
-              currentUserId,
-            );
-            final folderConversationsById = {
-              for (final conversation in overview.conversations) conversation.id: conversation,
-            };
-            final ungroupedConversations = conversations
-                .where(
-                  (conversation) =>
-                      !conversation.isArchived &&
-                      !folderConversationIds.contains(conversation.id),
-                )
-                .toList();
-            final directConversations = conversations
-                .where(
-                  (conversation) =>
-                      conversation.type == 'direct' &&
-                      !conversation.isArchived,
-                )
-                .toList();
-            final favoriteConversations = conversations
-                .where((conversation) => conversation.isFavorite)
-                .toList();
-            final archivedConversations = conversations
-                .where((conversation) => conversation.isArchived)
-                .toList();
-            final groupedSpaces = overview.conversations
-                .where(
-                  (conversation) =>
-                      conversation.type != 'direct' &&
-                      _matchesConversationQuery(
-                        conversation,
-                        currentUserId,
-                        searchQuery,
-                      ),
-                )
-                .toList();
-            final departmentById = {
-              for (final department in overview.departments)
-                department.id: department,
-            };
-            final branchById = {
-              for (final branch in overview.branches) branch.id: branch,
-            };
-            final usersByDepartment =
-                <DepartmentSummary?, List<ChatDirectoryUser>>{};
-            final usersByBranch = <BranchSummary?, List<ChatDirectoryUser>>{};
-            for (final user in overview.users) {
-              if (user.id == currentUserId) {
-                continue;
-              }
-              final branch = branchById[user.branchId];
-              final userDeptIds = user.allDepartmentIds;
-              final userDepartments = userDeptIds
-                  .map((id) => departmentById[id])
-                  .whereType<DepartmentSummary>()
-                  .toList();
-
-              if (userDepartments.isEmpty) {
-                final department = departmentById[user.departmentId];
-                if (_matchesUserQuery(user, department, searchQuery)) {
-                  usersByDepartment
-                      .putIfAbsent(department, () => <ChatDirectoryUser>[])
-                      .add(user);
-                }
-              } else {
-                for (final department in userDepartments) {
-                  if (_matchesUserQuery(user, department, searchQuery)) {
-                    usersByDepartment
-                        .putIfAbsent(department, () => <ChatDirectoryUser>[])
-                        .add(user);
-                  }
-                }
-              }
-
-              final primaryDept = userDepartments.isNotEmpty
-                  ? userDepartments.first
-                  : departmentById[user.departmentId];
-              if (_matchesUserQuery(user, primaryDept, searchQuery)) {
-                usersByBranch
-                    .putIfAbsent(branch, () => <ChatDirectoryUser>[])
-                    .add(user);
-              }
-            }
-            final orderedDepartmentEntries = [
-              for (final department in overview.departments)
-                if (usersByDepartment[department]?.isNotEmpty == true)
-                  MapEntry(department, usersByDepartment[department]!),
-              if (usersByDepartment[null]?.isNotEmpty == true)
-                MapEntry<DepartmentSummary?, List<ChatDirectoryUser>>(
-                  null,
-                  usersByDepartment[null]!,
-                ),
-            ];
-            final orderedBranchEntries = [
-              for (final branch in overview.branches)
-                if (usersByBranch[branch]?.isNotEmpty == true)
-                  MapEntry(branch, usersByBranch[branch]!),
-              if (usersByBranch[null]?.isNotEmpty == true)
-                MapEntry<BranchSummary?, List<ChatDirectoryUser>>(
-                  null,
-                  usersByBranch[null]!,
-                ),
-            ];
-
-            if (_selectedNavIndex == 1) {
-              // ── Tab 1: Directory ──
-              return DefaultTabController(
-                key: const ValueKey('chat_home_directory_tab_controller'),
-                length: 3,
-                child: Column(
-                  children: [
-                    _buildSearchBar(
-                      isDark: isDark,
-                      colorScheme: colorScheme,
-                      hintText: 'ابحث في الأقسام والفروع والأفراد...',
-                    ),
-                    _buildPillTabBar(['الأقسام', 'الفروع', 'الأفراد'], appearance, isDark),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          DepartmentsScreen(
-                            currentUser: authUser,
-                            conversations: _filterConversations(
-                              overview.departmentConversations,
-                              currentUserId,
-                            ),
-                            departments: overview.departments,
-                            users: overview.users,
-                            onUserTap: (user) => _openOrStartDirectConversation(
-                              user,
-                              overview,
-                              currentUserId,
+                          skipLoadingOnReload: true,
+                          skipLoadingOnRefresh: true,
+                          skipError: true,
+                          loading: () => ListView(
+                            padding: const EdgeInsets.fromLTRB(0, 12, 0, 100),
+                            children: const [
+                              ShimmerSkeleton(height: 56, borderRadius: 20),
+                              SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ShimmerSkeleton(
+                                      height: 36,
+                                      borderRadius: 12,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  ShimmerSkeleton(
+                                    width: 72,
+                                    height: 36,
+                                    borderRadius: 12,
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 12),
+                              ShimmerSkeleton(height: 98, borderRadius: 22),
+                              SizedBox(height: 8),
+                              ShimmerSkeleton(height: 98, borderRadius: 22),
+                            ],
+                          ),
+                          error: (error, _) => Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                    size: 48,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outline,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'تعذر تحميل المحادثات',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  FilledButton.tonalIcon(
+                                    onPressed: () => ref
+                                        .read(
+                                          chatOverviewControllerProvider
+                                              .notifier,
+                                        )
+                                        .refresh(),
+                                    icon: const Icon(Icons.refresh_rounded),
+                                    label: const Text('إعادة المحاولة'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          RefreshIndicator(
-                            onRefresh: () => ref
-                                .read(chatOverviewControllerProvider.notifier)
-                                .refresh(),
-                            child: ListView(
-                              padding: const EdgeInsets.fromLTRB(0, 8, 0, 100),
-                              children: [
-                                if (orderedBranchEntries.isEmpty)
-                                  _InlineEmptyState(
-                                    label:
-                                        'لا يوجد أشخاص مطابقون لنتيجة البحث الحالية.',
-                                    appearance: appearance,
-                                    isDark: isDark,
+                          data: (overview) {
+                            final currentUserId = authUser?.id ?? '';
+                            if (_selectedNavIndex == 1) {
+                              final searchQuery = _directorySearchController
+                                  .text
+                                  .trim()
+                                  .toLowerCase();
+                              final departmentById = {
+                                for (final department in overview.departments)
+                                  department.id: department,
+                              };
+                              final branchById = {
+                                for (final branch in overview.branches)
+                                  branch.id: branch,
+                              };
+                              final usersByBranch =
+                                  <BranchSummary?, List<ChatDirectoryUser>>{};
+                              final visibleUsers = overview.users
+                                  .where(
+                                    (user) =>
+                                        user.id != currentUserId &&
+                                        _matchesUserQuery(
+                                          user,
+                                          departmentById,
+                                          branchById[user.branchId],
+                                          searchQuery,
+                                        ),
                                   )
-                                else
-                                  ...orderedBranchEntries.map((entry) {
-                                    final branch = entry.key;
-                                    final users = [...entry.value]
-                                      ..sort(
-                                        (a, b) => a.displayName.compareTo(
-                                          b.displayName,
-                                        ),
-                                      );
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 10),
-                                      child: _DepartmentDirectorySection(
-                                        title: branch?.name ?? 'بدون فرع',
-                                        subtitle: branch == null
-                                            ? 'أشخاص غير مرتبطين بفرع محدد'
-                                            : (branch.description.isEmpty
-                                                  ? 'فرع ${branch.code}'
-                                                  : branch.description),
-                                        accent: _branchAccent(branch),
-                                        appearance: appearance,
-                                        isDark: isDark,
-                                        users: users,
-                                        icon: Icons.account_tree_rounded,
-                                        conversationForUser: (user) {
-                                          for (final conversation
-                                              in overview.directConversations) {
-                                            final hasPeer = conversation.members
-                                                .any(
-                                                  (member) =>
-                                                      member.id == user.id,
-                                                );
-                                            final hasCurrent = conversation
-                                                .members
-                                                .any(
-                                                  (member) =>
-                                                      member.id == currentUserId,
-                                                );
-                                            if (hasPeer && hasCurrent) {
-                                              return conversation;
-                                            }
-                                          }
-                                          return null;
-                                        },
-                                        onUserTap: (user) =>
-                                            _openOrStartDirectConversation(
-                                              user,
-                                              overview,
-                                              currentUserId,
-                                            ),
-                                      ),
-                                    );
-                                  }),
-                              ],
-                            ),
-                          ),
-                          ContactsScreen(
-                            currentUser: authUser,
-                            users: overview.users,
-                            departments: overview.departments,
-                            onStartDirectConversation: ref
-                                .read(chatOverviewControllerProvider.notifier)
-                                .createDirectConversation,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
+                                  .toList();
+                              final visibleDepartmentIds = visibleUsers
+                                  .expand((user) => user.allDepartmentIds)
+                                  .toSet();
+                              final visibleDepartments = searchQuery.isEmpty
+                                  ? overview.departments
+                                  : overview.departments
+                                        .where(
+                                          (department) =>
+                                              visibleDepartmentIds.contains(
+                                                department.id,
+                                              ) ||
+                                              department.name
+                                                  .toLowerCase()
+                                                  .contains(searchQuery),
+                                        )
+                                        .toList();
+                              for (final user in visibleUsers) {
+                                usersByBranch
+                                    .putIfAbsent(
+                                      branchById[user.branchId],
+                                      () => <ChatDirectoryUser>[],
+                                    )
+                                    .add(user);
+                              }
+                              final orderedBranchEntries = [
+                                for (final branch in overview.branches)
+                                  if (usersByBranch[branch]?.isNotEmpty == true)
+                                    MapEntry(branch, usersByBranch[branch]!),
+                                if (usersByBranch[null]?.isNotEmpty == true)
+                                  MapEntry<
+                                    BranchSummary?,
+                                    List<ChatDirectoryUser>
+                                  >(null, usersByBranch[null]!),
+                              ];
 
-            // ── Tab 0: Chats ──
-            return DefaultTabController(
-              key: const ValueKey('chat_home_chats_tab_controller'),
-              length: 6,
-              child: Column(
-                children: [
-                  _buildSearchBar(
-                    isDark: isDark,
-                    colorScheme: colorScheme,
-                    hintText: 'ابحث في المحادثات...',
-                  ),
-                  Builder(builder: (context) {
-                    return Column(children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Tooltip(
-                                message: displayName,
-                                excludeFromSemantics: true,
-                                child: Text(
-                                  displayName,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.titleMedium,
+                              return DefaultTabController(
+                                key: const ValueKey(
+                                  'chat_home_directory_tab_controller',
                                 ),
-                              ),
-                              TextButton.icon(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  DefaultTabController.of(context).index = 1;
-                                },
-                                icon: const Icon(Icons.mark_chat_unread_outlined, size: 16),
-                                label: Text('$totalUnread رسالة غير مقروءة'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      _buildPillTabBar(['الكل', 'غير مقروء', 'مباشر', 'المجموعات', 'المفضلة', 'المؤرشفة'], appearance, isDark),
-                    ]);
-                  }),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        RefreshIndicator(
-                          onRefresh: () async {
-                            await ref
-                                .read(chatOverviewControllerProvider.notifier)
-                                .refresh();
-                            await ref
-                                .read(chatFoldersProvider.notifier)
-                                .refresh();
-                          },
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(0, 6, 0, 80),
-                            children: [
-                              if (folders.isNotEmpty)
-                                ...folders.map(
-                                  (folder) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 2),
-                                    child: ChatFolderInlineItem(
-                                      folder: folder,
-                                      currentUserId: currentUserId,
-                                      conversations: folder.conversationIds
-                                          .map((id) => folderConversationsById[id])
-                                          .whereType<ChatConversation>()
-                                          .toList(),
-                                      buildConversation: (c) => Padding(
-                                        padding: EdgeInsets.zero,
-                                        child: _ConversationCard(
-                                          conversation: c,
-                                          currentUserId: currentUserId,
-                                          typingPreviewText: _typingPreviewText(
-                                            c,
+                                length: 3,
+                                child: Column(
+                                  children: [
+                                    _buildSearchBar(
+                                      isDark: isDark,
+                                      colorScheme: colorScheme,
+                                      hintText:
+                                          'ابحث في الأقسام والفروع والأفراد...',
+                                      directory: true,
+                                    ),
+                                    _buildPillTabBar([
+                                      'الأقسام',
+                                      'الفروع',
+                                      'الأفراد',
+                                    ], appearance),
+                                    Expanded(
+                                      child: TabBarView(
+                                        children: [
+                                          DepartmentsScreen(
+                                            currentUser: authUser,
+                                            conversations: overview
+                                                .departmentConversations,
+                                            departments: visibleDepartments,
+                                            users: visibleUsers,
+                                            onUserTap: (user) =>
+                                                _openOrStartDirectConversation(
+                                                  user,
+                                                  overview,
+                                                  currentUserId,
+                                                ),
                                           ),
-                                          appearance: appearance,
+                                          RefreshIndicator(
+                                            onRefresh: () => ref
+                                                .read(
+                                                  chatOverviewControllerProvider
+                                                      .notifier,
+                                                )
+                                                .refresh(),
+                                            child: ListView(
+                                              key: const PageStorageKey(
+                                                'directory-branches',
+                                              ),
+                                              padding: const EdgeInsets.only(
+                                                top: 8,
+                                                bottom: 20,
+                                              ),
+                                              children: [
+                                                if (orderedBranchEntries
+                                                    .isEmpty)
+                                                  _InlineEmptyState(
+                                                    label:
+                                                        'لا يوجد أشخاص مطابقون لنتيجة البحث الحالية.',
+                                                    appearance: appearance,
+                                                    isDark: isDark,
+                                                  )
+                                                else
+                                                  ...orderedBranchEntries.map((
+                                                    entry,
+                                                  ) {
+                                                    final branch = entry.key;
+                                                    final users =
+                                                        [...entry.value]..sort(
+                                                          (a, b) => a
+                                                              .displayName
+                                                              .compareTo(
+                                                                b.displayName,
+                                                              ),
+                                                        );
+                                                    return Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            bottom: 10,
+                                                          ),
+                                                      child: _DepartmentDirectorySection(
+                                                        title:
+                                                            branch?.name ??
+                                                            'بدون فرع',
+                                                        subtitle: branch == null
+                                                            ? 'أشخاص غير مرتبطين بفرع محدد'
+                                                            : (branch
+                                                                      .description
+                                                                      .isEmpty
+                                                                  ? 'فرع ${branch.code}'
+                                                                  : branch
+                                                                        .description),
+                                                        accent: _branchAccent(
+                                                          branch,
+                                                        ),
+                                                        appearance: appearance,
+                                                        isDark: isDark,
+                                                        users: users,
+                                                        icon: Icons
+                                                            .account_tree_rounded,
+                                                        conversationForUser: (user) {
+                                                          for (final conversation
+                                                              in overview
+                                                                  .directConversations) {
+                                                            final hasPeer =
+                                                                conversation
+                                                                    .members
+                                                                    .any(
+                                                                      (
+                                                                        member,
+                                                                      ) =>
+                                                                          member
+                                                                              .id ==
+                                                                          user.id,
+                                                                    );
+                                                            final hasCurrent =
+                                                                conversation
+                                                                    .members
+                                                                    .any(
+                                                                      (
+                                                                        member,
+                                                                      ) =>
+                                                                          member
+                                                                              .id ==
+                                                                          currentUserId,
+                                                                    );
+                                                            if (hasPeer &&
+                                                                hasCurrent) {
+                                                              return conversation;
+                                                            }
+                                                          }
+                                                          return null;
+                                                        },
+                                                        onUserTap: (user) =>
+                                                            _openOrStartDirectConversation(
+                                                              user,
+                                                              overview,
+                                                              currentUserId,
+                                                            ),
+                                                      ),
+                                                    );
+                                                  }),
+                                              ],
+                                            ),
+                                          ),
+                                          ContactsScreen(
+                                            currentUser: authUser,
+                                            users: visibleUsers,
+                                            departments: overview.departments,
+                                            onStartDirectConversation: ref
+                                                .read(
+                                                  chatOverviewControllerProvider
+                                                      .notifier,
+                                                )
+                                                .createDirectConversation,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            final searchQuery = _searchController.text
+                                .trim()
+                                .toLowerCase();
+                            final conversations = _filterConversations(
+                              overview.conversations,
+                              currentUserId,
+                            );
+                            final active = conversations
+                                .where((chat) => !chat.isArchived)
+                                .toList();
+                            final folders = searchQuery.isEmpty
+                                ? (ref.watch(chatFoldersProvider).valueOrNull ??
+                                      [])
+                                : <ChatFolder>[];
+                            final filedIds = folders
+                                .expand((folder) => folder.conversationIds)
+                                .toSet();
+                            final activeById = {
+                              for (final chat in active) chat.id: chat,
+                            };
+                            final inbox = active
+                                .where((chat) => !filedIds.contains(chat.id))
+                                .toList();
+                            if (_inboxOrder != _InboxOrder.recent) {
+                              inbox.sort((left, right) {
+                                if (left.isPinned != right.isPinned) {
+                                  return left.isPinned ? -1 : 1;
+                                }
+                                final comparison = switch (_inboxOrder) {
+                                  _InboxOrder.unread =>
+                                    right.unreadCount.compareTo(
+                                      left.unreadCount,
+                                    ),
+                                  _InboxOrder.name =>
+                                    left
+                                        .displayTitle(currentUserId)
+                                        .toLowerCase()
+                                        .compareTo(
+                                          right
+                                              .displayTitle(currentUserId)
+                                              .toLowerCase(),
+                                        ),
+                                  _InboxOrder.recent => 0,
+                                };
+                                return comparison == 0
+                                    ? _conversationActivityAt(
+                                        right,
+                                      ).compareTo(_conversationActivityAt(left))
+                                    : comparison;
+                              });
+                            }
+
+                            Widget list(
+                              List<ChatConversation> chats,
+                              String id,
+                              String emptyText,
+                            ) {
+                              return _buildConversationList(
+                                conversations: chats,
+                                storageId: id,
+                                emptyText: emptyText,
+                                currentUserId: currentUserId,
+                                appearance: appearance,
+                                isDark: isDark,
+                              );
+                            }
+
+                            return DefaultTabController(
+                              key: const ValueKey(
+                                'chat_home_chats_tab_controller',
+                              ),
+                              length: 6,
+                              child: Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildSearchBar(
                                           isDark: isDark,
-                                          onTap: () => _openConversation(c),
-                                          onTogglePin: () =>
-                                              _updateConversationPreferences(
-                                                c,
-                                                isPinned: !c.isPinned,
-                                              ),
-                                          onToggleMute: () => _handleMuteToggle(c),
-                                          onToggleFavorite: () =>
-                                              _updateConversationPreferences(
-                                                c,
-                                                isFavorite: !c.isFavorite,
-                                              ),
-                                          onDeleteConversation: () =>
-                                              _deleteConversation(c),
+                                          colorScheme: colorScheme,
+                                          hintText: 'ابحث في المحادثات',
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                ),
-                              const ChatFolderDropZone(),
-                              if (ungroupedConversations.isNotEmpty) ...[
-                                ...ungroupedConversations
-                                    .map(
-                                      (conversation) => Padding(
-                                        padding: EdgeInsets.zero,
-                                        child: _ConversationCard(
-                                          conversation: conversation,
-                                          currentUserId: currentUserId,
-                                          typingPreviewText: _typingPreviewText(
-                                            conversation,
+                                      Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              end: 16,
+                                            ),
+                                        child: IconButton.filledTonal(
+                                          tooltip: 'محادثة جديدة',
+                                          onPressed: authUser == null
+                                              ? null
+                                              : () =>
+                                                    _showCreateDialog(authUser),
+                                          icon: const Icon(
+                                            CupertinoIcons.square_pencil,
+                                            size: 21,
                                           ),
-                                          appearance: appearance,
-                                          isDark: isDark,
-                                          onTap: () =>
-                                              _openConversation(conversation),
-                                          onTogglePin: () =>
-                                              _updateConversationPreferences(
-                                                conversation,
-                                                isPinned:
-                                                    !conversation.isPinned,
-                                              ),
-                                          onToggleMute: () =>
-                                              _handleMuteToggle(conversation),
-                                          onToggleFavorite: () =>
-                                              _updateConversationPreferences(
-                                                conversation,
-                                                isFavorite:
-                                                    !conversation.isFavorite,
-                                              ),
-                                          onDeleteConversation: () =>
-                                              _deleteConversation(conversation),
                                         ),
                                       ),
+                                    ],
+                                  ),
+                                  Builder(
+                                    builder: (context) => Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.fromSTEB(
+                                            16,
+                                            3,
+                                            16,
+                                            0,
+                                          ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Align(
+                                              alignment: AlignmentDirectional
+                                                  .centerStart,
+                                              child: TextButton.icon(
+                                                onPressed:
+                                                    overview.totalUnread == 0
+                                                    ? null
+                                                    : () {
+                                                        _searchController
+                                                            .clear();
+                                                        setState(() {});
+                                                        DefaultTabController.of(
+                                                          context,
+                                                        ).animateTo(1);
+                                                      },
+                                                icon: const Icon(
+                                                  Icons
+                                                      .mark_chat_unread_outlined,
+                                                  size: 16,
+                                                ),
+                                                label: Text(
+                                                  overview.totalUnread == 0
+                                                      ? 'كل الرسائل مقروءة'
+                                                      : '${overview.totalUnread} رسالة غير مقروءة',
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          PopupMenuButton<_InboxOrder>(
+                                            tooltip: 'ترتيب المحادثات',
+                                            initialValue: _inboxOrder,
+                                            icon: Icon(
+                                              _inboxOrder.icon,
+                                              size: 20,
+                                            ),
+                                            itemBuilder: (context) => [
+                                              for (final order
+                                                  in _InboxOrder.values)
+                                                CheckedPopupMenuItem(
+                                                  value: order,
+                                                  checked: order == _inboxOrder,
+                                                  child: Text(order.label),
+                                                ),
+                                            ],
+                                            onSelected: (order) {
+                                              setState(
+                                                () => _inboxOrder = order,
+                                              );
+                                              DefaultTabController.of(
+                                                context,
+                                              ).animateTo(0);
+                                            },
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                const SizedBox(height: 14),
-                              ],
-                              if (ungroupedConversations.isEmpty && folders.isEmpty)
-                                _InlineEmptyState(
-                                  label: 'لا توجد محادثات نشطة بعد.\nيمكنك بدء محادثة جديدة من قائمة الثلاث نقاط بالأعلى.',
-                                  appearance: appearance,
-                                  isDark: isDark,
-                                  icon: Icons.chat_bubble_outline_rounded,
-                                ),
-                            ],
-                          ),
-                        ),
-                        // ── Tab 1: Direct Chats ──
-                        _buildUnreadConversations(
-                          conversations.where((chat) => chat.unreadCount > 0).toList(),
-                          currentUserId, appearance, isDark,
-                        ),
-                        RefreshIndicator(
-                          onRefresh: () async {
-                            await ref
-                                .read(chatOverviewControllerProvider.notifier)
-                                .refresh();
-                            await ref
-                                .read(chatFoldersProvider.notifier)
-                                .refresh();
+                                  ),
+                                  _buildPillTabBar([
+                                    'الكل',
+                                    'غير مقروء',
+                                    'مباشر',
+                                    'المجموعات',
+                                    'المفضلة',
+                                    'المؤرشفة',
+                                  ], appearance),
+                                  Expanded(
+                                    child: TabBarView(
+                                      children: [
+                                        _buildConversationList(
+                                          conversations: inbox,
+                                          storageId: 'inbox',
+                                          emptyText: searchQuery.isEmpty
+                                              ? 'ابدأ محادثة من زر الكتابة.'
+                                              : 'لا توجد محادثات تطابق البحث.',
+                                          currentUserId: currentUserId,
+                                          appearance: appearance,
+                                          isDark: isDark,
+                                          folders: folders,
+                                          activeById: activeById,
+                                          allowFolderDrop: searchQuery.isEmpty,
+                                        ),
+                                        list(
+                                          active
+                                              .where(
+                                                (chat) => chat.unreadCount > 0,
+                                              )
+                                              .toList(),
+                                          'unread',
+                                          'لا توجد محادثات غير مقروءة.',
+                                        ),
+                                        list(
+                                          active
+                                              .where(
+                                                (chat) => chat.type == 'direct',
+                                              )
+                                              .toList(),
+                                          'direct',
+                                          'لا توجد محادثات مباشرة.',
+                                        ),
+                                        RoomsScreen(
+                                          currentUser: authUser,
+                                          conversations: _filterConversations(
+                                            overview.roomConversations,
+                                            currentUserId,
+                                          ),
+                                        ),
+                                        list(
+                                          conversations
+                                              .where((chat) => chat.isFavorite)
+                                              .toList(),
+                                          'favorites',
+                                          'لا توجد محادثات مفضلة.',
+                                        ),
+                                        list(
+                                          conversations
+                                              .where((chat) => chat.isArchived)
+                                              .toList(),
+                                          'archive',
+                                          'لا توجد محادثات مؤرشفة.',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
                           },
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(0, 6, 0, 80),
-                            children: [
-                              if (directConversations.isEmpty)
-                                _InlineEmptyState(
-                                  label:
-                                      'لا توجد محادثات مباشرة حاليًا. يمكنك بدء محادثة جديدة من الدليل.',
-                                  appearance: appearance,
-                                  isDark: isDark,
-                                )
-                              else
-                                ...directConversations.map(
-                                  (conversation) => Padding(
-                                    padding: EdgeInsets.zero,
-                                    child: _ConversationCard(
-                                      conversation: conversation,
-                                      currentUserId: currentUserId,
-                                      typingPreviewText: _typingPreviewText(
-                                        conversation,
-                                      ),
-                                      appearance: appearance,
-                                      isDark: isDark,
-                                      onTap: () =>
-                                          _openConversation(conversation),
-                                      onTogglePin: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isPinned:
-                                                !conversation.isPinned,
-                                          ),
-                                      onToggleMute: () =>
-                                          _handleMuteToggle(conversation),
-                                      onToggleFavorite: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isFavorite:
-                                                !conversation.isFavorite,
-                                          ),
-                                      onDeleteConversation: () =>
-                                          _deleteConversation(conversation),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
                         ),
-                        RoomsScreen(
-                          currentUser: authUser,
-                          conversations: _filterConversations(
-                            overview.roomConversations,
-                            currentUserId,
-                          ),
-                        ),
-                        RefreshIndicator(
-                          onRefresh: () => ref
-                              .read(chatOverviewControllerProvider.notifier)
-                              .refresh(),
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(0, 6, 0, 80),
-                            children: [
-                              if (favoriteConversations.isEmpty)
-                                _InlineEmptyState(
-                                  label:
-                                      'لا توجد محادثات مفضلة بعد. اختر نجمة من خيارات أي محادثة.',
-                                  appearance: appearance,
-                                  isDark: isDark,
-                                )
-                              else
-                                ...favoriteConversations.map(
-                                  (conversation) => Padding(
-                                    padding: EdgeInsets.zero,
-                                    child: _ConversationCard(
-                                      conversation: conversation,
-                                      currentUserId: currentUserId,
-                                      typingPreviewText: _typingPreviewText(
-                                        conversation,
-                                      ),
-                                      appearance: appearance,
-                                      isDark: isDark,
-                                      onTap: () =>
-                                          _openConversation(conversation),
-                                      onTogglePin: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isPinned: !conversation.isPinned,
-                                          ),
-                                      onToggleMute: () =>
-                                          _handleMuteToggle(conversation),
-                                      onToggleFavorite: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isFavorite:
-                                                !conversation.isFavorite,
-                                          ),
-                                      onDeleteConversation: () =>
-                                          _deleteConversation(conversation),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        RefreshIndicator(
-                          onRefresh: () => ref
-                              .read(chatOverviewControllerProvider.notifier)
-                              .refresh(),
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(0, 6, 0, 80),
-                            children: [
-                              if (archivedConversations.isEmpty)
-                                _InlineEmptyState(
-                                  label: 'لا توجد محادثات مؤرشفة حاليًا.',
-                                  appearance: appearance,
-                                  isDark: isDark,
-                                )
-                              else
-                                ...archivedConversations.map(
-                                  (conversation) => Padding(
-                                    padding: EdgeInsets.zero,
-                                    child: _ConversationCard(
-                                      conversation: conversation,
-                                      currentUserId: currentUserId,
-                                      typingPreviewText: _typingPreviewText(
-                                        conversation,
-                                      ),
-                                      appearance: appearance,
-                                      isDark: isDark,
-                                      onTap: () =>
-                                          _openConversation(conversation),
-                                      onTogglePin: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isPinned: !conversation.isPinned,
-                                          ),
-                                      onToggleMute: () =>
-                                          _handleMuteToggle(conversation),
-                                      onToggleFavorite: () =>
-                                          _updateConversationPreferences(
-                                            conversation,
-                                            isFavorite:
-                                                !conversation.isFavorite,
-                                          ),
-                                      onDeleteConversation: () =>
-                                          _deleteConversation(conversation),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            );
-          },
-        ),
             ),
           ],
         ),
@@ -1469,32 +1415,84 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     );
   }
 
-  Widget _buildUnreadConversations(List<ChatConversation> conversations,
-      String currentUserId, ChatResolvedAppearance appearance, bool isDark) {
+  Widget _buildConversationList({
+    required List<ChatConversation> conversations,
+    required String storageId,
+    required String emptyText,
+    required String currentUserId,
+    required ChatResolvedAppearance appearance,
+    required bool isDark,
+    List<ChatFolder> folders = const [],
+    Map<String, ChatConversation> activeById = const {},
+    bool allowFolderDrop = false,
+  }) {
+    final headerCount = folders.length + (allowFolderDrop ? 1 : 0);
+    final rowIndices = {
+      for (var i = 0; i < folders.length; i++) 'folder:${folders[i].id}': i,
+      for (var i = 0; i < conversations.length; i++)
+        'chat:${conversations[i].id}': headerCount + i,
+    };
+
+    Widget row(ChatConversation conversation) => _ConversationCard(
+      key: ValueKey('chat:${conversation.id}'),
+      conversation: conversation,
+      currentUserId: currentUserId,
+      typingPreviewText: _typingPreviewText(conversation),
+      appearance: appearance,
+      isDark: isDark,
+      onTap: () => _openConversation(conversation),
+      onTogglePin: () => _updateConversationPreferences(
+        conversation,
+        isPinned: !conversation.isPinned,
+      ),
+      onToggleMute: () => _handleMuteToggle(conversation),
+      onToggleFavorite: () => _updateConversationPreferences(
+        conversation,
+        isFavorite: !conversation.isFavorite,
+      ),
+      onDeleteConversation: () => _deleteConversation(conversation),
+    );
+
     return RefreshIndicator(
-      onRefresh: () => ref.read(chatOverviewControllerProvider.notifier).refresh(),
+      onRefresh: () async {
+        await ref.read(chatOverviewControllerProvider.notifier).refresh();
+        if (allowFolderDrop && mounted) {
+          await ref.read(chatFoldersProvider.notifier).refresh();
+        }
+      },
       child: ListView.builder(
+        key: PageStorageKey(storageId),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 80),
-        itemCount: conversations.isEmpty ? 1 : conversations.length,
+        padding: const EdgeInsets.only(top: 4, bottom: 20),
+        findChildIndexCallback: (key) =>
+            key is ValueKey<String> ? rowIndices[key.value] : null,
+        itemCount:
+            headerCount +
+            conversations.length +
+            (conversations.isEmpty && folders.isEmpty ? 1 : 0),
         itemBuilder: (context, index) {
-          if (conversations.isEmpty) {
-            return _InlineEmptyState(label: 'لا توجد محادثات غير مقروءة.',
-              appearance: appearance, isDark: isDark);
+          if (index < folders.length) {
+            final folder = folders[index];
+            return ChatFolderInlineItem(
+              key: ValueKey('folder:${folder.id}'),
+              folder: folder,
+              currentUserId: currentUserId,
+              conversations: folder.conversationIds
+                  .map((id) => activeById[id])
+                  .whereType<ChatConversation>()
+                  .toList(),
+              buildConversation: row,
+            );
           }
-          final conversation = conversations[index];
-          return _ConversationCard(
-            conversation: conversation,
-            currentUserId: currentUserId,
-            typingPreviewText: _typingPreviewText(conversation),
-            appearance: appearance,
-            isDark: isDark,
-            onTap: () => _openConversation(conversation),
-            onTogglePin: () => _updateConversationPreferences(conversation, isPinned: !conversation.isPinned),
-            onToggleMute: () => _handleMuteToggle(conversation),
-            onToggleFavorite: () => _updateConversationPreferences(conversation, isFavorite: !conversation.isFavorite),
-            onDeleteConversation: () => _deleteConversation(conversation),
-          );
+          if (index < headerCount) return const ChatFolderDropZone();
+          if (conversations.isEmpty) {
+            return _InlineEmptyState(
+              label: emptyText,
+              appearance: appearance,
+              isDark: isDark,
+            );
+          }
+          return row(conversations[index - headerCount]);
         },
       ),
     );
@@ -1503,55 +1501,25 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
   Widget _buildPillTabBar(
     List<String> tabTitles,
     ChatResolvedAppearance appearance,
-    bool isDark,
   ) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.all(3.5),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: TabBar(
-          isScrollable: tabTitles.length > 4,
-          tabAlignment: tabTitles.length > 4 ? TabAlignment.start : null,
-          labelPadding: tabTitles.length > 4
-              ? const EdgeInsets.symmetric(horizontal: 16)
-              : null,
-          indicatorAnimation: TabIndicatorAnimation.linear,
-          indicatorSize: TabBarIndicatorSize.tab,
-          splashFactory: NoSplash.splashFactory,
-          labelColor: isDark ? Colors.white : const Color(0xFF0F172A),
-          unselectedLabelColor:
-              isDark ? const Color(0xFF98989F) : const Color(0xFF64748B),
-          indicator: BoxDecoration(
-            color: isDark ? const Color(0xFF2C2C2E) : Colors.white,
-            borderRadius: BorderRadius.circular(17),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.07),
-                blurRadius: 5,
-                offset: const Offset(0, 1.5),
-              ),
-            ],
-          ),
-          dividerColor: Colors.transparent,
-          labelStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-            letterSpacing: -0.1,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w500,
-            fontSize: 13,
-            letterSpacing: -0.1,
-          ),
-          tabs: [
-            for (final title in tabTitles) Tab(text: title),
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: TabBar(
+        isScrollable: tabTitles.length > 4,
+        tabAlignment: tabTitles.length > 4
+            ? TabAlignment.start
+            : TabAlignment.fill,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+        indicatorAnimation: TabIndicatorAnimation.linear,
+        indicatorSize: TabBarIndicatorSize.label,
+        indicatorColor: appearance.accent,
+        indicatorWeight: 3,
+        dividerColor: colors.outlineVariant.withValues(alpha: 0.45),
+        labelColor: colors.onSurface,
+        unselectedLabelColor: colors.onSurfaceVariant,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+        tabs: [for (final title in tabTitles) Tab(text: title)],
       ),
     );
   }
@@ -1560,20 +1528,27 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     required bool isDark,
     required ColorScheme colorScheme,
     required String hintText,
+    bool directory = false,
   }) {
+    final controller = directory
+        ? _directorySearchController
+        : _searchController;
+    final focusNode = directory ? _directorySearchFocusNode : _searchFocusNode;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+      padding: EdgeInsetsDirectional.fromSTEB(16, 6, directory ? 16 : 8, 5),
       child: Container(
-        height: 38,
+        constraints: const BoxConstraints(minHeight: 46),
         decoration: BoxDecoration(
           color: isDark
               ? const Color(0xFF1C1C1E)
               : const Color(0xFFE5E5EA).withValues(alpha: 0.65),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(15),
         ),
         child: TextField(
-          controller: _searchController,
-          focusNode: _searchFocusNode,
+          controller: controller,
+          focusNode: focusNode,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => focusNode.unfocus(),
           style: TextStyle(
             fontSize: 14.5,
             color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -1583,16 +1558,14 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             hintText: hintText,
             hintStyle: TextStyle(
               fontSize: 14,
-              color: isDark
-                  ? Colors.white38
-                  : colorScheme.onSurfaceVariant,
+              color: isDark ? Colors.white38 : colorScheme.onSurfaceVariant,
             ),
             prefixIcon: const Icon(
               Icons.search_rounded,
               size: 20,
               color: Color(0xFF8E8E93),
             ),
-            suffixIcon: _searchController.text.trim().isEmpty
+            suffixIcon: controller.text.trim().isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'مسح البحث',
@@ -1602,12 +1575,15 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                       color: Color(0xFF8E8E93),
                     ),
                     onPressed: () {
-                      _searchController.clear();
+                      controller.clear();
                       setState(() {});
                     },
                   ),
             border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 9),
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(vertical: 13),
             isDense: true,
           ),
         ),
@@ -1619,6 +1595,26 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 // Apple Minimalist Navigation & Menu Components
 // ─────────────────────────────────────────────────────────────────────────────
+
+class _MobileTabTransition extends StatelessWidget {
+  const _MobileTabTransition({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 165),
+      curve: Curves.easeOutCubic,
+      tween: Tween(begin: 0, end: 1),
+      child: child,
+      builder: (context, value, child) => Transform.translate(
+        offset: Offset(0, (1 - value) * 6),
+        child: Opacity(opacity: 0.78 + value * 0.22, child: child),
+      ),
+    );
+  }
+}
 
 class _AppleBottomNavigationBar extends StatelessWidget {
   const _AppleBottomNavigationBar({
@@ -1839,13 +1835,11 @@ class _InlineEmptyState extends StatelessWidget {
     required this.label,
     required this.appearance,
     required this.isDark,
-    this.icon,
   });
 
   final String label;
   final ChatResolvedAppearance appearance;
   final bool isDark;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1863,7 +1857,7 @@ class _InlineEmptyState extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                icon ?? Icons.chat_bubble_outline_rounded,
+                Icons.chat_bubble_outline_rounded,
                 size: 26,
                 color: appearance.accent,
               ),
@@ -2112,6 +2106,7 @@ class _DirectoryUserTile extends StatelessWidget {
 
 class _ConversationCard extends ConsumerStatefulWidget {
   const _ConversationCard({
+    super.key,
     required this.conversation,
     required this.currentUserId,
     this.typingPreviewText,
@@ -3013,7 +3008,6 @@ class _HeaderMoreButton extends ConsumerWidget {
         side: BorderSide(color: colors.outlineVariant),
       ),
       itemBuilder: (context) => [
-        action('newConversation', CupertinoIcons.square_pencil, 'محادثة جديدة'),
         action(
           'chatFolders',
           CupertinoIcons.folder_badge_plus,

@@ -221,6 +221,7 @@ class AppTheme {
 
     final colorScheme = seedScheme.copyWith(
       primary: accent,
+      onPrimary: accent.computeLuminance() > 0.18 ? Colors.black : Colors.white,
       secondary: _blend(
         accent,
         isDark ? Colors.white : const Color(0xFF102033),
@@ -289,7 +290,7 @@ class AppTheme {
       textTheme: textTheme,
       scaffoldBackgroundColor: scaffoldBackground,
       canvasColor: surface,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,

@@ -121,10 +121,7 @@ class DepartmentsScreen extends StatelessWidget {
           onOpenRoom: roomConversation == null
               ? null
               : () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ConversationScreen(conversation: roomConversation!),
-                  ),
+                  ConversationScreen.route(context, conversation: roomConversation!,),
                 ),
           onUserTap: onUserTap,
         );

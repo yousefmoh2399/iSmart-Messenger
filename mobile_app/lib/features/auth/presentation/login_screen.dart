@@ -110,7 +110,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         text.contains('attempt')) {
       return 'تم تجاوز عدد محاولات تسجيل الدخول. حاول مرة أخرى بعد قليل.';
     }
-    if (text.contains('500') || text.contains('server error') || text.contains('internal server')) {
+    if (text.contains('500') ||
+        text.contains('server error') ||
+        text.contains('internal server')) {
       return 'الخادم يواجه مشكلة مؤقتة. حاول مرة أخرى بعد قليل.';
     }
     if (text.contains('socket') ||
@@ -136,9 +138,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
           backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 420),
             padding: const EdgeInsets.all(22),
@@ -172,14 +179,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
                             ),
                           ),
                           Text(
                             'تحديد عنوان خادم المؤسسة للربط',
                             style: TextStyle(
                               fontSize: 12,
-                              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                              color: isDark
+                                  ? Colors.white60
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                         ],
@@ -192,14 +203,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 // Text field
                 Container(
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
+                    color: isDark
+                        ? const Color(0xFF2C2C2E)
+                        : const Color(0xFFF2F2F7),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E5EA),
+                      color: isDark
+                          ? const Color(0xFF3A3A3C)
+                          : const Color(0xFFE5E5EA),
                       width: 1,
                     ),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
                   child: TextField(
                     controller: controller,
                     autofocus: true,
@@ -212,12 +230,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       labelText: 'عنوان الخادم API',
                       labelStyle: TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                        color: isDark
+                            ? Colors.white60
+                            : const Color(0xFF64748B),
                       ),
                       hintText: 'https://api.company.com أو 192.168.1.100:5000',
                       hintStyle: TextStyle(
                         fontSize: 12.5,
-                        color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
+                        color: isDark
+                            ? Colors.white30
+                            : const Color(0xFF94A3B8),
                       ),
                       border: InputBorder.none,
                     ),
@@ -241,7 +263,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 if (dialogError != null) ...[
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFF3B30).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
@@ -281,7 +306,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(
                       style: TextButton.styleFrom(
                         foregroundColor: const Color(0xFF8E8E93),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                       ),
                       onPressed: isChecking
                           ? null
@@ -291,7 +319,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 isChecking = true;
                               });
                               final status = await ref
-                                  .read(serverConnectionControllerProvider.notifier)
+                                  .read(
+                                    serverConnectionControllerProvider.notifier,
+                                  )
                                   .probe(AppConfig.defaultApiBaseUrl);
                               if (!dialogContext.mounted) return;
                               if (!status.isConnected) {
@@ -305,16 +335,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             },
                       child: const Text(
                         'إعادة الافتراضي',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     const Spacer(),
                     TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: isDark ? Colors.white70 : const Color(0xFF64748B),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        foregroundColor: isDark
+                            ? Colors.white70
+                            : const Color(0xFF64748B),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                       ),
-                      onPressed: isChecking ? null : () => Navigator.pop(dialogContext),
+                      onPressed: isChecking
+                          ? null
+                          : () => Navigator.pop(dialogContext),
                       child: const Text('إلغاء'),
                     ),
                     const SizedBox(width: 6),
@@ -326,7 +366,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
                       ),
                       onPressed: isChecking
                           ? null
@@ -343,7 +386,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 isChecking = true;
                               });
                               final status = await ref
-                                  .read(serverConnectionControllerProvider.notifier)
+                                  .read(
+                                    serverConnectionControllerProvider.notifier,
+                                  )
                                   .probe(candidate);
                               if (!dialogContext.mounted) return;
                               if (!status.isConnected) {
@@ -416,473 +461,447 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         apiBaseUrlState.valueOrNull ?? AppConfig.defaultApiBaseUrl;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
-    final cardColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
-    final primaryColor = const Color(0xFF007AFF);
-    final titleColor = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-    final subtitleColor = isDark ? const Color(0xFF8E8E93) : const Color(0xFF64748B);
+    final colors = Theme.of(context).colorScheme;
+    final bgColor = colors.surfaceContainerLowest;
+    final cardColor = colors.surface;
+    final borderColor = colors.outlineVariant;
+    final primaryColor = colors.primary;
+    final titleColor = colors.onSurface;
+    final subtitleColor = colors.onSurfaceVariant;
 
     final serverHostLabel = _cleanHostDisplay(currentBaseUrl);
 
     return Scaffold(
       backgroundColor: bgColor,
-      body: Stack(
-        children: [
-          // Apple-style Ambient Glow at top
-          Positioned(
-            top: -100,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      primaryColor.withValues(alpha: isDark ? 0.14 : 0.08),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 410),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 1. Top Server Capsule Indicator (Apple Pill)
-                      Center(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => _showValidatedApiBaseUrlDialog(currentBaseUrl),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 7,
+      body: AutofillGroup(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 410),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Top Server Capsule Indicator (Apple Pill)
+                    Center(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () =>
+                              _showValidatedApiBaseUrlDialog(currentBaseUrl),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cardColor,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: borderColor,
+                                width: 0.8,
                               ),
-                              decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: borderColor, width: 0.8),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(
-                                      alpha: isDark ? 0.2 : 0.03,
-                                    ),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Color(0xFF34C759), // Apple Green
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.dns_outlined,
+                                  size: 15,
+                                  color: subtitleColor,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
                                     serverHostLabel,
+                                    textDirection: TextDirection.ltr,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white70 : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    CupertinoIcons.pencil,
-                                    size: 13,
-                                    color: primaryColor,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-
-                      // 2. App Logo Container (Continuous Rounded Squircle)
-                      Center(
-                        child: Container(
-                          width: 86,
-                          height: 86,
-                          decoration: BoxDecoration(
-                            color: cardColor,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: borderColor, width: 1.0),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.35 : 0.05,
-                                ),
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.all(12),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              'assets/images/logo.png',
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Icon(
-                                CupertinoIcons.chat_bubble_2_fill,
-                                size: 42,
-                                color: primaryColor,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // 3. Title & Subtitle (Apple Typography)
-                      Text(
-                        'iSmart Messenger',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.6,
-                          color: titleColor,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'منظومة المراسلة والتعاون الذكي للمؤسسات',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: subtitleColor,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-
-                      // 4. Inset Grouped Credentials Card (Signature Apple Look)
-                      Form(
-                        key: _formKey,
-                        child: Container(
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(
-                            color: cardColor,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: borderColor, width: 1.0),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.25 : 0.04,
-                                ),
-                                blurRadius: 14,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            children: [
-                              // Username Field
-                              TextFormField(
-                                controller: _usernameController,
-                                textInputAction: TextInputAction.next,
-                                style: TextStyle(
-                                  color: titleColor,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'اسم المستخدم أو الكود الوظيفي',
-                                  hintStyle: TextStyle(
-                                    color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
-                                    fontSize: 14.5,
-                                  ),
-                                  prefixIcon: Icon(
-                                    CupertinoIcons.person,
-                                    size: 20,
-                                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
-                                  ),
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                validator: (value) =>
-                                    value == null || value.trim().isEmpty
-                                        ? 'يرجى إدخال اسم المستخدم'
-                                        : null,
-                              ),
-
-                              // Hairline Apple Divider
-                              Divider(
-                                height: 1,
-                                thickness: 0.5,
-                                indent: 48,
-                                color: borderColor,
-                              ),
-
-                              // Password Field
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) => _submit(),
-                                style: TextStyle(
-                                  color: titleColor,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: 'كلمة المرور',
-                                  hintStyle: TextStyle(
-                                    color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
-                                    fontSize: 14.5,
-                                  ),
-                                  prefixIcon: Icon(
-                                    CupertinoIcons.lock,
-                                    size: 20,
-                                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
-                                  ),
-                                  suffixIcon: IconButton(
-                                    splashRadius: 20,
-                                    onPressed: () {
-                                      setState(() {
-                                        _obscurePassword = !_obscurePassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? CupertinoIcons.eye_slash
-                                          : CupertinoIcons.eye,
-                                      size: 20,
-                                      color: isDark ? Colors.white54 : const Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                validator: (value) =>
-                                    value == null || value.isEmpty
-                                        ? 'يرجى إدخال كلمة المرور'
-                                        : null,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // 5. Remember Username Row (Apple iOS Switch Style)
-                      Container(
-                        margin: const EdgeInsets.only(top: 14),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: cardColor,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: borderColor, width: 0.8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              CupertinoIcons.checkmark_shield,
-                              size: 20,
-                              color: primaryColor,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'تذكر اسم المستخدم',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: titleColor,
-                                    ),
-                                  ),
-                                  Text(
-                                    'لحفظ الحساب والدخول السريع مستقبلاً',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w400,
                                       color: subtitleColor,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  CupertinoIcons.pencil,
+                                  size: 13,
+                                  color: primaryColor,
+                                ),
+                              ],
                             ),
-                            Transform.scale(
-                              scale: 0.85,
-                              child: CupertinoSwitch(
-                                value: _rememberUsername,
-                                activeColor: primaryColor,
-                                onChanged: (v) {
-                                  setState(() => _rememberUsername = v);
-                                },
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // 2. App Logo Container (Continuous Rounded Squircle)
+                    Center(
+                      child: Container(
+                        width: 86,
+                        height: 86,
+                        decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: borderColor, width: 1.0),
+                        ),
+                        padding: const EdgeInsets.all(12),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              CupertinoIcons.chat_bubble_2_fill,
+                              size: 42,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // 3. Title & Subtitle (Apple Typography)
+                    Text(
+                      'iSmart Messenger',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        color: titleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'سجّل الدخول بحساب العمل',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: subtitleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // 4. Inset Grouped Credentials Card (Signature Apple Look)
+                    Form(
+                      key: _formKey,
+                      child: Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: borderColor, width: 1.0),
+                        ),
+                        child: Column(
+                          children: [
+                            // Username Field
+                            TextFormField(
+                              controller: _usernameController,
+                              autofillHints: const [AutofillHints.username],
+                              autocorrect: false,
+                              textInputAction: TextInputAction.next,
+                              style: TextStyle(
+                                color: titleColor,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'اسم المستخدم أو الكود الوظيفي',
+                                hintStyle: TextStyle(
+                                  color: isDark
+                                      ? Colors.white30
+                                      : const Color(0xFF94A3B8),
+                                  fontSize: 14.5,
+                                ),
+                                prefixIcon: Icon(
+                                  CupertinoIcons.person,
+                                  size: 20,
+                                  color: isDark
+                                      ? Colors.white60
+                                      : const Color(0xFF64748B),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                              validator: (value) =>
+                                  value == null || value.trim().isEmpty
+                                  ? 'يرجى إدخال اسم المستخدم'
+                                  : null,
+                            ),
+
+                            // Hairline Apple Divider
+                            Divider(
+                              height: 1,
+                              thickness: 0.5,
+                              indent: 48,
+                              color: borderColor,
+                            ),
+
+                            // Password Field
+                            TextFormField(
+                              controller: _passwordController,
+                              autofillHints: const [AutofillHints.password],
+                              autocorrect: false,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _submit(),
+                              style: TextStyle(
+                                color: titleColor,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'كلمة المرور',
+                                hintStyle: TextStyle(
+                                  color: isDark
+                                      ? Colors.white30
+                                      : const Color(0xFF94A3B8),
+                                  fontSize: 14.5,
+                                ),
+                                prefixIcon: Icon(
+                                  CupertinoIcons.lock,
+                                  size: 20,
+                                  color: isDark
+                                      ? Colors.white60
+                                      : const Color(0xFF64748B),
+                                ),
+                                suffixIcon: IconButton(
+                                  splashRadius: 20,
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? CupertinoIcons.eye_slash
+                                        : CupertinoIcons.eye,
+                                    size: 20,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF94A3B8),
+                                  ),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                              validator: (value) =>
+                                  value == null || value.isEmpty
+                                  ? 'يرجى إدخال كلمة المرور'
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // 5. Remember Username Row (Apple iOS Switch Style)
+                    Container(
+                      margin: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: borderColor, width: 0.8),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            CupertinoIcons.checkmark_shield,
+                            size: 20,
+                            color: primaryColor,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'تذكر اسم المستخدم',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: titleColor,
+                                  ),
+                                ),
+                                Text(
+                                  'لحفظ الحساب والدخول السريع مستقبلاً',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w400,
+                                    color: subtitleColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Transform.scale(
+                            scale: 0.85,
+                            child: CupertinoSwitch(
+                              value: _rememberUsername,
+                              activeColor: primaryColor,
+                              onChanged: (v) {
+                                setState(() => _rememberUsername = v);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // 6. Error Message Callout (Apple Callout)
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFFFF3B30,
+                          ).withValues(alpha: isDark ? 0.12 : 0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(
+                              0xFFFF3B30,
+                            ).withValues(alpha: 0.25),
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              CupertinoIcons.exclamationmark_circle_fill,
+                              size: 20,
+                              color: Color(0xFFFF3B30),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFFF3B30),
+                                  height: 1.35,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
+                    ],
 
-                      // 6. Error Message Callout (Apple Callout)
-                      if (_errorMessage != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
+                    // 7. Primary Submit Button
+                    Container(
+                      margin: const EdgeInsets.only(top: 24),
+                      height: 54,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryColor,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: _isSubmitting ? null : _submit,
+                        child: _isSubmitting
+                            ? const CupertinoActivityIndicator(
+                                color: Colors.white,
+                                radius: 11,
+                              )
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'تسجيل الدخول',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Icon(CupertinoIcons.arrow_left, size: 18),
+                                ],
+                              ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // 8. Footer: Privacy Policy
+                    Center(
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: subtitleColor,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B30).withValues(
-                              alpha: isDark ? 0.12 : 0.08,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFFFF3B30).withValues(alpha: 0.25),
-                              width: 1.0,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                CupertinoIcons.exclamationmark_circle_fill,
-                                size: 20,
-                                color: Color(0xFFFF3B30),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFFFF3B30),
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            vertical: 8,
                           ),
                         ),
-                      ],
-
-                      // 7. Primary Submit Button
-                      Container(
-                        margin: const EdgeInsets.only(top: 24),
-                        height: 54,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryColor,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            CupertinoPageRoute(
+                              builder: (_) => const PrivacyPolicyScreen(),
                             ),
-                          ),
-                          onPressed: _isSubmitting ? null : _submit,
-                          child: _isSubmitting
-                              ? const CupertinoActivityIndicator(
-                                  color: Colors.white,
-                                  radius: 11,
-                                )
-                              : const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'تسجيل الدخول',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.3,
-                                      ),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Icon(
-                                      CupertinoIcons.arrow_left,
-                                      size: 18,
-                                    ),
-                                  ],
-                                ),
+                          );
+                        },
+                        icon: Icon(
+                          CupertinoIcons.shield_lefthalf_fill,
+                          size: 15,
+                          color: subtitleColor,
                         ),
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // 8. Footer: Privacy Policy
-                      Center(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: subtitleColor,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              CupertinoPageRoute(
-                                builder: (_) => const PrivacyPolicyScreen(),
-                              ),
-                            );
-                          },
-                          icon: Icon(
-                            CupertinoIcons.shield_lefthalf_fill,
-                            size: 15,
+                        label: Text(
+                          'سياسة الخصوصية وأمان البيانات',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
                             color: subtitleColor,
                           ),
-                          label: Text(
-                            'سياسة الخصوصية وأمان البيانات',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: subtitleColor,
-                            ),
-                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '© 2026 iSmart Messenger • الإصدار المؤسسي الموحد',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
-                          letterSpacing: 0.2,
-                        ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '© 2026 iSmart Messenger • الإصدار المؤسسي الموحد',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: isDark
+                            ? Colors.white24
+                            : const Color(0xFF94A3B8),
+                        letterSpacing: 0.2,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

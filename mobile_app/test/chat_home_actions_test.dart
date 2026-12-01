@@ -27,8 +27,22 @@ class _AuthController extends AuthController {
 
 class _OverviewController extends ChatOverviewController {
   @override
-  Future<ChatOverviewData> build() async => const ChatOverviewData(
-    conversations: [],
+  Future<ChatOverviewData> build() async => ChatOverviewData(
+    conversations: [
+      ChatConversation.fromJson({
+        'id': 'latest',
+        'type': 'group',
+        'name': 'فريق المبيعات',
+        'unreadCount': 2,
+        'updatedAt': '2026-11-30T12:00:00Z',
+      }),
+      ChatConversation.fromJson({
+        'id': 'older',
+        'type': 'group',
+        'name': 'أرشيف المشروع',
+        'updatedAt': '2026-11-29T12:00:00Z',
+      }),
+    ],
     manageableConversations: [],
     users: [],
     departments: [],
@@ -65,7 +79,7 @@ class _Repository extends Fake implements ChatRepository {
 }
 
 void main() {
-  testWidgets('mobile chat exposes actions in a single menu', (tester) async {
+  testWidgets('mobile inbox exposes compose and secondary actions separately', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final socket = ChatSocketService();
@@ -96,14 +110,34 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('محمد أحمد عبد الرحمن محمود'), findsOneWidget);
-    expect(find.byTooltip('محادثة جديدة'), findsNothing);
+    expect(find.byTooltip('محادثة جديدة'), findsOneWidget);
+    expect(find.byTooltip('ترتيب المحادثات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(find.byTooltip('تنزيلات الشات'), findsNothing);
+
+    final recent = find.text('فريق المبيعات');
+    final older = find.text('أرشيف المشروع');
+    expect(tester.getTopLeft(recent).dy, lessThan(tester.getTopLeft(older).dy));
+    await tester.tap(find.byTooltip('ترتيب المحادثات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.ancestor(
+      of: find.text('حسب الاسم'),
+      matching: find.byWidgetPredicate((widget) => widget is CheckedPopupMenuItem),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(older).dy, lessThan(tester.getTopLeft(recent).dy));
+
+    await tester.enterText(find.byType(TextField).first, 'المبيعات');
+    await tester.pumpAndSettle();
+    expect(recent, findsOneWidget);
+    expect(older, findsNothing);
+    await tester.tap(find.byTooltip('مسح البحث'));
+    await tester.pumpAndSettle();
 
     final menu = find.byTooltip('إجراءات المحادثات');
     await tester.tap(menu);
     await tester.pumpAndSettle();
-    expect(find.text('محادثة جديدة'), findsOneWidget);
+    expect(find.text('محادثة جديدة'), findsNothing);
     expect(find.text('إنشاء مجلد محادثات'), findsOneWidget);
     await tester.tap(find.text('تنزيلات الشات'));
     await tester.pumpAndSettle();
@@ -119,9 +153,7 @@ void main() {
 
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('محادثة جديدة'));
+    await tester.tap(find.byTooltip('محادثة جديدة'));
     await tester.pumpAndSettle();
     expect(find.byType(NewConversationSheet), findsOneWidget);
   });
