@@ -54,6 +54,7 @@ class PushNotificationService {
     this._apiClient,
     this._authRepository,
     this._localNotificationService,
+    this._isConversationVisible,
   );
 
   static const _deviceIdKey = 'push_device_id';
@@ -61,6 +62,7 @@ class PushNotificationService {
   final ApiClient _apiClient;
   final AuthRepository _authRepository;
   final LocalNotificationService _localNotificationService;
+  final bool Function(String conversationId) _isConversationVisible;
 
   StreamSubscription<String>? _tokenRefreshSubscription;
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
@@ -129,6 +131,13 @@ class PushNotificationService {
         await _localNotificationService.cancelConversationNotifications(
           conversationId,
         );
+        return;
+      }
+
+      if ((type == 'chat' || type == 'chat_reaction') &&
+          conversationId != null &&
+          conversationId.isNotEmpty &&
+          _isConversationVisible(conversationId)) {
         return;
       }
 

@@ -100,7 +100,10 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         AppConfig.defaultApiBaseUrl;
     final result = await _check(resolvedBaseUrl);
     final activeUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
-    if (activeUrl != null && ApiBaseUrlStore.normalize(activeUrl) != result.baseUrl) return result;
+    if (activeUrl != null &&
+        ApiBaseUrlStore.normalize(activeUrl) != result.baseUrl) {
+      return result;
+    }
     final previous = state.valueOrNull;
     if (!preserveConnectedStateOnFailure ||
         result.isConnected ||
@@ -544,6 +547,9 @@ final pushNotificationServiceProvider = Provider<PushNotificationService>((
     ref.watch(authenticatedApiClientProvider),
     ref.watch(authRepositoryProvider),
     ref.watch(localNotificationServiceProvider),
+    (conversationId) =>
+        ref.read(chatAppVisibilityProvider) &&
+        ref.read(activeConversationIdProvider) == conversationId,
   );
   ref.onDispose(() {
     service.dispose();

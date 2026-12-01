@@ -336,7 +336,8 @@ class LocalNotificationService {
       return false;
     }
     final messageId = payload['messageId']?.toString().trim() ?? '';
-    if (messageId.isEmpty || payload['type'] != 'chat') {
+    if (messageId.isEmpty ||
+        !const {'chat', 'chat_reaction'}.contains(payload['type'])) {
       return false;
     }
     if (_recentMessageIds.contains(messageId)) {
