@@ -136,6 +136,8 @@ function buildPaperConsumptionMetrics(totalPages, sheetsPerClient = SHEETS_PER_C
   const pages = Math.max(0, Number(totalPages || 0));
   const clientRatio = Number(sheetsPerClient) > 0 ? Number(sheetsPerClient) : SHEETS_PER_CLIENT;
   return {
+    isEstimated: true,
+    measurementBasis: "page-counter; duplex and media width are not factored",
     sheetsPerReam: SHEETS_PER_REAM,
     sheetsPerClient: clientRatio,
     exactReams: pages / SHEETS_PER_REAM,
@@ -220,6 +222,9 @@ function serializePrinter(printer) {
     status: printer.status,
     lastSyncAt: printer.lastSyncAt,
     counters: normalizeCounters(printer.counters),
+    counterAvailability: printer.counterAvailability || {},
+    counterSource: printer.counterSource || "unknown",
+    lastCounterReadAt: printer.lastCounterReadAt || null,
     previousCounters: normalizeCounters(printer.previousCounters),
     lifetimeCounters: normalizeCounters(printer.lifetimeCounters),
     tonerLevels: printer.tonerLevels || {},
@@ -697,14 +702,15 @@ async function _upsertDiscoveredPrinterImpl(branch, payload) {
 
   const previousCounters = normalizeCounters(printer.counters);
   const incomingCounters = normalizeCounters(payload.counters);
+  const counterAvailability = payload.counterAvailability || Object.fromEntries(COUNTER_KEYS.map((key) => [key, Object.hasOwn(payload.counters || {}, key)]));
   const nextCounters = { ...previousCounters };
   const anomalyFlags = new Set(printer.anomalyFlags || []);
   const ignoredCounterDrops = [];
 
   for (const key of COUNTER_KEYS) {
-    // Ignore 0 values from payload if we already have a non-zero counter (prevents SNMP read failures from resetting counters)
+    // Missing SNMP OIDs are unknown, not zero. Preserve the last value without claiming a fresh reading.
+    if (!counterAvailability[key]) continue;
     if (
-      incomingCounters[key] > 0 &&
       previousCounters[key] > 0 &&
       incomingCounters[key] < previousCounters[key] &&
       !shouldTreatAsCounterReset(previousCounters[key], incomingCounters[key])
@@ -713,9 +719,7 @@ async function _upsertDiscoveredPrinterImpl(branch, payload) {
       anomalyFlags.add(`ignored_${key}_drop`);
       continue;
     }
-    if (incomingCounters[key] > 0 || nextCounters[key] === 0) {
-      nextCounters[key] = incomingCounters[key];
-    }
+    nextCounters[key] = incomingCounters[key];
   }
 
   if (ignoredCounterDrops.length > 0) {
@@ -766,6 +770,9 @@ async function _upsertDiscoveredPrinterImpl(branch, payload) {
 
   printer.previousCounters = previousCounters;
   printer.counters = nextCounters;
+  printer.counterAvailability = counterAvailability;
+  printer.counterSource = payload.counterSource || "unknown";
+  if (Object.values(counterAvailability).some(Boolean)) printer.lastCounterReadAt = new Date();
   printer.lifetimeCounters = lifetimeCounters;
   printer.anomalyFlags = Array.from(anomalyFlags).slice(-20);
   await printer.save();
@@ -782,6 +789,8 @@ async function createSnapshotAndWaste(printer) {
     printerId: printer._id,
     branchId: printer.branchId,
     counters: normalizeCounters(printer.counters),
+    counterAvailability: printer.counterAvailability || {},
+    counterSource: printer.counterSource || "unknown",
     lifetimeCounters: normalizeCounters(printer.lifetimeCounters),
     tonerLevels: printer.tonerLevels || {},
     maintenance: printer.maintenance || {},
@@ -982,16 +991,16 @@ async function syncBranchRegisteredPrinters(actor, branch, options = {}) {
   const printers = await Printer.find({ branchId: branch._id, deletedAt: null });
   const concurrency = Math.max(
     1,
-    Number(options.concurrency || process.env.PRINTER_REGISTERED_SYNC_CONCURRENCY || 8),
+    Number(options.concurrency || process.env.PRINTER_REGISTERED_SYNC_CONCURRENCY || 3),
   );
   const probeOptions = {
     skipWebDetails: options.skipWebDetails !== false,
-    snmpTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_TIMEOUT_MS || 2500),
-    snmpRetries: Number(process.env.PRINTER_REGISTERED_SYNC_RETRIES || 1),
+    snmpTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_TIMEOUT_MS || 5000),
+    snmpRetries: Number(process.env.PRINTER_REGISTERED_SYNC_RETRIES || 2),
     snmpOperationTimeoutMs: Number(
-      process.env.PRINTER_REGISTERED_SYNC_OPERATION_TIMEOUT_MS || 2000,
+      process.env.PRINTER_REGISTERED_SYNC_OPERATION_TIMEOUT_MS || 7000,
     ),
-    hostTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_HOST_TIMEOUT_MS || 15000),
+    hostTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_HOST_TIMEOUT_MS || 18000),
   };
   let processed = 0;
   let online = 0;
@@ -1034,6 +1043,8 @@ async function syncBranchRegisteredPrinters(actor, branch, options = {}) {
         }
         if (!fallbackPayload) {
           printer.status = "offline";
+          printer.counterAvailability = Object.fromEntries(COUNTER_KEYS.map((key) => [key, false]));
+          printer.counterSource = "unavailable";
           printer.lastSyncAt = new Date();
           await printer.save();
           await createSnapshotAndWaste(printer);
@@ -1124,9 +1135,16 @@ async function syncPrinter(actor, printerId) {
     logId: log._id.toString(),
   });
   try {
-    const payload = await probePrinter(printer.ipAddress);
+    const payload = await probePrinter(printer.ipAddress, {
+      snmpTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_TIMEOUT_MS || 5000),
+      snmpRetries: Number(process.env.PRINTER_REGISTERED_SYNC_RETRIES || 2),
+      snmpOperationTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_OPERATION_TIMEOUT_MS || 7000),
+      hostTimeoutMs: Number(process.env.PRINTER_REGISTERED_SYNC_HOST_TIMEOUT_MS || 18000),
+    });
     if (!payload) {
       printer.status = "offline";
+      printer.counterAvailability = Object.fromEntries(COUNTER_KEYS.map((key) => [key, false]));
+      printer.counterSource = "unavailable";
       printer.lastSyncAt = new Date();
       await printer.save();
       await createSnapshotAndWaste(printer);

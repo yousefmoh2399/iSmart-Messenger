@@ -6,6 +6,8 @@ const dailySnapshotSchema = new mongoose.Schema(
     branchId: { type: mongoose.Schema.Types.ObjectId, ref: "PrinterBranch", required: true, index: true },
     snapshotAt: { type: Date, required: true, default: Date.now },
     counters: { type: Object, default: {} },
+    counterAvailability: { type: Object, default: {} },
+    counterSource: { type: String, default: "unknown" },
     lifetimeCounters: { type: Object, default: {} },
     tonerLevels: { type: Object, default: {} },
     maintenance: { type: Object, default: {} },

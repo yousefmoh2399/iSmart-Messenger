@@ -44,6 +44,9 @@ class PrinterItem {
     required this.status,
     required this.lastSyncAt,
     required this.counters,
+    required this.counterAvailability,
+    required this.counterSource,
+    required this.lastCounterReadAt,
     required this.lifetimeCounters,
     required this.tonerLevels,
     required this.maintenance,
@@ -62,6 +65,9 @@ class PrinterItem {
   final String status;
   final DateTime? lastSyncAt;
   final Map<String, num> counters;
+  final Map<String, bool> counterAvailability;
+  final String counterSource;
+  final DateTime? lastCounterReadAt;
   final Map<String, num> lifetimeCounters;
   final Map<String, dynamic> tonerLevels;
   final Map<String, dynamic> maintenance;
@@ -81,6 +87,11 @@ class PrinterItem {
       status: json['status']?.toString() ?? 'offline',
       lastSyncAt: DateTime.tryParse(json['lastSyncAt']?.toString() ?? ''),
       counters: _numMap(json['counters']),
+      counterAvailability: _boolMap(json['counterAvailability']),
+      counterSource: json['counterSource']?.toString() ?? 'unknown',
+      lastCounterReadAt: DateTime.tryParse(
+        json['lastCounterReadAt']?.toString() ?? '',
+      ),
       lifetimeCounters: _numMap(json['lifetimeCounters']),
       tonerLevels: _dynamicMap(json['tonerLevels']),
       maintenance: _dynamicMap(json['maintenance']),
@@ -235,6 +246,10 @@ Map<String, num> _numMap(Object? raw) {
         : num.tryParse(value?.toString() ?? '') ?? 0;
     return MapEntry(key, parsed);
   });
+}
+
+Map<String, bool> _boolMap(Object? raw) {
+  return _dynamicMap(raw).map((key, value) => MapEntry(key, value == true));
 }
 
 List<dynamic> _list(Object? raw) => raw is List ? raw : const <dynamic>[];

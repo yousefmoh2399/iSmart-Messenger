@@ -160,22 +160,21 @@ function registerPrintIpcHandlers({
           return { success: true, executionState: "submitted", savedPath: outputPath, ...result };
         }
 
-        if (showPrintDialog) {
-          throw new Error("اختيار الطابعة من الشات متاح لملفات PDF والصور.");
-        }
-
         const text = buffer.toString("utf8");
         if (text.includes("<html") || text.includes("<body")) {
           const result = await htmlPrintService(
             `file://${outputPath.replace(/\\/g, "/")}`,
-            payload.printerName || null,
+            showPrintDialog ? null : payload.printerName || null,
             { jobId: payload.jobId }
           );
           safeUnlink(outputPath);
-          return { success: true, executionState: "submitted", savedPath: outputPath, ...result };
-        } else {
-          throw new Error("Unsupported format (only PDF and HTML are printable).");
+          return { success: true, executionState: result.executionState || "submitted", savedPath: outputPath, ...result };
         }
+
+        if (showPrintDialog) {
+          throw new Error("اختيار الطابعة من الشات متاح لملفات PDF والصور.");
+        }
+        throw new Error("Unsupported format (only PDF and HTML are printable).");
       }
 
       if (showPrintDialog) {

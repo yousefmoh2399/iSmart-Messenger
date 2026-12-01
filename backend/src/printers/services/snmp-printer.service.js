@@ -180,9 +180,9 @@ function expandNetworkRange(networkRange, limit = 1024) {
 
 function resolveTimeout(options = {}) {
   const value = Number(
-    options.snmpTimeoutMs ?? process.env.PRINTER_SNMP_TIMEOUT_MS ?? 2500,
+    options.snmpTimeoutMs ?? process.env.PRINTER_SNMP_TIMEOUT_MS ?? 3500,
   );
-  return Number.isFinite(value) && value > 0 ? value : 2500;
+  return Number.isFinite(value) && value > 0 ? value : 3500;
 }
 
 function resolveRetries(options = {}) {
@@ -336,7 +336,6 @@ async function withSnmpSession(host, community, options = {}) {
   const startedAt = Date.now();
   logPrinterSync("snmp.session.start", {
     host,
-    community,
     timeoutMs: resolveTimeout(options),
     retries: resolveRetries(options),
   });
@@ -373,7 +372,6 @@ async function withSnmpSession(host, community, options = {}) {
     }
     logPrinterSync("snmp.session.done", {
       host,
-      community,
       durationMs: Date.now() - startedAt,
       tableCounts: Object.fromEntries(
         Object.entries(tables).map(([key, value]) => [key, Object.keys(value || {}).length]),
@@ -394,20 +392,35 @@ async function getSnmpData(host, options = {}) {
     try {
       const data = await withSnmpSession(host, community, options);
       if (data && hasPrinterIdentity(data)) {
-        logPrinterSync("snmp.identity.accepted", { host, community });
+        logPrinterSync("snmp.identity.accepted", { host });
         return data;
       }
-      logPrinterSync("snmp.identity.rejected", { host, community });
+      logPrinterSync("snmp.identity.rejected", { host, identity: summarizeIdentityEvidence(data) });
     } catch (error) {
       logPrinterSync("snmp.session.error", {
         host,
-        community,
         message: error?.message || String(error),
-        stack: error?.stack,
       });
     }
   }
   return null;
+}
+
+function summarizeIdentityEvidence(data) {
+  if (!data) return { response: false };
+  const descriptors = Object.values(data.tables.hrDeviceDescr || {});
+  return {
+    response: true,
+    sysDescr: Boolean(String(data.scalars[SCALAR_OIDS.sysDescr] || "").trim()),
+    printerName: Boolean(String(data.scalars[SCALAR_OIDS.printerName] || "").trim()),
+    serialNumber: Boolean(String(data.scalars[SCALAR_OIDS.serialNumber] || "").trim()),
+    printerTableRows: Object.keys(data.tables.markerLifeCount || {}).length,
+    supplyRows: Object.keys(data.tables.suppliesLevel || {}).length,
+    deviceDescriptions: descriptors.length,
+    rejectedAsNonPrinter: NON_PRINTER_DEVICE_REGEX.test([
+      data.scalars[SCALAR_OIDS.sysDescr], data.scalars[SCALAR_OIDS.sysName],
+    ].join(" ")),
+  };
 }
 
 function hasPrinterIdentity(data) {
@@ -430,14 +443,20 @@ function hasPrinterIdentity(data) {
   const hasScalarPrinterHints = Boolean(
     String(data.scalars[SCALAR_OIDS.printerName] || "").trim() ||
       String(data.scalars[SCALAR_OIDS.serialNumber] || "").trim() ||
-      String(data.scalars[SCALAR_OIDS.hrPrinterStatus] || "").trim(),
+      String(data.scalars[SCALAR_OIDS.hrPrinterStatus] || "").trim() ||
+      /printer|laserjet|officejet|taskalfa|ecosys|kyocera|canon|xerox|brother|epson|ricoh|mfp|multifunction/i.test(
+        String(data.scalars[SCALAR_OIDS.sysDescr] || ""),
+      ),
   );
   const hasDescriptorPrinterHints = descriptorValues.some((value) =>
     /printer|laserjet|officejet|taskalfa|ecosys|kyocera|canon|xerox|brother|mfp|multifunction/i.test(
       String(value || ""),
     ),
   );
-  return hasPrinterMib || (hasScalarPrinterHints && hasDescriptorPrinterHints);
+  const hasSystemDescriptionPrinterHints = /printer|laserjet|officejet|taskalfa|ecosys|kyocera|canon|xerox|brother|epson|ricoh|mfp|multifunction/i.test(
+    String(data.scalars[SCALAR_OIDS.sysDescr] || ""),
+  );
+  return hasPrinterMib || (hasScalarPrinterHints && (hasDescriptorPrinterHints || hasSystemDescriptionPrinterHints));
 }
 
 function resolveVendor(text) {
@@ -502,6 +521,12 @@ function maxNumber(values) {
     }
   }
   return result;
+}
+
+function hasCounterValue(value) {
+  if (value === undefined || value === null || value === "") return false;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0;
 }
 
 function readSupplyPercent(description, level, maxCapacity) {
@@ -707,6 +732,7 @@ function mapPrinter(host, data) {
   const status = resolveStatus(data, maintenance);
 
   const standardPageCount = maxNumber(data.tables.markerLifeCount);
+  const hasStandardPageCount = Object.values(data.tables.markerLifeCount || {}).some(hasCounterValue);
   const vendor = resolveVendor(`${data.scalars[SCALAR_OIDS.sysDescr] || ""} ${model}`);
 
   // Initialize detailed counters with standard fallback
@@ -719,7 +745,7 @@ function mapPrinter(host, data) {
 
   if (vendor === "Kyocera") {
     const kyoceraTotal = Number(data.scalars[SCALAR_OIDS.kyoceraTotalPages]);
-    if (Number.isFinite(kyoceraTotal) && kyoceraTotal > 0) {
+    if (hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraTotalPages])) {
       totalPages = kyoceraTotal;
     }
 
@@ -744,23 +770,24 @@ function mapPrinter(host, data) {
     const adfScan = Number(data.scalars[SCALAR_OIDS.hpAdfScan]) || 0;
     const flatbedScan = Number(data.scalars[SCALAR_OIDS.hpFlatbedScan]) || 0;
 
-    if (Number.isFinite(hpMono)) monoPages = hpMono;
-    if (Number.isFinite(hpColor)) colorPages = hpColor;
-    if (Number.isFinite(hpDuplex)) duplexPages = hpDuplex;
+    if (hasCounterValue(data.scalars[SCALAR_OIDS.hpMonoPages])) monoPages = hpMono;
+    if (hasCounterValue(data.scalars[SCALAR_OIDS.hpColorPages])) colorPages = hpColor;
+    if (hasCounterValue(data.scalars[SCALAR_OIDS.hpDuplexPages])) duplexPages = hpDuplex;
     if (adfScan > 0 || flatbedScan > 0) scanPages = adfScan + flatbedScan;
   } else {
     // Check extra multi-vendor OIDs if standard totalPages is still 0
     if (totalPages === 0) {
       const candidates = [
-        Number(data.scalars[SCALAR_OIDS.prtMarkerLifeCountAlt]),
-        Number(data.scalars[SCALAR_OIDS.pwgTotalPages]),
-        Number(data.scalars[SCALAR_OIDS.canonTotalPages]),
-        Number(data.scalars[SCALAR_OIDS.brotherTotalPages]),
-        Number(data.scalars[SCALAR_OIDS.xeroxTotalPages]),
-        Number(data.scalars[SCALAR_OIDS.ricohTotalPages]),
+        SCALAR_OIDS.prtMarkerLifeCountAlt,
+        SCALAR_OIDS.pwgTotalPages,
+        SCALAR_OIDS.canonTotalPages,
+        SCALAR_OIDS.brotherTotalPages,
+        SCALAR_OIDS.xeroxTotalPages,
+        SCALAR_OIDS.ricohTotalPages,
       ];
-      for (const num of candidates) {
-        if (Number.isFinite(num) && num > 0) {
+      for (const oid of candidates) {
+        const num = Number(data.scalars[oid]);
+        if (hasCounterValue(data.scalars[oid])) {
           totalPages = num;
           break;
         }
@@ -776,6 +803,24 @@ function mapPrinter(host, data) {
   if (monoPages === 0 && totalPages > 0 && colorPages === 0) {
     monoPages = totalPages;
   }
+
+  const hasVendorTotal = vendor === "Kyocera"
+    ? hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraTotalPages])
+    : vendor === "HP"
+      ? hasCounterValue(data.scalars[SCALAR_OIDS.hpMonoPages]) || hasCounterValue(data.scalars[SCALAR_OIDS.hpColorPages])
+      : false;
+  const counterAvailability = {
+    totalPages: hasStandardPageCount || hasVendorTotal || Object.values({
+      alt: data.scalars[SCALAR_OIDS.prtMarkerLifeCountAlt], pwg: data.scalars[SCALAR_OIDS.pwgTotalPages],
+      canon: data.scalars[SCALAR_OIDS.canonTotalPages], brother: data.scalars[SCALAR_OIDS.brotherTotalPages],
+      xerox: data.scalars[SCALAR_OIDS.xeroxTotalPages], ricoh: data.scalars[SCALAR_OIDS.ricohTotalPages],
+    }).some(hasCounterValue),
+    monoPages: hasCounterValue(data.scalars[SCALAR_OIDS.hpMonoPages]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraPrintMono]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraCopyMono]),
+    colorPages: hasCounterValue(data.scalars[SCALAR_OIDS.hpColorPages]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraPrintColor]),
+    duplexPages: hasCounterValue(data.scalars[SCALAR_OIDS.hpDuplexPages]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraDuplex]),
+    copyPages: hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraCopyMono]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraCopyColor]),
+    scanPages: hasCounterValue(data.scalars[SCALAR_OIDS.hpAdfScan]) || hasCounterValue(data.scalars[SCALAR_OIDS.hpFlatbedScan]) || hasCounterValue(data.scalars[SCALAR_OIDS.kyoceraScanPages]),
+  };
 
   return {
     ipAddress: host,
@@ -793,6 +838,8 @@ function mapPrinter(host, data) {
       copyPages,
       scanPages,
     },
+    counterAvailability,
+    counterSource: hasStandardPageCount ? "snmp-printer-mib" : hasVendorTotal ? `snmp-${vendor.toLowerCase()}` : "snmp-unavailable",
     tonerLevels,
     maintenance,
   };
@@ -817,6 +864,12 @@ async function probePrinter(host, options = {}) {
     try {
       const webDetails = await collectPrinterWebDetails(host);
       if (webDetails && (webDetails.serialNumber || webDetails.model || (Number(webDetails.totalPages) > 0))) {
+        const webUsage = webDetails.usage || {};
+        const webTotal = webUsage.engineTotalPages ?? webUsage.totalPrintedPages ?? webDetails.totalPages;
+        const webMono = webUsage.totalPrintedPages ?? webUsage.pcl6Pages ?? webDetails.monoPages;
+        const webColor = webDetails.colorPages;
+        const webDuplex = webUsage.duplexPages ?? webDetails.duplexPages;
+        const webScan = webDetails.scanPages;
         printer = {
           ipAddress: host,
           hostname: webDetails.hostname || host,
@@ -827,13 +880,22 @@ async function probePrinter(host, options = {}) {
           vendor: resolveVendor(`${webDetails.model || ""} ${webDetails.vendor || ""}`),
           status: "online",
           counters: {
-            totalPages: Number(webDetails.totalPages) || 0,
-            monoPages: Number(webDetails.monoPages) || Number(webDetails.totalPages) || 0,
-            colorPages: Number(webDetails.colorPages) || 0,
-            duplexPages: Number(webDetails.duplexPages) || 0,
+            totalPages: hasCounterValue(webTotal) ? Number(webTotal) : 0,
+            monoPages: hasCounterValue(webMono) ? Number(webMono) : 0,
+            colorPages: hasCounterValue(webColor) ? Number(webColor) : 0,
+            duplexPages: hasCounterValue(webDuplex) ? Number(webDuplex) : 0,
             copyPages: 0,
-            scanPages: Number(webDetails.scanPages) || 0,
+            scanPages: hasCounterValue(webScan) ? Number(webScan) : 0,
           },
+          counterAvailability: {
+            totalPages: hasCounterValue(webTotal),
+            monoPages: hasCounterValue(webMono),
+            colorPages: hasCounterValue(webColor),
+            duplexPages: hasCounterValue(webDuplex),
+            copyPages: false,
+            scanPages: hasCounterValue(webScan),
+          },
+          counterSource: "printer-web",
           tonerLevels: webDetails.tonerLevels || {},
           maintenance: {
             paperJams: 0,
@@ -911,8 +973,8 @@ async function discoverPrinters(networkRange, options = {}) {
     throw new ApiError(400, "Invalid printer network range. Use CIDR like 192.168.10.0/24, a gateway like 192.168.10.1, a single printer IP, or a range like 192.168.10.20-80.");
   }
   const discovered = [];
-  const concurrency = Number(process.env.PRINTER_DISCOVERY_CONCURRENCY || 256);
-  const workerCount = Number.isFinite(concurrency) && concurrency > 0 ? concurrency : 256;
+  const concurrency = Number(process.env.PRINTER_DISCOVERY_CONCURRENCY || 16);
+  const workerCount = Number.isFinite(concurrency) && concurrency > 0 ? concurrency : 16;
   logPrinterSync("discovery.start", {
     networkRange,
     hostCount: hosts.length,
@@ -949,4 +1011,6 @@ module.exports = {
   discoverPrinters,
   probePrinter,
   expandNetworkRange,
+  mapPrinter,
+  hasPrinterIdentity,
 };

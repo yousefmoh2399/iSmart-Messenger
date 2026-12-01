@@ -241,6 +241,7 @@ class _PrinterMonitoringScreenState
     required String branchName,
     required String status,
     required num totalPages,
+    required bool totalPagesAvailable,
   }) {
     final now = DateTime.now();
     final timestampStr =
@@ -293,7 +294,7 @@ class _PrinterMonitoringScreenState
     <div class="data-row"><span class="k">عنوان IP:</span><span class="v">$ipAddress</span></div>
     <div class="data-row"><span class="k">الفرع:</span><span class="v">$branchName</span></div>
     <div class="data-row"><span class="k">الحالة:</span><span class="v">$status</span></div>
-    <div class="data-row"><span class="k">العداد الإجمالي:</span><span class="v">$totalPages ورقة</span></div>
+    <div class="data-row"><span class="k">العداد الإجمالي:</span><span class="v">${totalPagesAvailable ? '$totalPages ورقة' : 'غير متاح'}</span></div>
     <div class="data-row"><span class="k">تاريخ الاختبار:</span><span class="v">$timestampStr</span></div>
   </div>
   <div class="dash-sep"></div>
@@ -307,9 +308,9 @@ class _PrinterMonitoringScreenState
     <div class="solid-bar"></div>
     <div class="bar-caption">فحص كثافة الحبر والخطوط الحرارية 100%</div>
   </div>
-  <div class="status-verdict">[ ✓ PRINTER HARDWARE TEST PASSED ]</div>
+  <div class="status-verdict">اختبار تنسيق الطباعة الحرارية</div>
   <div class="receipt-footer">
-    تم إصدار ورقة الفحص بنجاح بنقرة واحدة من لوحة التحكم<br>
+    اطبع هذه الصفحة للتحقق من مقاس الورق والمحاذاة وجودة الطباعة<br>
     iSmart Unified Desktop Print Engine
   </div>
 </body>
@@ -327,15 +328,22 @@ class _PrinterMonitoringScreenState
         branchName: printer.branchName,
         status: printer.status == 'online' ? '🟢 متصلة وجاهزة' : '🔴 غير متصلة',
         totalPages: totalPages,
+        totalPagesAvailable: printer.counterAvailability['totalPages'] == true,
       );
       final bytes = utf8.encode(html);
-      await web_bridge.printBytes(
+      final printResult = await web_bridge.printBytes(
         bytes: bytes,
         fileName: 'thermal_test_${printer.name.replaceAll(' ', '_')}.html',
         mimeType: 'text/html',
-        printerName: printer.name,
+        showPrintDialog: true,
       );
       if (!mounted) return;
+      if (printResult['executionState'] == 'cancelled') {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('تم إلغاء الطباعة.')));
+        return;
+      }
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -347,7 +355,7 @@ class _PrinterMonitoringScreenState
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                Text('تم إرسال ورقة الاختبار الحرارية إلى الطابعة "${printer.name}" بنجاح.'),
+                const Expanded(child: Text('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
               ],
             ),
           ),
@@ -1338,7 +1346,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
     <div class="data-row"><span class="k">عنوان IP:</span><span class="v">${_printer.ipAddress}</span></div>
     <div class="data-row"><span class="k">الفرع:</span><span class="v">${_printer.branchName}</span></div>
     <div class="data-row"><span class="k">الحالة:</span><span class="v">${_printer.status == 'online' ? '🟢 متصلة وجاهزة' : '🔴 غير متصلة'}</span></div>
-    <div class="data-row"><span class="k">العداد الإجمالي:</span><span class="v">$totalPages ورقة</span></div>
+    <div class="data-row"><span class="k">العداد الإجمالي:</span><span class="v">${_printer.counterAvailability['totalPages'] == true ? '$totalPages ورقة' : 'غير متاح'}</span></div>
     <div class="data-row"><span class="k">تاريخ الاختبار:</span><span class="v">${DateTime.now().toString().split('.')[0]}</span></div>
   </div>
   <div class="dash-sep"></div>
@@ -1361,13 +1369,19 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
 </html>
 ''';
       final bytes = utf8.encode(html);
-      await web_bridge.printBytes(
+      final printResult = await web_bridge.printBytes(
         bytes: bytes,
         fileName: 'thermal_test_${_printer.name.replaceAll(' ', '_')}.html',
         mimeType: 'text/html',
-        printerName: _printer.name,
+        showPrintDialog: true,
       );
       if (!mounted) return;
+      if (printResult['executionState'] == 'cancelled') {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('تم إلغاء الطباعة.')));
+        return;
+      }
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1379,7 +1393,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                Text('تم إرسال ورقة الاختبار الحرارية إلى الطابعة "${_printer.name}" بنجاح.'),
+                const Expanded(child: Text('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
               ],
             ),
           ),
@@ -2098,7 +2112,9 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
 
               // Current Cycle Counter
               Text(
-                'العداد الحالي: ${_formatNumber(totalCurrent)} صفحة',
+                _printer.counterAvailability['totalPages'] == true
+                    ? 'العداد الحالي: ${_formatNumber(totalCurrent)} صفحة'
+                    : 'العداد الحالي: غير متاح (لا توجد قراءة موثوقة)',
                 style: TextStyle(
                   fontSize: 11,
                   color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -2329,7 +2345,9 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 _buildAppleMetricCard(
                   isDark: isDark,
                   title: 'العداد الحالي للدورة',
-                  value: _formatNumber(currentPages),
+                  value: _printer.counterAvailability['totalPages'] == true
+                      ? _formatNumber(currentPages)
+                      : 'غير متاح',
                   subtitle: 'منذ آخر دورة صيانة أو تصفير للفترة',
                   icon: Icons.speed_rounded,
                   accentColor: const Color(0xFF007AFF), // Apple Blue
@@ -3444,7 +3462,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'لا توجد سجلات أعطال أو بلاغات صيانة نشطة',
+                  'لا توجد سجلات أعطال أو وظائف متاحة من الطابعة',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -3452,7 +3470,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'الماكينة تعمل بحالة تشغيلية ممتازة وكافة مستشعرات التغذية والحبر طبيعية.',
+                  'قد لا تدعم الطابعة قراءة سجل الأحداث أو المستخدمين عبر SNMP/صفحة الإدارة.',
                   style: TextStyle(
                     fontSize: 13,
                     color: isDark ? Colors.grey[400] : Colors.grey[600],

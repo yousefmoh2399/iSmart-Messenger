@@ -27,6 +27,8 @@ function fixText(value) {
 function paperMetrics(totalPages) {
   const pages = Math.max(0, Number(totalPages || 0));
   return {
+    isEstimated: true,
+    measurementBasis: "page-counter; duplex and media width are not factored",
     exactReams: pages / SHEETS_PER_REAM,
     fullReams: Math.floor(pages / SHEETS_PER_REAM),
     remainingSheets: pages % SHEETS_PER_REAM,
@@ -575,7 +577,7 @@ async function buildExcelReport({
     // Section: استهلاك الورق
     summarySheet.mergeCells(`A${sRow}:B${sRow}`);
     const secCons = summarySheet.getCell(`A${sRow}`);
-    secCons.value = `📄  استهلاك الورق — ${monthLabel}`;
+    secCons.value = `📄  تقدير استهلاك الورق من عداد الصفحات — ${monthLabel}`;
     secCons.font = { name: "Arial", bold: true, size: 10, color: { argb: PC.greenDark } };
     secCons.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD1FAE5" } };
     secCons.alignment = { horizontal: "right", vertical: "middle" };
@@ -593,7 +595,7 @@ async function buildExcelReport({
       ["إجمالي الصفحات المطبوعة", totalPages.toLocaleString("ar-EG")],
       ["صفحات أبيض وأسود",        totalMono.toLocaleString("ar-EG")],
       ["صفحات ملونة",             totalColor.toLocaleString("ar-EG")],
-      ["رزم ورق فعلية (500 ورقة)", paper.exactReams.toFixed(2)],
+      ["تقدير الرزم من عداد الصفحات (افتراض صفحة لكل ورقة)", paper.exactReams.toFixed(2)],
       ["رزم مطلوبة (محاسبياً)",   paper.requiredReams],
       ["عدد رزم كاملة + ورق متبقي", `${paper.fullReams} رزمة + ${paper.remainingSheets} ورقة`],
       ["فروع تحتاج مراجعة بيانات", partials > 0 ? `⚠️  ${partials} فرع` : "✅ لا توجد مشكلات"],
@@ -664,7 +666,7 @@ async function buildExcelReport({
       { width: 20 }, // استهلاك شهري
       { width: 16 }, // أبيض وأسود شهري
       { width: 16 }, // ملون شهري
-      { width: 14 }, // رزم فعلية
+      { width: 14 }, // تقدير رزم مبني على عداد الصفحات
       { width: 14 }, // جودة البيانات
     ] : []),
   ];
@@ -787,7 +789,7 @@ async function buildExcelReport({
     // Title
     branchSheet.mergeCells(`A1:${colLetter(bCols.length)}1`);
     const bTitle = branchSheet.getCell("A1");
-    bTitle.value = `📊  استهلاك الورق بالفروع — ${monthLabel}`;
+    bTitle.value = `📊  تقدير استهلاك الورق بالفروع من عداد الصفحات — ${monthLabel}`;
     bTitle.font = { name: "Arial", size: 13, bold: true, color: { argb: PC.white } };
     bTitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PC.greenDark } };
     bTitle.alignment = { horizontal: "center", vertical: "middle" };
@@ -906,7 +908,7 @@ async function buildExcelReport({
     const pcHeaders = [
       "م","كود الفرع","اسم الفرع","اسم الطابعة",
       "عنوان IP","الموديل","إجمالي الصفحات","أبيض وأسود",
-      "ملون","رزم فعلية",
+      "ملون","تقدير رزم من عداد الصفحات",
       "أول قراءة في الفترة","آخر قراءة","جودة البيانات",
     ];
     const pcHRow = pConSheet.getRow(3);

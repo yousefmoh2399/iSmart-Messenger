@@ -580,12 +580,31 @@ function mergeExtendedDetails(snmpPayload, webDetails) {
   }
 
   const counters = { ...(snmpPayload.counters || {}) };
-  const engineTotal = Number(usage.engineTotalPages || usage.totalPrintedPages || 0);
-  if (Number.isFinite(engineTotal) && engineTotal > 0) counters.totalPages = engineTotal;
-  const monoPages = Number(usage.totalPrintedPages || usage.pcl6Pages || 0);
-  if (Number.isFinite(monoPages) && monoPages > 0) counters.monoPages = monoPages;
-  const duplexPages = Number(usage.duplexPages || 0);
-  if (Number.isFinite(duplexPages) && duplexPages > 0) counters.duplexPages = duplexPages;
+  const counterAvailability = { ...(snmpPayload.counterAvailability || {}) };
+  let hasWebCounterReading = false;
+  const readCounter = (...values) => {
+    const value = values.find((candidate) => candidate !== undefined && candidate !== null && candidate !== "");
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 ? number : null;
+  };
+  const engineTotal = readCounter(usage.engineTotalPages, usage.totalPrintedPages);
+  if (engineTotal !== null) {
+    counters.totalPages = engineTotal;
+    counterAvailability.totalPages = true;
+    hasWebCounterReading = true;
+  }
+  const monoPages = readCounter(usage.totalPrintedPages, usage.pcl6Pages);
+  if (monoPages !== null) {
+    counters.monoPages = monoPages;
+    counterAvailability.monoPages = true;
+    hasWebCounterReading = true;
+  }
+  const duplexPages = readCounter(usage.duplexPages);
+  if (duplexPages !== null) {
+    counters.duplexPages = duplexPages;
+    counterAvailability.duplexPages = true;
+    hasWebCounterReading = true;
+  }
 
   const maintenance = {
     ...(snmpPayload.maintenance || {}),
@@ -612,6 +631,8 @@ function mergeExtendedDetails(snmpPayload, webDetails) {
     serialNumber: product.serialNumber || snmpPayload.serialNumber,
     printerName: product.productName || snmpPayload.printerName,
     counters,
+    counterAvailability,
+    counterSource: hasWebCounterReading ? "printer-web" : snmpPayload.counterSource,
     tonerLevels,
     maintenance,
     status,

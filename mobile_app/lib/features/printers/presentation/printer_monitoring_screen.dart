@@ -706,6 +706,8 @@ class _MobilePrinterMonitoringScreenState
         final hostname = printer['hostname']?.toString() ?? '-';
         final confidence = printer['identityConfidence']?.toString() ?? 'normal';
         final totalPages = (printer['lifetimeCounters'] as Map?)?['totalPages'] ?? 0;
+        final counterReadable = ((printer['counterAvailability'] as Map?)?['totalPages']) == true;
+        final lastCounterReadAt = printer['lastCounterReadAt']?.toString();
         final anomalies = (printer['anomalyFlags'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList();
 
         return Directionality(
@@ -805,7 +807,9 @@ class _MobilePrinterMonitoringScreenState
                       ('اسم المضيف (Hostname)', hostname),
                       ('عنوان IP', ip),
                       ('الفرع التابع له', branch),
-                      ('إجمالي عداد الصفحات', '$totalPages ورقة'),
+                      ('إجمالي عداد الصفحات', counterReadable ? '$totalPages ورقة' : 'غير متاح — لا توجد قراءة موثوقة'),
+                      if (lastCounterReadAt != null && lastCounterReadAt.isNotEmpty)
+                        ('آخر قراءة موثوقة', lastCounterReadAt),
                       ('درجة موثوقية الهوية', confidence),
                     ]),
                     if (anomalies.isNotEmpty) ...[
