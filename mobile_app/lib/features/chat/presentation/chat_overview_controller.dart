@@ -268,13 +268,10 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
       _persistConversations(effectiveConversations);
 
       // Dismiss stale notifications for chats that were already read on desktop/web
-      for (final conv in effectiveConversations) {
-        if (conv.unreadCount == 0) {
-          ref
-              .read(localNotificationServiceProvider)
-              .cancelConversationNotifications(conv.id);
-        }
-      }
+      unawaited(ref.read(localNotificationServiceProvider)
+          .cancelReadConversationNotifications(effectiveConversations
+              .where((conv) => conv.unreadCount == 0)
+              .map((conv) => conv.id)));
     }
     return overview;
   }
@@ -1048,7 +1045,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     required String? userId,
   }) {
     final current = state.valueOrNull;
-    if (current == null || conversationId == null || userId == null) {
+    if (conversationId == null || userId == null) {
       return;
     }
 
@@ -1060,6 +1057,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
           .read(localNotificationServiceProvider)
           .cancelConversationNotifications(conversationId);
     }
+    if (current == null) return;
 
     final updated = current.conversations.map((conversation) {
       if (conversation.id != conversationId) {
@@ -1176,7 +1174,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     required int unreadCount,
   }) {
     final current = state.valueOrNull;
-    if (current == null || conversationId == null) {
+    if (conversationId == null) {
       return;
     }
 
@@ -1185,6 +1183,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
           .read(localNotificationServiceProvider)
           .cancelConversationNotifications(conversationId);
     }
+    if (current == null) return;
 
     final updated = current.conversations
         .map(

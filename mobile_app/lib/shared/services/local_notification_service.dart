@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio/just_audio.dart';
@@ -175,8 +176,8 @@ class LocalNotificationService {
 
   // Active notifications tracking for WhatsApp-style chat grouping
   final Map<String, List<String>> _conversationSnippets = {};
-  final Map<String, Set<int>> _conversationNotificationIds = {};
   static const int _summaryIdOffset = 1000000;
+  static const _chatNotificationsChannel = MethodChannel('ismart/chat_notifications');
 
   Stream<Map<String, dynamic>> get tapEvents => _tapController.stream;
 
@@ -195,28 +196,55 @@ class LocalNotificationService {
   /// Cancels all notifications (child messages and summary) for a specific conversation.
   /// Called when a conversation is opened, cleared, or marked as read.
   Future<void> cancelConversationNotifications(String conversationId) async {
-    final convId = conversationId.trim();
-    if (convId.isEmpty) return;
+    await cancelReadConversationNotifications([conversationId]);
+  }
 
-    final childIds = _conversationNotificationIds.remove(convId);
-    _conversationSnippets.remove(convId);
+  Future<void> cancelReadConversationNotifications(Iterable<String> ids) async {
+    final conversations = ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    if (conversations.isEmpty) return;
+    for (final id in conversations) {
+      _conversationSnippets.remove(id);
+    }
+    await cancelDeliveredChatNotifications(_plugin, conversations);
+  }
 
-    final summaryId = (convId.hashCode.abs() % 800000) + _summaryIdOffset;
+  static Future<void> cancelDeliveredChatNotifications(
+    FlutterLocalNotificationsPlugin plugin,
+    Set<String> conversationIds,
+  ) async {
+    if (conversationIds.isEmpty) return;
     try {
-      await _plugin.cancel(summaryId);
-    } catch (_) {}
-
-    try {
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.cancel(summaryId, tag: 'chat_$convId');
-    } catch (_) {}
-
-    if (childIds != null) {
-      for (final id in childIds) {
-        try {
-          await _plugin.cancel(id);
-        } catch (_) {}
+      if (Platform.isIOS) {
+        await _chatNotificationsChannel.invokeMethod<void>(
+          'dismissChats', conversationIds.toList(),
+        );
+        return;
+      }
+      final notificationTags = {for (final id in conversationIds) 'chat_$id'};
+      final notificationGroups = {
+        for (final id in conversationIds) 'com.ismart.messenger.chat.$id',
+      };
+      final active = await plugin.getActiveNotifications();
+      for (final notification in active) {
+        final id = notification.id;
+        if (id == null || (!notificationTags.contains(notification.tag) &&
+            !notificationGroups.contains(notification.groupKey))) {
+          continue;
+        }
+        await plugin.cancel(id, tag: notification.tag);
+      }
+    } catch (_) {
+      // Android versions without active-notification enumeration still support
+      // cancelling the legacy summary and Firebase's tagged notification.
+      if (Platform.isAndroid) {
+        for (final id in conversationIds) {
+          try {
+            await plugin.cancel((id.hashCode.abs() % 800000) + _summaryIdOffset);
+          } catch (_) {}
+          try {
+            await plugin.cancel(0, tag: 'chat_$id');
+          } catch (_) {}
+        }
       }
     }
   }
@@ -224,7 +252,6 @@ class LocalNotificationService {
   /// Cancels all active notifications across all chats and categories.
   /// Called on logout or when all messages are read.
   Future<void> cancelAllNotifications() async {
-    _conversationNotificationIds.clear();
     _conversationSnippets.clear();
     try {
       await _plugin.cancelAll();
@@ -349,6 +376,9 @@ class LocalNotificationService {
     }
 
     final conversationId = payload?['conversationId']?.toString().trim();
+    final chatTag = isChat && conversationId != null && conversationId.isNotEmpty
+        ? 'chat_$conversationId'
+        : null;
     final shouldGroup = preferences.groupNotificationsByChat &&
         conversationId != null &&
         conversationId.isNotEmpty;
@@ -363,11 +393,6 @@ class LocalNotificationService {
 
     if (shouldGroup) {
       final groupKey = 'com.ismart.messenger.chat.$conversationId';
-
-      // Record child notification ID
-      _conversationNotificationIds
-          .putIfAbsent(conversationId, () => <int>{})
-          .add(notificationId);
 
       // Record snippet for conversation summary (keep up to 7)
       final snippets = _conversationSnippets.putIfAbsent(
@@ -390,6 +415,7 @@ class LocalNotificationService {
           playSound: false,
           enableVibration: shouldVibrate,
           groupKey: groupKey,
+          tag: chatTag,
           setAsGroupSummary: false,
           groupAlertBehavior: GroupAlertBehavior.children,
           actions: isChat
@@ -441,6 +467,7 @@ class LocalNotificationService {
           playSound: false,
           enableVibration: false,
           groupKey: groupKey,
+          tag: chatTag,
           setAsGroupSummary: true,
           groupAlertBehavior: GroupAlertBehavior.children,
           styleInformation: InboxStyleInformation(
@@ -476,6 +503,7 @@ class LocalNotificationService {
           priority: Priority.high,
           playSound: false,
           enableVibration: shouldVibrate,
+          tag: chatTag,
           actions: isChat
               ? const <AndroidNotificationAction>[
                   AndroidNotificationAction(
@@ -492,7 +520,7 @@ class LocalNotificationService {
                 ]
               : null,
         ),
-        iOS: const DarwinNotificationDetails(presentSound: false),
+        iOS: DarwinNotificationDetails(presentSound: false, threadIdentifier: chatTag),
         windows: WindowsNotificationDetails(
           audio: WindowsNotificationAudio.silent(),
         ),
@@ -697,6 +725,5 @@ class LocalNotificationService {
     await _tapController.close();
     await _audioPlayer.dispose();
     _conversationSnippets.clear();
-    _conversationNotificationIds.clear();
   }
 }

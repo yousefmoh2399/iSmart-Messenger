@@ -4693,6 +4693,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     });
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final softwareRendering = kIsWeb && web_bridge.usesSoftwareRendering();
     final enterSendsMessage =
         ref
             .watch(userPreferencesControllerProvider)
@@ -5035,7 +5036,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             child: ListView.builder(
                               controller: _scrollController,
                               reverse: true,
-                              cacheExtent: 500.0,
+                              cacheExtent: softwareRendering ? 180.0 : 500.0,
                               padding: const EdgeInsets.fromLTRB(
                                 20,
                                 14,

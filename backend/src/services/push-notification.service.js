@@ -726,13 +726,13 @@ async function sendDismissPushNotification({
         },
         android: {
           priority: "high",
-          collapseKey: `chat_${convId}`,
+          collapseKey: `dismiss_${convId}`,
         },
         apns: {
           headers: {
             "apns-priority": "5",
             "apns-push-type": "background",
-            "apns-collapse-id": `chat_${convId}`,
+            "apns-collapse-id": `dismiss_${convId}`,
           },
           payload: {
             aps: {

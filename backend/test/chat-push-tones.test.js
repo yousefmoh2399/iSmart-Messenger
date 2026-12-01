@@ -29,8 +29,11 @@ test("chat pushes select the recipient's tone for the conversation type", async 
       }),
     }),
   };
-  const { sendChatPushNotifications, sendChatReactionPushNotifications } =
-    require(servicePath);
+  const {
+    sendChatPushNotifications,
+    sendChatReactionPushNotifications,
+    sendDismissPushNotification,
+  } = require(servicePath);
 
   t.mock.method(MemberState, "find", () => ({ lean: async () => [] }));
   t.mock.method(PushDevice, "find", () => ({
@@ -69,4 +72,18 @@ test("chat pushes select the recipient's tone for the conversation type", async 
   });
   assert.equal(forToken("android").android.notification.channelId, "chat_messages_alert_v1");
   assert.equal("sound" in forToken("ios").apns.payload.aps, false);
+
+  payloads.length = 0;
+  await sendDismissPushNotification({
+    userId: recipientUserIds[0],
+    conversationId,
+  });
+  assert.equal(forToken("android").data.type, "dismiss_chat");
+  assert.equal(forToken("android").data.conversationId, conversationId);
+  assert.equal(forToken("android").android.collapseKey, `dismiss_${conversationId}`);
+  assert.equal(forToken("ios").apns.headers["apns-collapse-id"], `dismiss_${conversationId}`);
+  assert.notEqual(
+    forToken("android").android.collapseKey,
+    `chat_${conversationId}`,
+  );
 });

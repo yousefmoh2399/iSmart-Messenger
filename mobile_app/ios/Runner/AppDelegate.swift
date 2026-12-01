@@ -5,6 +5,7 @@ import QuartzCore
 import Lottie
 #endif
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -55,7 +56,69 @@ import UIKit
         splashCoordinator?.presentIfNeeded()
 
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = registrar(forPlugin: "ChatNotificationDismissal") {
+      let channel = FlutterMethodChannel(
+        name: "ismart/chat_notifications",
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "dismissChats" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        guard let ids = call.arguments as? [String] else {
+          result(FlutterError(code: "invalid_chats", message: nil, details: nil))
+          return
+        }
+        Self.dismissChats(Set(ids)) {
+          DispatchQueue.main.async { result(nil) }
+        }
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    if userInfo["type"] as? String == "dismiss_chat",
+       let conversationId = userInfo["conversationId"] as? String,
+       !conversationId.isEmpty {
+      Self.dismissChats([conversationId]) {
+        DispatchQueue.main.async { completionHandler(.newData) }
+      }
+      return
+    }
+    super.application(
+      application,
+      didReceiveRemoteNotification: userInfo,
+      fetchCompletionHandler: completionHandler
+    )
+  }
+
+  private static func dismissChats(_ ids: Set<String>, completed: @escaping () -> Void) {
+    let center = UNUserNotificationCenter.current()
+    let threadIds = Set(ids.map { "chat_\($0)" })
+    let chatTypes = Set(["chat", "chat_reaction"])
+    center.getDeliveredNotifications { notifications in
+      let identifiers = notifications.compactMap { notification -> String? in
+        let request = notification.request
+        let content = request.content
+        if threadIds.contains(content.threadIdentifier) {
+          return request.identifier
+        }
+        guard let conversationId = content.userInfo["conversationId"] as? String,
+              let type = content.userInfo["type"] as? String,
+              ids.contains(conversationId), chatTypes.contains(type) else {
+          return nil
+        }
+        return request.identifier
+      }
+      center.removeDeliveredNotifications(withIdentifiers: identifiers)
+      completed()
+    }
   }
 }
 // BEGIN SIMPLE_SPLASH_VIEW_SUPPORT

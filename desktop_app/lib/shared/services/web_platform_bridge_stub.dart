@@ -199,6 +199,8 @@ Future<void> showBrowserNotification({
   required String body,
   bool silent = true,
   String? soundAssetPath,
+  String? conversationId,
+  String? recipientId,
 }) async {}
 
 bool isPageVisible() => false;

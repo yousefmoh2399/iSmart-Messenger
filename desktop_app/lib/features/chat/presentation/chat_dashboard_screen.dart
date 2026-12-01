@@ -123,6 +123,12 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
     _showAdminPanel = widget.openAdminOnStart;
     _showTicketsPanel = !widget.openAdminOnStart && widget.openTicketsOnStart;
     _sidebarSearchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final request = ref.read(pendingNotificationChatProvider);
+        if (request != null) unawaited(_openNotificationChat(request));
+      }
+    });
     desktopJumpToMessageNotifier.addListener(_onJumpToMessageRequested);
     _chatEventsSubscription = ref.read(chatSocketServiceProvider).events.listen(
       (event) {
@@ -343,6 +349,35 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
 
     if (conversation != null) {
       widget.onSectionChanged?.call(DesktopWorkspaceSection.chat);
+    }
+  }
+
+  Future<void> _openNotificationChat(
+    ({String conversationId, String recipientId}) request,
+  ) async {
+    if (ref.read(authControllerProvider).valueOrNull?.id != request.recipientId) {
+      return;
+    }
+    try {
+      final conversation = await ref
+          .read(chatOverviewControllerProvider.notifier)
+          .resolveNotificationConversation(request.conversationId);
+      if (!mounted || ref.read(pendingNotificationChatProvider) != request ||
+          ref.read(authControllerProvider).valueOrNull?.id != request.recipientId) {
+        return;
+      }
+      if (conversation == null) return;
+      _selectConversation(conversation);
+    } catch (_) {
+      if (mounted && ref.read(pendingNotificationChatProvider) == request) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح المحادثة من الإشعار')),
+        );
+      }
+    } finally {
+      if (mounted && ref.read(pendingNotificationChatProvider) == request) {
+        ref.read(pendingNotificationChatProvider.notifier).state = null;
+      }
     }
   }
 
@@ -711,6 +746,9 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
   // ── Build ──────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    ref.listen(pendingNotificationChatProvider, (_, request) {
+      if (request != null) unawaited(_openNotificationChat(request));
+    });
     final authUser = ref.watch(authControllerProvider).valueOrNull;
     final authToken = ref.read(authTokenProvider).valueOrNull;
     final usersState = ref.watch(usersControllerProvider);

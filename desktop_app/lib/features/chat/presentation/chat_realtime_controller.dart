@@ -135,6 +135,8 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           await notifications.showIncomingMessage(
             title: title,
             body: body,
+            conversationId: message.conversationId,
+            recipientId: authUser.id,
             isGroup: _usesGroupTone(targetConversation?.type ??
                 event.payload['conversationType']?.toString()),
           );
@@ -176,6 +178,8 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
+            conversationId: conversationId,
+            recipientId: authUser.id,
             isGroup: _usesGroupTone(targetConversation?.type ??
                 event.payload['conversationType']?.toString()),
             body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',

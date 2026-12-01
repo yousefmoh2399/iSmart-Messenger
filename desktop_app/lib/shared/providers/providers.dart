@@ -833,3 +833,6 @@ final adminAnnouncementsControllerProvider =
 
 // Global provider for the current workspace section
 final activeSectionProvider = StateProvider<DesktopWorkspaceSection>((ref) => DesktopWorkspaceSection.chat);
+
+final pendingNotificationChatProvider =
+    StateProvider<({String conversationId, String recipientId})?>((ref) => null);

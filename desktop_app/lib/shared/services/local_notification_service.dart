@@ -57,6 +57,8 @@ class LocalNotificationService {
     required String body,
     bool requestAttention = true,
     bool isGroup = false,
+    String? conversationId,
+    String? recipientId,
   }) async {
     await initialize();
     final displayMode = await _loadDisplayMode();
@@ -93,6 +95,8 @@ class LocalNotificationService {
         body: effectiveBody,
         silent: true,
         soundAssetPath: volume == 1 ? soundAssetPath : null,
+        conversationId: conversationId,
+        recipientId: recipientId,
       );
       return;
     }

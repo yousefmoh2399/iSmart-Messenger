@@ -3255,12 +3255,18 @@ ipcMain.handle("printers:list", async () => {
 
 const NOTIFICATION_AUDIO_COOLDOWN_MS = 750;
 let _lastNotificationAudioAt = 0;
+const activeChatToasts = new Map();
 
 ipcMain.handle("notifications:show", async (_event, payload = {}) => {
   const title = String(payload.title || APP_NAME);
   const body = String(payload.body || "");
   const soundAssetPath = String(payload.soundAssetPath || "").trim();
   const silent = true;
+  const { conversationId, recipientId } = payload.chatTarget || {};
+  const chatAction = typeof conversationId === "string" && typeof recipientId === "string" &&
+    /^[0-9a-f]{24}$/i.test(conversationId) && /^[0-9a-f]{24}$/i.test(recipientId)
+    ? `chat-notification:${recipientId}:${conversationId}`
+    : null;
   try {
     if (soundAssetPath) {
       const now = Date.now();
@@ -3281,25 +3287,39 @@ ipcMain.handle("notifications:show", async (_event, payload = {}) => {
         silent,
         timeoutType: "default",
       });
-      const autoCloseTimer = setTimeout(() => {
+      const autoCloseTimer = chatAction ? null : setTimeout(() => {
         try {
           notif.close();
         } catch (_) {}
       }, 5000);
+      if (chatAction) {
+        activeChatToasts.get(chatAction)?.close();
+        activeChatToasts.set(chatAction, notif);
+        if (activeChatToasts.size > 64) {
+          const [oldestAction, oldestToast] = activeChatToasts.entries().next().value;
+          activeChatToasts.delete(oldestAction);
+          oldestToast.close();
+        }
+      }
       try {
         notif.on("click", () => {
           clearTimeout(autoCloseTimer);
           try {
             if (mainWindow) {
-              if (mainWindow.isMinimized()) mainWindow.restore();
-              mainWindow.show();
-              mainWindow.focus();
+              if (chatAction) {
+                sendTrayAction(chatAction);
+              } else {
+                showMainWindow();
+              }
             }
             notif.close();
           } catch (_) {}
         });
         notif.on("close", () => {
           clearTimeout(autoCloseTimer);
+          if (chatAction && activeChatToasts.get(chatAction) === notif) {
+            activeChatToasts.delete(chatAction);
+          }
         });
       } catch (e) {}
       notif.show();

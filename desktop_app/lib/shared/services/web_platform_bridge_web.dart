@@ -125,6 +125,15 @@ void setElectronTrayActionHandler(void Function(String action)? handler) {
           handler(detail.trim());
         }
       });
+  if (isElectron()) {
+    unawaited(_markElectronTrayActionReady());
+  }
+}
+
+Future<void> _markElectronTrayActionReady() async {
+  try {
+    await _callElectron('markTrayActionReady');
+  } catch (_) {}
 }
 
 Future<dynamic> _callElectron(String method, [Object? argument]) async {
@@ -773,6 +782,8 @@ Future<void> showBrowserNotification({
   required String body,
   bool silent = true,
   String? soundAssetPath,
+  String? conversationId,
+  String? recipientId,
 }) async {
   if (isElectron()) {
     try {
@@ -785,6 +796,11 @@ Future<void> showBrowserNotification({
         'title': title,
         'body': body,
         'silent': silent,
+        if (conversationId != null && recipientId != null)
+          'chatTarget': {
+            'conversationId': conversationId,
+            'recipientId': recipientId,
+          },
         if (soundAssetPath != null && soundAssetPath.trim().isNotEmpty)
           'soundAssetPath': soundAssetPath,
       });

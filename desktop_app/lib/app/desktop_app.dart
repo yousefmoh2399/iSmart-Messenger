@@ -28,6 +28,7 @@ import '../shared/services/lan_file_transfer_service.dart';
 import '../shared/services/print_job_processor.dart';
 import '../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../shared/widgets/loading_indicator.dart';
+import '../shared/widgets/desktop_workspace_sidebar.dart' show DesktopWorkspaceSection;
 import 'desktop_workspace_shell.dart';
 
 
@@ -802,6 +803,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
 
     if (action == 'open') {
+      return;
+    }
+    if (action.startsWith('chat-notification:')) {
+      final parts = action.split(':');
+      if (parts.length != 3 || parts[2].isEmpty ||
+          ref.read(authControllerProvider).valueOrNull?.id != parts[1]) {
+        return;
+      }
+      ref.read(activeSectionProvider.notifier).state = DesktopWorkspaceSection.chat;
+      ref.read(chatSectionVisibleProvider.notifier).state = true;
+      ref.read(pendingNotificationChatProvider.notifier).state =
+          (conversationId: parts[2], recipientId: parts[1]);
       return;
     }
     if (action == 'settings' || action == 'profile') {

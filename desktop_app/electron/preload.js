@@ -142,9 +142,18 @@ function createBadgeDataUrl(count) {
 
 window.addEventListener("DOMContentLoaded", ensureElectronTitlebar);
 
+const pendingTrayActions = [];
+let trayActionConsumerReady = false;
+
 ipcRenderer.on("tray-action", (_event, action) => {
+  const normalizedAction = String(action || "");
+  if (!trayActionConsumerReady) {
+    pendingTrayActions.push(normalizedAction);
+    if (pendingTrayActions.length > 32) pendingTrayActions.shift();
+    return;
+  }
   window.dispatchEvent(
-    new CustomEvent("electron-tray-action", { detail: String(action || "") }),
+    new CustomEvent("electron-tray-action", { detail: normalizedAction }),
   );
 });
 
@@ -181,6 +190,12 @@ ipcRenderer.on("download-progress", (_event, payload) => {
 contextBridge.exposeInMainWorld("electronBridge", {
   isElectron: true,
   softwareRendering: process.argv.includes("--ismart-software-rendering"),
+  markTrayActionReady: () => {
+    trayActionConsumerReady = true;
+    for (const action of pendingTrayActions.splice(0)) {
+      window.dispatchEvent(new CustomEvent("electron-tray-action", { detail: action }));
+    }
+  },
   getDeviceInfo: () => ipcRenderer.invoke("app:get-device-info"),
   debugLog: (payload) => ipcRenderer.invoke("debug:log", payload),
   secureStoreSet: (payload) => ipcRenderer.invoke("secure-store:set", payload),

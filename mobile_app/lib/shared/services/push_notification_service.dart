@@ -26,13 +26,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     if (type == 'dismiss_chat' &&
         conversationId != null &&
         conversationId.isNotEmpty) {
-      const int summaryIdOffset = 1000000;
-      final summaryId =
-          (conversationId.hashCode.abs() % 800000) + summaryIdOffset;
-      await plugin.cancel(summaryId);
-      final androidPlugin = plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.cancel(summaryId, tag: 'chat_$conversationId');
+      await LocalNotificationService.cancelDeliveredChatNotifications(
+        plugin, {conversationId},
+      );
       return;
     }
 

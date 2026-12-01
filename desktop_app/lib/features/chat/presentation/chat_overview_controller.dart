@@ -1070,10 +1070,11 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         if (_disposed) {
           return;
         }
-        _chatSocketService?.markSeen(message.conversationId);
         try {
           await _repository().markConversationSeen(message.conversationId);
-        } catch (_) {}
+        } catch (_) {
+          _chatSocketService?.markSeen(message.conversationId);
+        }
       });
     }
   }
@@ -1317,6 +1318,16 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     }).toList();
 
     _setStateAndCache(_copyOverview(source: current, conversations: updated));
+  }
+
+  Future<ChatConversation?> resolveNotificationConversation(String id) async {
+    final overview = state.valueOrNull ?? await future;
+    final cached = overview.conversations.where((entry) => entry.id == id).firstOrNull;
+    if (cached != null) return cached;
+    final conversation = await _guardAuth(() => _repository().fetchConversation(id));
+    if (_disposed || conversation.isRemoved || conversation.isLeft) return null;
+    _applyConversationUpdate(conversation);
+    return conversation;
   }
 
   void _applyConversationUpdate(ChatConversation conversation) {
@@ -3245,10 +3256,11 @@ class ConversationMessagesController
     if (_disposed) {
       return;
     }
-    _socketService?.markSeen(arg);
     try {
       await _repository().markConversationSeen(arg);
-    } catch (_) {}
+    } catch (_) {
+      _socketService?.markSeen(arg);
+    }
   }
 
   void sendTyping() => _socketService?.sendTyping(arg);
