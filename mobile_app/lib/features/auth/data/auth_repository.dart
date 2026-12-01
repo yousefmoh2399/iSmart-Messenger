@@ -753,6 +753,31 @@ class AuthRepository {
     }
   }
 
+  Future<void> deleteAccount() async {
+    final token = await getToken();
+    if (token == null || token.trim().isEmpty) {
+      throw const ApiException(
+        'انتهت صلاحية الجلسة أو فشل التحقق. سجل الدخول مرة أخرى.',
+        statusCode: 401,
+      );
+    }
+    try {
+      await _apiClient.dio.delete<Map<String, dynamic>>(
+        '/api/users/me',
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+          extra: {'requestSource': 'auth.delete_account'},
+        ),
+      );
+      await _clearSession();
+    } catch (error) {
+      debugPrint('[AuthRepository] Delete account request failed: $error');
+      throw _apiClient.mapError(error);
+    }
+  }
+
   Future<void> _saveCachedUser(AppUser user) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cachedUserKey, jsonEncode(user.toJson()));

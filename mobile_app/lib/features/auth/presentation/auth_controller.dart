@@ -220,6 +220,70 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  Future<void> deleteAccount() async {
+    if (_isLoggingOut) {
+      return;
+    }
+    _isLoggingOut = true;
+    try {
+      debugPrint('[AuthController] Deleting account...');
+
+      // Delete account on backend FIRST; if this fails (e.g., offline or sole admin),
+      // keep the user authenticated and surface the error cleanly.
+      await ref
+          .read(authRepositoryProvider)
+          .deleteAccount()
+          .timeout(const Duration(seconds: 15));
+
+      // Account confirmed deleted -> transition to unauthenticated and clean up state.
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      ref.read(activeConversationIdProvider.notifier).state = null;
+
+      ref.invalidate(chatOverviewControllerProvider);
+      ref.invalidate(chatRealtimeControllerProvider);
+      ref.invalidate(usersControllerProvider);
+      ref.invalidate(remoteDocumentsControllerProvider);
+      ref.invalidate(adminDocumentsControllerProvider);
+      ref.invalidate(announcementsControllerProvider);
+      ref.invalidate(adminAnnouncementsControllerProvider);
+      ref.invalidate(ticketsControllerProvider);
+      ref.invalidate(mobilePrinterControllerProvider);
+      ref.invalidate(pendingUploadsControllerProvider);
+      ref.invalidate(scanSessionControllerProvider);
+      ref.invalidate(documentFoldersProvider);
+      ref.invalidate(chatFoldersProvider);
+
+      try {
+        ref.read(chatSocketServiceProvider).setPresenceOffline();
+        ref.read(chatSocketServiceProvider).disconnect();
+      } catch (_) {}
+
+      try {
+        await ref.read(localNotificationServiceProvider).cancelAllNotifications();
+      } catch (_) {}
+
+      try {
+        await ref
+            .read(pushNotificationServiceProvider)
+            .unregisterCurrentDevice()
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('[AuthController] Unregister push device error: $e');
+      }
+
+      try {
+        await ref.read(chatLocalCacheProvider).clearAll();
+      } catch (_) {}
+
+      debugPrint('[AuthController] Account deleted and cleaned up successfully');
+    } catch (e) {
+      debugPrint('[AuthController] Delete account error: $e');
+      rethrow;
+    } finally {
+      _isLoggingOut = false;
+    }
+  }
+
   Future<void> logoutIfSessionGone() async {
     final refresh = await ref.read(authRepositoryProvider).getRefreshToken();
     if (refresh == null || refresh.trim().isEmpty) {

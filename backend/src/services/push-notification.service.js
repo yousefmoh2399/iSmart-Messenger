@@ -162,8 +162,36 @@ function chatSoundSettings(device, conversationType) {
   const androidChannelId = androidChannelIdForToneId(toneId);
   const apnsSound = !device.groupNotificationToneId
     ? "default"
-    : toneId === "silent" ? undefined : `${toneId}_tone.wav`;
+    : iosSoundForToneId(toneId);
   return { androidChannelId, apnsSound };
+}
+
+function iosSoundForToneId(toneId) {
+  switch (normalizeNotificationToneId(toneId)) {
+    case "chime":
+      return "chime_tone.caf";
+    case "alert":
+      return "alert_tone.caf";
+    case "silent":
+      return null;
+    default:
+      return "default_tone.caf";
+  }
+}
+
+function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId, collapseId, category } = {}) {
+  const aps = {
+    contentAvailable: true,
+    ...(threadId ? { threadId } : {}),
+    ...(category ? { category } : {}),
+    ...(sound ? { sound } : {}),
+  };
+  const headers = {
+    "apns-push-type": "alert",
+    "apns-priority": "10",
+    ...(collapseId ? { "apns-collapse-id": collapseId } : {}),
+  };
+  return { headers, payload: { aps } };
 }
 
 function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
@@ -178,7 +206,7 @@ function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
     let bucketKey = `other:${platform}`;
     if (platform === "android") {
       bucketKey = `android:${androidChannelId}`;
-    } else if (platform === "ios" && conversationType != null) {
+    } else if (platform === "ios") {
       bucketKey = `ios:${apnsSound || "silent"}`;
     }
     const bucket = grouped.get(bucketKey) || [];
@@ -341,18 +369,12 @@ async function sendChatPushNotifications({
             tag: `chat_${convId}`,
           },
         },
-        apns: {
-          headers: {
-            "apns-priority": "10",
-            "apns-collapse-id": `chat_${convId}`,
-          },
-          payload: {
-            aps: {
-              ...(apnsSound ? { sound: apnsSound } : {}),
-              contentAvailable: true,
-            },
-          },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: convId ? `chat_${convId}` : undefined,
+          collapseId: convId ? `chat_${convId}` : undefined,
+          category: "chat_reply_category",
+        }),
       });
 
       successCount += response.successCount || 0;
@@ -467,17 +489,11 @@ async function sendChatReactionPushNotifications({
             tag: `chat_${String(conversationId || "").trim()}`,
           },
         },
-        apns: {
-          headers: {
-            "apns-priority": "10",
-          },
-          payload: {
-            aps: {
-              ...(apnsSound ? { sound: apnsSound } : {}),
-              contentAvailable: true,
-            },
-          },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: conversationId ? `chat_${String(conversationId).trim()}` : undefined,
+          category: "chat_reply_category",
+        }),
       });
 
       successCount += response.successCount || 0;
@@ -582,10 +598,10 @@ async function sendTicketPushNotifications({
             tag: `ticket_${ticketId}`,
           },
         },
-        apns: {
-          headers: { "apns-priority": "10" },
-          payload: { aps: { sound: "default", contentAvailable: true } },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: ticketId ? `ticket_${ticketId}` : undefined,
+        }),
       });
 
       successCount += response.successCount || 0;
@@ -817,17 +833,10 @@ async function sendReminderPushNotifications({
               tag: `reminder_${messageId || conversationId}`,
             },
           },
-          apns: {
-            headers: {
-              "apns-priority": "10",
-            },
-            payload: {
-              aps: {
-                sound: "default",
-                contentAvailable: true,
-              },
-            },
-          },
+          apns: buildApnsPayload({
+            toneId: firstDevice.notificationToneId,
+            threadId: conversationId ? `chat_${conversationId}` : undefined,
+          }),
         });
       } catch (_) {}
     }

@@ -16,7 +16,7 @@ import UserNotifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
         let splashConfig = EasySplashNativeConfig(
-            duration: 5.8,
+            duration: 1.4,
             themeMode: "system",
             text: "Copyright © 2026 Yousef Mohamed",
             backgroundLightHex: "#F4F5F7",
@@ -54,6 +54,8 @@ import UserNotifications
         )
         splashCoordinator = EasySplashCoordinator(window: window, config: splashConfig)
         splashCoordinator?.presentIfNeeded()
+
+    UNUserNotificationCenter.current().delegate = self
 
     GeneratedPluginRegistrant.register(with: self)
     if let registrar = registrar(forPlugin: "ChatNotificationDismissal") {
@@ -929,4 +931,3 @@ final class SplashViewController: UIViewController {
     }
 }
 // END SIMPLE_SPLASH_VIEW_SUPPORT
-

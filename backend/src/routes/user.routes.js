@@ -18,6 +18,7 @@ const {
   downloadAvatar,
   logoutUserAllHandler,
   deleteUserHandler,
+  deleteMyAccountHandler,
 } = require("../controllers/user.controller");
 const { requireAuth } = require("../middleware/auth.middleware");
 const { requirePermission } = require("../middleware/permission.middleware");
@@ -128,15 +129,22 @@ router.post(
 router.delete(
   "/me/push-devices",
   [
-    body("token")
-      .isString()
-      .trim()
-      .notEmpty()
-      .withMessage("رمز الإشعارات مطلوب."),
+    body("token").optional().isString().trim(),
+    body("deviceId").optional().isString().trim(),
+    body().custom((value, { req }) => {
+      const token = String(req.body?.token || "").trim();
+      const deviceId = String(req.body?.deviceId || "").trim();
+      if (!token && !deviceId) {
+        throw new Error("رمز الإشعارات أو معرّف الجهاز مطلوب.");
+      }
+      return true;
+    }),
   ],
   validateRequest,
   unregisterMyPushDevice,
 );
+
+router.delete("/me", deleteMyAccountHandler);
 
 router.get("/export", requireUserManagementRead, exportUsersHandler);
 router.get("/batch-templates", requireUserManagementRead, getBatchJobTemplatesHandler);

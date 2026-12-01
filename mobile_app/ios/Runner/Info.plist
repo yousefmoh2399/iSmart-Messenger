@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -12,6 +14,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>iSmart Messenger</string>
 	<key>CFBundlePackageType</key>
@@ -22,23 +29,48 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>LSRequiresIPhoneOS</key>
-	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>NSCameraUsageDescription</key>
-	<string>يحتاج التطبيق إلى الكاميرا لمسح المستندات ضوئيًا وقراءة أكواد QR والباركود. / Camera access is required to scan documents and QR codes.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>يحتاج التطبيق للوصول إلى الصور لاختيار المستندات وإرسال المرفقات في المحادثة. / Photo library access is required to attach images and scan documents from gallery.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>يحتاج التطبيق لإذن حفظ المستندات والصور الممسوحة في مكتبة الصور. / Photo library permission is required to save scanned documents and photos.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>يحتاج التطبيق إلى إذن الميكروفون لتسجيل الرسائل الصوتية داخل المحادثة. / Microphone access is required to record voice notes in chat.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>http</string>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>sms</string>
+		<string>whatsapp</string>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>يحتاج التطبيق إلى الكاميرا لمسح المستندات ضوئيًا وقراءة أكواد QR والتقاط الصور. / Camera access is required to scan documents, read QR codes, and take photos.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>يحتاج التطبيق إلى الوصول للشبكة المحلية للاتصال بخادم العمل الداخلي. / The app uses the local network to connect to your workplace server.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>يحتاج التطبيق إلى إذن الميكروفون لتسجيل الرسائل الصوتية داخل المحادثات. / Microphone access is required to record voice notes in chat.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>يحتاج التطبيق لإذن حفظ المستندات والصور في مكتبة الصور. / Photo library permission is required to save scanned documents and photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يحتاج التطبيق للوصول إلى الصور لإرسال المرفقات واستيراد المستندات وحفظ الصور في المعرض. / Photo library access is required to attach, import, and save images.</string>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -56,9 +88,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true/>
-	<key>UIApplicationSupportsIndirectInputEvents</key>
-	<true/>
 </dict>
 </plist>
