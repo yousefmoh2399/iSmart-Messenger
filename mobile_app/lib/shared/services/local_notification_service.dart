@@ -6,12 +6,12 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/api_base_url_store.dart';
 import '../../core/settings/user_preferences.dart';
+import '../../features/auth/data/auth_repository.dart';
 import '../../core/settings/user_preferences_store.dart';
 import 'permission_request_coordinator.dart';
 
@@ -23,10 +23,6 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
 
   final input = response.input?.trim();
   final actionId = response.actionId;
-  debugPrint(
-    '[BgNotificationReply] Received notification action: $actionId, input: "$input"',
-  );
-
   if (actionId != 'reply_action' || input == null || input.isEmpty) {
     debugPrint(
       '[BgNotificationReply] Ignored: not a valid reply action or empty input',
@@ -58,70 +54,20 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
     return;
   }
 
+  HttpClient? client;
   try {
-    final prefs = await SharedPreferences.getInstance();
-
-    // 1. Resolve Auth Token reliably across SharedPreferences and FlutterSecureStorage
-    String? token;
-    final sessionV1 = prefs.getString('auth_session_v1');
-    if (sessionV1 != null && sessionV1.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(sessionV1);
-        if (decoded is Map) {
-          token = decoded['accessToken']?.toString();
-        }
-      } catch (_) {}
-    }
-    token ??= prefs.getString('auth_token');
-    if (token == null || token.isEmpty) {
-      final legacySession = prefs.getString('auth_session');
-      if (legacySession != null && legacySession.isNotEmpty) {
-        try {
-          final decoded = jsonDecode(legacySession);
-          if (decoded is Map) {
-            token = decoded['accessToken']?.toString();
-          }
-        } catch (_) {}
-      }
-    }
-    if (token == null || token.isEmpty) {
-      try {
-        const secureStorage = FlutterSecureStorage();
-        final secureSession = await secureStorage.read(key: 'auth_session_v1');
-        if (secureSession != null && secureSession.isNotEmpty) {
-          final decoded = jsonDecode(secureSession);
-          if (decoded is Map) {
-            token = decoded['accessToken']?.toString();
-          }
-        }
-        token ??= await secureStorage.read(key: 'auth_token');
-      } catch (e) {
-        debugPrint('[BgNotificationReply] FlutterSecureStorage error: $e');
-      }
-    }
-    if (token == null || token.isEmpty) {
-      debugPrint(
-        '[BgNotificationReply] Aborting: no authenticated token found',
-      );
-      return;
-    }
-
-    // 2. Resolve Base URL reliably using ApiBaseUrlStore
     final baseUrl = await ApiBaseUrlStore().load();
-    debugPrint(
-      '[BgNotificationReply] Base URL: $baseUrl | Posting for conv: $conversationId',
+    final token = await AuthRepository.readStoredAccessToken(
+      serverBaseUrl: baseUrl,
     );
+    if (token == null) return;
 
-    // 3. Post message to backend with badCertificateCallback and timeouts
     final uri = Uri.parse(
       '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/chat/messages',
     );
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 15)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-
+    client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     final request = await client.postUrl(uri);
+    request.followRedirects = false;
     request.headers.contentType = ContentType.json;
     request.headers.set('Authorization', 'Bearer $token');
     final clientMsgId = 'bg_reply_${DateTime.now().millisecondsSinceEpoch}';
@@ -138,14 +84,12 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
 
     request.write(jsonEncode(requestBody));
     final res = await request.close().timeout(const Duration(seconds: 15));
-    final resBody = await utf8
-        .decodeStream(res)
-        .timeout(const Duration(seconds: 5));
-    debugPrint('[BgNotificationReply] Server HTTP ${res.statusCode}: $resBody');
-    client.close();
-  } catch (e, stack) {
-    debugPrint('[BgNotificationReply] Exception during send: $e\n$stack');
+    await res.drain<void>().timeout(const Duration(seconds: 5));
+    debugPrint('[BgNotificationReply] Server HTTP ${res.statusCode}');
+  } catch (_) {
+    debugPrint('[BgNotificationReply] Unable to send notification reply');
   } finally {
+    client?.close(force: true);
     // Always dismiss notification and summary to stop Android's infinite progress spinner!
     try {
       final plugin = FlutterLocalNotificationsPlugin();

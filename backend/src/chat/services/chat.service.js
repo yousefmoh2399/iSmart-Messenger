@@ -1792,20 +1792,49 @@ async function deleteConversation(
   };
 }
 
+function messageHistoryWindow(conversation, userId, memberState) {
+  const clearHistoryAt = memberState?.clearHistoryAt;
+  const isMember = (conversation.members || []).some(
+    (member) => getObjectIdString(member) === userId,
+  );
+  const isAudience = isMember || ["department", "broadcast"].includes(conversation.type);
+  const isBlocked = (conversation.blockedMembers || []).some(
+    (member) => getObjectIdString(member) === userId,
+  );
+  const status = memberState?.membershipStatus || (isAudience ? "active" : "removed");
+  const isActive = isAudience && status === "active" && !isBlocked;
+  const cutoff = !isActive && (memberState?.removedAt || memberState?.leftAt || memberState?.blockedAt);
+  return {
+    ...(clearHistoryAt ? { $gt: new Date(clearHistoryAt) } : {}),
+    ...(cutoff ? { $lte: new Date(cutoff) } : {}),
+  };
+}
+
+async function assertMessageReadAccess(currentUser, conversation, message) {
+  const userId = getObjectIdString(currentUser.id || currentUser._id);
+  const memberState = await getConversationState(userId, conversation._id);
+  await assertConversationAccess(currentUser, conversation, memberState);
+  const window = messageHistoryWindow(conversation, userId, memberState);
+  const isSender = getObjectIdString(message.senderId) === userId;
+  const inBroadcastAudience = conversation.type !== "broadcast" ||
+    canUserViewAllBroadcastMessages(currentUser, conversation) || isSender ||
+    (message.deliveredTo || []).some((receipt) => getObjectIdString(receipt.userId) === userId);
+  if ((!isSender && message.isScheduled) || !inBroadcastAudience ||
+      (window.$gt && message.createdAt <= window.$gt) ||
+      (window.$lte && message.createdAt > window.$lte)) {
+    throw new ApiError(404, "Message not found.");
+  }
+}
+
 async function listMessagesForConversation(
   currentUser,
   conversationId,
   { cursor = null, messageId = null, limit = 50, isScheduled = false } = {},
 ) {
   const conversation = await getConversationById(conversationId);
-  await assertConversationAccess(currentUser, conversation);
-  const memberState = await getConversationState(
-    currentUser.id,
-    conversationId,
-  );
-  const clearHistoryAt = memberState?.clearHistoryAt
-    ? new Date(memberState.clearHistoryAt)
-    : null;
+  const currentUserId = getObjectIdString(currentUser.id || currentUser._id);
+  const memberState = await getConversationState(currentUserId, conversationId);
+  await assertConversationAccess(currentUser, conversation, memberState);
 
   const pageSize = Math.max(1, Math.min(Number(limit || 50), 100));
   const query = {
@@ -1813,7 +1842,6 @@ async function listMessagesForConversation(
     isDeleted: { $ne: true },
     isScheduled: isScheduled ? true : { $ne: true },
   };
-  const currentUserId = getObjectIdString(currentUser.id || currentUser._id);
   if (isScheduled) {
     query.senderId = currentUserId;
   }
@@ -1829,31 +1857,8 @@ async function listMessagesForConversation(
     query._id = { $lt: cursor };
   }
 
-  if (conversationId && conversation) {
-    const memberIdsList = (conversation.members || []).map(getObjectIdString).filter(Boolean);
-    const isCurrentlyInMembers = memberIdsList.includes(currentUserId);
-    const isBlocked = (conversation.blockedMembers || []).some((b) => getObjectIdString(b) === currentUserId);
-    const isDept = conversation.type === "department";
-    const isBcast = conversation.type === "broadcast";
-    const isMemberOrValidAudience = isCurrentlyInMembers || isDept || isBcast;
-    const effectiveStatus = memberState?.membershipStatus || (isMemberOrValidAudience ? "active" : "removed");
-    const isCurrentlyActiveMember = (isMemberOrValidAudience || isCurrentlyInMembers) && effectiveStatus === "active" && !isBlocked;
-    const isNonActive = !isCurrentlyActiveMember;
-
-    const cutoffDate = isNonActive && (memberState?.removedAt || memberState?.leftAt || memberState?.blockedAt)
-      ? new Date(memberState.removedAt || memberState.leftAt || memberState.blockedAt)
-      : null;
-
-    if (cutoffDate && clearHistoryAt) {
-      query.createdAt = { $gt: clearHistoryAt, $lte: cutoffDate };
-    } else if (cutoffDate) {
-      query.createdAt = { $lte: cutoffDate };
-    } else if (clearHistoryAt) {
-      query.createdAt = { $gt: clearHistoryAt };
-    }
-  } else if (clearHistoryAt) {
-    query.createdAt = { $gt: clearHistoryAt };
-  }
+  const historyWindow = messageHistoryWindow(conversation, currentUserId, memberState);
+  if (Object.keys(historyWindow).length > 0) query.createdAt = historyWindow;
 
   const messages = await Message.find(query)
     .sort({ _id: -1 })
@@ -2674,7 +2679,7 @@ async function markMessageSeen(currentUser, messageId) {
   }
 
   const conversation = await getConversationById(message.conversationId);
-  await assertConversationAccess(currentUser, conversation);
+  await assertMessageReadAccess(currentUser, conversation, message);
 
   const seen = (message.seenBy || []).some(
     (entry) => entry.userId.toString() === currentUser.id,
@@ -3708,11 +3713,21 @@ async function getMessageAttachment(
   { requireDownload = false } = {},
 ) {
   const conversation = await getConversationById(conversationId);
-  await assertConversationAccess(currentUser, conversation);
+  const userId = getObjectIdString(currentUser.id || currentUser._id);
+  const memberState = await getConversationState(userId, conversationId);
+  await assertConversationAccess(currentUser, conversation, memberState);
+  const historyWindow = messageHistoryWindow(conversation, userId, memberState);
 
   const message = await Message.findOne({
     conversationId,
     isDeleted: { $ne: true },
+    ...(Object.keys(historyWindow).length > 0 ? { createdAt: historyWindow } : {}),
+    $and: [
+      { $or: [{ isScheduled: { $ne: true } }, { senderId: userId }] },
+      ...(conversation.type === "broadcast" && !canUserViewAllBroadcastMessages(currentUser, conversation)
+        ? [getBroadcastRecipientVisibilityQuery(userId)]
+        : []),
+    ],
     storedFilePath: {
       $regex: `${storedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
     },
@@ -3747,7 +3762,7 @@ async function requestAttachmentRehydrate(currentUser, messageId) {
   }
 
   const conversation = await getConversationById(message.conversationId);
-  await assertConversationAccess(currentUser, conversation);
+  await assertMessageReadAccess(currentUser, conversation, message);
 
   const archive = normalizeAttachmentArchiveMetadata(message.metadata);
   if (!archive) {
@@ -4760,7 +4775,7 @@ async function getMessageReadReceipts(currentUser, messageId) {
   }
 
   const conversation = await getConversationById(message.conversationId);
-  await assertConversationAccess(currentUser, conversation);
+  await assertMessageReadAccess(currentUser, conversation, message);
 
   const senderIdStr = (message.senderId?._id || message.senderId)?.toString();
 

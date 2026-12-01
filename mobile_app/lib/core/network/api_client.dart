@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../features/auth/data/auth_repository.dart';
@@ -27,28 +25,47 @@ class ApiClient {
         ),
       ),
       _authRepository = authRepository {
-    if (!kIsWeb && dio.httpClientAdapter is IOHttpClientAdapter) {
-      (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-        final client = HttpClient();
-        client.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
-    }
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final requestPath = options.path.toLowerCase();
+          final requestPath = options.uri.path.toLowerCase();
+          final isAuthEndpoint = const {
+            '/api/auth/login',
+            '/api/auth/logout',
+            '/api/auth/refresh',
+          }.contains(requestPath);
           final isPublic =
-              requestPath.contains('/api/auth/login') ||
-              requestPath.contains('/api/auth/logout') ||
-              requestPath.contains('/api/auth/refresh') ||
-              requestPath.contains('/api/app-settings') ||
-              requestPath.contains('/health');
+              isAuthEndpoint ||
+              requestPath == '/api/app-settings' ||
+              requestPath.startsWith('/api/app-settings/') ||
+              requestPath == '/health';
 
           options.extra['requiresAuth'] ??= !isPublic;
-
-          String? tokenFingerprint;
+          final carriesCredentials =
+              isAuthEndpoint ||
+              options.headers.containsKey('Authorization') ||
+              (_authRepository != null &&
+                  options.extra['requiresAuth'] == true);
+          if (carriesCredentials) {
+            final server = Uri.tryParse(options.baseUrl);
+            final target = options.uri;
+            if (server == null ||
+                target.scheme != server.scheme ||
+                target.host != server.host ||
+                target.port != server.port ||
+                target.userInfo.isNotEmpty) {
+              handler.reject(
+                _apiExceptionDioError(
+                  options,
+                  const ApiException(
+                    'تم حظر إرسال بيانات الجلسة إلى خادم مختلف.',
+                  ),
+                ),
+              );
+              return;
+            }
+            options.followRedirects = false;
+          }
 
           if (_authRepository != null &&
               options.extra['requiresAuth'] == true) {
@@ -69,45 +86,12 @@ class ApiClient {
               options.headers['Authorization'] = 'Bearer $token';
               final generation = await _authRepository.getGeneration();
               options.extra['tokenGenerationUsed'] = generation;
-              tokenFingerprint =
-                  '${token.length}:${token.substring(max(0, token.length - 6))}';
             } catch (error) {
-              final mapped = error is ApiException
-                  ? error
-                  : mapError(error);
+              final mapped = error is ApiException ? error : mapError(error);
               handler.reject(_apiExceptionDioError(options, mapped));
               return;
             }
           }
-
-          if (tokenFingerprint == null &&
-              options.headers.containsKey('Authorization')) {
-            final authHeader = options.headers['Authorization'] as String?;
-            if (authHeader != null && authHeader.startsWith('Bearer ')) {
-              final tokenVal = authHeader.substring(7).trim();
-              if (tokenVal.isNotEmpty && tokenVal.toLowerCase() != 'null') {
-                tokenFingerprint =
-                    '${tokenVal.length}:${tokenVal.substring(max(0, tokenVal.length - 6))}';
-              }
-            }
-          }
-
-          final time = DateTime.now().toIso8601String();
-          final source = options.extra['requestSource'] ?? 'unknown';
-          final hasAuth = options.headers.containsKey('Authorization');
-          final retryCount = (options.extra['authRetryCount'] as int?) ?? 0;
-          final gen = options.extra['tokenGenerationUsed'] ?? 'null';
-
-          debugPrint(
-            '[API]\n'
-            'time=$time\n'
-            'source=$source\n'
-            '${options.method} ${options.path}\n'
-            'auth=$hasAuth\n'
-            'token=$tokenFingerprint\n'
-            'generation=$gen\n'
-            'authRetryCount=$retryCount',
-          );
 
           final isTransferEndpoint =
               options.data is FormData ||
@@ -119,7 +103,8 @@ class ApiClient {
               requestPath.contains('/updates') ||
               requestPath.contains('/chat/messages') ||
               requestPath.contains('/documents');
-          final isFastEndpoint = requestPath.contains('/auth/login') ||
+          final isFastEndpoint =
+              requestPath.contains('/auth/login') ||
               requestPath.contains('/auth/register') ||
               requestPath.contains('/health');
           if (options.extra['boundedUpdateRequest'] == true) {
@@ -202,7 +187,11 @@ class ApiClient {
               requestOptions.path.toLowerCase().contains('/transfers') ||
               requestOptions.path.toLowerCase().contains('/upload');
 
-          if (isNetworkError && !alreadyRetriedNetwork && !isTransferEndpoint) {
+          final method = requestOptions.method.toUpperCase();
+          if (isNetworkError &&
+              !alreadyRetriedNetwork &&
+              !isTransferEndpoint &&
+              (method == 'GET' || method == 'HEAD')) {
             requestOptions.extra['retriedNetwork'] = true;
             await Future.delayed(const Duration(seconds: 2));
             try {
@@ -375,7 +364,8 @@ class ApiClient {
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.connectionError) {
         final reqPath = error.requestOptions.path.toLowerCase();
-        final isTransfer = error.requestOptions.data is FormData ||
+        final isTransfer =
+            error.requestOptions.data is FormData ||
             error.requestOptions.extra['isTransfer'] == true ||
             reqPath.contains('/download') ||
             reqPath.contains('/upload') ||

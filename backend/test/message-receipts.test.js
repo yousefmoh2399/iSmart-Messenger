@@ -150,3 +150,47 @@ test("nudge claims an unread direct message once before notifying only the other
   assert.equal(events[0].event, "message_nudge");
   assert.equal(events[0].data.messageId, messageId);
 });
+
+test("receipts honour broadcast audience and the member's visible history", async (t) => {
+  const Message = require("../src/chat/models/message.model");
+  const Conversation = require("../src/chat/models/conversation.model");
+  const MemberState = require("../src/chat/models/conversation-member-state.model");
+  const conversationId = "66f000000000000000000099";
+  const senderId = "66f000000000000000000001";
+  const recipientId = "66f000000000000000000002";
+  const messageId = "66f000000000000000000010";
+  const sender = { _id: senderId, username: "sender" };
+  const recipient = { _id: recipientId, username: "recipient" };
+  const sentAt = new Date("2026-10-04T12:00:00Z");
+  const currentUser = { id: recipientId, role: "user" };
+  const message = {
+    _id: messageId,
+    conversationId,
+    senderId,
+    createdAt: sentAt,
+    seenBy: [],
+    deliveredTo: [],
+  };
+  let memberState = null;
+  t.mock.method(Message, "findById", () => ({
+    populate() { return this; },
+    exec: async () => message,
+  }));
+  t.mock.method(Conversation, "findOne", () => ({
+    populate() { return this; },
+    exec: async () => ({
+      _id: conversationId,
+      type: "broadcast",
+      createdBy: senderId,
+      members: [sender, recipient],
+    }),
+  }));
+  t.mock.method(MemberState, "findOne", () => ({ lean: async () => memberState }));
+
+  await assert.rejects(getMessageReadReceipts(currentUser, messageId), { statusCode: 404 });
+  message.deliveredTo = [{ userId: recipient, at: sentAt }];
+  const receipts = await getMessageReadReceipts(currentUser, messageId);
+  assert.equal(receipts.deliveredTo[0]._id, recipientId);
+  memberState = { membershipStatus: "active", clearHistoryAt: sentAt };
+  await assert.rejects(getMessageReadReceipts(currentUser, messageId), { statusCode: 404 });
+});

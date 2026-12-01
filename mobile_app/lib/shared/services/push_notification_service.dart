@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/config/api_base_url_store.dart';
 import '../../core/network/api_client.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../firebase_options.dart';
@@ -39,14 +40,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    final session =
-        prefs.getString('auth_session_v1') ?? prefs.getString('auth_session');
-    final token = prefs.getString('auth_token');
-    final isLoggedOut =
-        (session == null || session.isEmpty) &&
-        (token == null || token.isEmpty);
-    if (isLoggedOut) {
+    final baseUrl = await ApiBaseUrlStore().load();
+    if (await AuthRepository.readStoredAccessToken(serverBaseUrl: baseUrl) ==
+        null) {
       await plugin.cancelAll();
       return;
     }
@@ -172,7 +168,9 @@ class PushNotificationService {
         _emitOpenedPayload(_messagePayload(initialMessage));
       }
     } catch (error) {
-      debugPrint('[PushNotificationService] Could not read launch notification: $error');
+      debugPrint(
+        '[PushNotificationService] Could not read launch notification: $error',
+      );
     }
   }
 

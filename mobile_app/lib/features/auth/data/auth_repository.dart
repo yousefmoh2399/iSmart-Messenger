@@ -24,13 +24,9 @@ class AuthRepository {
   final ApiClient _apiClient;
   final VoidCallback? onSessionCredentialsChanged;
   final VoidCallback? onSessionCleared;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      encryptedSharedPreferences: true,
-    ),
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock,
-    ),
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
   Future<Map<String, String>>? _tokenRefreshFuture;
   DateTime? _lastSuccessfulRefreshAt;
@@ -48,91 +44,143 @@ class AuthRepository {
 
   StoredAuthSession? _cachedSession;
   bool _isSessionLoaded = false;
+  static Future<void> _storageTail = Future<void>.value();
 
-  Future<StoredAuthSession?> _readSession() async {
-    if (_isSessionLoaded) return _cachedSession;
+  Future<T> _withStorage<T>(Future<T> Function() operation) {
+    final result = _storageTail.then((_) => operation());
+    _storageTail = result.then<void>((_) {}, onError: (_, __) {});
+    return result;
+  }
 
-    try {
-      final secureVal = await _storage.read(key: _sessionKey);
-      if (secureVal != null && secureVal.isNotEmpty) {
-        _cachedSession = StoredAuthSession.fromJson(
-          jsonDecode(secureVal) as Map<String, dynamic>,
-        );
+  Future<StoredAuthSession?> _readSession() {
+    if (_isSessionLoaded) return Future.value(_cachedSession);
+    return _withStorage(() async {
+      if (!_isSessionLoaded) {
+        _cachedSession = await _loadStoredSession();
         _isSessionLoaded = true;
+      }
+      return _cachedSession;
+    });
+  }
+
+  static StoredAuthSession? _decodeSession(String? value) {
+    if (value == null || value.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is! Map<String, dynamic>) return null;
+      if ([
+        'accessToken',
+        'refreshToken',
+        'userId',
+      ].any((key) => decoded[key] != null && decoded[key] is! String)) {
+        return null;
+      }
+      return StoredAuthSession.fromJson(decoded);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static String _originOf(String baseUrl) => Uri.parse(baseUrl).origin;
+  String get _serverOrigin => _originOf(_apiClient.dio.options.baseUrl);
+
+  static Future<String?> readStoredAccessToken({
+    required String serverBaseUrl,
+  }) async {
+    final session = _decodeSession(await _storage.read(key: _sessionKey));
+    if (session == null ||
+        session.serverOrigin != _originOf(serverBaseUrl) ||
+        session.accessToken.isEmpty) {
+      return null;
+    }
+    return session.accessToken;
+  }
+
+  Future<StoredAuthSession?> _loadStoredSession() async {
+    final currentValue = await _storage.read(key: _sessionKey);
+    if (currentValue != null) {
+      final current = _decodeSession(currentValue);
+      if (current != null && current.serverOrigin == null) {
+        await _persistSession(current);
         return _cachedSession;
       }
-    } catch (error) {
-      debugPrint('[AuthRepository] SecureStorage read error: $error');
+      await _removeUnencryptedCredentials();
+      return current?.serverOrigin == _serverOrigin ? current : null;
     }
 
-    // Persistent backup fallback: check SharedPreferences if KeyStore lost state
-    try {
+    final legacyAccess = await _storage.read(key: _tokenKey);
+    final legacyRefresh = await _storage.read(key: _refreshTokenKey);
+    final StoredAuthSession? legacy;
+    if (legacyAccess != null || legacyRefresh != null) {
+      legacy = StoredAuthSession(
+        accessToken: legacyAccess ?? '',
+        refreshToken: legacyRefresh ?? '',
+        userId: '',
+        generation: 0,
+      );
+    } else {
       final prefs = await SharedPreferences.getInstance();
-      final backupVal = prefs.getString(_sessionKey);
-      if (backupVal != null && backupVal.isNotEmpty) {
-        final parsed = StoredAuthSession.fromJson(
-          jsonDecode(backupVal) as Map<String, dynamic>,
-        );
-        if (parsed.accessToken.isNotEmpty || parsed.refreshToken.isNotEmpty) {
-          _cachedSession = parsed;
-          _isSessionLoaded = true;
-          try {
-            await _storage.write(key: _sessionKey, value: backupVal);
-          } catch (_) {}
-          return _cachedSession;
-        }
-      }
-    } catch (_) {}
-
-    try {
-      final legacyAccess = await _storage.read(key: _tokenKey);
-      final legacyRefresh = await _storage.read(key: _refreshTokenKey);
-      if (legacyAccess != null || legacyRefresh != null) {
-        final session = StoredAuthSession(
-          accessToken: legacyAccess ?? '',
-          refreshToken: legacyRefresh ?? '',
-          userId: '',
-          generation: 0,
-        );
-        final jsonStr = jsonEncode(session.toJson());
-        await _storage.write(key: _sessionKey, value: jsonStr);
-        final verify = await _storage.read(key: _sessionKey);
-        if (verify != null && verify.isNotEmpty) {
-          await _clearLegacyTokens();
-        }
-        _cachedSession = session;
-        _isSessionLoaded = true;
-        return session;
-      }
-    } catch (_) {}
-
-    _isSessionLoaded = true;
-    return null;
+      legacy =
+          _decodeSession(prefs.getString(_sessionKey)) ??
+          _decodeSession(prefs.getString('auth_session'));
+    }
+    if (legacy != null) await _persistSession(legacy);
+    return _cachedSession;
   }
 
-  Future<void> _writeSession(StoredAuthSession session) async {
-    _cachedSession = (session.accessToken.isNotEmpty || session.refreshToken.isNotEmpty)
-        ? session
+  Future<void> _writeSession(
+    StoredAuthSession session, {
+    StoredAuthSession? replacing,
+  }) => _withStorage(() async {
+    if (replacing != null) {
+      final onDisk = _decodeSession(await _storage.read(key: _sessionKey));
+      if (!identical(_cachedSession, replacing) ||
+          onDisk?.serverOrigin != _serverOrigin ||
+          onDisk?.accessToken != replacing.accessToken ||
+          onDisk?.refreshToken != replacing.refreshToken) {
+        throw const ApiException(
+          'تغيّرت الجلسة أثناء التجديد.',
+          statusCode: 409,
+        );
+      }
+    }
+    await _persistSession(session);
+  });
+
+  Future<void> _persistSession(StoredAuthSession session) async {
+    final boundSession = StoredAuthSession(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      userId: session.userId,
+      generation: session.generation,
+      serverOrigin: _serverOrigin,
+    );
+    await _storage.write(
+      key: _sessionKey,
+      value: jsonEncode(boundSession.toJson()),
+    );
+    _cachedSession =
+        session.accessToken.isNotEmpty || session.refreshToken.isNotEmpty
+        ? boundSession
         : null;
     _isSessionLoaded = true;
-    final jsonStr = jsonEncode(session.toJson());
-    await _storage.write(key: _sessionKey, value: jsonStr);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (session.accessToken.isNotEmpty || session.refreshToken.isNotEmpty) {
-        await prefs.setString(_sessionKey, jsonStr);
-      } else {
-        await prefs.remove(_sessionKey);
-      }
-    } catch (_) {}
-    await _clearLegacyTokens();
-  }
-
-  Future<void> _clearLegacyTokens() async {
     try {
       await _storage.delete(key: _tokenKey);
       await _storage.delete(key: _refreshTokenKey);
     } catch (_) {}
+    await _removeUnencryptedCredentials();
+  }
+
+  static Future<void> _removeUnencryptedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in [
+      _sessionKey,
+      'auth_session',
+      _tokenKey,
+      _refreshTokenKey,
+    ]) {
+      await prefs.remove(key);
+    }
   }
 
   Future<String> _loadOrCreateDeviceUid() async {
@@ -182,7 +230,9 @@ class AuthRepository {
               : 'كمبيوتر المكتب Windows';
         } else if (os == 'macos') {
           platform = 'macos';
-          deviceName = cleanHost.isNotEmpty ? 'جهاز Mac ($cleanHost)' : 'جهاز Mac';
+          deviceName = cleanHost.isNotEmpty
+              ? 'جهاز Mac ($cleanHost)'
+              : 'جهاز Mac';
         } else if (os == 'linux') {
           platform = 'linux';
           deviceName = cleanHost.isNotEmpty
@@ -212,8 +262,7 @@ class AuthRepository {
     onSessionCredentialsChanged?.call();
   }
 
-  Future<void> _clearSession() async {
-    _cachedSession = null;
+  Future<void> _clearSession({StoredAuthSession? replacing}) async {
     await _writeSession(
       const StoredAuthSession(
         accessToken: '',
@@ -221,11 +270,8 @@ class AuthRepository {
         userId: '',
         generation: 0,
       ),
+      replacing: replacing,
     );
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_sessionKey);
-    } catch (_) {}
     await _clearCachedUser();
     _notifySessionCredentialsChanged();
     onSessionCleared?.call();
@@ -277,7 +323,8 @@ class AuthRepository {
               }
             } catch (refreshError) {
               final refreshMapped = _apiClient.mapError(refreshError);
-              if (refreshMapped.isUnauthorized && _isConfirmedRevocation(refreshError)) {
+              if (refreshMapped.isUnauthorized &&
+                  _isConfirmedRevocation(refreshError)) {
                 await _clearSession();
               }
             }
@@ -307,7 +354,8 @@ class AuthRepository {
           }
         } catch (refreshError) {
           final refreshMapped = _apiClient.mapError(refreshError);
-          if (refreshMapped.isUnauthorized && _isConfirmedRevocation(refreshError)) {
+          if (refreshMapped.isUnauthorized &&
+              _isConfirmedRevocation(refreshError)) {
             await _clearSession();
             return null;
           }
@@ -484,12 +532,9 @@ class AuthRepository {
   }
 
   Future<Map<String, String>> _refreshTokenInternal() async {
-    final rToken = await getRefreshToken();
+    final refreshingSession = await _readSession();
+    final rToken = refreshingSession?.refreshToken;
     if (rToken == null || rToken.trim().isEmpty) {
-      final aToken = await getToken();
-      if (aToken == null || aToken.isEmpty) {
-        await _clearSession();
-      }
       throw const ApiException(
         'لا يوجد رمز تجديد الجلسة. سجّل الدخول مرة أخرى.',
         statusCode: 401,
@@ -521,14 +566,14 @@ class AuthRepository {
         );
       }
 
-      final session = await _readSession();
       await _writeSession(
         StoredAuthSession(
           accessToken: newToken,
           refreshToken: newRefreshToken,
-          userId: session?.userId ?? '',
-          generation: (session?.generation ?? 0) + 1,
+          userId: refreshingSession!.userId,
+          generation: refreshingSession.generation + 1,
         ),
+        replacing: refreshingSession,
       );
       _notifySessionCredentialsChanged();
       _lastSuccessfulRefreshAt = DateTime.now().toUtc();
@@ -537,8 +582,10 @@ class AuthRepository {
       return {'token': newToken, 'refreshToken': newRefreshToken};
     } catch (error) {
       final mapped = _apiClient.mapError(error);
-      if (mapped.isUnauthorized && _isConfirmedRevocation(error)) {
-        await _clearSession();
+      if (identical(_cachedSession, refreshingSession) &&
+          mapped.isUnauthorized &&
+          _isConfirmedRevocation(error)) {
+        await _clearSession(replacing: refreshingSession);
       }
       throw mapped;
     }
@@ -649,26 +696,25 @@ class AuthRepository {
         if (jobTitle != null) 'jobTitle': jobTitle,
         if (password != null && password.trim().isNotEmpty)
           'password': password,
-        if (deviceUid != null && deviceUid.isNotEmpty)
-          'deviceUid': deviceUid,
+        if (deviceUid != null && deviceUid.isNotEmpty) 'deviceUid': deviceUid,
       },
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
     final userRaw = response.data?['user'] ?? response.data;
-    final user = AppUser.fromJson(
-      userRaw as Map<String, dynamic>,
-    );
+    final user = AppUser.fromJson(userRaw as Map<String, dynamic>);
     final newToken = response.data?['token'] as String?;
     final newRefreshToken = response.data?['refreshToken'] as String?;
     if (newToken != null && newRefreshToken != null) {
       final currentSession = await _readSession();
       final nextGen = (currentSession?.generation ?? 0) + 1;
-      await _writeSession(StoredAuthSession(
-        accessToken: newToken,
-        refreshToken: newRefreshToken,
-        userId: user.id,
-        generation: nextGen,
-      ));
+      await _writeSession(
+        StoredAuthSession(
+          accessToken: newToken,
+          refreshToken: newRefreshToken,
+          userId: user.id,
+          generation: nextGen,
+        ),
+      );
       onSessionCredentialsChanged?.call();
     }
     await _saveCachedUser(user);
@@ -735,7 +781,8 @@ class AuthRepository {
           '/api/auth/logout',
           data: {
             'deviceUid': deviceUid,
-            if (pushToken != null && pushToken.isNotEmpty) 'pushToken': pushToken,
+            if (pushToken != null && pushToken.isNotEmpty)
+              'pushToken': pushToken,
           },
           options: Options(
             headers: {'Authorization': 'Bearer $token'},
@@ -780,16 +827,22 @@ class AuthRepository {
 
   Future<void> _saveCachedUser(AppUser user) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('${_cachedUserKey}_origin', _serverOrigin);
     await prefs.setString(_cachedUserKey, jsonEncode(user.toJson()));
   }
 
   Future<void> _clearCachedUser() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_cachedUserKey);
+    await prefs.remove('${_cachedUserKey}_origin');
   }
 
   Future<AppUser?> loadCachedUser() async {
+    final session = await _readSession();
+    if (session == null) return null;
     final prefs = await SharedPreferences.getInstance();
+    final cachedOrigin = prefs.getString('${_cachedUserKey}_origin');
+    if (cachedOrigin != null && cachedOrigin != _serverOrigin) return null;
     final raw = prefs.getString(_cachedUserKey);
     if (raw == null || raw.trim().isEmpty) {
       return null;
@@ -799,7 +852,8 @@ class AuthRepository {
       if (decoded is! Map<String, dynamic>) {
         return null;
       }
-      return AppUser.fromJson(decoded);
+      final user = AppUser.fromJson(decoded);
+      return session.userId.isEmpty || session.userId == user.id ? user : null;
     } catch (_) {
       return null;
     }
@@ -1028,18 +1082,21 @@ class StoredAuthSession {
     required this.refreshToken,
     required this.userId,
     required this.generation,
+    this.serverOrigin,
   });
 
   final String accessToken;
   final String refreshToken;
   final String userId;
   final int generation;
+  final String? serverOrigin;
 
   Map<String, dynamic> toJson() => {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
     'userId': userId,
     'generation': generation,
+    if (serverOrigin != null) 'serverOrigin': serverOrigin,
   };
 
   factory StoredAuthSession.fromJson(Map<String, dynamic> json) {
@@ -1047,7 +1104,10 @@ class StoredAuthSession {
       accessToken: json['accessToken'] as String? ?? '',
       refreshToken: json['refreshToken'] as String? ?? '',
       userId: json['userId'] as String? ?? '',
-      generation: (json['generation'] as num?)?.toInt() ?? 0,
+      generation: json['generation'] is num
+          ? (json['generation'] as num).toInt()
+          : 0,
+      serverOrigin: json['serverOrigin'] as String?,
     );
   }
 }
