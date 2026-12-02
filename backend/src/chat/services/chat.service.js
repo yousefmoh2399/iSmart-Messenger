@@ -539,14 +539,20 @@ async function serializeConversation(
     ? new Date(memberState.removedAt || memberState.leftAt || memberState.blockedAt)
     : null;
 
-  if (cutoffDate) {
+  const lastMessageHidden = (conversation.lastMessage?.hiddenFor || [])
+    .some((id) => getObjectIdString(id) === currentUserIdStr);
+  if (cutoffDate || lastMessageHidden) {
     const lastHistMessage = await Message.findOne({
       conversationId: conversation._id,
       isDeleted: { $ne: true },
-      createdAt: {
-        $lte: cutoffDate,
-        ...(clearHistoryAt ? { $gt: clearHistoryAt } : {}),
-      },
+      isScheduled: { $ne: true },
+      hiddenFor: { $ne: currentUserIdStr },
+      ...(cutoffDate || clearHistoryAt ? {
+        createdAt: {
+          ...(cutoffDate ? { $lte: cutoffDate } : {}),
+          ...(clearHistoryAt ? { $gt: clearHistoryAt } : {}),
+        },
+      } : {}),
       ...(conversation.type === "broadcast"
         ? getBroadcastRecipientVisibilityQuery(currentUserIdStr)
         : {}),
@@ -625,7 +631,8 @@ async function serializeConversation(
       .map((entry) =>
         entry._id ? serializeUserLite(entry) : { id: entry.toString() },
       ),
-    pinnedMessage: conversation.pinnedMessage
+    pinnedMessage: conversation.pinnedMessage && !(conversation.pinnedMessage.hiddenFor || [])
+      .some((id) => getObjectIdString(id) === currentUserIdStr)
       ? {
           content: conversation.pinnedMessage.content || "",
           setBy: getObjectIdString(conversation.pinnedMessage.setBy),
@@ -749,6 +756,7 @@ async function createSystemConversationMessage(conversation, actor, payload) {
   });
 
   conversation.lastMessage = {
+    id: message._id,
     content: message.content,
     senderId: actor.id,
     senderName: actor.fullName || actor.username,
@@ -772,6 +780,7 @@ async function refreshConversationLastMessage(conversationId) {
   const latestMessage = await Message.findOne({
     conversationId,
     isDeleted: { $ne: true },
+    isScheduled: { $ne: true },
   })
     .sort({ createdAt: -1, _id: -1 })
     .populate(
@@ -786,7 +795,7 @@ async function refreshConversationLastMessage(conversationId) {
     { _id: conversationId },
     {
       $set: {
-        lastMessage: nextLastMessage,
+        lastMessage: { ...nextLastMessage, hiddenFor: latestMessage?.hiddenFor || [] },
       },
     },
   );
@@ -1194,6 +1203,8 @@ async function listConversationsForUser(currentUser) {
         const visibleLastMessage = await Message.findOne({
           conversationId: conversation._id,
           isDeleted: { $ne: true },
+          isScheduled: { $ne: true },
+          hiddenFor: { $ne: currentUserId },
           ...getBroadcastRecipientVisibilityQuery(currentUserId),
         })
           .sort({ _id: -1 })
@@ -1725,6 +1736,9 @@ async function deleteConversation(
     };
   }
 
+  if (conversation.type === "direct") {
+    throw new ApiError(403, "يمكن حذف المحادثة الخاصة من حسابك فقط.");
+  }
   await assertConversationManagementAccess(currentUser, conversation);
   if (conversation.type === "department") {
     throw new ApiError(
@@ -1840,6 +1854,7 @@ async function listMessagesForConversation(
   const query = {
     conversationId,
     isDeleted: { $ne: true },
+    hiddenFor: { $ne: currentUserId },
     isScheduled: isScheduled ? true : { $ne: true },
   };
   if (isScheduled) {
@@ -2699,7 +2714,7 @@ async function markMessageSeen(currentUser, messageId) {
   return serializeMessage(message);
 }
 
-async function deleteMessage(currentUser, messageId) {
+async function deleteMessage(currentUser, messageId, { scope = "self" } = {}) {
   const message = await Message.findById(messageId).exec();
   if (!message || message.isDeleted) {
     throw new ApiError(404, "Message not found.");
@@ -2708,13 +2723,44 @@ async function deleteMessage(currentUser, messageId) {
   const conversation = await getConversationById(message.conversationId);
   await assertConversationAccess(currentUser, conversation);
 
-  const canDeleteAnyMessage = await userHasPermission(
-    currentUser,
-    "canDeleteMessages",
-  );
-  const isOwnMessage = message.senderId.toString() === currentUser.id;
-  if (!isOwnMessage && !canDeleteAnyMessage) {
-    throw new ApiError(403, "Permission denied.");
+  const userId = getObjectIdString(currentUser.id || currentUser._id);
+  const isOwnMessage = getObjectIdString(message.senderId) === userId;
+  if (message.isScheduled && !isOwnMessage) {
+    throw new ApiError(404, "Message not found.");
+  }
+  if (conversation.type === "broadcast" &&
+      !canUserViewAllBroadcastMessages(currentUser, conversation) &&
+      !(await Message.exists({ _id: message._id, ...getBroadcastRecipientVisibilityQuery(userId) }))) {
+    throw new ApiError(404, "Message not found.");
+  }
+
+  if (scope !== "global" && !message.isScheduled) {
+    await Message.updateOne(
+      { _id: message._id, isDeleted: { $ne: true } },
+      { $addToSet: { hiddenFor: userId } },
+    );
+    await Promise.all([
+      Conversation.updateOne(
+        { _id: message.conversationId, "lastMessage.id": message._id },
+        { $addToSet: { "lastMessage.hiddenFor": userId } },
+      ),
+      Conversation.updateOne(
+        { _id: message.conversationId, "pinnedMessage.messageId": message._id },
+        { $addToSet: { "pinnedMessage.hiddenFor": userId } },
+      ),
+    ]);
+    return {
+      mode: "self",
+      message: { id: message._id.toString(), conversationId: message.conversationId.toString() },
+    };
+  }
+
+  if (!isOwnMessage) {
+    if (conversation.type === "direct" ||
+        !(await userHasPermission(currentUser, "canDeleteMessages"))) {
+      throw new ApiError(403, "صاحب الرسالة فقط يقدر يحذفها للطرفين في المحادثة الخاصة.");
+    }
+    await assertConversationManagementAccess(currentUser, conversation);
   }
 
   if (message.storedFilePath) {
@@ -2740,7 +2786,9 @@ async function deleteMessage(currentUser, messageId) {
     deletedBy: currentUser.id,
   };
   await message.save();
-  await refreshConversationLastMessage(message.conversationId);
+  if (!message.isScheduled) {
+    await refreshConversationLastMessage(message.conversationId);
+  }
 
   await logAuditEvent({
     actorId: currentUser.id,
@@ -2750,7 +2798,7 @@ async function deleteMessage(currentUser, messageId) {
     payload: { conversationId: message.conversationId.toString() },
   });
 
-  return serializeMessage(message);
+  return { mode: message.isScheduled ? "self" : "global", message: serializeMessage(message) };
 }
 
 async function updateMessage(currentUser, messageId, payload) {
@@ -2938,8 +2986,12 @@ async function setConversationPinnedMessage(
   }
 
   const now = new Date();
+  const pinnedSource = payload?.messageId
+    ? await Message.findOne({ _id: payload.messageId, conversationId }).select("hiddenFor").lean()
+    : null;
   conversation.pinnedMessage = {
     messageId: payload?.messageId || null,
+    hiddenFor: pinnedSource?.hiddenFor || [],
     content,
     setBy: currentUser.id,
     setByName: currentUser.fullName || currentUser.username || "",
@@ -3490,6 +3542,7 @@ async function searchMessages(
 
   const baseQuery = {
     isDeleted: { $ne: true },
+    hiddenFor: { $ne: currentUserId },
     isScheduled: { $ne: true },
     content: {
       $regex: sanitized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
@@ -3623,6 +3676,7 @@ async function listFavoriteMessages(
       conversationId: { $in: conversationIds },
       isDeleted: { $ne: true },
       "metadata.favoriteBy": String(currentUser.id),
+      hiddenFor: { $ne: currentUser.id },
     };
 
     if (nextCursor) {
@@ -3721,6 +3775,7 @@ async function getMessageAttachment(
   const message = await Message.findOne({
     conversationId,
     isDeleted: { $ne: true },
+    hiddenFor: { $ne: userId },
     ...(Object.keys(historyWindow).length > 0 ? { createdAt: historyWindow } : {}),
     $and: [
       { $or: [{ isScheduled: { $ne: true } }, { senderId: userId }] },

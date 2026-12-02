@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const lastMessageSchema = new mongoose.Schema(
   {
     id: { type: mongoose.Schema.Types.ObjectId, ref: "Message", default: null },
+    hiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     content: { type: String, default: "" },
     senderId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     senderName: { type: String, default: "" },
@@ -38,6 +39,7 @@ const lastMessageSchema = new mongoose.Schema(
 const pinnedMessageSchema = new mongoose.Schema(
   {
     messageId: { type: mongoose.Schema.Types.ObjectId, ref: "Message", default: null },
+    hiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     content: { type: String, default: "", maxlength: 2000 },
     setBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     setByName: { type: String, default: "" },

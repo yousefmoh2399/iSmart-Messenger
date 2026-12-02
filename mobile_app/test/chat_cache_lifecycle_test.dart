@@ -143,7 +143,7 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Future<void> removeMessage(String messageId) async {}
+  Future<void> removeMessage(String messageId, {bool forEveryone = false}) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

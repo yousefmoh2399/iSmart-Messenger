@@ -93,6 +93,7 @@ const messageSchema = new mongoose.Schema(
       default: [],
     },
     lastNudgedAt: Date,
+    hiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     isDeleted: {
       type: Boolean,
       default: false,
