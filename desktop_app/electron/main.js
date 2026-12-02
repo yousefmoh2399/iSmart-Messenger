@@ -1152,7 +1152,22 @@ function createWindow(startUrl) {
   });
   applyWindowTheme(currentWindowTheme);
 
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.once("ready-to-show", () => {
+    // Chromium can leave the Windows taskbar's large window icon blank even
+    // when the executable and BrowserWindow options contain the correct ICO.
+    // Set the native window icon immediately before the first show so Windows
+    // receives the same multi-size icon used by the installer and tray.
+    if (process.platform === "win32") {
+      const iconPath = appIconPath();
+      if (iconPath) {
+        const windowIcon = nativeImage.createFromPath(iconPath);
+        if (!windowIcon.isEmpty()) {
+          mainWindow.setIcon(windowIcon);
+        }
+      }
+    }
+    mainWindow.show();
+  });
   mainWindow.setMenuBarVisibility(false);
   mainWindow.on("close", (event) => {
     // Hide to system tray instead of quitting unless user explicitly quits

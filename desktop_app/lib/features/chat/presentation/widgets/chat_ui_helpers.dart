@@ -66,7 +66,10 @@ String formatPresenceLabel(ChatDirectoryUser user) {
     return 'استراحة';
   }
   if (user.isOnline && user.presenceStatus == 'idle') {
-    return 'خامل';
+    final idleSince = user.lastActiveAt ?? user.lastSeen;
+    return idleSince == null
+        ? 'خامل'
+        : 'خامل منذ ${formatEgyptTime(idleSince)}';
   }
   final lastSeen = user.lastSeen ?? user.lastActiveAt;
   if (lastSeen == null) {

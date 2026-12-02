@@ -660,7 +660,7 @@ String _presenceText(ChatDirectoryUser user) {
   if (user.presenceStatus == 'online' || user.isOnline) return 'متصل الآن';
   if (user.presenceStatus == 'idle') {
     final at = user.lastActiveAt ?? user.lastSeen;
-    return at == null ? 'خامل' : 'خامل ${formatEgyptTime(at)}';
+    return at == null ? 'خامل' : 'خامل منذ ${formatEgyptTime(at)}';
   }
   final lastSeen = user.lastSeen ?? user.lastActiveAt;
   return lastSeen == null

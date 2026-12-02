@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
 import '../models/chat_models.dart';
 import 'conversation_screen.dart';
@@ -515,7 +516,10 @@ String _presenceText(ChatDirectoryUser user) {
     return 'متصل';
   }
   if (user.presenceStatus == 'idle') {
-    return 'خامل';
+    final idleSince = user.lastActiveAt ?? user.lastSeen;
+    return idleSince == null
+        ? 'خامل'
+        : 'خامل منذ ${formatEgyptTime(idleSince)}';
   }
   return 'غير متصل';
 }
