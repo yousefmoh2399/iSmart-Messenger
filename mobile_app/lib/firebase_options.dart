@@ -57,7 +57,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAmxTyxp3Gpvr55_1AHWUKubnPrJmKbh9c',
-    appId: '1:1039491251685:android:c2b94de86bd35164fec30c',
+    appId: '1:1039491251685:android:23bcd78c73127582fec30c',
     messagingSenderId: '1039491251685',
     projectId: 'ismart-messenger',
     storageBucket: 'ismart-messenger.firebasestorage.app',
