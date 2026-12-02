@@ -35,7 +35,22 @@ class NotificationTone {
     isSilent: true,
   );
 
-  static const values = [defaultTone, chimeTone, alertTone, silentTone];
+  /// A tone picked from the phone's own sounds. On Android this is any
+  /// notification sound on the device; iOS only allows its default sound.
+  static const systemTone = NotificationTone(
+    id: 'system',
+    label: 'نغمة من الهاتف',
+  );
+
+  bool get isSystem => id == systemTone.id;
+
+  static const values = [
+    defaultTone,
+    chimeTone,
+    alertTone,
+    systemTone,
+    silentTone,
+  ];
 
   static NotificationTone fromId(String? id) {
     return values.firstWhere(

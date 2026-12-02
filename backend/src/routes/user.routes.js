@@ -121,6 +121,12 @@ router.post(
       .optional()
       .isIn(["default", "chime", "alert", "silent"])
       .withMessage("نغمة الإشعارات غير صالحة."),
+    body(["androidChannelId", "groupAndroidChannelId"])
+      .optional({ values: "null" })
+      .isString()
+      .matches(/^[a-z0-9_]{1,64}$/)
+      .withMessage("قناة الإشعارات غير صالحة."),
+    body(["iosSystemSound", "groupIosSystemSound"]).optional().isBoolean(),
   ],
   validateRequest,
   registerMyPushDevice,

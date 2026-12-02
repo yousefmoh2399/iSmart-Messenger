@@ -1229,6 +1229,7 @@ function initializeChatSocketServer(httpServer) {
         sendDismissPushNotification({
           userId: currentUser.id,
           conversationId: result.message.conversationId,
+          throttle: true,
         }).catch(() => {});
 
         socketAck(ack, {
@@ -1346,10 +1347,12 @@ function initializeChatSocketServer(httpServer) {
           messageIds,
         });
         await emitUnreadCount(io, currentUser.id, payload.conversationId);
-        sendDismissPushNotification({
-          userId: currentUser.id,
-          conversationId: payload.conversationId,
-        }).catch(() => {});
+        if (messageIds.length > 0) {
+          sendDismissPushNotification({
+            userId: currentUser.id,
+            conversationId: payload.conversationId,
+          }).catch(() => {});
+        }
         socketAck(ack, {
           ok: true,
           success: true,

@@ -5310,14 +5310,20 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         appBar: AppBar(
           titleSpacing: 0,
           elevation: 0,
-          backgroundColor: colorScheme.surface.withValues(alpha: 0.75),
+          // A live blur over the scrolling list re-renders every frame and
+          // causes scroll jank on Android GPUs; use a solid bar there.
+          backgroundColor: Platform.isAndroid
+              ? colorScheme.surface.withValues(alpha: 0.97)
+              : colorScheme.surface.withValues(alpha: 0.75),
           surfaceTintColor: Colors.transparent,
-          flexibleSpace: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-              child: Container(color: Colors.transparent),
-            ),
-          ),
+          flexibleSpace: Platform.isAndroid
+              ? null
+              : ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
+                    child: Container(color: Colors.transparent),
+                  ),
+                ),
           title: _selectionMode
               ? Text('${_selectedMessageIds.length} محددة')
               : GestureDetector(

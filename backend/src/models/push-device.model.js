@@ -49,6 +49,12 @@ const pushDeviceSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    // Android channel chosen on the device (e.g. a phone ringtone channel).
+    androidChannelId: { type: String, default: null, trim: true },
+    groupAndroidChannelId: { type: String, default: null, trim: true },
+    // iOS cannot use arbitrary phone tones; this selects the system sound.
+    iosSystemSound: { type: Boolean, default: false },
+    groupIosSystemSound: { type: Boolean, default: false },
     isActive: {
       type: Boolean,
       default: true,

@@ -783,6 +783,7 @@ const postChatMessage = asyncHandler(async (req, res) => {
     sendDismissPushNotification({
       userId: req.user.id,
       conversationId: result.message.conversationId,
+      throttle: true,
     }).catch(() => {});
   }
   sendChatResponse(res, {
@@ -919,10 +920,12 @@ const markSeen = asyncHandler(async (req, res) => {
       unreadCount: 0,
     });
   }
-  sendDismissPushNotification({
-    userId: req.user.id,
-    conversationId: req.params.id,
-  }).catch(() => {});
+  if (messageIds.length > 0) {
+    sendDismissPushNotification({
+      userId: req.user.id,
+      conversationId: req.params.id,
+    }).catch(() => {});
+  }
   sendChatResponse(res, {
     data: { messageIds },
     legacy: { messageIds },

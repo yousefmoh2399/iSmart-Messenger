@@ -22,11 +22,60 @@ class _NotificationSettingsScreenState
   bool _isSendingTest = false;
   bool _systemPermissionGranted = true;
   bool _checkingPermission = true;
+  String? _messageSystemSoundTitle;
+  String? _groupSystemSoundTitle;
 
   @override
   void initState() {
     super.initState();
     _checkSystemPermission();
+    _loadSystemSoundTitles();
+  }
+
+  Future<void> _loadSystemSoundTitles() async {
+    final service = ref.read(localNotificationServiceProvider);
+    final message = await service.getSystemSound(group: false);
+    final group = await service.getSystemSound(group: true);
+    if (!mounted) return;
+    setState(() {
+      _messageSystemSoundTitle = message?.title;
+      _groupSystemSoundTitle = group?.title;
+    });
+  }
+
+  /// Applies a tone choice. Picking "phone tone" on Android opens the
+  /// system sound picker; iOS only lets apps use its default sound.
+  Future<void> _selectTone(String toneId, {required bool group}) async {
+    final service = ref.read(localNotificationServiceProvider);
+    final notifier = ref.read(userPreferencesControllerProvider.notifier);
+    if (toneId == NotificationTone.systemTone.id && Platform.isAndroid) {
+      try {
+        final picked = await service.pickSystemSound(group: group);
+        if (picked == null) return;
+        if (mounted) {
+          setState(() {
+            if (group) {
+              _groupSystemSoundTitle = picked.title;
+            } else {
+              _messageSystemSoundTitle = picked.title;
+            }
+          });
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر فتح نغمات الهاتف: $error')),
+          );
+        }
+        return;
+      }
+    }
+    if (group) {
+      await notifier.setGroupTone(toneId);
+    } else {
+      await notifier.setNotificationTone(toneId);
+    }
+    await service.previewNotificationTone(toneId, group: group);
   }
 
   Future<void> _checkSystemPermission() async {
@@ -505,29 +554,13 @@ class _NotificationSettingsScreenState
                   },
                 ),
                 const _AppleDivider(),
-                ListTile(
-              title: const Text('مستوى صوت التنبيه داخل التطبيق'),
-              trailing: DropdownButton<double>(
-                value: preferences.notificationVolume,
-                items: [0.0, 0.25, 0.5, 0.75, 1.0].map((v) =>
-                  DropdownMenuItem(value: v, child: Text('${(v * 100).round()}%'))).toList(),
-                onChanged: (v) {
-                  if (v != null) ref.read(userPreferencesControllerProvider.notifier).setNotificationVolume(v);
-                },
-              ),
-            ),
                 _AppleTonePickerTile(
                   icon: Icons.music_note_rounded,
                   iconColor: const Color(0xFFFF9500),
                   title: 'نغمة رسائل المحادثات',
                   selectedToneId: preferences.messageToneId,
-                  onToneChanged: (toneId) {
-                    notifier.setNotificationTone(toneId);
-                    localNotifications.previewNotificationTone(toneId);
-                    ref
-                        .read(pushNotificationServiceProvider)
-                        .registerForAuthenticatedUser();
-                  },
+                  systemSoundTitle: _messageSystemSoundTitle,
+                  onToneChanged: (toneId) => _selectTone(toneId, group: false),
                   onPreviewTone: () {
                     localNotifications.previewNotificationTone(
                       preferences.messageToneId,
@@ -589,13 +622,12 @@ class _NotificationSettingsScreenState
                   iconColor: const Color(0xFFFF9500),
                   title: 'نغمة إشعارات المجموعات',
                   selectedToneId: preferences.groupToneId,
-                  onToneChanged: (toneId) {
-                    notifier.setGroupTone(toneId);
-                    localNotifications.previewNotificationTone(toneId);
-                  },
+                  systemSoundTitle: _groupSystemSoundTitle,
+                  onToneChanged: (toneId) => _selectTone(toneId, group: true),
                   onPreviewTone: () {
                     localNotifications.previewNotificationTone(
                       preferences.groupToneId,
+                      group: true,
                     );
                   },
                 ),
@@ -807,12 +839,14 @@ class _AppleTonePickerTile extends StatelessWidget {
     required this.selectedToneId,
     required this.onToneChanged,
     required this.onPreviewTone,
+    this.systemSoundTitle,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
   final String selectedToneId;
+  final String? systemSoundTitle;
   final ValueChanged<String> onToneChanged;
   final VoidCallback onPreviewTone;
 
@@ -834,9 +868,30 @@ class _AppleTonePickerTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (selectedToneId == NotificationTone.systemTone.id)
+                  Text(
+                    Platform.isIOS
+                        ? 'صوت iOS الافتراضي'
+                        : (systemSoundTitle ?? 'اختر نغمة'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF8E8E93),
+                    ),
+                  ),
+              ],
             ),
           ),
           IconButton(
@@ -854,8 +909,15 @@ class _AppleTonePickerTile extends StatelessWidget {
                 .map(
                   (tone) => DropdownMenuItem(
                     value: tone.id,
+                    // Re-selecting "phone tone" reopens the picker.
+                    onTap: tone.id == NotificationTone.systemTone.id &&
+                            selectedToneId == tone.id
+                        ? () => onToneChanged(tone.id)
+                        : null,
                     child: Text(
-                      tone.label,
+                      tone.isSystem && Platform.isIOS
+                          ? 'صوت النظام'
+                          : tone.label,
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                     ),
                   ),

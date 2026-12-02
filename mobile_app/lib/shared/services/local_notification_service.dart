@@ -3,6 +3,8 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -113,6 +115,14 @@ Future<void> onDidReceiveBackgroundNotificationResponse(
   }
 }
 
+/// A notification sound picked from the phone's own sounds (Android).
+class SystemSoundChoice {
+  const SystemSoundChoice({required this.uri, required this.title});
+
+  final String uri;
+  final String title;
+}
+
 class LocalNotificationService {
   LocalNotificationService({
     required this.appName,
@@ -133,7 +143,18 @@ class LocalNotificationService {
       FlutterLocalNotificationsPlugin();
   final StreamController<Map<String, dynamic>> _tapController =
       StreamController<Map<String, dynamic>>.broadcast();
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  // Plays on the notification stream (not media) and never takes audio focus
+  // from music or calls.
+  final AudioPlayer _audioPlayer = AudioPlayer(
+    handleInterruptions: false,
+    handleAudioSessionActivation: false,
+    androidApplyAudioAttributes: false,
+  );
+  bool _audioAttributesApplied = false;
+  static const _soundsChannel = MethodChannel('ismart/notification_sounds');
+  static const _systemSoundUriKey = 'prefs_system_sound_uri_';
+  static const _systemSoundTitleKey = 'prefs_system_sound_title_';
+  static const _systemChannelPrefix = 'chat_sys_';
   bool _initialized = false;
   int _nextId = 1;
   Map<String, dynamic>? _pendingLaunchPayload;
@@ -285,6 +306,7 @@ class LocalNotificationService {
       );
     }
     await _createAndroidNotificationChannels(androidPlugin);
+    await _ensureSystemSoundChannels(androidPlugin);
     try {
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       if (launchDetails != null &&
@@ -436,10 +458,16 @@ class LocalNotificationService {
         preferences.notificationDisplayMode ==
             NotificationDisplayMode.soundOnly &&
         !isTestNotification;
-    if (!Platform.isIOS || isSoundOnly) {
-      await _playNotificationTone(toneId);
+    // Notifications play through the system (notification channel on Android,
+    // UNNotificationSound on iOS) so they follow the phone's notification
+    // volume and silent mode. The player is only used for sound-only mode.
+    if (isSoundOnly) {
+      await _playNotificationTone(toneId, group: isGroup);
+      return;
     }
-    if (isSoundOnly) return;
+    final androidChannelId = Platform.isAndroid
+        ? await androidChannelIdFor(group: isGroup)
+        : _androidLocalChannelId;
 
     final conversationId = payload?['conversationId']?.toString().trim();
     final chatTag =
@@ -466,7 +494,8 @@ class LocalNotificationService {
           if (payload?['type'] is String) 'type': payload!['type'],
           if (shouldGroup) 'threadId': 'chat_$conversationId',
           if (isChat) 'category': 'chat_reply_category',
-          if (!tone.isSilent) 'sound': _iosSoundFileForToneId(toneId),
+          if (!tone.isSilent)
+            'sound': tone.isSystem ? 'default' : _iosSoundFileForToneId(toneId),
         },
       );
       return;
@@ -488,12 +517,11 @@ class LocalNotificationService {
       // 1. Child notification (individual message with reply button)
       final childDetails = NotificationDetails(
         android: AndroidNotificationDetails(
-          _androidLocalChannelId,
-          'رسائل الشات داخل التطبيق',
+          androidChannelId,
+          'رسائل الشات',
           channelDescription: 'إشعارات الرسائل الداخلية',
           importance: Importance.high,
           priority: Priority.high,
-          playSound: false,
           enableVibration: shouldVibrate,
           groupKey: groupKey,
           tag: chatTag,
@@ -535,12 +563,11 @@ class LocalNotificationService {
 
       final summaryDetails = NotificationDetails(
         android: AndroidNotificationDetails(
-          _androidLocalChannelId,
-          'رسائل الشات داخل التطبيق',
+          androidChannelId,
+          'رسائل الشات',
           channelDescription: 'إشعارات الرسائل الداخلية',
           importance: Importance.high,
           priority: Priority.high,
-          playSound: false,
           enableVibration: false,
           groupKey: groupKey,
           tag: chatTag,
@@ -568,12 +595,11 @@ class LocalNotificationService {
       // Standalone notification (no grouping)
       final details = NotificationDetails(
         android: AndroidNotificationDetails(
-          _androidLocalChannelId,
-          'رسائل الشات داخل التطبيق',
+          androidChannelId,
+          'رسائل الشات',
           channelDescription: 'إشعارات الرسائل الداخلية',
           importance: Importance.high,
           priority: Priority.high,
-          playSound: false,
           enableVibration: shouldVibrate,
           tag: chatTag,
           actions: isChat
@@ -651,19 +677,38 @@ class LocalNotificationService {
     ...metadata,
   });
 
-  Future<void> _playNotificationTone([String? toneId]) async {
+  Future<void> _prepareTonePlayer() async {
+    if (_audioAttributesApplied || !Platform.isAndroid) return;
+    _audioAttributesApplied = true;
+    await _audioPlayer.setAndroidAudioAttributes(
+      const AndroidAudioAttributes(
+        contentType: AndroidAudioContentType.sonification,
+        usage: AndroidAudioUsage.notification,
+      ),
+    );
+  }
+
+  Future<void> _playNotificationTone(
+    String? toneId, {
+    bool group = false,
+  }) async {
     try {
       final tone = toneId != null
           ? NotificationTone.fromId(toneId)
           : await _loadSelectedTone();
-      if (tone.isSilent || tone.assetPath == null) {
+      if (tone.isSilent) {
         return;
       }
-      final prefs = await SharedPreferences.getInstance();
-      final volume = prefs.getDouble('prefs_notification_volume') ?? 1.0;
-      if (volume <= 0) return;
+      if (tone.isSystem) {
+        final sound = await getSystemSound(group: group);
+        if (Platform.isAndroid && sound != null) {
+          await _soundsChannel.invokeMethod<void>('play', {'uri': sound.uri});
+        }
+        return;
+      }
+      if (tone.assetPath == null) return;
+      await _prepareTonePlayer();
       await _audioPlayer.stop();
-      await _audioPlayer.setVolume(volume);
       await _audioPlayer.setAsset(tone.assetPath!);
       unawaited(_audioPlayer.play().catchError((Object _) {}));
     } catch (_) {
@@ -671,21 +716,111 @@ class LocalNotificationService {
     }
   }
 
-  Future<void> previewNotificationTone(String? toneId) async {
+  Future<void> previewNotificationTone(
+    String? toneId, {
+    bool group = false,
+  }) async {
     final tone = NotificationTone.fromId(toneId);
-    if (tone.isSilent || tone.assetPath == null) {
+    if (tone.isSilent) {
       await _audioPlayer.stop();
       return;
     }
+    await _playNotificationTone(tone.id, group: group);
+  }
+
+  // ── Phone (system) notification sounds ──────────────────────────────────
+
+  Future<SystemSoundChoice?> getSystemSound({required bool group}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final kind = group ? 'group' : 'message';
+    final uri = prefs.getString('$_systemSoundUriKey$kind');
+    if (uri == null || uri.isEmpty) return null;
+    return SystemSoundChoice(
+      uri: uri,
+      title: prefs.getString('$_systemSoundTitleKey$kind') ?? 'نغمة الهاتف',
+    );
+  }
+
+  /// Opens Android's sound picker. Returns null when the user cancels or the
+  /// platform has no picker (iOS only exposes its default sound to apps).
+  Future<SystemSoundChoice?> pickSystemSound({required bool group}) async {
+    if (!Platform.isAndroid) return null;
+    final current = await getSystemSound(group: group);
+    final picked = await _soundsChannel.invokeMapMethod<String, dynamic>(
+      'pick',
+      {'current': current?.uri},
+    );
+    final uri = picked?['uri']?.toString() ?? '';
+    if (uri.isEmpty) return null;
+    final choice = SystemSoundChoice(
+      uri: uri,
+      title: picked?['title']?.toString() ?? 'نغمة الهاتف',
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final kind = group ? 'group' : 'message';
+    await prefs.setString('$_systemSoundUriKey$kind', choice.uri);
+    await prefs.setString('$_systemSoundTitleKey$kind', choice.title);
+    await _ensureSystemSoundChannels(
+      _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >(),
+    );
+    return choice;
+  }
+
+  static String systemChannelIdForUri(String uri) =>
+      '$_systemChannelPrefix${md5.convert(utf8.encode(uri)).toString().substring(0, 16)}';
+
+  /// The Android channel that carries the selected tone; the server sends
+  /// pushes on this channel so background notifications sound the same.
+  Future<String> androidChannelIdFor({required bool group}) async {
+    final preferences = await _preferencesStore.load();
+    final toneId = group
+        ? preferences.groupToneId
+        : preferences.notificationToneId;
+    if (toneId == NotificationTone.systemTone.id) {
+      final sound = await getSystemSound(group: group);
+      if (sound != null) return systemChannelIdForUri(sound.uri);
+      return _androidDefaultChannelId;
+    }
+    return androidFcmChannelIdForToneId(toneId);
+  }
+
+  Future<void> _ensureSystemSoundChannels(
+    AndroidFlutterLocalNotificationsPlugin? androidPlugin,
+  ) async {
+    if (androidPlugin == null) return;
     try {
-      await _audioPlayer.stop();
-      final prefs = await SharedPreferences.getInstance();
-      await _audioPlayer.setVolume(
-        prefs.getDouble('prefs_notification_volume') ?? 1.0,
-      );
-      await _audioPlayer.setAsset(tone.assetPath!);
-      await _audioPlayer.play();
-    } catch (_) {}
+      final inUse = <String>{};
+      for (final group in const [false, true]) {
+        final sound = await getSystemSound(group: group);
+        if (sound == null) continue;
+        final id = systemChannelIdForUri(sound.uri);
+        if (!inUse.add(id)) continue;
+        await androidPlugin.createNotificationChannel(
+          AndroidNotificationChannel(
+            id,
+            'رسائل الشات - ${sound.title}',
+            description: 'إشعارات الرسائل بنغمة من الهاتف',
+            importance: Importance.high,
+            playSound: true,
+            sound: UriAndroidNotificationSound(sound.uri),
+          ),
+        );
+      }
+      // Channel sounds cannot change after creation, so each picked tone gets
+      // its own channel; remove the ones no longer selected.
+      final channels = await androidPlugin.getNotificationChannels() ?? [];
+      for (final channel in channels) {
+        if (channel.id.startsWith(_systemChannelPrefix) &&
+            !inUse.contains(channel.id)) {
+          await androidPlugin.deleteNotificationChannel(channel.id);
+        }
+      }
+    } catch (error) {
+      debugPrint('[LocalNotificationService] System sound channel: $error');
+    }
   }
 
   Future<NotificationTone> _loadSelectedTone() async {

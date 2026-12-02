@@ -38,6 +38,10 @@ class MainActivity : FlutterActivity() {
     private val shareChannel = "app.share_receiver"
     private val docScannerChannel = "ismart/doc_scanner"
     private val REQUEST_CODE_SCANNER = 0x534341
+    private val soundsChannel = "ismart/notification_sounds"
+    private val REQUEST_CODE_SOUND_PICKER = 0x534E44
+    private var pendingSoundResult: MethodChannel.Result? = null
+    private var previewRingtone: android.media.Ringtone? = null
     private var pendingScannerResult: MethodChannel.Result? = null
     private val mainScope = CoroutineScope(Dispatchers.Main)
     private val nativeOpSemaphore = java.util.concurrent.Semaphore(2)
@@ -97,6 +101,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, soundsChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "pick" -> pickNotificationSound(call.argument<String>("current"), result)
+                    "play" -> {
+                        playNotificationSound(call.argument<String>("uri"))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, installerChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -498,6 +513,76 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun pickNotificationSound(current: String?, result: MethodChannel.Result) {
+        pendingSoundResult?.success(null)
+        pendingSoundResult = result
+        val intent = Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(
+                android.media.RingtoneManager.EXTRA_RINGTONE_TYPE,
+                android.media.RingtoneManager.TYPE_NOTIFICATION
+            )
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(
+                android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                current?.let { Uri.parse(it) }
+                    ?: android.media.RingtoneManager.getDefaultUri(
+                        android.media.RingtoneManager.TYPE_NOTIFICATION
+                    )
+            )
+        }
+        try {
+            startActivityForResult(intent, REQUEST_CODE_SOUND_PICKER)
+        } catch (e: Exception) {
+            pendingSoundResult = null
+            result.error("NO_PICKER", e.message, null)
+        }
+    }
+
+    private fun handleSoundPickerResult(resultCode: Int, data: Intent?) {
+        val pending = pendingSoundResult ?: return
+        pendingSoundResult = null
+        val uri: Uri? = if (resultCode == Activity.RESULT_OK) {
+            if (Build.VERSION.SDK_INT >= 33) {
+                data?.getParcelableExtra(
+                    android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                    Uri::class.java
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+        } else null
+        if (uri == null) {
+            pending.success(null)
+            return
+        }
+        val title = try {
+            android.media.RingtoneManager.getRingtone(this, uri)?.getTitle(this)
+        } catch (_: Exception) {
+            null
+        }
+        pending.success(mapOf("uri" to uri.toString(), "title" to (title ?: "نغمة الهاتف")))
+    }
+
+    // Plays on the notification stream so it follows the notification volume.
+    private fun playNotificationSound(uriText: String?) {
+        if (uriText.isNullOrBlank()) return
+        try {
+            previewRingtone?.stop()
+            val ringtone = android.media.RingtoneManager.getRingtone(this, Uri.parse(uriText))
+                ?: return
+            ringtone.audioAttributes = android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            ringtone.play()
+            previewRingtone = ringtone
+        } catch (e: Exception) {
+            android.util.Log.w("NotificationSounds", "Unable to play sound", e)
+        }
+    }
+
     private fun replyScannerResult(block: (MethodChannel.Result) -> Unit) {
         val pending = pendingScannerResult ?: return
         pendingScannerResult = null
@@ -510,6 +595,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CODE_SOUND_PICKER) {
+            handleSoundPickerResult(resultCode, data)
+            return
+        }
         if (requestCode == REQUEST_CODE_SCANNER) {
             replyScannerResult { pending ->
                 if (resultCode == Activity.RESULT_OK && data != null) {
@@ -552,6 +641,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         replyScannerResult { it.success(null) }
+        pendingSoundResult?.success(null)
+        pendingSoundResult = null
+        previewRingtone?.stop()
         mainScope.cancel()
         super.onDestroy()
     }

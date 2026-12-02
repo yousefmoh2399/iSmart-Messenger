@@ -154,15 +154,29 @@ function androidChannelIdForToneId(toneId) {
   }
 }
 
-function chatSoundSettings(device, conversationType) {
-  const groupChat = ["group", "department", "broadcast"].includes(conversationType);
+const CUSTOM_CHANNEL_PATTERN = /^[a-z0-9_]{1,64}$/;
+
+// Resolves the sound for one device. conversationType null means a
+// non-chat push (ticket, reminder), which always uses the message tone.
+function chatSoundSettings(device = {}, conversationType = null) {
+  const groupChat =
+    conversationType != null &&
+    ["group", "department", "broadcast"].includes(conversationType);
+  const useGroup = groupChat && Boolean(device.groupNotificationToneId);
   const toneId = normalizeNotificationToneId(
-    (groupChat && device.groupNotificationToneId) || device.notificationToneId,
+    useGroup ? device.groupNotificationToneId : device.notificationToneId,
   );
-  const androidChannelId = androidChannelIdForToneId(toneId);
-  const apnsSound = !device.groupNotificationToneId
-    ? "default"
-    : toneId === "silent" ? null : `${toneId}_tone.wav`;
+  const customChannel = String(
+    (useGroup ? device.groupAndroidChannelId : device.androidChannelId) || "",
+  ).trim();
+  const androidChannelId = CUSTOM_CHANNEL_PATTERN.test(customChannel)
+    ? customChannel
+    : androidChannelIdForToneId(toneId);
+  const systemSound = useGroup
+    ? device.groupIosSystemSound === true
+    : device.iosSystemSound === true;
+  const apnsSound =
+    toneId === "silent" ? null : systemSound ? "default" : iosSoundForToneId(toneId);
   return { androidChannelId, apnsSound };
 }
 
@@ -181,7 +195,6 @@ function iosSoundForToneId(toneId) {
 
 function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId, collapseId, category } = {}) {
   const aps = {
-    contentAvailable: true,
     ...(threadId ? { threadId } : {}),
     ...(category ? { category } : {}),
     ...(sound ? { sound } : {}),
@@ -207,10 +220,7 @@ function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
     if (platform === "android") {
       bucketKey = `android:${androidChannelId}`;
     } else if (platform === "ios") {
-      const sound = conversationType == null
-        ? iosSoundForToneId(entry.notificationToneId)
-        : apnsSound;
-      bucketKey = `ios:${sound || "silent"}`;
+      bucketKey = `ios:${apnsSound || "silent"}`;
     }
     const bucket = grouped.get(bucketKey) || [];
     bucket.push(entry);
@@ -319,7 +329,7 @@ async function sendChatPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId groupNotificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
   const conversationType = conversation?.type || "direct";
@@ -451,7 +461,7 @@ async function sendChatReactionPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId groupNotificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
   const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType);
@@ -560,7 +570,7 @@ async function sendTicketPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
   const deviceGroups = groupPushDevicesByAndroidChannel(devices);
@@ -582,10 +592,7 @@ async function sendTicketPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice);
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -636,6 +643,11 @@ async function sendTicketPushNotifications({
   return { enabled: true, sentCount: successCount, skippedCount: 0, failureCount };
 }
 
+function normalizeChannelId(value) {
+  const text = String(value || "").trim();
+  return CUSTOM_CHANNEL_PATTERN.test(text) ? text : null;
+}
+
 async function registerPushDevice(actor, payload = {}) {
   const token = String(payload.token || "").trim();
   if (!token) {
@@ -674,6 +686,10 @@ async function registerPushDevice(actor, payload = {}) {
         ...(payload.groupNotificationToneId != null ? {
           groupNotificationToneId: normalizeNotificationToneId(payload.groupNotificationToneId),
         } : {}),
+        androidChannelId: normalizeChannelId(payload.androidChannelId),
+        groupAndroidChannelId: normalizeChannelId(payload.groupAndroidChannelId),
+        iosSystemSound: payload.iosSystemSound === true,
+        groupIosSystemSound: payload.groupIosSystemSound === true,
         isActive: true,
         isLoggedOut: false,
         unreadSinceLogout: 0,
@@ -713,9 +729,31 @@ async function unregisterPushDevice(actor, payload = {}) {
   return true;
 }
 
+// iOS rations background pushes per app. Sending one for every message the
+// user sends or every seen event exhausts that budget, after which iOS drops
+// them (notifications stay on the lock screen). Coalesce per chat.
+const DISMISS_THROTTLE_MS = 15000;
+const recentDismissals = new Map();
+
+function claimDismissSlot(key) {
+  const now = Date.now();
+  const last = recentDismissals.get(key);
+  if (last && now - last < DISMISS_THROTTLE_MS) {
+    return false;
+  }
+  recentDismissals.set(key, now);
+  if (recentDismissals.size > 5000) {
+    for (const [entryKey, at] of recentDismissals) {
+      if (now - at >= DISMISS_THROTTLE_MS) recentDismissals.delete(entryKey);
+    }
+  }
+  return true;
+}
+
 async function sendDismissPushNotification({
   userId = "",
   conversationId = "",
+  throttle = false,
 } = {}) {
   const messaging = getMessaging();
   if (!messaging) {
@@ -723,7 +761,7 @@ async function sendDismissPushNotification({
   }
   const uid = normalizeUserId(userId);
   const convId = String(conversationId || "").trim();
-  if (!uid || !convId) {
+  if (!uid || !convId || (throttle && !claimDismissSlot(`${uid}:${convId}`))) {
     return;
   }
 
@@ -797,7 +835,7 @@ async function sendReminderPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
   const deviceGroups = groupPushDevicesByAndroidChannel(devices);
@@ -816,10 +854,7 @@ async function sendReminderPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice);
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -847,7 +882,7 @@ async function sendReminderPushNotifications({
             },
           },
           apns: buildApnsPayload({
-            toneId: firstDevice.notificationToneId,
+            sound: apnsSound,
             threadId: conversationId ? `chat_${conversationId}` : undefined,
           }),
         });

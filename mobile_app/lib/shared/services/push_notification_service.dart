@@ -40,6 +40,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       return;
     }
 
+    // iOS shows the alert itself and must never clear the notification
+    // center from a background wake; only Android cleans up after logout.
+    if (!Platform.isAndroid) return;
     final baseUrl = await ApiBaseUrlStore().load();
     if (await AuthRepository.readStoredAccessToken(serverBaseUrl: baseUrl) ==
         null) {
@@ -293,6 +296,11 @@ class PushNotificationService {
     }
     final notificationToneId = await _localNotificationService
         .getCurrentNotificationToneId();
+    final groupToneId = await _localNotificationService
+        .getCurrentGroupToneId();
+    // 'system' is sent as 'default' so older servers still accept the
+    // registration; the channel / system-sound flags carry the real choice.
+    String serverTone(String id) => id == 'system' ? 'default' : id;
     String? appVersion;
     try {
       final info = await PackageInfo.fromPlatform();
@@ -310,9 +318,18 @@ class PushNotificationService {
           'deviceId': await _loadOrCreateDeviceId(),
           'deviceName': Platform.operatingSystem,
           if (appVersion != null) 'appVersion': appVersion,
-          'notificationToneId': notificationToneId,
-          'groupNotificationToneId': await _localNotificationService
-              .getCurrentGroupToneId(),
+          'notificationToneId': serverTone(notificationToneId),
+          'groupNotificationToneId': serverTone(groupToneId),
+          if (Platform.isAndroid) ...{
+            'androidChannelId': await _localNotificationService
+                .androidChannelIdFor(group: false),
+            'groupAndroidChannelId': await _localNotificationService
+                .androidChannelIdFor(group: true),
+          },
+          if (Platform.isIOS) ...{
+            'iosSystemSound': notificationToneId == 'system',
+            'groupIosSystemSound': groupToneId == 'system',
+          },
         },
         options: Options(headers: {'Authorization': 'Bearer $authToken'}),
       );
