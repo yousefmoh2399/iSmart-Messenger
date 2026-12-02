@@ -251,7 +251,7 @@ class _ScheduledMessagesListState extends ConsumerState<ScheduledMessagesList> {
     setState(() => _actionInProgressId = msg.id);
 
     try {
-      await ref.read(chatRepositoryProvider).removeMessage(msg.id);
+      await ref.read(chatRepositoryProvider).removeMessage(msg.id, forEveryone: true);
 
       if (!mounted) return;
 

@@ -179,15 +179,19 @@ function emitMessageToRecipients(io, message, recipientUserIds = []) {
 
 async function emitMessageUpdated(io, message) {
   if (!io || !message?.conversationId) return;
-  const audienceUserIds = await resolveConversationAudienceUserIds(
-    message.conversationId,
-  );
+  const [audienceUserIds, storedMessage] = await Promise.all([
+    resolveConversationAudienceUserIds(message.conversationId),
+    Message.findById(message.id).select("hiddenFor").lean(),
+  ]);
   let target = io.to(getConversationRoom(message.conversationId));
   if (message.senderId) {
     target = target.to(`user:${message.senderId}`);
   }
   for (const userId of audienceUserIds) {
     target = target.to(`user:${userId}`);
+  }
+  for (const userId of storedMessage?.hiddenFor || []) {
+    target = target.except(`user:${userId}`);
   }
   target.emit("message_updated", message);
 }
@@ -933,18 +937,36 @@ const markSingleMessageSeen = asyncHandler(async (req, res) => {
   });
 });
 
-const removeMessage = asyncHandler(async (req, res) => {
-  const message = await deleteMessage(req.user, req.params.id);
+async function respondToMessageDeletion(req, res, scope) {
+  const { message, mode } = await deleteMessage(req.user, req.params.id, {
+    scope,
+  });
   const io = req.app.get("io");
   if (io) {
-    await emitMessageDeleted(io, message.conversationId, message.id);
-    emitConversationToMembers(io, message.conversationId);
+    if (mode === "self") {
+      io.to(`user:${req.user.id}`).emit("message_deleted", {
+        messageId: message.id,
+        conversationId: message.conversationId,
+        scope: "self",
+      });
+      await emitConversationToUsers(io, message.conversationId, [req.user.id]);
+    } else {
+      await emitMessageDeleted(io, message.conversationId, message.id);
+      emitConversationToMembers(io, message.conversationId);
+    }
   }
   sendChatResponse(res, {
     data: { message },
     legacy: { message },
   });
-});
+}
+
+const removeMessage = asyncHandler((req, res) =>
+  respondToMessageDeletion(req, res, req.query.scope),
+);
+const hideMessageForMe = asyncHandler((req, res) =>
+  respondToMessageDeletion(req, res, "self"),
+);
 
 const sendScheduledMessage = asyncHandler(async (req, res) => {
   const io = req.app.get("io");
@@ -1174,6 +1196,7 @@ module.exports = {
   markSeen,
   markSingleMessageSeen,
   removeMessage,
+  hideMessageForMe,
   sendScheduledMessage,
   searchChatMessages,
   getFavoriteChatMessages,

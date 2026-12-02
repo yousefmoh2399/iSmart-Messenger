@@ -1827,7 +1827,9 @@ class ConversationMessagesController
         if (messageId != null) {
           _setStateAndCache(
             current.copyWith(
-              messages: _markMessageDeleted(current.messages, messageId),
+              messages: event.payload['scope'] == 'self'
+                  ? current.messages.where((message) => message.id != messageId).toList()
+                  : _markMessageDeleted(current.messages, messageId),
             ),
           );
         }
@@ -2741,7 +2743,7 @@ class ConversationMessagesController
     );
   }
 
-  Future<void> deleteMessage(String messageId) async {
+  Future<void> deleteMessage(String messageId, {bool forEveryone = false}) async {
     final current = state.valueOrNull;
     if (current == null) {
       return;
@@ -2759,11 +2761,13 @@ class ConversationMessagesController
       );
       return;
     }
-    await _guardAuth(() => _repository().removeMessage(messageId));
+    await _guardAuth(() => _repository().removeMessage(messageId, forEveryone: forEveryone));
     final latest = state.valueOrNull ?? current;
     _setStateAndCache(
       latest.copyWith(
-        messages: _markMessageDeleted(latest.messages, messageId),
+        messages: forEveryone
+            ? _markMessageDeleted(latest.messages, messageId)
+            : latest.messages.where((message) => message.id != messageId).toList(),
       ),
     );
   }

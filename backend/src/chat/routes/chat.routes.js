@@ -38,6 +38,7 @@ const {
   markSeen,
   markSingleMessageSeen,
   removeMessage,
+  hideMessageForMe,
   sendScheduledMessage,
   searchChatMessages,
   getFavoriteChatMessages,
@@ -376,6 +377,13 @@ router.get(
   [param("id").isMongoId().withMessage("معرّف الرسالة غير صالح.")],
   validateRequest,
   exportPoll,
+);
+
+router.delete(
+  "/messages/:id/self",
+  [param("id").isMongoId().withMessage("معرّف الرسالة غير صالح.")],
+  validateRequest,
+  hideMessageForMe,
 );
 
 router.delete(

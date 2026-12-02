@@ -3622,7 +3622,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final authUser = ref.read(authControllerProvider).valueOrNull;
     final senderId = message.sender?.id ?? message.senderId;
     final isMine = authUser?.id.toString() == senderId.toString();
-    final canDelete = isMine || authUser?.can('canDeleteMessages') == true;
+    final canDeleteForEveryone = isMine ||
+        (_data.type != 'direct' &&
+            authUser?.can('canDeleteMessages') == true &&
+            (authUser?.role == 'admin' ||
+                _data.createdBy == authUser?.id ||
+                _data.admins.any((user) => user.id == authUser?.id)));
     final canEdit = isMine && !message.hasAttachment && !message.isDeleted;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isFailed = message.isFailed;
@@ -4104,21 +4109,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     },
                                   ),
                                 ],
-                                if (canDelete && !message.isDeleted) ...[
+                                if (!message.isDeleted) ...[
                                   _buildWhatsAppMenuDivider(isDark),
                                   _buildWhatsAppContextMenuItem(
                                     title: 'حذف',
                                     icon: CupertinoIcons.trash,
                                     isDestructive: true,
-                                    onTap: () {
-                                      ref
-                                          .read(
-                                            conversationMessagesControllerProvider(
-                                              widget.conversation.id,
-                                            ).notifier,
-                                          )
-                                          .deleteMessage(message.id);
-                                    },
+                                    onTap: () => _confirmMessageDeletion(
+                                      message,
+                                      canDeleteForEveryone: canDeleteForEveryone,
+                                    ),
                                   ),
                                 ],
                               ],
@@ -4250,7 +4250,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   Future<void> _clearConversationForMe() async {
     final shouldClear = await _confirmAction(
-      title: 'مسح الرسائل فقط',
+      title: 'مسح الرسائل عندي فقط',
       description: 'سيتم مسح الرسائل عندك فقط مع بقاء المحادثة في القائمة.',
       confirmLabel: 'مسح',
     );
@@ -4296,10 +4296,55 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
   }
 
+  Future<void> _confirmMessageDeletion(
+    ChatMessage message, {
+    required bool canDeleteForEveryone,
+  }) async {
+    if (!mounted) return;
+    final controller = ref.read(conversationMessagesControllerProvider(
+      widget.conversation.id,
+    ).notifier);
+    final scope = message.isFailed
+        ? 'self'
+        : await showDialog<String>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('حذف الرسالة'),
+              content: Text(canDeleteForEveryone
+                  ? 'اختَر تحذف الرسالة من عندك فقط أو من عند الجميع.'
+                  : 'هتتمسح الرسالة من عندك فقط، وهتفضل عند باقي المشاركين.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إلغاء'),
+                ),
+                if (canDeleteForEveryone)
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, 'global'),
+                    child: const Text('حذف للجميع'),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, 'self'),
+                  child: const Text('حذف عندي فقط'),
+                ),
+              ],
+            ),
+          );
+    if (!mounted || scope == null) return;
+    try {
+      await controller.deleteMessage(message.id, forEveryone: scope == 'global');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
+      ));
+    }
+  }
+
   Future<void> _deleteConversationForMe() async {
     final shouldDelete = await _confirmAction(
       title: 'حذف المحادثة من قائمتي',
-      description: 'هل تريد حذف هذه المحادثة ومسح رسائلها من جهازك؟',
+      description: 'هل تريد حذف هذه المحادثة ورسائلها من حسابك فقط؟',
       confirmLabel: 'حذف',
     );
     if (!shouldDelete || !mounted) {
@@ -5233,9 +5278,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     ? 'قناة بث: لا تملك صلاحية الإرسال'
                     : 'الغرفة معطلة بواسطة المشرف'))
         : statusText;
-    final canDeleteForEveryone = authUser?.role == 'admin' ||
-        _data.createdBy == authUser?.id ||
-        _data.type == 'direct';
+    final canDeleteForEveryone = _data.type != 'direct' &&
+        _data.type != 'department' &&
+        (authUser?.role == 'admin' || _data.createdBy == authUser?.id);
     final canManagePinnedMessage = _canManagePinnedMessage(authUser?.id);
     final typingIndicatorText = _typingUsers.isEmpty
         ? null
@@ -5646,7 +5691,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   ),
                   const PopupMenuItem(
                     value: 'clear',
-                    child: Text('مسح الرسائل فقط'),
+                    child: Text('مسح الرسائل عندي فقط'),
                   ),
                   if (_data.type != 'direct')
                     const PopupMenuItem(
@@ -5654,13 +5699,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       child: Text('مغادرة المجموعة'),
                     ),
                   if (canDeleteForEveryone)
-                    PopupMenuItem(
+                    const PopupMenuItem(
                       value: 'delete_everyone',
                       child: Text(
-                        _data.type == 'direct'
-                            ? 'حذف نهائي للطرفين'
-                            : 'حذف نهائي للجميع',
-                        style: const TextStyle(color: Color(0xFFB91C1C)),
+                        'حذف نهائي للجميع',
+                        style: TextStyle(color: Color(0xFFB91C1C)),
                       ),
                     ),
                 ],

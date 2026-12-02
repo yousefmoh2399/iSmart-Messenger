@@ -167,7 +167,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
     HapticFeedback.lightImpact();
 
     try {
-      await ref.read(chatRepositoryProvider).removeMessage(msg.id);
+      await ref.read(chatRepositoryProvider).removeMessage(msg.id, forEveryone: true);
 
       if (!mounted) return;
 

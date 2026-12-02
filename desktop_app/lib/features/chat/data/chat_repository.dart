@@ -740,9 +740,10 @@ class ChatRepository {
     return ChatMessage.fromJson(msgJson as Map<String, dynamic>);
   }
 
-  Future<void> removeMessage(String messageId) async {
+  Future<void> removeMessage(String messageId, {bool forEveryone = false}) async {
     await _apiClient.dio.delete<Map<String, dynamic>>(
-      '/api/chat/messages/$messageId',
+      forEveryone ? '/api/chat/messages/$messageId' : '/api/chat/messages/$messageId/self',
+      queryParameters: forEveryone ? {'scope': 'global'} : null,
     );
   }
 

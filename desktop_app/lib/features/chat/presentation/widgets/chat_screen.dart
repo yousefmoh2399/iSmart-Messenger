@@ -4043,6 +4043,51 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     }
   }
 
+  Future<void> _confirmMessageDeletion(
+    ChatMessage message, {
+    required bool canDeleteForEveryone,
+  }) async {
+    if (!mounted) return;
+    final controller = ref.read(conversationMessagesControllerProvider(
+      _conversationId,
+    ).notifier);
+    final scope = message.isFailed
+        ? 'self'
+        : await showDialog<String>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('حذف الرسالة'),
+              content: Text(canDeleteForEveryone
+                  ? 'اختَر تحذف الرسالة من عندك فقط أو من عند الجميع.'
+                  : 'هتتمسح الرسالة من عندك فقط، وهتفضل عند باقي المشاركين.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إلغاء'),
+                ),
+                if (canDeleteForEveryone)
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, 'global'),
+                    child: const Text('حذف للجميع'),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, 'self'),
+                  child: const Text('حذف عندي فقط'),
+                ),
+              ],
+            ),
+          );
+    if (!mounted || scope == null) return;
+    try {
+      await controller.deleteMessage(message.id, forEveryone: scope == 'global');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
+      ));
+    }
+  }
+
   String _downloadUrlFor(String fileUrl) {
     // Resolve to absolute URL first — server can return paths like
     // "api/chatmessages/.../file" without a leading slash, which would
@@ -5100,13 +5145,14 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                     !isReadOnly &&
                                     !message.hasAttachment &&
                                     !message.isDeleted;
-                                final canDelete =
-                                    !isReadOnly &&
-                                    (senderId == widget.currentUser?.id ||
-                                        widget.currentUser?.can(
-                                              'canDeleteMessages',
-                                            ) ==
-                                            true);
+                                final canDeleteForEveryone = isMine ||
+                                    (liveConversation.type != 'direct' &&
+                                        widget.currentUser?.can('canDeleteMessages') == true &&
+                                        (widget.currentUser?.role == 'admin' ||
+                                            liveConversation.createdBy == widget.currentUser?.id ||
+                                            liveConversation.admins.any(
+                                              (user) => user.id == widget.currentUser?.id,
+                                            )));
                                 final isPrivilegedPollExporter =
                                     widget.currentUser?.role == 'admin' ||
                                     widget.currentUser?.role == 'superadmin' ||
@@ -5315,15 +5361,11 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                   message.content;
                                             })
                                           : null,
-                                      onDelete: (canDelete || message.isFailed) &&
-                                          !message.isDeleted
-                                          ? () => ref
-                                                .read(
-                                                  conversationMessagesControllerProvider(
-                                                    _conversationId,
-                                                  ).notifier,
-                                                )
-                                                .deleteMessage(message.id)
+                                      onDelete: !message.isDeleted
+                                          ? () => _confirmMessageDeletion(
+                                                message,
+                                                canDeleteForEveryone: canDeleteForEveryone,
+                                              )
                                           : null,
                                       onOpenAttachment: () =>
                                           _openAttachment(message),

@@ -309,10 +309,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
 
   Future<void> _deleteConversation(ChatConversation conversation) async {
     final authUser = ref.read(authControllerProvider).valueOrNull;
-    final canDeleteForEveryone =
-        authUser?.role == 'admin' ||
-        conversation.createdBy == authUser?.id ||
-        conversation.type == 'direct';
+    final canDeleteForEveryone = conversation.type != 'direct' &&
+        conversation.type != 'department' &&
+        (authUser?.role == 'admin' || conversation.createdBy == authUser?.id);
 
     final action = await showModalBottomSheet<String>(
       isScrollControlled: true,
@@ -331,12 +330,12 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                 'حذف المحادثة من قائمتي',
                 style: TextStyle(color: Color(0xFFB91C1C)),
               ),
-              subtitle: const Text('إزالة المحادثة ومسح رسائلها من جهازك'),
+              subtitle: const Text('إزالة المحادثة ورسائلها من حسابك فقط'),
               onTap: () => Navigator.of(context).pop('self'),
             ),
             ListTile(
               leading: const Icon(Icons.layers_clear_outlined),
-              title: const Text('مسح الرسائل فقط'),
+              title: const Text('مسح الرسائل عندي فقط'),
               subtitle: const Text(
                 'تظل المحادثة في القائمة لكن بدون الرسائل القديمة',
               ),
@@ -354,11 +353,9 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   Icons.delete_forever_rounded,
                   color: Color(0xFFB91C1C),
                 ),
-                title: Text(
-                  conversation.type == 'direct'
-                      ? 'حذف نهائي للطرفين'
-                      : 'حذف نهائي للجميع',
-                  style: const TextStyle(color: Color(0xFFB91C1C)),
+                title: const Text(
+                  'حذف نهائي للجميع',
+                  style: TextStyle(color: Color(0xFFB91C1C)),
                 ),
                 subtitle: const Text(
                   'سيتم حذف كل الرسائل والمحادثة نهائيًا من كل الأطراف',
