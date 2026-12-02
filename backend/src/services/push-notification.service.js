@@ -382,6 +382,7 @@ async function sendChatPushNotifications({
 
       successCount += response.successCount || 0;
       failureCount += response.failureCount || 0;
+      const providerErrors = new Set();
       response.responses.forEach((entry, responseIndex) => {
         if (entry.success) {
           return;
@@ -392,8 +393,17 @@ async function sendChatPushNotifications({
           code === "messaging/invalid-registration-token"
         ) {
           invalidTokens.push(batch[responseIndex]);
+        } else if (code) {
+          providerErrors.add(code);
         }
       });
+      if (providerErrors.size > 0) {
+        logger.warn("chat.push.provider_rejected", {
+          platform: normalizePlatform(firstDevice.platform),
+          codes: [...providerErrors],
+          failureCount: response.failureCount,
+        });
+      }
     }
   }
 

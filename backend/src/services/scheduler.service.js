@@ -161,7 +161,6 @@ async function processSingleScheduledMessage(msgData, io) {
       conversation: serializedConversation,
       message: serializedMessage,
       senderName: sender?.fullName || sender?.username || "New message",
-      shouldNotifyUser: (userId) => !getUserDeliveryContext(io, userId).hasMobile,
     }).catch((error) => {
       logger.error("chat.push.send_failed_scheduled", {
         conversationId: String(message.conversationId),

@@ -1217,8 +1217,6 @@ function initializeChatSocketServer(httpServer) {
           message: result.message,
           senderName:
             currentUser.fullName || currentUser.username || "New message",
-          shouldNotifyUser: (userId) =>
-            !getUserDeliveryContext(io, userId).hasMobile,
         }).catch((error) => {
           logger.error("chat.push.send_failed", {
             conversationId: String(result.message.conversationId),

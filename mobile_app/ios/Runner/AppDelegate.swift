@@ -78,26 +78,91 @@ import UserNotifications
         }
       }
     }
-    if let registrar = registrar(forPlugin: "ChatNotificationDismissal") {
+    if let registrar = registrar(forPlugin: "ChatNotifications") {
       let channel = FlutterMethodChannel(
         name: "ismart/chat_notifications",
         binaryMessenger: registrar.messenger()
       )
       channel.setMethodCallHandler { call, result in
-        guard call.method == "dismissChats" else {
+        switch call.method {
+        case "isAuthorized":
+          UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let status = settings.authorizationStatus
+            let authorized = status == .authorized || status == .provisional || status == .ephemeral
+            DispatchQueue.main.async { result(authorized) }
+          }
+        case "showLocal":
+          guard let details = call.arguments as? [String: Any],
+                let id = details["id"] as? Int,
+                let title = details["title"] as? String,
+                let body = details["body"] as? String else {
+            result(FlutterError(code: "invalid_notification", message: nil, details: nil))
+            return
+          }
+          Self.showLocalNotification(id: id, title: title, body: body, details: details) { error in
+            DispatchQueue.main.async {
+              if let error {
+                result(FlutterError(code: "notification_failed", message: error.localizedDescription, details: nil))
+              } else {
+                result(nil)
+              }
+            }
+          }
+        case "isLocalDelivered":
+          guard let id = call.arguments as? Int else {
+            result(FlutterError(code: "invalid_notification", message: nil, details: nil))
+            return
+          }
+          UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
+            let delivered = notifications.contains { $0.request.identifier == String(id) }
+            DispatchQueue.main.async { result(delivered) }
+          }
+        case "dismissChats":
+          guard let ids = call.arguments as? [String] else {
+            result(FlutterError(code: "invalid_chats", message: nil, details: nil))
+            return
+          }
+          Self.dismissChats(Set(ids)) {
+            DispatchQueue.main.async { result(nil) }
+          }
+        default:
           result(FlutterMethodNotImplemented)
-          return
-        }
-        guard let ids = call.arguments as? [String] else {
-          result(FlutterError(code: "invalid_chats", message: nil, details: nil))
-          return
-        }
-        Self.dismissChats(Set(ids)) {
-          DispatchQueue.main.async { result(nil) }
         }
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private static func showLocalNotification(
+    id: Int, title: String, body: String, details: [String: Any],
+    completion: @escaping (Error?) -> Void
+  ) {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = body
+    content.threadIdentifier = details["threadId"] as? String ?? ""
+    content.categoryIdentifier = details["category"] as? String ?? ""
+    if let sound = details["sound"] as? String {
+      content.sound = sound == "default"
+        ? .default
+        : UNNotificationSound(named: UNNotificationSoundName(rawValue: sound))
+    }
+
+    // Keep the local notification plugin's tap and reply handlers usable.
+    var info: [String: Any] = [
+      "NotificationId": id,
+      "payload": details["payload"] as? String ?? "{}",
+      "presentAlert": true,
+      "presentBanner": true,
+      "presentList": true,
+      "presentBadge": false,
+      "presentSound": content.sound != nil,
+    ]
+    info["conversationId"] = details["conversationId"]
+    info["type"] = details["type"]
+    content.userInfo = info
+    let request = UNNotificationRequest(identifier: String(id), content: content, trigger: nil)
+    UNUserNotificationCenter.current().add(request, withCompletionHandler: completion)
   }
 
   override func application(

@@ -306,15 +306,10 @@ class LocalNotificationService {
       return (await androidPlugin?.areNotificationsEnabled()) ?? true;
     }
     if (Platform.isIOS) {
-      final iosPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >();
-      final options = await iosPlugin?.checkPermissions();
-      if (options == null) {
-        return true;
-      }
-      return options.isEnabled || options.isAlertEnabled;
+      return await _chatNotificationsChannel.invokeMethod<bool>(
+            'isAuthorized',
+          ) ??
+          false;
     }
     return true;
   }
@@ -455,26 +450,27 @@ class LocalNotificationService {
         preferences.groupNotificationsByChat &&
         conversationId != null &&
         conversationId.isNotEmpty;
-    final iosThreadId = (shouldGroup && conversationId.isNotEmpty)
-        ? 'chat_$conversationId'
-        : null;
-    final iosSoundFile = _iosSoundFileForToneId(toneId);
-    final iosDetails = DarwinNotificationDetails(
-      presentAlert: !isSoundOnly,
-      presentBanner: !isSoundOnly,
-      presentList: !isSoundOnly,
-      presentBadge: true,
-      presentSound: !tone.isSilent && !isSoundOnly && iosSoundFile != null,
-      sound: iosSoundFile,
-      threadIdentifier: iosThreadId,
-      categoryIdentifier: isChat ? 'chat_reply_category' : null,
-      interruptionLevel: InterruptionLevel.active,
-    );
-
     final notificationId = _nextId++;
     final encodedPayload = payload == null || payload.isEmpty
         ? null
         : jsonEncode({...payload, 'notificationId': notificationId});
+
+    if (Platform.isIOS) {
+      await _showIOSNotification(
+        id: notificationId,
+        title: effectiveTitle,
+        body: effectiveBody,
+        metadata: {
+          if (encodedPayload != null) 'payload': encodedPayload,
+          if (conversationId != null) 'conversationId': conversationId,
+          if (payload?['type'] is String) 'type': payload!['type'],
+          if (shouldGroup) 'threadId': 'chat_$conversationId',
+          if (isChat) 'category': 'chat_reply_category',
+          if (!tone.isSilent) 'sound': _iosSoundFileForToneId(toneId),
+        },
+      );
+      return;
+    }
 
     if (shouldGroup) {
       final groupKey = 'com.ismart.messenger.chat.$conversationId';
@@ -517,7 +513,6 @@ class LocalNotificationService {
                 ]
               : null,
         ),
-        iOS: iosDetails,
         windows: WindowsNotificationDetails(
           audio: WindowsNotificationAudio.silent(),
         ),
@@ -530,12 +525,6 @@ class LocalNotificationService {
         childDetails,
         payload: encodedPayload,
       );
-
-      if (Platform.isIOS) {
-        // iOS groups notifications natively via `threadIdentifier`; emitting
-        // a second summary notification on iOS creates duplicate banners.
-        return;
-      }
 
       // 2. Summary notification for this conversation (Android inbox bundle)
       final summaryId =
@@ -563,7 +552,6 @@ class LocalNotificationService {
             summaryText: summaryText,
           ),
         ),
-        iOS: iosDetails,
         windows: WindowsNotificationDetails(
           audio: WindowsNotificationAudio.silent(),
         ),
@@ -602,7 +590,6 @@ class LocalNotificationService {
                 ]
               : null,
         ),
-        iOS: iosDetails,
         windows: WindowsNotificationDetails(
           audio: WindowsNotificationAudio.silent(),
         ),
@@ -620,27 +607,49 @@ class LocalNotificationService {
 
   /// On iOS, confirm delivery through Notification Center.
   Future<bool> showTestNotification() async {
-    final testId = DateTime.now().microsecondsSinceEpoch.toString();
-    await showIncomingMessage(
-      title: 'إشعار تجريبي من iSmart',
-      body: 'يستطيع هذا الجهاز عرض إشعارات التطبيق.',
-      payload: {'type': 'test_notification', 'testId': testId},
-      isTestNotification: true,
-    );
+    const title = 'إشعار تجريبي من iSmart';
+    const body = 'يستطيع هذا الجهاز عرض إشعارات التطبيق.';
+    if (!Platform.isIOS) {
+      await showIncomingMessage(
+        title: title,
+        body: body,
+        payload: const {'type': 'test_notification'},
+        isTestNotification: true,
+      );
+      return true;
+    }
 
-    if (!Platform.isIOS) return true;
+    final id = DateTime.now().microsecondsSinceEpoch;
+    await _showIOSNotification(
+      id: id,
+      title: title,
+      body: body,
+      metadata: const {'sound': 'default'},
+    );
     for (var attempt = 0; attempt < 6; attempt++) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      final delivered = await _plugin.getActiveNotifications();
-      if (delivered.any(
-        (notification) =>
-            _decodePayload(notification.payload)['testId'] == testId,
-      )) {
+      if (await _chatNotificationsChannel.invokeMethod<bool>(
+            'isLocalDelivered',
+            id,
+          ) ==
+          true) {
         return true;
       }
     }
     return false;
   }
+
+  Future<void> _showIOSNotification({
+    required int id,
+    required String title,
+    required String body,
+    required Map<String, dynamic> metadata,
+  }) => _chatNotificationsChannel.invokeMethod<void>('showLocal', {
+    'id': id,
+    'title': title,
+    'body': body,
+    ...metadata,
+  });
 
   Future<void> _playNotificationTone([String? toneId]) async {
     try {

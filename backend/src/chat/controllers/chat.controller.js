@@ -768,8 +768,6 @@ const postChatMessage = asyncHandler(async (req, res) => {
       conversation: result.conversation,
       message: result.message,
       senderName: req.user.fullName || req.user.username || "New message",
-      shouldNotifyUser: (userId) =>
-        !getUserDeliveryContext(io, userId).hasMobile,
     }).catch((error) => {
       logger.error("chat.push.send_failed", {
         conversationId: String(result.message.conversationId),
