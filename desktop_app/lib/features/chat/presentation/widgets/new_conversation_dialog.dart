@@ -11,6 +11,7 @@ import '../../../../shared/providers/providers.dart';
 import '../../../../shared/widgets/safe_network_avatar.dart';
 import '../../models/chat_models.dart';
 import '../../utils/chat_search_utils.dart';
+import 'chat_ui_helpers.dart';
 
 class NewConversationDialog extends ConsumerStatefulWidget {
   const NewConversationDialog({
@@ -1376,7 +1377,7 @@ class _NewConversationDialogState
             ),
             child: Column(
               children: [
-                _buildInfoRow('الحالة', user.isOnline ? 'متصل الآن 🟢' : 'غير متصل', isDark),
+                _buildInfoRow('الحالة', formatPresenceLabel(user), isDark),
                 if (user.jobTitle.isNotEmpty)
                   _buildInfoRow('المسمى الوظيفي', user.jobTitle, isDark),
                 if (deptName != null)

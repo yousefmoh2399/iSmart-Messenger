@@ -197,6 +197,73 @@ test("presence disconnect grace cancels offline/online flap when socket reconnec
   }
 });
 
+test("locked desktop stays idle unless another device is active", async () => {
+  const original = User.updateOne;
+  const io = createMockIo();
+  const userId = "650000000000000000000902";
+  const ids = ["locked-desktop", "mobile-session"];
+  User.updateOne = async () => ({ acknowledged: true });
+
+  try {
+    for (const id of ids) {
+      io.sockets.sockets.set(id, { id });
+      _presenceGrace.registerUserSocket(userId, id);
+      _presenceGrace.socketPresence.set(id, "idle");
+    }
+    await _presenceGrace.publishAggregatedPresence(io, userId);
+    assert.equal(_presenceGrace.publishedPresenceState.get(userId), "1:idle");
+
+    _presenceGrace.socketPresence.set(ids[1], "online");
+    await _presenceGrace.publishAggregatedPresence(io, userId);
+    assert.equal(_presenceGrace.publishedPresenceState.get(userId), "1:online");
+
+    io.sockets.sockets.delete(ids[1]);
+    _presenceGrace.unregisterUserSocket(userId, ids[1]);
+    await _presenceGrace.publishAggregatedPresence(io, userId);
+    assert.equal(_presenceGrace.publishedPresenceState.get(userId), "1:idle");
+  } finally {
+    for (const id of ids) _presenceGrace.unregisterUserSocket(userId, id);
+    _presenceGrace.publishedPresenceState.delete(userId);
+    User.updateOne = original;
+  }
+});
+
+test("an online database write cannot publish a stale status after screen lock", async () => {
+  const original = User.updateOne;
+  const io = createMockIo();
+  const userId = "650000000000000000000903";
+  const id = "desktop-during-lock";
+  let releaseWrite;
+  let markWriteStarted;
+  const firstWrite = new Promise((resolve) => { releaseWrite = resolve; });
+  const writeStarted = new Promise((resolve) => { markWriteStarted = resolve; });
+  User.updateOne = async (_filter, update) => {
+    if (update.$set.presenceStatus === "online") {
+      markWriteStarted();
+      await firstWrite;
+    }
+    return { acknowledged: true };
+  };
+
+  try {
+    io.sockets.sockets.set(id, { id });
+    _presenceGrace.registerUserSocket(userId, id);
+    const online = _presenceGrace.publishAggregatedPresence(io, userId);
+    await writeStarted;
+    _presenceGrace.socketPresence.set(id, "idle");
+    const idle = _presenceGrace.publishAggregatedPresence(io, userId);
+    releaseWrite();
+    await Promise.all([online, idle]);
+    assert.equal(io.roomEmits.filter(({ event }) => event === "presence_updated").length, 1);
+    assert.equal(_presenceGrace.publishedPresenceState.get(userId), "1:idle");
+  } finally {
+    releaseWrite();
+    _presenceGrace.unregisterUserSocket(userId, id);
+    _presenceGrace.publishedPresenceState.delete(userId);
+    User.updateOne = original;
+  }
+});
+
 test("createByteRateLimiter paces throughput while preserving byte-for-byte integrity", async () => {
   const { Readable } = require("stream");
   const payload = Buffer.alloc(64 * 1024, 0x5a);

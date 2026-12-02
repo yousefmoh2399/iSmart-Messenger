@@ -86,7 +86,8 @@ class ChatSocketService implements PrintStatusEmitter {
     disconnect(clearJoined: false);
     _connectedBaseUrl = baseUrl;
     _connectedToken = token;
-    _presenceStatus = 'online';
+    final electron = kIsWeb && web_bridge.isElectron();
+    _presenceStatus = electron ? 'idle' : 'online';
     _manualDisconnect = false;
 
     final completer = Completer<void>();
@@ -106,6 +107,16 @@ class ChatSocketService implements PrintStatusEmitter {
         } catch (_) {
           deviceInfo = {'os': 'windows', 'appVersion': AppConfig.fallbackAppVersion};
         }
+        try {
+          final window = await web_bridge.getElectronWindowState();
+          if (window != null &&
+              window['systemAvailable'] != false &&
+              window['isForeground'] == true &&
+              window['isVisible'] == true &&
+              window['isMinimized'] != true) {
+            _presenceStatus = 'online';
+          }
+        } catch (_) {}
       } else {
         deviceInfo = {'os': 'web', 'appVersion': AppConfig.fallbackAppVersion};
       }
@@ -139,6 +150,7 @@ class ChatSocketService implements PrintStatusEmitter {
                 'token': token,
                 'monitorOnDemand': true,
                 'clientType': clientType,
+                if (electron) 'explicitDesktopPresence': true,
                 'deviceInfo': deviceInfo,
               })
               .setExtraHeaders({
@@ -166,8 +178,8 @@ class ChatSocketService implements PrintStatusEmitter {
 
     socket.onConnect((_) {
       _manualDisconnect = false;
-      _rejoinConversations();
       _emitPresenceStatus(_presenceStatus);
+      _rejoinConversations();
       _eventsController.add(
         const ChatSocketEvent(type: 'socket_connected', payload: {}),
       );
@@ -373,7 +385,6 @@ class ChatSocketService implements PrintStatusEmitter {
 
   void joinConversation(String conversationId) {
     _joinedConversationIds.add(conversationId);
-    setPresenceOnline();
     _socket?.emit('join_conversation', {'conversationId': conversationId});
   }
 
@@ -392,7 +403,6 @@ class ChatSocketService implements PrintStatusEmitter {
   }
 
   void markSeen(String conversationId) {
-    setPresenceOnline();
     _socket?.emit('message_seen', {'conversationId': conversationId});
   }
 
@@ -401,6 +411,7 @@ class ChatSocketService implements PrintStatusEmitter {
   }
 
   void setPresenceOnline() {
+    if (kIsWeb && web_bridge.isElectron()) return;
     setPresenceStatus('online');
   }
 
@@ -437,7 +448,9 @@ class ChatSocketService implements PrintStatusEmitter {
   }
 
   void _emitPresenceStatus(String status) {
-    _socket?.emit('presence:activity', {'status': status});
+    if (isConnected) {
+      _socket?.emit('presence:activity', {'status': status});
+    }
   }
 
   @override

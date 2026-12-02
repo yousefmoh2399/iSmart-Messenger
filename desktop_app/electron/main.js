@@ -12,8 +12,11 @@ const {
   Menu,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   safeStorage,
 } = require("electron");
+const { createDesktopAvailability } = require("./desktop-availability");
+let desktopAvailability;
 const { execFile, spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
@@ -1187,25 +1190,42 @@ function createWindow(startUrl) {
       console.warn(`[renderer:${level}] ${message}`);
     }
   });
-  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+  const window = mainWindow;
+  let recoveryTimer;
+  let lastRecoveryAt = 0;
+  let recoveryDelay = 1000;
+  const recover = () => {
+    if (isQuitting || mainWindow !== window || window.isDestroyed() || recoveryTimer) return;
+    if (Date.now() - lastRecoveryAt > 60000) recoveryDelay = 1000;
+    recoveryTimer = setTimeout(() => {
+      recoveryTimer = null;
+      if (isQuitting || mainWindow !== window || window.isDestroyed()) return;
+      lastRecoveryAt = Date.now();
+      recoveryDelay = Math.min(recoveryDelay * 2, 15000);
+      window.loadURL(startUrl || lastStartUrl).catch((error) => {
+        console.warn("[renderer] Recovery load failed:", error.message);
+      });
+    }, recoveryDelay);
+  };
+  window.once("closed", () => clearTimeout(recoveryTimer));
+  for (const event of ["focus", "blur", "show", "hide", "minimize", "restore"]) {
+    window.on(event, notifyAvailabilityChanged);
+  }
+  window.webContents.on("render-process-gone", (_event, details) => {
     console.error(`[renderer] Render process gone: ${details.reason}`);
     if (details.reason !== "clean-exit") {
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          console.log("[renderer] Reloading after unexpected exit...");
-          mainWindow.loadURL(startUrl || lastStartUrl);
-        }
-      }, 1000);
+      appendDebugLog("renderer", "Unexpected renderer exit", {
+        reason: details.reason,
+        exitCode: details.exitCode,
+      });
+      recover();
     }
   });
-  mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
+  window.webContents.on("did-fail-load", (_event, errorCode, errorDescription, _url, isMainFrame) => {
+    if (!isMainFrame) return;
     console.warn(`[renderer] Load failed (${errorCode}): ${errorDescription}`);
     if (errorCode === -102 || errorCode === -105 || errorCode === -106) {
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.loadURL(startUrl || lastStartUrl);
-        }
-      }, 1500);
+      recover();
     }
   });
 
@@ -1227,7 +1247,6 @@ function createWindow(startUrl) {
       });
     }
   });
-  const load = () => mainWindow.loadURL(startUrl || lastStartUrl);
   session
     .clearStorageData({
       storages: ["serviceworkers"],
@@ -1236,7 +1255,13 @@ function createWindow(startUrl) {
     .catch((error) => {
       console.warn(`Failed to clear Electron serviceworkers: ${error.message}`);
     })
-    .finally(load);
+    .then(() => {
+      if (isQuitting || mainWindow !== window || window.isDestroyed()) return;
+      return window.loadURL(startUrl || lastStartUrl);
+    })
+    .catch((error) => {
+      console.warn("[renderer] Initial load failed:", error.message);
+    });
 }
 
 function sendJson(response, status, payload) {
@@ -3363,6 +3388,7 @@ ipcMain.handle("window:get-state", async () => ({
   isVisible: mainWindow ? mainWindow.isVisible() : false,
   isMinimized: mainWindow ? mainWindow.isMinimized() : false,
   isForeground: mainWindow ? mainWindow.isFocused() : false,
+  systemAvailable: desktopAvailability?.isAvailable() ?? true,
 }));
 
 ipcMain.handle("window:set-theme", async (_event, payload = {}) => {
@@ -5783,7 +5809,15 @@ ipcMain.handle("updater:apply-update", async (event, payload = {}) => {
   return { success: true };
 });
 
+function notifyAvailabilityChanged() {
+  if (!isQuitting && mainWindow && !mainWindow.isDestroyed() &&
+      !mainWindow.webContents.isDestroyed() && !mainWindow.webContents.isCrashed()) {
+    mainWindow.webContents.send("tray-action", "window_state_changed");
+  }
+}
+
 app.whenReady().then(async () => {
+  desktopAvailability = createDesktopAvailability(powerMonitor, notifyAvailabilityChanged);
   app.setAppUserModelId("com.ismart.messenger.webwrapper");
   Menu.setApplicationMenu(null);
   ensureStartup(true);

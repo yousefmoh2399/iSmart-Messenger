@@ -46,6 +46,7 @@ const userSockets = new Map();
 const socketPresence = new Map();
 const socketClientType = new Map();
 const publishedPresenceState = new Map();
+const pendingPresenceWrites = new Map();
 const pendingOfflineTimers = new Map();
 const PRESENCE_OFFLINE_GRACE_MS = Math.max(
   0,
@@ -305,7 +306,18 @@ function getAggregatedPresence(io, userId) {
   return { isOnline: false, status: "offline" };
 }
 
-async function publishAggregatedPresence(io, userId, extra = {}) {
+function publishAggregatedPresence(io, userId, extra = {}) {
+  const previous = pendingPresenceWrites.get(userId) || Promise.resolve();
+  const pending = previous.catch(() => {}).then(() => writeAggregatedPresence(io, userId, extra));
+  pendingPresenceWrites.set(userId, pending);
+  const clear = () => {
+    if (pendingPresenceWrites.get(userId) === pending) pendingPresenceWrites.delete(userId);
+  };
+  pending.then(clear, clear);
+  return pending;
+}
+
+async function writeAggregatedPresence(io, userId, extra) {
   const aggregated = getAggregatedPresence(io, userId);
   const nextSignature = `${aggregated.isOnline ? "1" : "0"}:${aggregated.status}`;
   const currentSignature = publishedPresenceState.get(userId);
@@ -322,10 +334,15 @@ async function publishAggregatedPresence(io, userId, extra = {}) {
     publishedPresenceState.delete(userId);
   }
 
+  const latest = getAggregatedPresence(io, userId);
+  if (latest.status !== aggregated.status || latest.isOnline !== aggregated.isOnline) {
+    return;
+  }
+
   const payload = { ...extra };
-  if (aggregated.isOnline) {
+  if (aggregated.status === "online") {
     payload.lastActiveAt = payload.lastActiveAt || new Date().toISOString();
-  } else {
+  } else if (!aggregated.isOnline) {
     payload.lastSeen = payload.lastSeen || new Date().toISOString();
   }
 
@@ -344,7 +361,7 @@ async function markActive(io, currentUser, socketId) {
     const lastWrite = _lastActivityWrite.get(currentUser.id) || 0;
     if (now - lastWrite >= ACTIVITY_DEBOUNCE_MS) {
       _lastActivityWrite.set(currentUser.id, now);
-      await touchUserActivity(currentUser.id, "online");
+      await touchUserActivity(currentUser.id);
     }
     await publishAggregatedPresence(io, currentUser.id, {
       lastActiveAt: new Date().toISOString(),
@@ -860,9 +877,83 @@ function initializeChatSocketServer(httpServer) {
       socket.join("admin:updates");
     }
     registerUserSocket(currentUser.id, socket.id);
-    socketPresence.set(socket.id, "online");
+    const explicitDesktopPresence =
+      currentUser.clientType === "desktop" &&
+      socket.handshake?.auth?.explicitDesktopPresence === true;
+    socketPresence.set(socket.id, explicitDesktopPresence ? "idle" : "online");
     socketClientType.set(socket.id, currentUser.clientType || "unknown");
+    socket.on("presence:activity", async (payload = {}, ack) => {
+      try {
+        const requestedStatus =
+          payload.status === "idle"
+            ? "idle"
+            : payload.status === "meeting"
+              ? "meeting"
+              : payload.status === "lunch"
+                ? "lunch"
+                : payload.status === "offline"
+                  ? "offline"
+                  : "online";
+
+        if (!socket.connected) return;
+        socketPresence.set(socket.id, requestedStatus);
+        await publishAggregatedPresence(io, currentUser.id);
+
+        recordSocketTelemetry(io, socket, "presence", 5, {
+          path: "/socket/presence/activity",
+          label: "🟢 نبضة تواجد وتفاعل مباشر",
+          statusCode: 200,
+        });
+        socketAck(ack, {
+          ok: true,
+          success: true,
+          data: { status: requestedStatus },
+        });
+      } catch (error) {
+        socketAck(ack, { ok: false, success: false, error: error.message });
+      }
+    });
+
     
+    socket.on("disconnect", async () => {
+      socketPresence.delete(socket.id);
+      unregisterUserSocket(currentUser.id, socket.id);
+      socketClientType.delete(socket.id);
+      if (currentUser.clientType === "desktop" &&
+          ![...(userSockets.get(currentUser.id) || [])].some(
+            (id) => socketClientType.get(id) === "desktop",
+          )) {
+        printerCatalogByUser.delete(currentUser.id);
+        desktopStorageByUser.delete(currentUser.id);
+      }
+
+      if (socket.deviceSessionId) {
+        let hasOtherSocketForSession = false;
+        for (const [id, s] of io.sockets.sockets.entries()) {
+           if (s.id !== socket.id && s.deviceSessionId?.toString() === socket.deviceSessionId.toString()) {
+              hasOtherSocketForSession = true;
+              break;
+           }
+        }
+
+        if (!hasOtherSocketForSession) {
+          DeviceSession.updateOne(
+            { _id: socket.deviceSessionId, socketId: socket.id },
+            { $set: { isOnline: false, lastSeenAt: new Date() } },
+          ).catch(e => logger.warn("Failed to update DeviceSession on disconnect", e));
+        }
+      }
+
+      const remainingSockets = userSockets.get(currentUser.id);
+      if (remainingSockets && remainingSockets.size > 0) {
+        await publishAggregatedPresence(io, currentUser.id).catch((error) => {
+          logger.warn("chat.presence.disconnect_publish_failed", { message: error.message });
+        });
+      } else {
+        scheduleOfflineGracePublish(io, currentUser.id);
+      }
+    });
+
     try {
       const filter = {
         userId: currentUser.id,
@@ -883,14 +974,19 @@ function initializeChatSocketServer(httpServer) {
         setDefaultsOnInsert: true,
       });
       socket.deviceSessionId = session._id;
+      if (!socket.connected) {
+        await DeviceSession.updateOne(
+          { _id: session._id, socketId: socket.id },
+          { $set: { isOnline: false, lastSeenAt: new Date() } },
+        );
+        return;
+      }
     } catch (e) {
       logger.warn("Failed to create or update DeviceSession", e);
     }
 
     try {
-      await publishAggregatedPresence(io, currentUser.id, {
-        lastActiveAt: new Date().toISOString(),
-      });
+      await publishAggregatedPresence(io, currentUser.id);
       const pendingDeliveries = await markPendingDeliveriesForUser(currentUser);
       if (pendingDeliveries.length > 0) {
         const pendingConvIds = Array.from(
@@ -930,14 +1026,8 @@ function initializeChatSocketServer(httpServer) {
       });
     }
     socket.onAny(async (eventName) => {
-      if (
-        [
-          "disconnect",
-          "leave_conversation",
-          "presence:get",
-          "presence:activity",
-        ].includes(eventName)
-      ) {
+      if (currentUser.clientType === "desktop" ||
+          !["typing", "send_message"].includes(eventName)) {
         return;
       }
       try {
@@ -1281,46 +1371,6 @@ function initializeChatSocketServer(httpServer) {
       try {
         const presence = await getUserPresence(currentUser, payload.userId);
         socketAck(ack, { ok: true, success: true, data: { presence } });
-      } catch (error) {
-        socketAck(ack, { ok: false, success: false, error: error.message });
-      }
-    });
-
-    socket.on("presence:activity", async (payload = {}, ack) => {
-      try {
-        const requestedStatus =
-          payload.status === "idle"
-            ? "idle"
-            : payload.status === "meeting"
-              ? "meeting"
-              : payload.status === "lunch"
-                ? "lunch"
-                : payload.status === "offline"
-                  ? "offline"
-                  : "online";
-
-        if (requestedStatus === "offline") {
-          socketPresence.set(socket.id, "offline");
-          await publishAggregatedPresence(io, currentUser.id, {
-            lastSeen: new Date().toISOString(),
-          });
-        } else {
-          socketPresence.set(socket.id, requestedStatus);
-          await publishAggregatedPresence(io, currentUser.id, {
-            lastActiveAt: new Date().toISOString(),
-          });
-        }
-
-        recordSocketTelemetry(io, socket, "presence", 5, {
-          path: "/socket/presence/activity",
-          label: "🟢 نبضة تواجد وتفاعل مباشر",
-          statusCode: 200,
-        });
-        socketAck(ack, {
-          ok: true,
-          success: true,
-          data: { status: requestedStatus },
-        });
       } catch (error) {
         socketAck(ack, { ok: false, success: false, error: error.message });
       }
@@ -2279,39 +2329,7 @@ function initializeChatSocketServer(httpServer) {
       }
     });
 
-    socket.on("disconnect", async () => {
-      socketPresence.delete(socket.id);
-      unregisterUserSocket(currentUser.id, socket.id);
-      socketClientType.delete(socket.id);
-      printerCatalogByUser.delete(currentUser.id);
-      desktopStorageByUser.delete(currentUser.id);
-      
-      if (socket.deviceSessionId) {
-        let hasOtherSocketForSession = false;
-        for (const [id, s] of io.sockets.sockets.entries()) {
-           if (s.id !== socket.id && s.deviceSessionId?.toString() === socket.deviceSessionId.toString()) {
-              hasOtherSocketForSession = true;
-              break;
-           }
-        }
-        
-        if (!hasOtherSocketForSession) {
-          DeviceSession.findByIdAndUpdate(socket.deviceSessionId, {
-            isOnline: false,
-            lastSeenAt: new Date()
-          }).catch(e => logger.warn("Failed to update DeviceSession on disconnect", e));
-        }
-      }
 
-      const remainingSockets = userSockets.get(currentUser.id);
-      if (remainingSockets && remainingSockets.size > 0) {
-        await publishAggregatedPresence(io, currentUser.id, {
-          lastSeen: new Date().toISOString(),
-        });
-      } else {
-        scheduleOfflineGracePublish(io, currentUser.id);
-      }
-    });
   });
 
   return io;
@@ -2461,6 +2479,7 @@ module.exports = {
     publishAggregatedPresence,
     pendingOfflineTimers,
     publishedPresenceState,
+    socketPresence,
     userSockets,
   },
 };

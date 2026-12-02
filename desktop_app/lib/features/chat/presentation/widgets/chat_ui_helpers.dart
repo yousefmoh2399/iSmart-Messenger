@@ -56,21 +56,17 @@ String formatConversationTime(ChatConversation conversation) {
 }
 
 String formatPresenceLabel(ChatDirectoryUser user) {
-  if (user.presenceStatus == 'online') {
+  if (user.isOnline && user.presenceStatus == 'online') {
     return 'متصل الآن';
   }
-  if (user.presenceStatus == 'meeting') {
+  if (user.isOnline && user.presenceStatus == 'meeting') {
     return 'في اجتماع';
   }
-  if (user.presenceStatus == 'lunch') {
+  if (user.isOnline && user.presenceStatus == 'lunch') {
     return 'استراحة';
   }
-  if (user.presenceStatus == 'idle') {
-    final at = user.lastActiveAt ?? user.lastSeen;
-    if (at == null) {
-      return 'خامل';
-    }
-    return 'خامل منذ ${formatEgyptTime(at)}';
+  if (user.isOnline && user.presenceStatus == 'idle') {
+    return 'خامل';
   }
   final lastSeen = user.lastSeen ?? user.lastActiveAt;
   if (lastSeen == null) {

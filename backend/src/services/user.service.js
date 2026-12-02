@@ -919,7 +919,7 @@ async function setUserPresence(userId, stateOrOnline, maybeStatus = null) {
     presenceStatus: status,
   };
 
-  if (status !== "offline") {
+  if (status === "online") {
     update.lastActiveAt = now;
   }
 
@@ -930,15 +930,12 @@ async function setUserPresence(userId, stateOrOnline, maybeStatus = null) {
   await User.updateOne({ _id: userId }, { $set: update });
 }
 
-async function touchUserActivity(userId, status = "online") {
+async function touchUserActivity(userId) {
   const now = new Date();
-  const normalizedStatus = normalizePresenceStatus(status, "online");
   await User.updateOne(
     { _id: userId },
     {
       $set: {
-        isOnline: normalizedStatus !== "offline",
-        presenceStatus: normalizedStatus,
         lastActiveAt: now,
       },
     },

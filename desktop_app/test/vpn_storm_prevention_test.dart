@@ -8,6 +8,7 @@ import 'package:desktop_app/features/chat/data/chat_local_cache.dart';
 import 'package:desktop_app/features/chat/data/chat_repository.dart';
 import 'package:desktop_app/features/chat/data/chat_socket_service.dart';
 import 'package:desktop_app/features/chat/models/chat_models.dart';
+import 'package:desktop_app/features/chat/presentation/widgets/chat_ui_helpers.dart';
 import 'package:desktop_app/shared/models/app_user.dart';
 import 'package:desktop_app/shared/providers/providers.dart';
 import 'package:desktop_app/shared/services/desktop_update_agent.dart';
@@ -305,6 +306,20 @@ class _CountingHttpClientAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('presence label respects idle and a disconnected session', () {
+    expect(
+      formatPresenceLabel(
+        _buildDirectoryUser('locked-desktop', isOnline: true, presenceStatus: 'idle'),
+      ),
+      'خامل',
+    );
+    expect(
+      formatPresenceLabel(
+        _buildDirectoryUser('crashed-desktop', presenceStatus: 'online'),
+      ),
+      'غير متصل',
+    );
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
@@ -320,7 +335,10 @@ void main() {
         final fakeRepo = _FakeStormChatRepository(
           users: [peerA, peerB],
           conversations: [
-            _buildConversation('c_ab', members: [peerA, peerB]),
+            _buildConversation('c_ab', members: [
+              peerA.copyWith(isOnline: true, presenceStatus: 'online'),
+              peerB,
+            ]),
           ],
         );
         final fakeSocket = _FakeChatSocketService();
@@ -344,6 +362,8 @@ void main() {
         // Allow background loadAllUsers() microtask to finish before counting
         // presence batch emissions.
         await Future<void>.delayed(const Duration(milliseconds: 30));
+        final directory = container.read(chatOverviewControllerProvider).requireValue;
+        expect(directory.users.firstWhere((user) => user.id == peerA.id).isOnline, isFalse);
 
         var dataEmissions = 0;
         final sub = container.listen(chatOverviewControllerProvider, (
