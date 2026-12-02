@@ -68,6 +68,12 @@ class _NotificationSettingsScreenState
                   : 'تم إرسال الإشعار التجريبي.',
             ),
             duration: const Duration(seconds: 4),
+            action: delivered
+                ? null
+                : SnackBarAction(
+                    label: 'إعدادات النظام',
+                    onPressed: () => openAppSettings(),
+                  ),
           ),
         );
       }
@@ -376,7 +382,7 @@ class _NotificationSettingsScreenState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'معاينة التجميع على الهاتف:',
+                      'اختبار عرض الإشعارات',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
