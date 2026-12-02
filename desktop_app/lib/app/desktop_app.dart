@@ -157,6 +157,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   int _serverFailureStreak = 0;
   bool _lastKnownWindowVisible = true;
   bool _lastKnownWindowMinimized = false;
+  String? _manualPresenceStatus;
 
   Timer? _updatesCheckTimer;
   String? _lastNotifiedUpdateVersion;
@@ -235,18 +236,20 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       final map = Map<Object?, Object?>.from(result);
       final isVisible = map['isVisible'] == true;
       final isMinimized = map['isMinimized'] == true;
-      final isForeground = map['isForeground'] == true;
+      final systemAvailable = map['systemAvailable'] != false;
+      final isForeground = map['isForeground'] == true && systemAvailable;
       final isChatVisible = isVisible && !isMinimized;
       final wasUnavailable =
           !_lastKnownWindowVisible || _lastKnownWindowMinimized;
       final restoredFromMinimized = wasUnavailable && isChatVisible;
       _lastKnownWindowVisible = isVisible;
       _lastKnownWindowMinimized = isMinimized;
-      if (restoredFromMinimized) {
+      if (restoredFromMinimized &&
+          !ref.read(chatSocketServiceProvider).isConnected) {
         _markConnectionEstablishing();
       }
 
-      _setChatVisibility(isChatVisible);
+      _setChatVisibility(isChatVisible && systemAvailable);
       ref.read(chatAppForegroundProvider.notifier).state = isForeground;
 
       if (!updatePresence) {
@@ -258,7 +261,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
 
-      _setPresenceStatus(isChatVisible && isForeground ? 'online' : 'idle');
+      _applyAutomaticPresence(isChatVisible && isForeground, systemAvailable);
     } catch (_) {}
   }
 
@@ -267,6 +270,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     if (auth.status == AuthStatus.unauthenticated) {
+      _manualPresenceStatus = null;
       _lastPresenceUserId = null;
       _lastConnectionErrorMessage = null;
       _updateAgentUserId = null;
@@ -787,7 +791,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
     _setChatVisibility(isChatVisible);
     ref.read(chatAppForegroundProvider.notifier).state = isForeground;
-    _setPresenceStatus(isChatVisible && isForeground ? 'online' : 'idle');
+    _applyAutomaticPresence(isChatVisible && isForeground, true);
 
     return null;
   }
@@ -803,6 +807,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
 
     if (action == 'open') {
+      return;
+    }
+    if (action == 'window_state_changed') {
+      await _syncWindowVisibilityState();
       return;
     }
     if (action.startsWith('chat-notification:')) {
@@ -833,7 +841,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     if (action.startsWith('status:')) {
       final status = action.replaceFirst('status:', '').trim();
       if (status.isNotEmpty) {
-        _setPresenceStatus(status, forceEmit: true);
+        _manualPresenceStatus = status == 'online' ? null : status;
+        if (kIsWeb && web_bridge.isElectron()) {
+          await _syncWindowVisibilityState();
+        } else {
+          _setPresenceStatus(status, forceEmit: true);
+        }
       }
       return;
     }
@@ -853,6 +866,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         ),
       );
     }
+  }
+
+  void _applyAutomaticPresence(bool foreground, bool systemAvailable) {
+    final manual = _manualPresenceStatus;
+    final status = manual == 'offline'
+        ? 'offline'
+        : !systemAvailable
+        ? 'idle'
+        : manual ?? (foreground ? 'online' : 'idle');
+    _setPresenceStatus(status);
   }
 
   void _setPresenceStatus(String status, {bool forceEmit = false}) {
@@ -876,7 +899,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     _desktopEventsSubscription = socket.events.listen((event) {
       if (event.type == 'socket_connected') {
         final recoverOnSocketConnected = !(kIsWeb && web_bridge.isElectron());
-        _setTrayStatus('online');
+        unawaited(_syncWindowVisibilityState());
         if (_hasDesktopCapabilities) {
           _publishPrinterCatalog();
           _publishDesktopStorageConfig();

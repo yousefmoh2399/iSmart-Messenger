@@ -148,6 +148,8 @@ let trayActionConsumerReady = false;
 ipcRenderer.on("tray-action", (_event, action) => {
   const normalizedAction = String(action || "");
   if (!trayActionConsumerReady) {
+    if (normalizedAction === "window_state_changed" &&
+        pendingTrayActions.includes(normalizedAction)) return;
     pendingTrayActions.push(normalizedAction);
     if (pendingTrayActions.length > 32) pendingTrayActions.shift();
     return;

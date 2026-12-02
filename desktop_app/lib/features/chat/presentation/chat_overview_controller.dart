@@ -78,9 +78,6 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
           ? primary.branchCode
           : fallback.branchCode,
       avatarUrl: primary.avatarUrl ?? fallback.avatarUrl,
-      isOnline: primary.isOnline || fallback.isOnline,
-      presenceStatus:
-          primary.isOnline ? primary.presenceStatus : fallback.presenceStatus,
     );
   }
 

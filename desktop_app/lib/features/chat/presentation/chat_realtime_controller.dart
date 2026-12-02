@@ -50,7 +50,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
         case 'socket_connected':
           state = ChatRealtimeState(
             status: ChatConnectionStatus.connected,
-            message: 'متصل الآن',
+            message: 'متصل بالخادم',
             lastChangedAt: DateTime.now(),
           );
           break;
@@ -303,7 +303,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
       status: socketService.isConnected
           ? ChatConnectionStatus.connected
           : ChatConnectionStatus.connecting,
-      message: socketService.isConnected ? 'متصل الآن' : 'جاري الاتصال...',
+      message: socketService.isConnected ? 'متصل بالخادم' : 'جاري الاتصال...',
       lastChangedAt: DateTime.now(),
     );
   }

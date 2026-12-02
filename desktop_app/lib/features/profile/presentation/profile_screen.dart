@@ -1945,9 +1945,9 @@ class _ProfileHero extends StatelessWidget {
 
     final subtitle = switch (user.presenceStatus) {
       'online' => 'متصل الآن',
-      'idle' => user.lastActiveAt == null
-          ? 'خامل'
-          : 'خامل منذ ${formatEgyptDateTime(user.lastActiveAt!)}',
+      'idle' => 'خامل',
+      'meeting' => 'في اجتماع',
+      'lunch' => 'استراحة',
       _ => user.lastSeen == null
           ? 'غير متصل'
           : 'آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}',
