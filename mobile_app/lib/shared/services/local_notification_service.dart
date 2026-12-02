@@ -618,34 +618,28 @@ class LocalNotificationService {
     }
   }
 
-  /// Sends a simulated grouped notification so the user can verify in real-time
-  Future<void> showTestNotification() async {
-    const testConvId = 'test_conversation_group';
-    await cancelConversationNotifications(testConvId);
-
+  /// On iOS, confirm delivery through Notification Center.
+  Future<bool> showTestNotification() async {
+    final testId = DateTime.now().microsecondsSinceEpoch.toString();
     await showIncomingMessage(
-      title: 'تجربة الإشعارات (iSmart)',
-      body: 'مرحباً بك في iSmart Messenger! 👋',
-      payload: const {
-        'type': 'chat',
-        'conversationId': testConvId,
-        'messageId': 'test_msg_1',
-      },
+      title: 'إشعار تجريبي من iSmart',
+      body: 'يستطيع هذا الجهاز عرض إشعارات التطبيق.',
+      payload: {'type': 'test_notification', 'testId': testId},
       isTestNotification: true,
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-
-    await showIncomingMessage(
-      title: 'تجربة الإشعارات (iSmart)',
-      body: 'هذا مثال على إشعار مجمع كالمحادثات في واتساب 🚀',
-      payload: const {
-        'type': 'chat',
-        'conversationId': testConvId,
-        'messageId': 'test_msg_2',
-      },
-      isTestNotification: true,
-    );
+    if (!Platform.isIOS) return true;
+    for (var attempt = 0; attempt < 6; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      final delivered = await _plugin.getActiveNotifications();
+      if (delivered.any(
+        (notification) =>
+            _decodePayload(notification.payload)['testId'] == testId,
+      )) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> _playNotificationTone([String? toneId]) async {

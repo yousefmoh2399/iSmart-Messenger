@@ -1503,23 +1503,39 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     ChatResolvedAppearance appearance,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final scrollable = tabTitles.length > 4;
+    final radius = BorderRadius.circular(12);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: TabBar(
-        isScrollable: tabTitles.length > 4,
-        tabAlignment: tabTitles.length > 4
-            ? TabAlignment.start
-            : TabAlignment.fill,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-        indicatorAnimation: TabIndicatorAnimation.linear,
-        indicatorSize: TabBarIndicatorSize.label,
-        indicatorColor: appearance.accent,
-        indicatorWeight: 3,
-        dividerColor: colors.outlineVariant.withValues(alpha: 0.45),
-        labelColor: colors.onSurface,
-        unselectedLabelColor: colors.onSurfaceVariant,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w800),
-        tabs: [for (final title in tabTitles) Tab(text: title)],
+      padding: const EdgeInsets.fromLTRB(16, 5, 16, 8),
+      child: Material(
+        color: colors.onSurface.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(15),
+        clipBehavior: Clip.antiAlias,
+        child: TabBar(
+          isScrollable: scrollable,
+          tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
+          padding: const EdgeInsets.all(3),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+          indicatorAnimation: TabIndicatorAnimation.linear,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            color: Color.alphaBlend(
+              appearance.accent.withValues(alpha: 0.10),
+              colors.surface,
+            ),
+            borderRadius: radius,
+          ),
+          splashBorderRadius: radius,
+          dividerHeight: 0,
+          labelColor: colors.onSurface,
+          unselectedLabelColor: colors.onSurfaceVariant,
+          labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+          tabs: [for (final title in tabTitles) Tab(text: title)],
+        ),
       ),
     );
   }

@@ -1,4 +1,6 @@
 import Flutter
+import FirebaseCore
+import FirebaseMessaging
 import AVFoundation
 import QuartzCore
 #if canImport(Lottie)
@@ -96,6 +98,51 @@ import UserNotifications
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    if FirebaseApp.app() != nil {
+      // Set the token before FlutterFire guesses its environment from the
+      // build mode. Firebase keeps the first environment for a given token.
+      Messaging.messaging().apnsToken = deviceToken
+    }
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    let request = notification.request
+    let info = request.content.userInfo
+    if !(request.trigger is UNPushNotificationTrigger), info["NotificationId"] != nil {
+      // Both plugins receive this callback. Use the local notification's
+      // options directly so Firebase's foreground suppression cannot win.
+      var options: UNNotificationPresentationOptions = []
+      if info["presentBanner"] as? Bool == true { options.insert(.banner) }
+      if info["presentList"] as? Bool == true { options.insert(.list) }
+      if info["presentSound"] as? Bool == true { options.insert(.sound) }
+      if info["presentBadge"] as? Bool == true { options.insert(.badge) }
+      completionHandler(options)
+      return
+    }
+
+    if info["gcm.message_id"] != nil {
+      // Forward to Dart to apply chat visibility and notification preferences.
+      super.userNotificationCenter(center, willPresent: notification) { _ in }
+      completionHandler([])
+      return
+    }
+
+    super.userNotificationCenter(
+      center,
+      willPresent: notification,
+      withCompletionHandler: completionHandler
+    )
   }
 
   override func application(

@@ -52,24 +52,22 @@ class _NotificationSettingsScreenState
 
     try {
       final localService = ref.read(localNotificationServiceProvider);
-      await localService.showTestNotification();
+      final allowed = await localService.areNotificationsEnabled();
+      final delivered = allowed && await localService.showTestNotification();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'تم إرسال إشعارين تجريبيين بنجاح! اسحب مركز الإشعارات لرؤية التجميع.',
-                  ),
-                ),
-              ],
+          SnackBar(
+            content: Text(
+              !allowed
+                  ? 'اسمح بالإشعارات من إعدادات النظام ثم أعد التجربة.'
+                  : !delivered
+                  ? 'تعذّر تأكيد ظهور الإشعار. راجع البانرات ومركز الإشعارات في إعدادات iOS.'
+                  : Platform.isIOS
+                  ? 'وصل الإشعار التجريبي إلى مركز الإشعارات.'
+                  : 'تم إرسال الإشعار التجريبي.',
             ),
-            backgroundColor: Color(0xFF34C759),
-            duration: Duration(seconds: 4),
+            duration: const Duration(seconds: 4),
           ),
         );
       }

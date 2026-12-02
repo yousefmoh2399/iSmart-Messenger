@@ -118,6 +118,15 @@ void main() {
     final recent = find.text('فريق المبيعات');
     final older = find.text('أرشيف المشروع');
     expect(tester.getTopLeft(recent).dy, lessThan(tester.getTopLeft(older).dy));
+
+    await tester.tap(find.widgetWithText(Tab, 'غير مقروء'));
+    await tester.pumpAndSettle();
+    expect(recent, findsOneWidget);
+    expect(older, findsNothing);
+    await tester.tap(find.widgetWithText(Tab, 'الكل'));
+    await tester.pumpAndSettle();
+    expect(older, findsOneWidget);
+
     await tester.tap(find.byTooltip('ترتيب المحادثات'));
     await tester.pumpAndSettle();
     await tester.tap(find.ancestor(
