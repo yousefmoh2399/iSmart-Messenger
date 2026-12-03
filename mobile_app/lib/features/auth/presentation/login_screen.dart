@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/button_loading_indicator.dart';
@@ -175,7 +176,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'إعدادات الخادم',
+                            dialogContext.tr('إعدادات الخادم'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -185,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           Text(
-                            'تحديد عنوان خادم المؤسسة للربط',
+                            dialogContext.tr('تحديد عنوان خادم المؤسسة للربط'),
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark
@@ -227,7 +228,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
-                      labelText: 'عنوان الخادم API',
+                      labelText: dialogContext.tr('عنوان الخادم API'),
                       labelStyle: TextStyle(
                         fontSize: 13,
                         color: isDark
@@ -252,7 +253,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'استخدم الدومين أو العنوان الخاص بالسيرفر. إذا كتبت IP فقط سيتم استكمال http تلقائياً.',
+                  dialogContext.tr('استخدم الدومين أو العنوان الخاص بالسيرفر. إذا كتبت IP فقط سيتم استكمال http تلقائياً.'),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
@@ -285,7 +286,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            dialogError!,
+                            dialogContext.tr(dialogError!),
                             style: const TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFFFF3B30),
@@ -333,8 +334,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               }
                               Navigator.pop(dialogContext, '__reset__');
                             },
-                      child: const Text(
-                        'إعادة الافتراضي',
+                      child: Text(
+                        dialogContext.tr('إعادة الافتراضي'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -355,7 +356,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: isChecking
                           ? null
                           : () => Navigator.pop(dialogContext),
-                      child: const Text('إلغاء'),
+                      child: Text(dialogContext.tr('إلغاء')),
                     ),
                     const SizedBox(width: 6),
                     ElevatedButton(
@@ -406,8 +407,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               height: 18,
                               child: ButtonLoadingIndicator(),
                             )
-                          : const Text(
-                              'حفظ وتطبيق',
+                          : Text(
+                              dialogContext.tr('حفظ وتطبيق'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -581,7 +582,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'سجّل الدخول بحساب العمل',
+                      context.tr('سجّل الدخول بحساب العمل'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -615,7 +616,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'اسم المستخدم أو الكود الوظيفي',
+                                hintText: context.tr('اسم المستخدم أو الكود الوظيفي'),
                                 hintStyle: TextStyle(
                                   color: isDark
                                       ? Colors.white30
@@ -637,7 +638,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                               validator: (value) =>
                                   value == null || value.trim().isEmpty
-                                  ? 'يرجى إدخال اسم المستخدم'
+                                  ? context.tr('يرجى إدخال اسم المستخدم')
                                   : null,
                             ),
 
@@ -663,7 +664,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'كلمة المرور',
+                                hintText: context.tr('كلمة المرور'),
                                 hintStyle: TextStyle(
                                   color: isDark
                                       ? Colors.white30
@@ -702,7 +703,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                               validator: (value) =>
                                   value == null || value.isEmpty
-                                  ? 'يرجى إدخال كلمة المرور'
+                                  ? context.tr('يرجى إدخال كلمة المرور')
                                   : null,
                             ),
                           ],
@@ -735,7 +736,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'تذكر اسم المستخدم',
+                                  context.tr('تذكر اسم المستخدم'),
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
@@ -743,7 +744,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'لحفظ الحساب والدخول السريع مستقبلاً',
+                                  context.tr('لحفظ الحساب والدخول السريع مستقبلاً'),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w400,
@@ -797,7 +798,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                _errorMessage!,
+                                context.tr(_errorMessage!),
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -831,11 +832,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: Colors.white,
                                 radius: 11,
                               )
-                            : const Row(
+                            : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'تسجيل الدخول',
+                                    context.tr('تسجيل الدخول'),
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.w700,
@@ -874,7 +875,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           color: subtitleColor,
                         ),
                         label: Text(
-                          'سياسة الخصوصية وأمان البيانات',
+                          context.tr('سياسة الخصوصية وأمان البيانات'),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
@@ -885,7 +886,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '© 2026 iSmart Messenger • الإصدار المؤسسي الموحد',
+                      context.tr('© 2026 iSmart Messenger • الإصدار المؤسسي الموحد'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,

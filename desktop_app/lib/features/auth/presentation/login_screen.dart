@@ -6,6 +6,7 @@ import 'package:iconsax/iconsax.dart';
 
 import '../../../app/desktop_workspace_shell.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
@@ -165,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               .clamp(320.0, 480.0)
               .toDouble();
           return AlertDialog(
-            title: const Text('إعدادات الخادم'),
+            title: Text(dialogContext.tr('إعدادات الخادم')),
             content: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: dialogWidth),
               child: SizedBox(
@@ -177,8 +178,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextField(
                       controller: controller,
                       autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'عنوان API',
+                      decoration: InputDecoration(
+                        labelText: dialogContext.tr('عنوان API'),
                         hintText: 'http://172.17.100.253',
                       ),
                       onChanged: (_) {
@@ -188,7 +189,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    const Text('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.'),
+                    Text(dialogContext.tr('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.')),
                     if (dialogError != null) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -227,13 +228,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         }
                         Navigator.pop(dialogContext, '__reset__');
                       },
-                child: const Text('إعادة الافتراضي'),
+                child: Text(dialogContext.tr('إعادة الافتراضي')),
               ),
               TextButton(
                 onPressed: isChecking
                     ? null
                     : () => Navigator.pop(dialogContext),
-                child: const Text('إلغاء'),
+                child: Text(dialogContext.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: isChecking
@@ -271,7 +272,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         height: 18,
                         child: ButtonLoadingIndicator(),
                       )
-                    : const Text('حفظ'),
+                    : Text(dialogContext.tr('حفظ')),
               ),
             ],
           );
@@ -352,7 +353,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.',
+            context.tr('واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.'),
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
               color: Color(0xFFD9E6FF),
@@ -365,13 +366,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             alignment: centered ? WrapAlignment.center : WrapAlignment.start,
             spacing: 12,
             runSpacing: 12,
-            children: const [
+            children: [
               _HeroPill(
                 icon: Iconsax.mobile_programming,
-                label: 'تطبيق موبايل',
+                label: context.tr('تطبيق موبايل'),
               ),
-              _HeroPill(icon: Iconsax.document, label: 'ملفات PDF'),
-              _HeroPill(icon: Iconsax.message, label: 'شات داخلي'),
+              _HeroPill(icon: Iconsax.document, label: context.tr('ملفات PDF')),
+              _HeroPill(icon: Iconsax.message, label: context.tr('شات داخلي')),
             ],
           ),
         ],
@@ -418,7 +419,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'تسجيل الدخول',
+                      context.tr('تسجيل الدخول'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -428,7 +429,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'استخدم حسابك للوصول إلى الملفات والمحادثات.',
+                      context.tr('استخدم حسابك للوصول إلى الملفات والمحادثات.'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: isDark
@@ -439,13 +440,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _usernameController,
-                      decoration: const InputDecoration(
-                        labelText: 'اسم المستخدم',
+                      decoration: InputDecoration(
+                        labelText: context.tr('اسم المستخدم'),
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'اسم المستخدم مطلوب'
+                          ? context.tr('اسم المستخدم مطلوب')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -453,7 +454,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'كلمة المرور',
+                        labelText: context.tr('كلمة المرور'),
                         prefixIcon: const Icon(Iconsax.lock),
                         suffixIcon: IconButton(
                           onPressed: () {
@@ -467,7 +468,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       validator: (value) => value == null || value.isEmpty
-                          ? 'كلمة المرور مطلوبة'
+                          ? context.tr('كلمة المرور مطلوبة')
                           : null,
                     ),
                     const SizedBox(height: 8),
@@ -475,9 +476,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       value: _rememberUsername,
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text('تذكر اسم المستخدم'),
-                      subtitle: const Text(
-                        'سنملأه تلقائيًا عند فتح التطبيق مرة أخرى.',
+                      title: Text(context.tr('تذكر اسم المستخدم')),
+                      subtitle: Text(
+                        context.tr('سنملأه تلقائيًا عند فتح التطبيق مرة أخرى.'),
                       ),
                       onChanged: _isSubmitting
                           ? null
@@ -504,7 +505,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                _errorMessage!,
+                                context.tr(_errorMessage!),
                                 style: const TextStyle(
                                   color: Color(0xFFB91C1C),
                                 ),
@@ -523,7 +524,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               height: 20,
                               child: ButtonLoadingIndicator(radius: 10),
                             )
-                          : const Text('تسجيل الدخول'),
+                          : Text(context.tr('تسجيل الدخول')),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -531,7 +532,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : () => _showApiBaseUrlDialog(currentBaseUrl),
                       icon: const Icon(Icons.settings_ethernet),
-                      label: const Text('إعدادات الخادم'),
+                      label: Text(context.tr('إعدادات الخادم')),
                     ),
                     const SizedBox(height: 14),
                     SelectableText(
