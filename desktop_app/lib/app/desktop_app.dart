@@ -1,4 +1,5 @@
 import '../shared/widgets/server_recovery_bar.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
@@ -15,7 +16,6 @@ import 'package:lottie/lottie.dart';
 
 import '../core/config/app_config.dart';
 import '../core/settings/app_language_controller.dart';
-import '../core/localization/app_strings.dart';
 import '../core/settings/user_preferences.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -55,6 +55,7 @@ class WorkplaceDesktopApp extends ConsumerWidget {
     final bootstrap = ref.watch(appBootstrapProvider);
     final languageCode =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
+    AppStrings.currentLanguageCode = languageCode;
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final platformBrightness =
@@ -1018,7 +1019,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, color: Colors.white70, size: 18),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: () {
                         ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
                       },
@@ -1093,7 +1094,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, color: Colors.white70, size: 18),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: () {
                         ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
                       },
@@ -1515,7 +1516,7 @@ class _UpdateProgressOverlay extends StatelessWidget {
                           constraints: const BoxConstraints(),
                           onPressed: onMinimize,
                           icon: const Icon(Iconsax.close_circle),
-                          tooltip: 'إخفاء التحديث',
+                          tooltip: AppStrings.current('إخفاء التحديث'),
                         ),
                       ],
                     ),

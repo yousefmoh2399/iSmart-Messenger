@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -379,7 +380,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                   onPressed: onClose,
                   icon: const Icon(Icons.close_rounded, size: 16),
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'إغلاق',
+                  tooltip: AppStrings.current('إغلاق'),
                 ),
               ],
             ),
@@ -733,7 +734,7 @@ class _DesktopQuickRepliesManagerDialogState
                               child: TextField(
                                 controller: _shortcutCtrl,
                                 decoration: InputDecoration(
-                                  labelText: 'الاختصار بعد / (مثال: استلام)',
+                                  labelText: AppStrings.current('الاختصار بعد / (مثال: استلام)'),
                                   prefixText: '/ ',
                                   filled: true,
                                   border: OutlineInputBorder(
@@ -747,7 +748,7 @@ class _DesktopQuickRepliesManagerDialogState
                               child: TextField(
                                 controller: _titleCtrl,
                                 decoration: InputDecoration(
-                                  labelText: 'عنوان مختصر للرد',
+                                  labelText: AppStrings.current('عنوان مختصر للرد'),
                                   filled: true,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
@@ -760,7 +761,7 @@ class _DesktopQuickRepliesManagerDialogState
                               child: TextField(
                                 controller: _categoryCtrl,
                                 decoration: InputDecoration(
-                                  labelText: 'التصنيف',
+                                  labelText: AppStrings.current('التصنيف'),
                                   filled: true,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
@@ -775,7 +776,7 @@ class _DesktopQuickRepliesManagerDialogState
                           controller: _contentCtrl,
                           maxLines: 3,
                           decoration: InputDecoration(
-                            labelText: 'نص الرسالة الكامل الذي سيتم إدراجه...',
+                            labelText: AppStrings.current('نص الرسالة الكامل الذي سيتم إدراجه...'),
                             filled: true,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
@@ -900,7 +901,7 @@ class _DesktopQuickRepliesManagerDialogState
                             ),
                             if (widget.onInsertReply != null)
                               IconButton(
-                                tooltip: 'إدراج في المحادثة',
+                                tooltip: AppStrings.current('إدراج في المحادثة'),
                                 onPressed: () {
                                   widget.onInsertReply!(item);
                                   Navigator.of(context).pop();
@@ -912,12 +913,12 @@ class _DesktopQuickRepliesManagerDialogState
                                 ),
                               ),
                             IconButton(
-                              tooltip: 'تعديل',
+                              tooltip: AppStrings.current('تعديل'),
                               onPressed: () => _startEdit(item),
                               icon: const Icon(Icons.edit_outlined, size: 18),
                             ),
                             IconButton(
-                              tooltip: 'حذف',
+                              tooltip: AppStrings.current('حذف'),
                               onPressed: () => ref
                                   .read(desktopQuickRepliesProvider.notifier)
                                   .deleteReply(item.id),

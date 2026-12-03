@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
@@ -46,8 +47,8 @@ class _ServerSettingsDialogState extends ConsumerState<ServerSettingsDialog> {
       title: const AppText('إعدادات السيرفر'),
       content: TextField(
         controller: _urlController,
-        decoration: const InputDecoration(
-          labelText: 'رابط السيرفر',
+        decoration:  InputDecoration(
+          labelText: AppStrings.current('رابط السيرفر'),
           hintText: 'http://192.168.1.x:9090/',
         ),
         textDirection: TextDirection.ltr,

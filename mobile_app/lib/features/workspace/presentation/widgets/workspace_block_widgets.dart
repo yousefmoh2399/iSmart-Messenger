@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -826,7 +827,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
           color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
         ),
         decoration: InputDecoration(
-          hintText: "اكتب ملاحظتك هنا، أو اكتب '/' لإدراج مهمة أو جدول...",
+          hintText: AppStrings.current("اكتب ملاحظتك هنا، أو اكتب '/' لإدراج مهمة أو جدول..."),
           hintStyle: TextStyle(
             color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
             fontSize: 14.5,
@@ -924,7 +925,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     : (isDark ? Colors.white : const Color(0xFF0F172A)),
               ),
               decoration: InputDecoration(
-                hintText: 'اكتب المهمة هنا...',
+                hintText: AppStrings.current('اكتب المهمة هنا...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -968,7 +969,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
               ),
               decoration: InputDecoration(
-                hintText: 'عنصر قائمة نقطية...',
+                hintText: AppStrings.current('عنصر قائمة نقطية...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -1019,7 +1020,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
               ),
               decoration: InputDecoration(
-                hintText: 'خطوة مرقمة...',
+                hintText: AppStrings.current('خطوة مرقمة...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -1132,7 +1133,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'اكتب ملاحظة بارزة أو تنبيه هام...',
+                hintText: AppStrings.current('اكتب ملاحظة بارزة أو تنبيه هام...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white38 : Colors.black38,
                   fontSize: 14,
@@ -1209,7 +1210,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? Colors.white70 : const Color(0xFF334155),
               ),
               decoration: InputDecoration(
-                hintText: 'اكتب اقتباساً أو ملاحظة مرجعية...',
+                hintText: AppStrings.current('اكتب اقتباساً أو ملاحظة مرجعية...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -1376,7 +1377,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
-                      hintText: 'عنوان القسم القابل للطي...',
+                      hintText: AppStrings.current('عنوان القسم القابل للطي...'),
                       hintStyle: TextStyle(
                         color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
                         fontSize: 14.5,
@@ -1416,7 +1417,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                   color: isDark ? Colors.white70 : const Color(0xFF334155),
                 ),
                 decoration: InputDecoration(
-                  hintText: 'اكتب التفاصيل والبنود الفرعية داخل هذا القسم...',
+                  hintText: AppStrings.current('اكتب التفاصيل والبنود الفرعية داخل هذا القسم...'),
                   hintStyle: TextStyle(
                     color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
                     fontSize: 13.5,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -669,7 +670,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                           children: [
                             if (task.isFailed && task.isDownload)
                               IconButton(
-                                tooltip: 'إعادة المحاولة',
+                                tooltip: AppStrings.current('إعادة المحاولة'),
                                 icon: const Icon(Icons.refresh),
                                 onPressed: () => manager.retryDownload(task.id),
                               ),
@@ -677,7 +678,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                                 task.savedPath != null &&
                                 ChatTransferManager.canOpenLocalFiles) ...[
                               IconButton(
-                                tooltip: 'فتح الملف',
+                                tooltip: AppStrings.current('فتح الملف'),
                                 icon: const Icon(Icons.open_in_new),
                                 onPressed: () =>
                                     ChatTransferManager.showSavedFile(
@@ -686,7 +687,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                                     ),
                               ),
                               IconButton(
-                                tooltip: 'عرض في المجلد',
+                                tooltip: AppStrings.current('عرض في المجلد'),
                                 icon: const Icon(Icons.folder_open),
                                 onPressed: () =>
                                     ChatTransferManager.showSavedFile(

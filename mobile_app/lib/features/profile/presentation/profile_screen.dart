@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
-import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/user_preferences.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
@@ -1306,7 +1306,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                tooltip: 'رجوع',
+                tooltip: AppStrings.current('رجوع'),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,

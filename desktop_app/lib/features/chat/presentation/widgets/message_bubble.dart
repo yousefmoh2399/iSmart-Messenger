@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -996,7 +997,7 @@ class _ActionStrip extends StatelessWidget {
             children: [
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'إضافة تفاعل',
+                tooltip: AppStrings.current('إضافة تفاعل'),
                 onPressed: onOpenReactionPicker,
                 icon: Icon(
                   Icons.add_reaction_outlined,
@@ -1008,7 +1009,7 @@ class _ActionStrip extends StatelessWidget {
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'المزيد',
+                tooltip: AppStrings.current('المزيد'),
                 onPressed: onOpenMenu,
                 icon: Icon(
                   Icons.more_horiz_rounded,
@@ -1703,7 +1704,7 @@ class _AttachmentPreview extends StatelessWidget {
                     child: _AttachmentActionButton(
                       icon: Icons.open_in_new_rounded,
                       label: 'فتح',
-                      tooltip: 'فتح الملف مباشرة في التطبيق الخاص به (مثل Excel)',
+                      tooltip: AppStrings.current('فتح الملف مباشرة في التطبيق الخاص به (مثل Excel)'),
                       isPrimary: true,
                       primaryColor: fileStyle.primaryColor,
                       isDark: isDark,
@@ -1718,7 +1719,7 @@ class _AttachmentPreview extends StatelessWidget {
                       child: _AttachmentActionButton(
                         icon: Icons.drive_file_move_outlined,
                         label: 'نقل',
-                        tooltip: 'تحديد مجلد على جهازك لنقل أو حفظ الملف فيه',
+                        tooltip: AppStrings.current('تحديد مجلد على جهازك لنقل أو حفظ الملف فيه'),
                         isPrimary: false,
                         primaryColor: fileStyle.primaryColor,
                         isDark: isDark,

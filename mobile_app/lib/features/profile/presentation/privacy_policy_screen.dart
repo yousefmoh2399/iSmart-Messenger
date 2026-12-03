@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,7 +60,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'فتح النسخة الإلكترونية في المتصفح',
+            tooltip: AppStrings.current('فتح النسخة الإلكترونية في المتصفح'),
             icon: const Icon(CupertinoIcons.globe),
             onPressed: () => _openInBrowser(context, baseUrl),
           ),

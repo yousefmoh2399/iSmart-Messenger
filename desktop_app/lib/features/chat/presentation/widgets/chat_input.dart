@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
@@ -254,7 +255,7 @@ class _ChatInputState extends State<ChatInput> {
             Row(
               children: [
                 PopupMenuButton<VoidCallback>(
-                  tooltip: 'إضافة صور أو ملفات',
+                  tooltip: AppStrings.current('إضافة صور أو ملفات'),
                   enabled: widget.enabled && !widget.isUploading,
                   onSelected: (action) => action(),
                   icon: const Icon(Icons.add_rounded, size: 22),
@@ -347,7 +348,7 @@ class _ChatInputState extends State<ChatInput> {
                 ),
                 const SizedBox(width: 2),
                 IconButton(
-                  tooltip: 'إيموجي',
+                  tooltip: AppStrings.current('إيموجي'),
                   onPressed: widget.enabled && !widget.isUploading
                       ? () {
                           showDialog(
@@ -383,7 +384,7 @@ class _ChatInputState extends State<ChatInput> {
                                             ),
                                           ),
                                           IconButton(
-                                            tooltip: 'إغلاق',
+                                            tooltip: AppStrings.current('إغلاق'),
                                             onPressed: () => Navigator.of(
                                               dialogContext,
                                             ).pop(),
@@ -421,7 +422,7 @@ class _ChatInputState extends State<ChatInput> {
                 if (widget.onOpenQuickReplies != null) ...[
                   const SizedBox(width: 2),
                   IconButton(
-                    tooltip: 'الردود السريعة والقوالب الجاهزة (/)',
+                    tooltip: AppStrings.current('الردود السريعة والقوالب الجاهزة (/)'),
                     onPressed: widget.enabled && !widget.isUploading
                         ? widget.onOpenQuickReplies
                         : null,

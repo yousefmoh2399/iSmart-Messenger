@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -976,7 +977,7 @@ class _MobilePrinterMonitoringScreenState
           actions: [
             if (canSync)
               IconButton(
-                tooltip: 'مزامنة الطابعات الفورية',
+                tooltip: AppStrings.current('مزامنة الطابعات الفورية'),
                 onPressed: () async {
                   HapticFeedback.lightImpact();
                   try {
@@ -1001,7 +1002,7 @@ class _MobilePrinterMonitoringScreenState
                 icon: const Icon(Icons.sync_rounded),
               ),
             IconButton(
-              tooltip: 'تحديث الشاشة',
+              tooltip: AppStrings.current('تحديث الشاشة'),
               onPressed: () {
                 HapticFeedback.selectionClick();
                 ref.read(mobilePrinterControllerProvider.notifier).refresh();
@@ -2264,7 +2265,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                 ),
                 // Details button
                 IconButton(
-                  tooltip: 'مواصفات وتفاصيل الطابعة',
+                  tooltip: AppStrings.current('مواصفات وتفاصيل الطابعة'),
                   icon: Icon(
                     Icons.info_outline_rounded,
                     size: 20,
@@ -2274,7 +2275,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                 ),
                 // Preview receipt icon
                 IconButton(
-                  tooltip: 'معاينة ورقة الاختبار',
+                  tooltip: AppStrings.current('معاينة ورقة الاختبار'),
                   icon: Icon(
                     Icons.remove_red_eye_outlined,
                     size: 20,

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -581,7 +582,7 @@ class _WorkspaceDocEditorScreenState
                 _buildTopIconPill(
                   icon: _doc.isFavorite ? CupertinoIcons.star_fill : CupertinoIcons.star,
                   color: _doc.isFavorite ? const Color(0xFFFFCC00) : null,
-                  tooltip: 'إضافة للمفضلة',
+                  tooltip: AppStrings.current('إضافة للمفضلة'),
                   isDark: isDark,
                   onTap: () {
                     setState(() => _doc.isFavorite = !_doc.isFavorite);
@@ -591,14 +592,14 @@ class _WorkspaceDocEditorScreenState
                 const SizedBox(width: 6),
                 _buildTopIconPill(
                   icon: CupertinoIcons.doc_on_clipboard,
-                  tooltip: 'نسخ المحتوى لمشاركته في المحادثات',
+                  tooltip: AppStrings.current('نسخ المحتوى لمشاركته في المحادثات'),
                   isDark: isDark,
                   onTap: _shareAsMarkdown,
                 ),
                 const SizedBox(width: 6),
                 _buildTopIconPill(
                   icon: CupertinoIcons.chart_bar_square,
-                  tooltip: 'إحصائيات وتفاصيل الصفحة',
+                  tooltip: AppStrings.current('إحصائيات وتفاصيل الصفحة'),
                   isDark: isDark,
                   onTap: _showStatsDialog,
                 ),
@@ -607,7 +608,7 @@ class _WorkspaceDocEditorScreenState
                   _buildTopIconPill(
                     icon: CupertinoIcons.trash,
                     color: Colors.redAccent,
-                    tooltip: 'حذف الصفحة',
+                    tooltip: AppStrings.current('حذف الصفحة'),
                     isDark: isDark,
                     onTap: widget.onDeleteDoc!,
                   ),
@@ -841,7 +842,7 @@ class _WorkspaceDocEditorScreenState
                                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: 'عنوان الصفحة أو الملاحظة...',
+                                      hintText: AppStrings.current('عنوان الصفحة أو الملاحظة...'),
                                       hintStyle: TextStyle(
                                         color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                                         fontSize: 28,

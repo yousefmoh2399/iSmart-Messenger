@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -773,13 +774,13 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                             const Spacer(),
                             if (!t.isDefault)
                               IconButton(
-                                tooltip: 'تعيين كافتراضي',
+                                tooltip: AppStrings.current('تعيين كافتراضي'),
                                 icon: const Icon(Icons.star_outline_rounded, size: 18),
                                 onPressed: () => _setAsDefault(t),
                               ),
                             if (templates.length > 1)
                               IconButton(
-                                tooltip: 'حذف',
+                                tooltip: AppStrings.current('حذف'),
                                 icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
                                 onPressed: () => _deleteTemplate(t),
                               ),
@@ -1093,7 +1094,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                       width: 44,
                       child: IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18, color: Colors.red),
-                        tooltip: 'إزالة من القالب',
+                        tooltip: AppStrings.current('إزالة من القالب'),
                         onPressed: () {
                           setState(() {
                             _columns.removeAt(index);
@@ -1153,8 +1154,8 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               Expanded(
                 child: TextField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم القالب',
+                  decoration:  InputDecoration(
+                    labelText: AppStrings.current('اسم القالب'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.label_outline_rounded),
                   ),
@@ -1164,8 +1165,8 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               Expanded(
                 child: TextField(
                   controller: _descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'وصف القالب (اختياري)',
+                  decoration:  InputDecoration(
+                    labelText: AppStrings.current('وصف القالب (اختياري)'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.notes_rounded),
                   ),
@@ -1363,9 +1364,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _line1Controller,
-            decoration: const InputDecoration(
-              labelText: 'السطر الأول (الجهة / المؤسسة)',
-              hintText: 'جمعية رجال الأعمال والمستثمرين بالدقهلية',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('السطر الأول (الجهة / المؤسسة)'),
+              hintText: AppStrings.current('جمعية رجال الأعمال والمستثمرين بالدقهلية'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.business_rounded),
             ),
@@ -1373,9 +1374,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _line2Controller,
-            decoration: const InputDecoration(
-              labelText: 'السطر الثاني (المشروع / الإدارة)',
-              hintText: 'مشروع تنمية المنشآت الصغيرة والحرفية',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('السطر الثاني (المشروع / الإدارة)'),
+              hintText: AppStrings.current('مشروع تنمية المنشآت الصغيرة والحرفية'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.corporate_fare_rounded),
             ),
@@ -1383,9 +1384,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _line3Controller,
-            decoration: const InputDecoration(
-              labelText: 'السطر الثالث (الترخيص / السجل / الإشهار)',
-              hintText: 'رقم الإشهار: 777 لسنة 1995 - رقم الترخيص: 1031',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('السطر الثالث (الترخيص / السجل / الإشهار)'),
+              hintText: AppStrings.current('رقم الإشهار: 777 لسنة 1995 - رقم الترخيص: 1031'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.verified_outlined),
             ),
@@ -1393,9 +1394,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _titleFormatController,
-            decoration: const InputDecoration(
-              labelText: 'صيغة العنوان الرئيسي للتقرير',
-              hintText: 'استهلاك {entity} للورق عن شهر {month} {year}',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('صيغة العنوان الرئيسي للتقرير'),
+              hintText: AppStrings.current('استهلاك {entity} للورق عن شهر {month} {year}'),
               helperText: 'يمكنك استخدام المتغيرات: {month} للشهر، {year} للسنة، {entity} لاسم الفرع أو الفروع',
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.format_size_rounded),
@@ -1417,9 +1418,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _secondaryNoteController,
-            decoration: const InputDecoration(
-              labelText: 'نص تنبيه أو ملاحظة ثابتة أسفل العنوان (Secondary Disclaimer)',
-              hintText: 'مثال: ملاحظة: هذا التقرير سري وخاص بالمنظومة الداخلية وتعتمد بياناته لأغراض الجرد والمراجعة فقط',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('نص تنبيه أو ملاحظة ثابتة أسفل العنوان (Secondary Disclaimer)'),
+              hintText: AppStrings.current('مثال: ملاحظة: هذا التقرير سري وخاص بالمنظومة الداخلية وتعتمد بياناته لأغراض الجرد والمراجعة فقط'),
               helperText: 'يظهر هذا النص كشريط تنبيهي أنيق أعلى الجدول مباشرة في ملفات PDF والإكسل',
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.announcement_outlined),
@@ -1438,9 +1439,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               Expanded(
                 child: TextField(
                   controller: _preparedByController,
-                  decoration: const InputDecoration(
-                    labelText: 'جهة الإعداد (Prepared By)',
-                    hintText: 'إعداد: إدارة الدعم الفني وتكنولوجيا المعلومات',
+                  decoration:  InputDecoration(
+                    labelText: AppStrings.current('جهة الإعداد (Prepared By)'),
+                    hintText: AppStrings.current('إعداد: إدارة الدعم الفني وتكنولوجيا المعلومات'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
@@ -1450,9 +1451,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               Expanded(
                 child: TextField(
                   controller: _approvedByController,
-                  decoration: const InputDecoration(
-                    labelText: 'جهة الاعتماد (Approved By)',
-                    hintText: 'يعتمد، رئيس قطاع الفروع / المدير التنفيذي',
+                  decoration:  InputDecoration(
+                    labelText: AppStrings.current('جهة الاعتماد (Approved By)'),
+                    hintText: AppStrings.current('يعتمد، رئيس قطاع الفروع / المدير التنفيذي'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.verified_user_outlined),
                   ),
@@ -1463,9 +1464,9 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _footerNoteController,
-            decoration: const InputDecoration(
-              labelText: 'تذييل أسفل الصفحة (Footer Note)',
-              hintText: 'يعتمد، إدارة تكنولوجيا المعلومات',
+            decoration:  InputDecoration(
+              labelText: AppStrings.current('تذييل أسفل الصفحة (Footer Note)'),
+              hintText: AppStrings.current('يعتمد، إدارة تكنولوجيا المعلومات'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.draw_rounded),
             ),

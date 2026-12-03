@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -150,8 +151,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'اسم الفولدر',
+          decoration:  InputDecoration(
+            hintText: AppStrings.current('اسم الفولدر'),
             prefixIcon: Icon(Icons.folder_outlined),
           ),
           textInputAction: TextInputAction.done,
@@ -185,7 +186,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'اسم الفولدر'),
+          decoration:  InputDecoration(hintText: AppStrings.current('اسم الفولدر')),
           textInputAction: TextInputAction.done,
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
@@ -327,7 +328,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         title: const AppText('إعادة تسمية الملف'),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(labelText: 'اسم الملف'),
+          decoration:  InputDecoration(labelText: AppStrings.current('اسم الملف')),
           autofocus: true,
         ),
         actions: [
@@ -1456,7 +1457,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               Icons.more_horiz,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            tooltip: 'الخيارات',
+            tooltip: AppStrings.current('الخيارات'),
             onSelected: (action) {
               unawaited(_handlePendingMenuAction(action, pendingUpload));
             },
@@ -1690,7 +1691,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               Icons.more_horiz,
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            tooltip: 'الخيارات',
+            tooltip: AppStrings.current('الخيارات'),
             onSelected: (action) {
               unawaited(_handleDocumentMenuAction(action, document));
             },
@@ -1797,7 +1798,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 size: 18,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-              tooltip: 'الخيارات',
+              tooltip: AppStrings.current('الخيارات'),
               onSelected: (action) {
                 unawaited(_handleDocumentMenuAction(action, document));
               },
@@ -1918,7 +1919,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                     size: 18,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  tooltip: 'خيارات الفولدر',
+                  tooltip: AppStrings.current('خيارات الفولدر'),
                   onSelected: (action) {
                     if (action == 'rename') {
                       unawaited(_renameFolder(folder));
@@ -2038,7 +2039,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 PopupMenuButton<String>(
                   icon: Icon(Icons.more_horiz,
                       color: theme.colorScheme.onSurfaceVariant),
-                  tooltip: 'خيارات الفولدر',
+                  tooltip: AppStrings.current('خيارات الفولدر'),
                   onSelected: (action) {
                     if (action == 'rename') unawaited(_renameFolder(folder));
                     if (action == 'delete') unawaited(_deleteFolder(folder));
@@ -2208,7 +2209,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   color: isDark ? Colors.white : Colors.black87,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'البحث في الملفات والمجلدات...',
+                  hintText: AppStrings.current('البحث في الملفات والمجلدات...'),
                   hintStyle: TextStyle(
                     fontSize: 13,
                     color: isDark ? Colors.white38 : const Color(0xFF8E8E93),
@@ -2789,19 +2790,19 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         leading: currentFolder != null
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                tooltip: 'رجوع للمجلد الرئيسي',
+                tooltip: AppStrings.current('رجوع للمجلد الرئيسي'),
                 onPressed: _goBack,
               )
             : (Navigator.canPop(context)
                 ? IconButton(
                     icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                    tooltip: 'رجوع',
+                    tooltip: AppStrings.current('رجوع'),
                     onPressed: () => Navigator.of(context).pop(),
                   )
                 : null),
         actions: [
           IconButton(
-            tooltip: 'طباعة ملف من الجهاز',
+            tooltip: AppStrings.current('طباعة ملف من الجهاز'),
             onPressed: _printLocalFileFromDevice,
             icon: const Icon(Icons.print_outlined),
           ),
@@ -2813,7 +2814,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'create_folder_fab',
-        tooltip: 'فولدر جديد',
+        tooltip: AppStrings.current('فولدر جديد'),
         onPressed: _createFolder,
         child: const Icon(Icons.create_new_folder_rounded),
       ),

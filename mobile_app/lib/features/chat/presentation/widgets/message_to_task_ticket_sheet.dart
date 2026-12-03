@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -479,7 +480,7 @@ class _MessageToWorkspaceTaskSheetState
                       height: 1.4,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'اكتب نص المهمة...',
+                      hintText: AppStrings.current('اكتب نص المهمة...'),
                       hintStyle: TextStyle(color: subColor, fontSize: 13),
                       border: InputBorder.none,
                     ),
@@ -507,7 +508,7 @@ class _MessageToWorkspaceTaskSheetState
                     controller: _noteController,
                     style: TextStyle(fontSize: 13.5, color: textColor),
                     decoration: InputDecoration(
-                      hintText: 'مثال: التواصل مع العميل أو مراجعة الفرع...',
+                      hintText: AppStrings.current('مثال: التواصل مع العميل أو مراجعة الفرع...'),
                       hintStyle: TextStyle(color: subColor, fontSize: 12.5),
                       border: InputBorder.none,
                     ),

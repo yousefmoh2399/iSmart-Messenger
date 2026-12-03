@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -1441,17 +1442,17 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
                           spacing: 4,
                           children: [
                             IconButton(
-                              tooltip: 'فتح',
+                              tooltip: AppStrings.current('فتح'),
                               onPressed: () => _downloadAndOpen(document),
                               icon: const Icon(Iconsax.folder_open5),
                             ),
                             IconButton(
-                              tooltip: 'إعادة تسمية',
+                              tooltip: AppStrings.current('إعادة تسمية'),
                               onPressed: () => _renameDocument(document),
                               icon: const Icon(Iconsax.edit),
                             ),
                             IconButton(
-                              tooltip: 'حذف',
+                              tooltip: AppStrings.current('حذف'),
                               onPressed: () => _deleteDocument(document),
                               icon: Icon(
                                 Iconsax.note_remove5,
@@ -1702,7 +1703,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'توليد كلمة مرور عشوائية',
+                        tooltip: AppStrings.current('توليد كلمة مرور عشوائية'),
                         icon: const Icon(Icons.shuffle_rounded, size: 20),
                         onPressed: isSaving
                             ? null
@@ -3330,7 +3331,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                             enabled: !isGenerating,
                             obscureText: isPasswordObscured,
                             decoration: InputDecoration(
-                              labelText: 'كلمة المرور الافتراضية *',
+                              labelText: AppStrings.current('كلمة المرور الافتراضية *'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                               suffixIcon: IconButton(
                                 icon: Icon(
@@ -3949,7 +3950,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     isDark: Theme.of(context).brightness == Brightness.dark,
                   ),
                   IconButton.filledTonal(
-                    tooltip: 'تحديث القائمة',
+                    tooltip: AppStrings.current('تحديث القائمة'),
                     onPressed: () =>
                         ref.read(usersControllerProvider.notifier).refresh(),
                     icon: const Icon(Iconsax.refresh, size: 18),
@@ -4233,13 +4234,13 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               IconButton(
-                                tooltip: 'فرض تسجيل خروج من كل الأجهزة',
+                                tooltip: AppStrings.current('فرض تسجيل خروج من كل الأجهزة'),
                                 color: const Color(0xFFDC2626),
                                 onPressed: () => _forceLogoutAll(context, user),
                                 icon: const Icon(Icons.phonelink_erase_rounded),
                               ),
                               IconButton(
-                                tooltip: 'إعادة تعيين كلمة المرور',
+                                tooltip: AppStrings.current('إعادة تعيين كلمة المرور'),
                                 onPressed: () => _showResetPasswordDialog(
                                   context,
                                   ref,
@@ -4248,13 +4249,13 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                 icon: const Icon(Iconsax.lock4),
                               ),
                               IconButton(
-                                tooltip: 'تعديل',
+                                tooltip: AppStrings.current('تعديل'),
                                 onPressed: () =>
                                     _showUserDialog(context, ref, user: user),
                                 icon: const Icon(Iconsax.edit),
                               ),
                               IconButton(
-                                tooltip: 'حذف المستخدم',
+                                tooltip: AppStrings.current('حذف المستخدم'),
                                 color: Theme.of(context).colorScheme.error,
                                 onPressed: () => _deleteUser(context, user),
                                 icon: const Icon(Icons.delete_outline),
@@ -4806,7 +4807,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: 'ابحث باسم الفرع أو الكود أو الوصف...',
+                        hintText: AppStrings.current('ابحث باسم الفرع أو الكود أو الوصف...'),
                         prefixIcon: const Icon(Iconsax.search_normal_1, size: 18),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
@@ -4923,7 +4924,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'تعديل الفرع',
+                                  tooltip: AppStrings.current('تعديل الفرع'),
                                   onPressed: () => _showBranchDialog(
                                     context,
                                     ref,
@@ -4941,7 +4942,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                 ),
                                 const SizedBox(width: 6),
                                 IconButton(
-                                  tooltip: 'حذف الفرع',
+                                  tooltip: AppStrings.current('حذف الفرع'),
                                   onPressed: () async {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
@@ -5593,7 +5594,7 @@ class _AnnouncementsAdminTabState
                       onPressed: () => ref
                           .read(adminAnnouncementsControllerProvider.notifier)
                           .refresh(),
-                      tooltip: 'تحديث القائمة',
+                      tooltip: AppStrings.current('تحديث القائمة'),
                       style: IconButton.styleFrom(
                         backgroundColor: isDark
                             ? Colors.white.withValues(alpha: 0.06)
@@ -5630,7 +5631,7 @@ class _AnnouncementsAdminTabState
                   controller: _searchController,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'بحث في عنوان أو محتوى الإعلانات...',
+                    hintText: AppStrings.current('بحث في عنوان أو محتوى الإعلانات...'),
                     prefixIcon: const Icon(
                       Iconsax.search_normal_1,
                       size: 18,
@@ -6220,7 +6221,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                   enabled: !isSaving,
                   onChanged: (_) => setLocalState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'ابحث عن مدير بالاسم أو اسم المستخدم...',
+                    hintText: AppStrings.current('ابحث عن مدير بالاسم أو اسم المستخدم...'),
                     prefixIcon: const Icon(Iconsax.search_normal_1, size: 17),
                     isDense: true,
                     filled: true,
@@ -6624,7 +6625,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: 'ابحث باسم القسم أو الكود أو الوصف...',
+                        hintText: AppStrings.current('ابحث باسم القسم أو الكود أو الوصف...'),
                         prefixIcon: const Icon(Iconsax.search_normal_1, size: 18),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
@@ -6746,7 +6747,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'تعديل القسم',
+                                  tooltip: AppStrings.current('تعديل القسم'),
                                   onPressed: () => _showDepartmentDialog(
                                     context,
                                     ref,
@@ -6764,7 +6765,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                 ),
                                 const SizedBox(width: 6),
                                 IconButton(
-                                  tooltip: 'حذف القسم',
+                                  tooltip: AppStrings.current('حذف القسم'),
                                   onPressed: () async {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
@@ -7464,7 +7465,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                   enabled: !isSaving,
                   onChanged: (_) => setLocalState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'بحث عن موظف بالاسم أو اسم المستخدم...',
+                    hintText: AppStrings.current('بحث عن موظف بالاسم أو اسم المستخدم...'),
                     prefixIcon: const Icon(Iconsax.search_normal_1, size: 17),
                     isDense: true,
                     filled: true,
@@ -7828,7 +7829,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                   enabled: !isSaving,
                   onChanged: (_) => setLocalState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'بحث عن عضو أو مشرف بالاسم أو اسم المستخدم...',
+                    hintText: AppStrings.current('بحث عن عضو أو مشرف بالاسم أو اسم المستخدم...'),
                     prefixIcon: const Icon(Iconsax.search_normal_1, size: 17),
                     isDense: true,
                     filled: true,
@@ -8199,7 +8200,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                       isDark: isDark,
                     ),
                     IconButton.filledTonal(
-                      tooltip: 'تحديث قائمة الغرف والمجموعات',
+                      tooltip: AppStrings.current('تحديث قائمة الغرف والمجموعات'),
                       onPressed: _isLoadingRooms
                           ? null
                           : () async {
@@ -8275,7 +8276,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                   controller: _searchController,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'ابحث باسم الغرفة أو القناة أو الوصف...',
+                    hintText: AppStrings.current('ابحث باسم الغرفة أو القناة أو الوصف...'),
                     prefixIcon: const Icon(
                       Iconsax.search_normal_1,
                       size: 18,
@@ -8617,7 +8618,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                 ),
                                 const SizedBox(width: 6),
                                 IconButton(
-                                  tooltip: 'حذف الغرفة',
+                                  tooltip: AppStrings.current('حذف الغرفة'),
                                   onPressed: () async {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
@@ -9865,9 +9866,9 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                   children: [
                     TextField(
                       controller: questionCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'سؤال الاستطلاع / الموضوع *',
-                        hintText: 'مثال: استطلاع جاهزية طابعات الفروع',
+                      decoration:  InputDecoration(
+                        labelText: AppStrings.current('سؤال الاستطلاع / الموضوع *'),
+                        hintText: AppStrings.current('مثال: استطلاع جاهزية طابعات الفروع'),
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.help_outline_rounded),
                       ),
@@ -10110,7 +10111,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.refresh_rounded, size: 18),
-                  tooltip: 'تحديث البيانات',
+                  tooltip: AppStrings.current('تحديث البيانات'),
                 ),
               ],
             ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -632,7 +633,7 @@ class _UpsertQuickReplySheetState
                             color: textColor,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'مثال: استلام، طباعة، أصل، اجتماع...',
+                            hintText: AppStrings.current('مثال: استلام، طباعة، أصل، اجتماع...'),
                             hintStyle: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w400,
@@ -681,7 +682,7 @@ class _UpsertQuickReplySheetState
                     ),
                     decoration: InputDecoration(
                       hintText:
-                          'مثال: تم الاستلام وجاري المراجعة، سأوافيك بالرد قريباً...',
+                          AppStrings.current('مثال: تم الاستلام وجاري المراجعة، سأوافيك بالرد قريباً...'),
                       hintStyle: TextStyle(
                         fontSize: 13,
                         color: subColor,
@@ -795,7 +796,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
         ),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'خيارات إضافية',
+            tooltip: AppStrings.current('خيارات إضافية'),
             onSelected: (value) async {
               if (value == 'restore_defaults') {
                 await ref
@@ -1039,7 +1040,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'تعديل',
+                                tooltip: AppStrings.current('تعديل'),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () {
                                   showUpsertQuickReplySheet(
@@ -1055,7 +1056,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'حذف',
+                                tooltip: AppStrings.current('حذف'),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () {
                                   HapticFeedback.lightImpact();

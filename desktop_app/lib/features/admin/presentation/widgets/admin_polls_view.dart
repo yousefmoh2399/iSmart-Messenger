@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../../models/system_monitor_models.dart';
@@ -303,7 +304,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'بحث بعنوان الاستطلاع أو اسم المنشئ...',
+                hintText: AppStrings.current('بحث بعنوان الاستطلاع أو اسم المنشئ...'),
                 hintStyle: TextStyle(
                   fontSize: 12,
                   color: isDark

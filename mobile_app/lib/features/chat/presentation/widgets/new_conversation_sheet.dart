@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:async';
 
@@ -509,7 +510,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
       subtitle = 'اختر زميلاً أو أنشئ محادثة جماعية';
       trailing = IconButton(
         icon: const Icon(Icons.close_rounded),
-        tooltip: 'إغلاق',
+        tooltip: AppStrings.current('إغلاق'),
         onPressed: () => Navigator.of(context).pop(),
       );
     } else if (_mode == _NewChatMode.group) {
@@ -520,7 +521,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
             : 'تم اختيار ${_selectedMemberIds.length} من الأعضاء';
         leading = IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          tooltip: 'رجوع',
+          tooltip: AppStrings.current('رجوع'),
           onPressed: () {
             setState(() {
               _mode = _NewChatMode.direct;
@@ -548,7 +549,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         subtitle = 'أدخل اسم ووصف المجموعة';
         leading = IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          tooltip: 'رجوع',
+          tooltip: AppStrings.current('رجوع'),
           onPressed: () => setState(() => _groupStep = 1),
         );
         trailing = FilledButton.tonal(
@@ -578,7 +579,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
       subtitle = 'محادثة تلقائية لجميع أفراد القسم';
       leading = IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        tooltip: 'رجوع',
+        tooltip: AppStrings.current('رجوع'),
         onPressed: () => setState(() => _mode = _NewChatMode.direct),
       );
     } else {
@@ -589,7 +590,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
             : 'تم اختيار ${_selectedMemberIds.length} مستلم';
         leading = IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          tooltip: 'رجوع',
+          tooltip: AppStrings.current('رجوع'),
           onPressed: () {
             setState(() {
               _mode = _NewChatMode.direct;
@@ -613,7 +614,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         subtitle = 'أدخل اسم ووصف القناة';
         leading = IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          tooltip: 'رجوع',
+          tooltip: AppStrings.current('رجوع'),
           onPressed: () => setState(() => _broadcastStep = 1),
         );
         trailing = FilledButton.tonal(
@@ -1168,8 +1169,8 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           autofocus: true,
           maxLength: 50,
           decoration: InputDecoration(
-            labelText: 'اسم المجموعة (مطلوب)',
-            hintText: 'مثال: فريق مشروع التطوير',
+            labelText: AppStrings.current('اسم المجموعة (مطلوب)'),
+            hintText: AppStrings.current('مثال: فريق مشروع التطوير'),
             prefixIcon: const Icon(Icons.group_rounded),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1190,8 +1191,8 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           maxLines: 2,
           maxLength: 150,
           decoration: InputDecoration(
-            labelText: 'وصف المجموعة (اختياري)',
-            hintText: 'الهدف من المجموعة أو التوجيهات...',
+            labelText: AppStrings.current('وصف المجموعة (اختياري)'),
+            hintText: AppStrings.current('الهدف من المجموعة أو التوجيهات...'),
             prefixIcon: const Icon(Icons.description_outlined),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1278,7 +1279,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           value: _departmentRoomDeptId,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: 'اختر القسم',
+            labelText: AppStrings.current('اختر القسم'),
             prefixIcon: const Icon(Icons.apartment_rounded),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1300,8 +1301,8 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         TextField(
           controller: _groupNameController,
           decoration: InputDecoration(
-            labelText: 'اسم الغرفة (اختياري)',
-            hintText: 'يترك فارغاً للاسم الافتراضي: غرفة [القسم]',
+            labelText: AppStrings.current('اسم الغرفة (اختياري)'),
+            hintText: AppStrings.current('يترك فارغاً للاسم الافتراضي: غرفة [القسم]'),
             prefixIcon: const Icon(Icons.meeting_room_rounded),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1317,7 +1318,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           controller: _groupDescController,
           maxLines: 2,
           decoration: InputDecoration(
-            labelText: 'الوصف (اختياري)',
+            labelText: AppStrings.current('الوصف (اختياري)'),
             prefixIcon: const Icon(Icons.description_outlined),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1635,8 +1636,8 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           autofocus: true,
           maxLength: 50,
           decoration: InputDecoration(
-            labelText: 'اسم قناة البث (مطلوب)',
-            hintText: 'مثال: إعلانات الإدارة العامة',
+            labelText: AppStrings.current('اسم قناة البث (مطلوب)'),
+            hintText: AppStrings.current('مثال: إعلانات الإدارة العامة'),
             prefixIcon: const Icon(Icons.campaign_rounded),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -1657,8 +1658,8 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           maxLines: 2,
           maxLength: 150,
           decoration: InputDecoration(
-            labelText: 'وصف القناة (اختياري)',
-            hintText: 'الهدف من القناة أو تعليمات المتابعة...',
+            labelText: AppStrings.current('وصف القناة (اختياري)'),
+            hintText: AppStrings.current('الهدف من القناة أو تعليمات المتابعة...'),
             prefixIcon: const Icon(Icons.description_outlined),
             filled: true,
             fillColor: isDark ? const Color(0xFF212B36) : Colors.white,
@@ -2125,7 +2126,7 @@ class _SearchInputField extends StatelessWidget {
         onChanged: onChanged,
         style: const TextStyle(fontSize: 13.5),
         decoration: InputDecoration(
-          hintText: 'ابحث بالاسم، المسمى، أو الفرع...',
+          hintText: AppStrings.current('ابحث بالاسم، المسمى، أو الفرع...'),
           hintStyle: TextStyle(
             fontSize: 12.5,
             color: isDark ? Colors.white38 : Colors.black38,

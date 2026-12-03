@@ -1,4 +1,5 @@
 import 'dart:ui' show PointerDeviceKind;
+import 'package:desktop_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -452,7 +453,7 @@ class ChatSidebar extends ConsumerWidget {
                       color: isDark ? Colors.white : const Color(0xFF1C2B3A),
                     ),
                     decoration: InputDecoration(
-                      hintText: 'بحث في المحادثات وجهات الاتصال...',
+                      hintText: AppStrings.current('بحث في المحادثات وجهات الاتصال...'),
                       hintStyle: TextStyle(
                         color: isDark
                             ? Colors.white38
@@ -466,7 +467,7 @@ class ChatSidebar extends ConsumerWidget {
                       ),
                       suffixIcon: searchController.text.isNotEmpty
                           ? IconButton(
-                              tooltip: 'مسح البحث',
+                              tooltip: AppStrings.current('مسح البحث'),
                               icon: Icon(
                                 Icons.close_rounded,
                                 size: 18,
@@ -1210,7 +1211,7 @@ class _CompactChatSidebar extends StatelessWidget {
                 // if (canOpenAdmin) ...[
                 //   const SizedBox(height: 6),
                 //   _CompactSidebarIconButton(
-                //     tooltip: 'لوحة الإدارة',
+                //     tooltip: AppStrings.current('لوحة الإدارة'),
                 //     icon: Icons.admin_panel_settings_outlined,
                 //     color: isDark ? Colors.white70 : const Color(0xFF708499),
                 //     onPressed: onOpenAdmin,
@@ -1218,7 +1219,7 @@ class _CompactChatSidebar extends StatelessWidget {
                 // ],
                 // const SizedBox(height: 6),
                 // _CompactSidebarIconButton(
-                //   tooltip: 'تذاكر الدعم',
+                //   tooltip: AppStrings.current('تذاكر الدعم'),
                 //   icon: Icons.support_agent_rounded,
                 //   color: isDark ? Colors.white70 : const Color(0xFF708499),
                 //   onPressed: onOpenTickets,
@@ -1565,7 +1566,7 @@ class _SidebarDownloadsButton extends ConsumerWidget {
     );
     final size = compact ? 36.0 : 40.0;
     return IconButton(
-      tooltip: 'تنزيلات الشات',
+      tooltip: AppStrings.current('تنزيلات الشات'),
       style: IconButton.styleFrom(
         fixedSize: Size.square(size),
         minimumSize: Size.zero,
@@ -1605,7 +1606,7 @@ class _SidebarActionsMenu extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
 
     return PopupMenuButton<_SidebarAction>(
-      tooltip: 'إجراءات المحادثات',
+      tooltip: AppStrings.current('إجراءات المحادثات'),
       position: PopupMenuPosition.under,
       color: colors.surface,
       elevation: 3,

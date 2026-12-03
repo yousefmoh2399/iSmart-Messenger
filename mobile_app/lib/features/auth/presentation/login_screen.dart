@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
-import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/button_loading_indicator.dart';
@@ -236,7 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ? Colors.white60
                             : const Color(0xFF64748B),
                       ),
-                      hintText: 'https://api.company.com أو 192.168.1.100:5000',
+                      hintText: AppStrings.current('https://api.company.com أو 192.168.1.100:5000'),
                       hintStyle: TextStyle(
                         fontSize: 12.5,
                         color: isDark

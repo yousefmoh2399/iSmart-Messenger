@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -104,7 +105,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
     final controller = TextEditingController();
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
       title: const AppText('فولدر جديد'),
-      content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(hintText: 'اسم الفولدر', prefixIcon: Icon(Icons.folder_outlined))),
+      content: TextField(controller: controller, autofocus: true, decoration:  InputDecoration(hintText: AppStrings.current('اسم الفولدر'), prefixIcon: Icon(Icons.folder_outlined))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إلغاء')),
         FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const AppText('إنشاء')),
@@ -119,7 +120,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
     final controller = TextEditingController(text: folder.name);
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
       title: const AppText('إعادة تسمية الفولدر'),
-      content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(hintText: 'اسم الفولدر')),
+      content: TextField(controller: controller, autofocus: true, decoration:  InputDecoration(hintText: AppStrings.current('اسم الفولدر'))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إلغاء')),
         FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const AppText('حفظ')),
@@ -597,7 +598,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         title: const AppText('إعادة تسمية الملف'),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(labelText: 'اسم الملف'),
+          decoration:  InputDecoration(labelText: AppStrings.current('اسم الملف')),
         ),
         actions: [
           TextButton(
@@ -1028,8 +1029,8 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                   ],
                   DropdownButtonFormField<String>(
                     initialValue: null,
-                    decoration: const InputDecoration(
-                      labelText: 'اختر جهازًا من نفس الفرع',
+                    decoration:  InputDecoration(
+                      labelText: AppStrings.current('اختر جهازًا من نفس الفرع'),
                     ),
                     items: availablePeers
                         .map(
@@ -1096,9 +1097,9 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                 TextField(
                   controller: ipController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'IP الجهاز الآخر',
-                    hintText: 'مثال: 192.168.1.15',
+                  decoration:  InputDecoration(
+                    labelText: AppStrings.current('IP الجهاز الآخر'),
+                    hintText: AppStrings.current('مثال: 192.168.1.15'),
                   ),
                   onChanged: (_) {
                     setDialogState(() {
@@ -2179,23 +2180,23 @@ class _TransferPolicyEditorState extends State<_TransferPolicyEditor> {
         TextField(
           controller: _maxSizeMbController,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'الحد الأقصى لحجم الملف بالميجابايت',
+          decoration:  InputDecoration(
+            labelText: AppStrings.current('الحد الأقصى لحجم الملف بالميجابايت'),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _extensionsController,
-          decoration: const InputDecoration(
-            labelText: 'أنواع الملفات المسموحة',
+          decoration:  InputDecoration(
+            labelText: AppStrings.current('أنواع الملفات المسموحة'),
             helperText: 'اتركها فارغة للسماح بكل الأنواع. مثال: pdf, png, zip',
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _branchesController,
-          decoration: const InputDecoration(
-            labelText: 'الفروع المسموح لها بالتبادل',
+          decoration:  InputDecoration(
+            labelText: AppStrings.current('الفروع المسموح لها بالتبادل'),
             helperText: 'اتركها فارغة للسماح لكل الفروع. مثال: MAIN, CAIRO',
           ),
         ),
@@ -2933,7 +2934,7 @@ class _WorkspaceTopBar extends StatelessWidget {
           if (currentFolderId != null) ...[
             IconButton(
               onPressed: onGoBack,
-              tooltip: 'رجوع للملفات',
+              tooltip: AppStrings.current('رجوع للملفات'),
               icon: const Icon(Icons.arrow_forward_rounded, size: 20),
               style: IconButton.styleFrom(
                 backgroundColor: isDark
@@ -3037,7 +3038,7 @@ class _WorkspaceTopBar extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton(
             onPressed: onRefresh,
-            tooltip: 'تحديث القائمة',
+            tooltip: AppStrings.current('تحديث القائمة'),
             icon: const Icon(Icons.refresh_rounded, size: 20),
             style: IconButton.styleFrom(
               backgroundColor: isDark
@@ -3173,7 +3174,7 @@ class _MobileLayout extends StatelessWidget {
         title: AppText(userName.isNotEmpty ? userName : 'الملفات'),
         actions: [
           IconButton(
-            tooltip: 'الشات',
+            tooltip: AppStrings.current('الشات'),
             onPressed: onGoToChat,
             icon: const Icon(Icons.forum_outlined),
           ),
@@ -3819,13 +3820,13 @@ class _SearchAndSortBar extends StatelessWidget {
             children: [
               _AppleSegmentBtn(
                 icon: Icons.grid_view_rounded,
-                tooltip: 'عرض شبكي',
+                tooltip: AppStrings.current('عرض شبكي'),
                 isSelected: isGridView,
                 onTap: () => onViewChanged(true),
               ),
               _AppleSegmentBtn(
                 icon: Icons.view_list_rounded,
-                tooltip: 'عرض كقائمة',
+                tooltip: AppStrings.current('عرض كقائمة'),
                 isSelected: !isGridView,
                 onTap: () => onViewChanged(false),
               ),
@@ -3854,7 +3855,7 @@ class _SearchAndSortBar extends StatelessWidget {
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: InputBorder.none,
                 isDense: true,
-                hintText: 'بحث في المستندات والملفات...',
+                hintText: AppStrings.current('بحث في المستندات والملفات...'),
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: cs.onSurfaceVariant.withValues(alpha: 0.7),
@@ -4092,7 +4093,7 @@ class _FolderGridCard extends ConsumerWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: 'خيارات المجلد',
+                      tooltip: AppStrings.current('خيارات المجلد'),
                       icon: Icon(
                         Icons.more_horiz_rounded,
                         size: 18,
@@ -4290,7 +4291,7 @@ class _FolderListCard extends ConsumerWidget {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: 'خيارات المجلد',
+                  tooltip: AppStrings.current('خيارات المجلد'),
                   icon: Icon(Icons.more_horiz_rounded,
                       color: cs.onSurfaceVariant),
                   onSelected: (action) {
@@ -4577,13 +4578,13 @@ class _FileListItem extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'فتح المستند',
+              tooltip: AppStrings.current('فتح المستند'),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
               onPressed: onOpen,
               color: cs.onSurfaceVariant,
             ),
             IconButton(
-              tooltip: 'طباعة',
+              tooltip: AppStrings.current('طباعة'),
               icon: const Icon(Icons.print_outlined, size: 18),
               onPressed: onPrint,
               color: cs.onSurfaceVariant,
@@ -4645,7 +4646,7 @@ class _FileMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return PopupMenuButton<_FileAction>(
-      tooltip: 'خيارات الملف',
+      tooltip: AppStrings.current('خيارات الملف'),
       icon: Icon(Icons.more_horiz_rounded, size: 18, color: cs.onSurfaceVariant),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(),

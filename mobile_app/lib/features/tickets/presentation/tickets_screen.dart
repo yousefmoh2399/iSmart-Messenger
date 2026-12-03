@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -293,7 +294,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               enabled: !isSaving,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
-                                hintText: 'مثال: عطل في الطابعة أو تأخر في الطلب',
+                                hintText: AppStrings.current('مثال: عطل في الطابعة أو تأخر في الطلب'),
                                 prefixIcon: Icon(Icons.title_rounded, color: themeColor, size: 18),
                                 filled: true,
                                 fillColor: fieldFillColor,
@@ -419,7 +420,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               minLines: 4,
                               maxLines: 6,
                               decoration: InputDecoration(
-                                hintText: 'يرجى كتابة التفاصيل بوضوح لتسهيل المعالجة...',
+                                hintText: AppStrings.current('يرجى كتابة التفاصيل بوضوح لتسهيل المعالجة...'),
                                 alignLabelWithHint: true,
                                 prefixIcon: Padding(
                                   padding: const EdgeInsets.only(bottom: 45),
@@ -682,7 +683,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                           children: [
                             TextField(
                               decoration: InputDecoration(
-                                hintText: 'بحث في قائمة المستخدمين...',
+                                hintText: AppStrings.current('بحث في قائمة المستخدمين...'),
                                 prefixIcon: Icon(Icons.search_rounded, size: 18, color: brandColor),
                                 filled: true,
                                 fillColor: fieldFillColor,
@@ -1056,7 +1057,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
               leading: Navigator.canPop(context)
                   ? IconButton(
                       icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                      tooltip: 'رجوع',
+                      tooltip: AppStrings.current('رجوع'),
                       onPressed: () => Navigator.of(context).pop(),
                     )
                   : null,
@@ -1121,7 +1122,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                   leading: Navigator.canPop(context)
                       ? IconButton(
                           icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                          tooltip: 'رجوع',
+                          tooltip: AppStrings.current('رجوع'),
                           onPressed: () => Navigator.of(context).pop(),
                         )
                       : null,
@@ -1174,7 +1175,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             suffixIcon: _searchController.text.trim().isEmpty
                                 ? null
                                 : IconButton(
-                                    tooltip: 'مسح',
+                                    tooltip: AppStrings.current('مسح'),
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() {});
@@ -2426,7 +2427,7 @@ class _DepartmentHandlersDialogState
                     // Search bar
                     TextField(
                       decoration: InputDecoration(
-                        hintText: 'بحث في قائمة الموظفين...',
+                        hintText: AppStrings.current('بحث في قائمة الموظفين...'),
                         prefixIcon: Icon(Icons.search_rounded, size: 18, color: widget.typeColor),
                         filled: true,
                         fillColor: fieldFillColor,

@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
@@ -926,7 +927,7 @@ class _UpdateManagementScreenState
                 child: TextField(
                   controller: _versionController,
                   decoration: InputDecoration(
-                    labelText: 'رقم الإصدار (مثل 1.2.0)',
+                    labelText: AppStrings.current('رقم الإصدار (مثل 1.2.0)'),
                     prefixIcon: const Icon(Iconsax.tag, size: 18),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -938,7 +939,7 @@ class _UpdateManagementScreenState
                 child: DropdownButtonFormField<String>(
                   value: _releaseChannel,
                   decoration: InputDecoration(
-                    labelText: 'القناة',
+                    labelText: AppStrings.current('القناة'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: const [
@@ -959,8 +960,8 @@ class _UpdateManagementScreenState
             minLines: 2,
             maxLines: 4,
             decoration: InputDecoration(
-              labelText: 'سجل التغييرات ومميزات التحديث',
-              hintText: 'اكتب ما تم إضافته أو إصلاحه في هذا الإصدار...',
+              labelText: AppStrings.current('سجل التغييرات ومميزات التحديث'),
+              hintText: AppStrings.current('اكتب ما تم إضافته أو إصلاحه في هذا الإصدار...'),
               alignLabelWithHint: true,
               prefixIcon: const Icon(Iconsax.note_text, size: 18),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -995,7 +996,7 @@ class _UpdateManagementScreenState
                 DropdownButtonFormField<String>(
                   value: _releaseTargetType,
                   decoration: InputDecoration(
-                    labelText: 'طريقة إتاحة التحديث للأجهزة',
+                    labelText: AppStrings.current('طريقة إتاحة التحديث للأجهزة'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     isDense: true,
                   ),
@@ -1252,7 +1253,7 @@ class _UpdateManagementScreenState
                 ),
               ),
               IconButton(
-                tooltip: 'حذف الإصدار',
+                tooltip: AppStrings.current('حذف الإصدار'),
                 icon: const Icon(Iconsax.trash, size: 18, color: Color(0xFFEF4444)),
                 onPressed: _busy ? null : () => _deleteRelease(release),
               ),
@@ -1346,7 +1347,7 @@ class _UpdateManagementScreenState
                 child: DropdownButtonFormField<String>(
                   value: _selectedReleaseId,
                   decoration: InputDecoration(
-                    labelText: 'الإصدار المراد توزيعه',
+                    labelText: AppStrings.current('الإصدار المراد توزيعه'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: _releases.map((release) {
@@ -1363,7 +1364,7 @@ class _UpdateManagementScreenState
                 child: DropdownButtonFormField<String>(
                   value: _targetType,
                   decoration: InputDecoration(
-                    labelText: 'نطاق التوزيع',
+                    labelText: AppStrings.current('نطاق التوزيع'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: const [
@@ -1405,7 +1406,7 @@ class _UpdateManagementScreenState
           TextField(
             controller: _noteController,
             decoration: InputDecoration(
-              labelText: 'ملاحظة أو تعليمات التوزيع (اختياري)',
+              labelText: AppStrings.current('ملاحظة أو تعليمات التوزيع (اختياري)'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
@@ -1576,7 +1577,7 @@ class _UpdateManagementScreenState
                   },
                   onSubmitted: (_) => _reload(),
                   decoration: InputDecoration(
-                    hintText: 'بحث باسم الجهاز أو المستخدم...',
+                    hintText: AppStrings.current('بحث باسم الجهاز أو المستخدم...'),
                     prefixIcon: const Icon(Iconsax.search_normal, size: 16),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -1802,8 +1803,8 @@ class _UpdateManagementScreenState
           TextField(
             controller: _targetBranchesController,
             decoration: InputDecoration(
-              labelText: 'إضافة فروع إضافية يدويًا (اختياري، مفصولة بفاصلة)',
-              hintText: 'مثال: branch1, branch2',
+              labelText: AppStrings.current('إضافة فروع إضافية يدويًا (اختياري، مفصولة بفاصلة)'),
+              hintText: AppStrings.current('مثال: branch1, branch2'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               isDense: true,
             ),
@@ -1932,8 +1933,8 @@ class _UpdateManagementScreenState
           TextField(
             controller: _releaseTargetBranchesController,
             decoration: InputDecoration(
-              labelText: 'إضافة فروع إضافية يدويًا (اختياري، مفصولة بفاصلة)',
-              hintText: 'مثال: branch1, branch2',
+              labelText: AppStrings.current('إضافة فروع إضافية يدويًا (اختياري، مفصولة بفاصلة)'),
+              hintText: AppStrings.current('مثال: branch1, branch2'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               isDense: true,
             ),
@@ -1994,7 +1995,7 @@ class _UpdateManagementScreenState
                       DropdownButtonFormField<String>(
                         value: selectedScope,
                         decoration: InputDecoration(
-                          labelText: 'نطاق التوزيع',
+                          labelText: AppStrings.current('نطاق التوزيع'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           isDense: true,
                         ),
@@ -2078,8 +2079,8 @@ class _UpdateManagementScreenState
                         TextField(
                           controller: customController,
                           decoration: InputDecoration(
-                            labelText: 'فروع إضافية يدويًا (مفصولة بفاصلة)',
-                            hintText: 'مثال: branch1, branch2',
+                            labelText: AppStrings.current('فروع إضافية يدويًا (مفصولة بفاصلة)'),
+                            hintText: AppStrings.current('مثال: branch1, branch2'),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             isDense: true,
                           ),
@@ -2203,7 +2204,7 @@ class _UpdateManagementScreenState
                   onChanged: (val) => setState(() => _targetDeviceSearch = val),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Iconsax.search_normal, size: 18),
-                    hintText: 'بحث باسم الجهاز أو الموظف أو الفرع أو IP...',
+                    hintText: AppStrings.current('بحث باسم الجهاز أو الموظف أو الفرع أو IP...'),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),

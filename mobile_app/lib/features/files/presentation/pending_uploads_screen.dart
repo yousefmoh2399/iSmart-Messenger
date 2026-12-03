@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -404,7 +405,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                     controller: _searchController,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'ابحث باسم الملف المحلي...',
+                      hintText: AppStrings.current('ابحث باسم الملف المحلي...'),
                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
@@ -539,13 +540,13 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                tooltip: 'رجوع',
+                tooltip: AppStrings.current('رجوع'),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
         actions: [
           IconButton(
-            tooltip: 'تحديث الملفات المحلية',
+            tooltip: AppStrings.current('تحديث الملفات المحلية'),
             onPressed: () =>
                 ref.read(pendingUploadsControllerProvider.notifier).refresh(),
             icon: const Icon(Icons.refresh_rounded),
@@ -749,14 +750,14 @@ class _LocalDocumentBentoCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               IconButton.filledTonal(
-                tooltip: 'مشاركة سريعة',
+                tooltip: AppStrings.current('مشاركة سريعة'),
                 onPressed: onQuickShare,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.ios_share_rounded, size: 17),
               ),
               const SizedBox(width: 4),
               IconButton(
-                tooltip: 'حذف الملف',
+                tooltip: AppStrings.current('حذف الملف'),
                 onPressed: onDelete,
                 visualDensity: VisualDensity.compact,
                 style: IconButton.styleFrom(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -307,7 +308,7 @@ class _ChatRemoteSearchSheetState
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'ابحث عن نص، اسم ملف، رابط...',
+                          hintText: AppStrings.current('ابحث عن نص، اسم ملف، رابط...'),
                           hintStyle: TextStyle(
                             color: textSecondary.withValues(alpha: 0.75),
                             fontSize: 13,

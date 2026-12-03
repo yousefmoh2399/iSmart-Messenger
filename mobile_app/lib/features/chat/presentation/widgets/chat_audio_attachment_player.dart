@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
@@ -523,7 +524,7 @@ class GlobalMiniAudioPlayerBar extends ConsumerWidget {
                       minWidth: 30,
                       minHeight: 30,
                     ),
-                    tooltip: 'إيقاف وإغلاق المشغل',
+                    tooltip: AppStrings.current('إيقاف وإغلاق المشغل'),
                     icon: Icon(
                       CupertinoIcons.xmark,
                       size: 16,

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -500,7 +501,7 @@ class _ShareTargetPickerSheetState
                         onPressed: _isSending
                             ? null
                             : () => Navigator.of(context).pop(null),
-                        tooltip: 'إلغاء',
+                        tooltip: AppStrings.current('إلغاء'),
                       ),
                     ],
                   ),
@@ -526,7 +527,7 @@ class _ShareTargetPickerSheetState
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: searchBgColor,
-                        hintText: 'إضافة شرح أو تعليق (اختياري)...',
+                        hintText: AppStrings.current('إضافة شرح أو تعليق (اختياري)...'),
                         hintStyle: TextStyle(
                           fontSize: 12.5,
                           color: isDark ? Colors.white38 : Colors.black38,
@@ -559,7 +560,7 @@ class _ShareTargetPickerSheetState
                         filled: true,
                         fillColor: searchBgColor,
                         hintText:
-                            'ابحث بالاسم، اسم المستخدم، الفرع، أو القسم...',
+                            AppStrings.current('ابحث بالاسم، اسم المستخدم، الفرع، أو القسم...'),
                         hintStyle: TextStyle(
                           fontSize: 12.5,
                           color: isDark ? Colors.white38 : Colors.black38,

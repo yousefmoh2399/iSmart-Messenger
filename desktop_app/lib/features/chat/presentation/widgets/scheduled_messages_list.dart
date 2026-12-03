@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
@@ -384,13 +385,13 @@ class _ScheduledMessagesListState extends ConsumerState<ScheduledMessagesList> {
               // Refresh button
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, size: 20),
-                tooltip: 'تحديث',
+                tooltip: AppStrings.current('تحديث'),
                 onPressed: _isLoading ? null : () => _loadMessages(),
               ),
               if (widget.isInDialog)
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  tooltip: 'إغلاق',
+                  tooltip: AppStrings.current('إغلاق'),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
             ],

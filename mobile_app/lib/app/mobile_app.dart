@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/config/app_config.dart';
+import '../core/localization/app_strings.dart';
 import '../core/settings/app_language_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -41,6 +42,7 @@ class WorkplaceMobileApp extends ConsumerWidget {
     final bootstrap = ref.watch(appBootstrapProvider);
     final languageCode =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
+    AppStrings.currentLanguageCode = languageCode;
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final chatPreferences = ref.watch(currentChatPreferencesProvider);

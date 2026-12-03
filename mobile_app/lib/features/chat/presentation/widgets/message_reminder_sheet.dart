@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -605,7 +606,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                     controller: noteController,
                     style: TextStyle(fontSize: 13.5, color: textColor),
                     decoration: InputDecoration(
-                      hintText: 'إضافة ملاحظة مع التذكير (اختياري)...',
+                      hintText: AppStrings.current('إضافة ملاحظة مع التذكير (اختياري)...'),
                       hintStyle: TextStyle(fontSize: 13, color: subColor),
                       prefixIcon: const Icon(
                         CupertinoIcons.pencil_outline,

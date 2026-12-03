@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -190,7 +191,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (!widget.isWrapped)
-                IconButton(tooltip: 'رجوع', onPressed: () => Navigator.maybePop(context),
+                IconButton(tooltip: AppStrings.current('رجوع'), onPressed: () => Navigator.maybePop(context),
                   icon: const BackButtonIcon()),
               AppText('مراقبة وتشخيص النظام', style: Theme.of(context).textTheme.headlineSmall),
               FilledButton.tonalIcon(
@@ -748,7 +749,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'بحث باسم المستخدم أو الموظف...',
+                hintText: AppStrings.current('بحث باسم المستخدم أو الموظف...'),
                 hintStyle: TextStyle(
                   fontSize: 11.5,
                   color: isDark

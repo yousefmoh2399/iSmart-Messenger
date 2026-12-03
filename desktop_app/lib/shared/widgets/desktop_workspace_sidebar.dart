@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:desktop_app/core/localization/app_strings.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -10,7 +11,6 @@ import '../providers/providers.dart';
 import 'safe_network_avatar.dart';
 import 'server_settings_dialog.dart';
 import '../../features/chat/presentation/chat_realtime_controller.dart';
-import '../../core/localization/app_strings.dart';
 
 enum DesktopWorkspaceSection {
   chat,
@@ -112,7 +112,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
     // 1. Main navigation items
     final mainActions = <Widget>[
       _DesktopWorkspaceIconButton(
-        tooltip: 'المحادثات',
+        tooltip: AppStrings.current('المحادثات'),
         icon: CupertinoIcons.chat_bubble_2,
         selectedIcon: CupertinoIcons.chat_bubble_2_fill,
         selected: activeSection == DesktopWorkspaceSection.chat,
@@ -122,7 +122,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         onPressed: onOpenChat,
       ),
       _DesktopWorkspaceIconButton(
-        tooltip: 'الملفات',
+        tooltip: AppStrings.current('الملفات'),
         icon: CupertinoIcons.folder,
         selectedIcon: CupertinoIcons.folder_fill,
         selected: activeSection == DesktopWorkspaceSection.files,
@@ -131,7 +131,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         onPressed: onOpenFiles,
       ),
       _DesktopWorkspaceIconButton(
-        tooltip: 'مساحة العمل والملاحظات',
+        tooltip: AppStrings.current('مساحة العمل والملاحظات'),
         icon: CupertinoIcons.doc_text,
         selectedIcon: CupertinoIcons.doc_text_fill,
         selected: activeSection == DesktopWorkspaceSection.workspace,
@@ -146,7 +146,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
       ),
       if (showServersShortcut)
         _DesktopWorkspaceIconButton(
-          tooltip: 'السيرفرات والخدمات',
+          tooltip: AppStrings.current('السيرفرات والخدمات'),
           icon: CupertinoIcons.cloud,
           selectedIcon: CupertinoIcons.cloud_fill,
           selected: activeSection == DesktopWorkspaceSection.servers,
@@ -159,7 +159,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
     // 2. Operational & Admin items (when enabled/available)
     final opsActions = <Widget>[
       _DesktopWorkspaceIconButton(
-        tooltip: 'تذاكر الدعم',
+        tooltip: AppStrings.current('تذاكر الدعم'),
         icon: CupertinoIcons.tickets,
         selectedIcon: CupertinoIcons.tickets_fill,
         selected: activeSection == DesktopWorkspaceSection.tickets,
@@ -170,7 +170,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
       ),
       if (onOpenSystemMonitor != null)
         _DesktopWorkspaceIconButton(
-          tooltip: 'مراقبة النظام',
+          tooltip: AppStrings.current('مراقبة النظام'),
           icon: CupertinoIcons.speedometer,
           selectedIcon: CupertinoIcons.speedometer,
           selected: activeSection == DesktopWorkspaceSection.systemMonitor,
@@ -180,7 +180,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         ),
       if (onOpenAdmin != null)
         _DesktopWorkspaceIconButton(
-          tooltip: 'لوحة الإدارة',
+          tooltip: AppStrings.current('لوحة الإدارة'),
           icon: CupertinoIcons.shield,
           selectedIcon: CupertinoIcons.shield_fill,
           selected: activeSection == DesktopWorkspaceSection.admin,
@@ -190,7 +190,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         ),
       if (onOpenPrinters != null)
         _DesktopWorkspaceIconButton(
-          tooltip: 'إدارة الطابعات',
+          tooltip: AppStrings.current('إدارة الطابعات'),
           icon: CupertinoIcons.printer,
           selectedIcon: CupertinoIcons.printer_fill,
           selected: activeSection == DesktopWorkspaceSection.printers,
@@ -241,7 +241,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         onPressed: onToggleTheme,
       ),
       _DesktopWorkspaceIconButton(
-        tooltip: 'الملف الشخصي',
+        tooltip: AppStrings.current('الملف الشخصي'),
         icon: CupertinoIcons.person_crop_circle,
         selectedIcon: CupertinoIcons.person_crop_circle_fill,
         selected: activeSection == DesktopWorkspaceSection.profile,
@@ -250,7 +250,7 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         onPressed: onOpenProfile,
       ),
       _DesktopWorkspaceIconButton(
-        tooltip: 'تسجيل الخروج',
+        tooltip: AppStrings.current('تسجيل الخروج'),
         icon: CupertinoIcons.square_arrow_right,
         selectedIcon: CupertinoIcons.square_arrow_right_fill,
         isDark: isDark,

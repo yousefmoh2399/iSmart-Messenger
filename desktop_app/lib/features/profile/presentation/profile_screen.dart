@@ -1,4 +1,5 @@
 import 'storage_management_screen.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/settings/user_preferences.dart';
-import '../../../core/localization/app_strings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
@@ -1215,8 +1215,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: DropdownButtonFormField<String>(
                 value: preferences.notificationDisplayModeId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'طريقة عرض الإشعار',
+                decoration:  InputDecoration(
+                  labelText: AppStrings.current('طريقة عرض الإشعار'),
                   prefixIcon: Icon(Icons.visibility_outlined, size: 20),
                   border: InputBorder.none,
                 ),
@@ -1805,7 +1805,7 @@ class _SidebarFooter extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'تسجيل الخروج',
+            tooltip: AppStrings.current('تسجيل الخروج'),
             icon: const Icon(
               Icons.logout_rounded,
               size: 18,

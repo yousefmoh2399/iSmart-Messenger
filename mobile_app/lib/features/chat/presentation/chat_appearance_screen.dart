@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,14 +98,14 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                tooltip: 'رجوع',
+                tooltip: AppStrings.current('رجوع'),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
         actions: [
           IconButton(
             icon: const Icon(Icons.restart_alt_rounded),
-            tooltip: 'استعادة الافتراضي',
+            tooltip: AppStrings.current('استعادة الافتراضي'),
             onPressed: _resetToDefaults,
           ),
         ],

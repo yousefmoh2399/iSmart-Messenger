@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -295,7 +296,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                       children: [
                         IconButton.filledTonal(
                           onPressed: _loading || _saving ? null : _loadDefaults,
-                          tooltip: 'إعادة تحميل الإعدادات',
+                          tooltip: AppStrings.current('إعادة تحميل الإعدادات'),
                           style: IconButton.styleFrom(
                             backgroundColor: isDark
                                 ? Colors.white.withValues(alpha: 0.06)
@@ -998,7 +999,7 @@ class _AppleEndpointField extends StatelessWidget {
               suffixIcon: IconButton(
                 onPressed: onCopy,
                 icon: const Icon(Iconsax.copy, size: 16),
-                tooltip: 'نسخ الرابط',
+                tooltip: AppStrings.current('نسخ الرابط'),
                 visualDensity: VisualDensity.compact,
               ),
             ),
@@ -1108,7 +1109,7 @@ class _ServerTargetCard extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: saving ? null : onRemove,
-                tooltip: 'حذف السيرفر',
+                tooltip: AppStrings.current('حذف السيرفر'),
                 style: IconButton.styleFrom(
                   backgroundColor: const Color(
                     0xFFFF3B30,
@@ -1131,8 +1132,8 @@ class _ServerTargetCard extends StatelessWidget {
                 enabled: !saving,
                 onChanged: (_) => onChanged(),
                 decoration: InputDecoration(
-                  labelText: 'اسم السيرفر',
-                  hintText: 'مثال: Archive SVR',
+                  labelText: AppStrings.current('اسم السيرفر'),
+                  hintText: AppStrings.current('مثال: Archive SVR'),
                   prefixIcon: const Icon(Iconsax.driver, size: 17),
                   isDense: true,
                   filled: true,
@@ -1153,7 +1154,7 @@ class _ServerTargetCard extends StatelessWidget {
                 onChanged: (_) => onChanged(),
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  labelText: 'الرابط الأساسي (Base URL)',
+                  labelText: AppStrings.current('الرابط الأساسي (Base URL)'),
                   hintText: 'http://192.168.1.10:9090/',
                   prefixIcon: const Icon(Iconsax.link, size: 17),
                   isDense: true,
@@ -1175,7 +1176,7 @@ class _ServerTargetCard extends StatelessWidget {
                 onChanged: (_) => onChanged(),
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  labelText: 'البورتات المتاحة (مفصولة بفاصلة)',
+                  labelText: AppStrings.current('البورتات المتاحة (مفصولة بفاصلة)'),
                   hintText: '9090, 7003, 7005',
                   prefixIcon: const Icon(Iconsax.hierarchy_square_2, size: 17),
                   isDense: true,

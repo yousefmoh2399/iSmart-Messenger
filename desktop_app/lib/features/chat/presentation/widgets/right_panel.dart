@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -101,7 +102,7 @@ class RightPanel extends ConsumerWidget {
                 ),
                 _TgIconBtn(
                   icon: Icons.close_rounded,
-                  tooltip: 'إغلاق',
+                  tooltip: AppStrings.current('إغلاق'),
                   isDark: isDark,
                   onPressed: onClose,
                 ),

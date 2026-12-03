@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -125,7 +126,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                               Row(
                                 children: [
                                   IconButton(
-                                    tooltip: 'رجوع للمحادثات',
+                                    tooltip: AppStrings.current('رجوع للمحادثات'),
                                     icon: const Icon(
                                       Icons.arrow_back_rounded,
                                       size: 22,
@@ -320,7 +321,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                         children: [
                                           _ModeTogglePill(
                                             icon: Icons.light_mode_rounded,
-                                            tooltip: 'معاينة المظهر النهاري',
+                                            tooltip: AppStrings.current('معاينة المظهر النهاري'),
                                             active: !previewDark,
                                             onTap: () => setState(
                                               () => _previewIsDark = false,
@@ -328,7 +329,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                           ),
                                           _ModeTogglePill(
                                             icon: Icons.dark_mode_rounded,
-                                            tooltip: 'معاينة المظهر الليلي',
+                                            tooltip: AppStrings.current('معاينة المظهر الليلي'),
                                             active: previewDark,
                                             onTap: () => setState(
                                               () => _previewIsDark = true,

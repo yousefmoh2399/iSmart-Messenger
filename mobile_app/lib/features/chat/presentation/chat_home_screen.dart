@@ -1,4 +1,5 @@
 import 'chat_realtime_controller.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'chat_download_queue.dart';
 import '../../workspace/presentation/workspace_home_screen.dart';
 import 'dart:async';
@@ -14,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/utils/formatters.dart';
-import '../../../core/localization/app_strings.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
@@ -803,7 +803,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   ? Builder(
                       builder: (ctx) => Center(
                         child: _HeaderIconButton(
-                          tooltip: 'القائمة الرئيسية ومساحة العمل',
+                          tooltip: AppStrings.current('القائمة الرئيسية ومساحة العمل'),
                           icon: Icons.menu_rounded,
                           appearance: appearance,
                           isDark: isDark,
@@ -1017,7 +1017,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                       isDark: isDark,
                                       colorScheme: colorScheme,
                                       hintText:
-                                          'ابحث في الأقسام والفروع والأفراد...',
+                                          AppStrings.current('ابحث في الأقسام والفروع والأفراد...'),
                                       directory: true,
                                     ),
                                     _buildPillTabBar([
@@ -1247,7 +1247,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                         child: _buildSearchBar(
                                           isDark: isDark,
                                           colorScheme: colorScheme,
-                                          hintText: 'ابحث في المحادثات',
+                                          hintText: AppStrings.current('ابحث في المحادثات'),
                                         ),
                                       ),
                                       Padding(
@@ -1256,7 +1256,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                               end: 16,
                                             ),
                                         child: IconButton.filledTonal(
-                                          tooltip: 'محادثة جديدة',
+                                          tooltip: AppStrings.current('محادثة جديدة'),
                                           onPressed: authUser == null
                                               ? null
                                               : () =>
@@ -1310,7 +1310,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                             ),
                                           ),
                                           PopupMenuButton<_InboxOrder>(
-                                            tooltip: 'ترتيب المحادثات',
+                                            tooltip: AppStrings.current('ترتيب المحادثات'),
                                             initialValue: _inboxOrder,
                                             icon: Icon(
                                               _inboxOrder.icon,
@@ -1587,7 +1587,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             suffixIcon: controller.text.trim().isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'مسح البحث',
+                    tooltip: AppStrings.current('مسح البحث'),
                     icon: const Icon(
                       Icons.cancel_rounded,
                       size: 18,
@@ -3017,7 +3017,7 @@ class _HeaderMoreButton extends ConsumerWidget {
     }
 
     return PopupMenuButton<String>(
-      tooltip: 'إجراءات المحادثات',
+      tooltip: AppStrings.current('إجراءات المحادثات'),
       onSelected: onSelected,
       position: PopupMenuPosition.under,
       color: colors.surface,

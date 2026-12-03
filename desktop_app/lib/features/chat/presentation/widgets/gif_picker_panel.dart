@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -594,8 +595,8 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'اسم الحزمة (مثلاً: رياضة، مضحك)...',
+            decoration:  InputDecoration(
+              hintText: AppStrings.current('اسم الحزمة (مثلاً: رياضة، مضحك)...'),
             ),
           ),
           actions: [
@@ -841,7 +842,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
 
                 // Top Actions
                 IconButton(
-                  tooltip: 'إنشاء باقة جديدة',
+                  tooltip: AppStrings.current('إنشاء باقة جديدة'),
                   splashRadius: 18,
                   onPressed: _createPack,
                   icon: Icon(
@@ -852,7 +853,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                 ),
                 if (_selectedPackId != null)
                   IconButton(
-                    tooltip: 'تصدير هذه الباقة (.zip)',
+                    tooltip: AppStrings.current('تصدير هذه الباقة (.zip)'),
                     splashRadius: 18,
                     onPressed: _exportSelectedPack,
                     icon: Icon(
@@ -862,7 +863,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                     ),
                   ),
                 IconButton(
-                  tooltip: 'استيراد باقة (.zip)',
+                  tooltip: AppStrings.current('استيراد باقة (.zip)'),
                   splashRadius: 18,
                   onPressed: _importPack,
                   icon: Icon(
@@ -948,7 +949,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                               fontWeight: FontWeight.w500,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'ابحث في أسماء الملصقات...',
+                              hintText: AppStrings.current('ابحث في أسماء الملصقات...'),
                               hintStyle: TextStyle(
                                 color: textSecondary.withValues(alpha: 0.7),
                                 fontSize: 12.5,

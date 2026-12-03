@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
@@ -433,7 +434,7 @@ class _WhatsAppReactionPickerSheetState
                             decoration: TextDecoration.none,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'ابحث عن رمز تعبيري...',
+                            hintText: AppStrings.current('ابحث عن رمز تعبيري...'),
                             hintStyle: TextStyle(
                               fontSize: 14.5,
                               color: isDark ? Colors.white38 : Colors.black38,
@@ -476,7 +477,7 @@ class _WhatsAppReactionPickerSheetState
                         _buildCategoryTab(
                           id: 'recent',
                           label: '🕒',
-                          tooltip: 'مؤخراً',
+                          tooltip: AppStrings.current('مؤخراً'),
                           isSelected: _selectedCategoryId == 'recent',
                           isDark: isDark,
                         ),

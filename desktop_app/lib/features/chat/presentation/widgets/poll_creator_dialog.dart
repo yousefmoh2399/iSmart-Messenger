@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 
 class PollCreatorDialog extends StatefulWidget {
@@ -503,7 +504,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                       padding: const EdgeInsets.all(6),
                                       minimumSize: Size.zero,
                                     ),
-                                    tooltip: 'حذف الخيار',
+                                    tooltip: AppStrings.current('حذف الخيار'),
                                     onPressed: () => _removeOption(index),
                                   ),
                               ],

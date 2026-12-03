@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
@@ -563,7 +564,7 @@ class _NewConversationDialogState
 
           IconButton(
             icon: const Icon(Icons.close_rounded, size: 20),
-            tooltip: 'إغلاق',
+            tooltip: AppStrings.current('إغلاق'),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -600,7 +601,7 @@ class _NewConversationDialogState
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'بحث بالاسم، المسمى، الفرع، القسم...',
+                hintText: AppStrings.current('بحث بالاسم، المسمى، الفرع، القسم...'),
                 hintStyle: TextStyle(
                   fontSize: 12,
                   color: isDark ? Colors.white38 : Colors.black38,
@@ -1443,7 +1444,7 @@ class _NewConversationDialogState
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
-              labelText: 'اسم المجموعة (مطلوب)',
+              labelText: AppStrings.current('اسم المجموعة (مطلوب)'),
               prefixIcon: const Icon(Icons.group_rounded, size: 20),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1458,7 +1459,7 @@ class _NewConversationDialogState
             controller: _descriptionController,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'الوصف (اختياري)',
+              labelText: AppStrings.current('الوصف (اختياري)'),
               prefixIcon: const Icon(Icons.description_outlined, size: 20),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1603,7 +1604,7 @@ class _NewConversationDialogState
             value: _departmentRoomDeptId,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: 'اختر القسم',
+              labelText: AppStrings.current('اختر القسم'),
               prefixIcon: const Icon(Icons.apartment_rounded),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1626,8 +1627,8 @@ class _NewConversationDialogState
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
-              labelText: 'اسم الغرفة (اختياري)',
-              hintText: 'يترك فارغاً للاسم التلقائي: غرفة [القسم]',
+              labelText: AppStrings.current('اسم الغرفة (اختياري)'),
+              hintText: AppStrings.current('يترك فارغاً للاسم التلقائي: غرفة [القسم]'),
               prefixIcon: const Icon(Icons.meeting_room_rounded),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1644,7 +1645,7 @@ class _NewConversationDialogState
             controller: _descriptionController,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'الوصف (اختياري)',
+              labelText: AppStrings.current('الوصف (اختياري)'),
               prefixIcon: const Icon(Icons.description_outlined),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1703,7 +1704,7 @@ class _NewConversationDialogState
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
-              labelText: 'اسم قناة البث (مطلوب)',
+              labelText: AppStrings.current('اسم قناة البث (مطلوب)'),
               prefixIcon: const Icon(Icons.campaign_rounded),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),
@@ -1720,7 +1721,7 @@ class _NewConversationDialogState
             controller: _descriptionController,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'وصف القناة (اختياري)',
+              labelText: AppStrings.current('وصف القناة (اختياري)'),
               prefixIcon: const Icon(Icons.description_outlined),
               filled: true,
               fillColor: isDark ? const Color(0xFF1B232D) : const Color(0xFFF1F5F9),

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -504,8 +505,8 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                     fontSize: 15,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'اسم ملف الـ PDF',
-                    hintText: 'مثال: عقد_عمل_2026',
+                    labelText: AppStrings.current('اسم ملف الـ PDF'),
+                    hintText: AppStrings.current('مثال: عقد_عمل_2026'),
                     filled: true,
                     fillColor: isDark
                         ? Colors.white.withValues(alpha: 0.05)
@@ -522,7 +523,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                               setDialogState(() {});
                             },
                             icon: const Icon(Icons.close_rounded, size: 18),
-                            tooltip: 'مسح الاسم',
+                            tooltip: AppStrings.current('مسح الاسم'),
                           ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -1334,7 +1335,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                           // Compact Paper Size Selector Pill
                                           PopupMenuButton<DocumentPaperSize>(
                                             enabled: !_isSavingSession,
-                                            tooltip: 'تغيير مقاس الورقة',
+                                            tooltip: AppStrings.current('تغيير مقاس الورقة'),
                                             onSelected: (size) {
                                               ref
                                                   .read(

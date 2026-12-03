@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 
 class ServerConnectionWorkspace extends StatelessWidget {
@@ -97,7 +98,7 @@ class ServerRecoveryBar extends StatelessWidget {
                           child: const AppText('إعادة الاتصال'),
                         ),
                         IconButton(
-                          tooltip: 'طي خيارات الاتصال',
+                          tooltip: AppStrings.current('طي خيارات الاتصال'),
                           onPressed: onToggleCollapsed,
                           icon: const Icon(Icons.expand_less_rounded),
                         ),

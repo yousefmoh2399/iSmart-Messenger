@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -317,7 +318,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: () => Navigator.of(context).pop(null),
                     ),
                   ],
@@ -338,7 +339,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     onChanged: (val) => setState(() => _searchQuery = val),
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: 'ابحث بالاسم، كود القسم، الفرع، أو اسم المستخدم...',
+                      hintText: AppStrings.current('ابحث بالاسم، كود القسم، الفرع، أو اسم المستخدم...'),
                       hintStyle: TextStyle(
                         fontSize: 12.5,
                         color: isDark ? Colors.white38 : Colors.black38,

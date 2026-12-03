@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -326,7 +327,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => Navigator.of(context).pop(null),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                     ),
                   ],
                 ),
@@ -343,7 +344,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: searchBgColor,
-                      hintText: 'ابحث بالاسم، كود القسم، الفرع، أو اسم المستخدم...',
+                      hintText: AppStrings.current('ابحث بالاسم، كود القسم، الفرع، أو اسم المستخدم...'),
                       hintStyle: TextStyle(
                         fontSize: 12.5,
                         color: isDark ? Colors.white38 : Colors.black38,

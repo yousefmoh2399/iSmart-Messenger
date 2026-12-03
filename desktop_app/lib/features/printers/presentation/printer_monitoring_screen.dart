@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -449,27 +450,27 @@ class _PrinterMonitoringScreenState
                 children: [
                   TextField(
                     controller: name,
-                    decoration: const InputDecoration(labelText: 'اسم الفرع'),
+                    decoration:  InputDecoration(labelText: AppStrings.current('اسم الفرع')),
                   ),
                   TextField(
                     controller: code,
-                    decoration: const InputDecoration(labelText: 'كود الفرع'),
+                    decoration:  InputDecoration(labelText: AppStrings.current('كود الفرع')),
                   ),
                   TextField(
                     controller: range,
                     textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                      labelText: 'نطاق الشبكة مثل 192.168.10.0/24',
+                    decoration:  InputDecoration(
+                      labelText: AppStrings.current('نطاق الشبكة مثل 192.168.10.0/24'),
                     ),
                   ),
                   TextField(
                     controller: location,
-                    decoration: const InputDecoration(labelText: 'الموقع'),
+                    decoration:  InputDecoration(labelText: AppStrings.current('الموقع')),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: status,
-                    decoration: const InputDecoration(labelText: 'الحالة'),
+                    decoration:  InputDecoration(labelText: AppStrings.current('الحالة')),
                     items: const [
                       DropdownMenuItem(value: 'active', child: AppText('نشط')),
                       DropdownMenuItem(
@@ -2009,7 +2010,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                       label: _printer.ipAddress,
                       isDark: isDark,
                       onTap: () => _copyToClipboard(_printer.ipAddress, 'عنوان IP'),
-                      tooltip: 'انقر لنسخ عنوان IP',
+                      tooltip: AppStrings.current('انقر لنسخ عنوان IP'),
                     ),
                     _buildMetaChip(
                       icon: Icons.location_on_outlined,
@@ -2022,7 +2023,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         label: _printer.hostname,
                         isDark: isDark,
                         onTap: () => _copyToClipboard(_printer.hostname, 'اسم المضيف'),
-                        tooltip: 'انقر لنسخ Hostname',
+                        tooltip: AppStrings.current('انقر لنسخ Hostname'),
                       ),
                     if (_printer.lastSyncAt != null)
                       _buildMetaChip(
@@ -4063,7 +4064,7 @@ class _BranchPanel extends StatelessWidget {
                   return TextField(
                     controller: searchController,
                     decoration: InputDecoration(
-                      hintText: 'البحث عن فرع (الاسم أو الكود)...',
+                      hintText: AppStrings.current('البحث عن فرع (الاسم أو الكود)...'),
                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
                       suffixIcon: searchController.text.isNotEmpty
                           ? IconButton(
@@ -4132,14 +4133,14 @@ class _BranchPanel extends StatelessWidget {
                                 if (onEditBranch != null)
                                   IconButton(
                                     iconSize: 18,
-                                    tooltip: 'تعديل بيانات الفرع',
+                                    tooltip: AppStrings.current('تعديل بيانات الفرع'),
                                     icon: const Icon(Icons.edit_outlined),
                                     onPressed: () => onEditBranch!(branch),
                                   ),
                                 if (onDeleteBranch != null)
                                   IconButton(
                                     iconSize: 18,
-                                    tooltip: 'حذف الفرع بالكامل',
+                                    tooltip: AppStrings.current('حذف الفرع بالكامل'),
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
                                       color: Colors.redAccent,
@@ -4150,7 +4151,7 @@ class _BranchPanel extends StatelessWidget {
                                   IconButton(
                                     iconSize: 18,
                                     tooltip:
-                                        'البحث عن أجهزة بالفرع (SNMP Scan)',
+                                        AppStrings.current('البحث عن أجهزة بالفرع (SNMP Scan)'),
                                     icon: const Icon(
                                       Icons.radar_rounded,
                                       color: Colors.teal,
@@ -4594,7 +4595,7 @@ class _PrinterTable extends StatelessWidget {
                                   if (onTestPrint != null)
                                     IconButton(
                                       iconSize: 20,
-                                      tooltip: 'طباعة ورقة اختبار حرارية فورية',
+                                      tooltip: AppStrings.current('طباعة ورقة اختبار حرارية فورية'),
                                       icon: const Icon(
                                         Icons.receipt_long_rounded,
                                         color: Color(0xFF10B981),
@@ -4604,14 +4605,14 @@ class _PrinterTable extends StatelessWidget {
                                   if (onSyncPrinter != null)
                                     IconButton(
                                       iconSize: 20,
-                                      tooltip: 'تحديث فوري (SNMP Sync)',
+                                      tooltip: AppStrings.current('تحديث فوري (SNMP Sync)'),
                                       icon: const Icon(Icons.sync_rounded),
                                       onPressed: () => onSyncPrinter!(printer.id),
                                     ),
                                   if (onDeletePrinter != null)
                                     IconButton(
                                       iconSize: 20,
-                                      tooltip: 'حذف الطابعة',
+                                      tooltip: AppStrings.current('حذف الطابعة'),
                                       icon: const Icon(
                                         Icons.delete_outline_rounded,
                                         color: Colors.redAccent,
@@ -5983,7 +5984,7 @@ class _MonthlyConsumptionDialogContentState
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => _loadData(forceRefresh: true),
-            tooltip: 'تحديث البيانات',
+            tooltip: AppStrings.current('تحديث البيانات'),
           ),
           IconButton(
             icon: const Icon(Icons.close),
@@ -6018,8 +6019,8 @@ class _MonthlyConsumptionDialogContentState
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           value: _fromMonth,
-                          decoration: const InputDecoration(
-                            labelText: 'الشهر',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('الشهر'),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -6045,8 +6046,8 @@ class _MonthlyConsumptionDialogContentState
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           value: _fromYear,
-                          decoration: const InputDecoration(
-                            labelText: 'السنة',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('السنة'),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -6077,8 +6078,8 @@ class _MonthlyConsumptionDialogContentState
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           value: _toMonth,
-                          decoration: const InputDecoration(
-                            labelText: 'الشهر',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('الشهر'),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -6104,8 +6105,8 @@ class _MonthlyConsumptionDialogContentState
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           value: _toYear,
-                          decoration: const InputDecoration(
-                            labelText: 'السنة',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('السنة'),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -6135,8 +6136,8 @@ class _MonthlyConsumptionDialogContentState
                       Expanded(
                         child: DropdownButtonFormField<String?>(
                           value: _selectedBranchId,
-                          decoration: const InputDecoration(
-                            labelText: 'الفرع',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('الفرع'),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -6169,8 +6170,8 @@ class _MonthlyConsumptionDialogContentState
                               data: (templates) => DropdownButtonFormField<String?>(
                                 value: _selectedTemplateId,
                                 isDense: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'قالب التقرير (اختياري)',
+                                decoration:  InputDecoration(
+                                  labelText: AppStrings.current('قالب التقرير (اختياري)'),
                                   border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 ),
@@ -6196,7 +6197,7 @@ class _MonthlyConsumptionDialogContentState
                       ),
                       if (widget.isAdmin)
                         IconButton(
-                          tooltip: 'تخصيص قوالب التقارير',
+                          tooltip: AppStrings.current('تخصيص قوالب التقارير'),
                           icon: const Icon(Icons.tune_rounded),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -6213,7 +6214,7 @@ class _MonthlyConsumptionDialogContentState
                           controller: _sheetsPerClientController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText: 'ورقة / عميل',
+                            labelText: AppStrings.current('ورقة / عميل'),
                             hintText: '16',
                             prefixIcon: const Icon(Icons.description_outlined, size: 18),
                             suffixText: 'ورقة',

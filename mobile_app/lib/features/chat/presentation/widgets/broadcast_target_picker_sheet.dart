@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../models/chat_models.dart';
@@ -258,7 +259,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => Navigator.of(context).pop(null),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                     ),
                   ],
                 ),

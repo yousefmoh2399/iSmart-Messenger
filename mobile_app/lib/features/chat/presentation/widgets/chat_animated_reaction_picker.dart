@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 import 'package:animated_emoji/animated_emoji.dart';
 import 'package:flutter/material.dart';
@@ -318,7 +319,7 @@ Future<void> showChatReactionPickerDialog({
                       ),
                     ),
                     IconButton(
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: () => Navigator.of(dialogContext).pop(),
                       icon: const Icon(Icons.close_rounded),
                     ),

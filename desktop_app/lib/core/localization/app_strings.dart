@@ -8,6 +8,8 @@ import 'generated_english_templates.dart';
 class AppStrings {
   AppStrings._();
 
+  static String currentLanguageCode = 'ar';
+
   static const _english = <String, String>{
     'إعدادات الخادم': 'Server settings',
     'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
@@ -217,6 +219,15 @@ class AppStrings {
 
   static String text(BuildContext context, String arabic) {
     if (Localizations.localeOf(context).languageCode != 'en') return arabic;
+    return _translated(arabic);
+  }
+
+  static String current(String arabic) {
+    if (currentLanguageCode != 'en') return arabic;
+    return _translated(arabic);
+  }
+
+  static String _translated(String arabic) {
     if (arabic.startsWith('آخر ظهور ')) {
       return 'Last seen ${arabic.substring('آخر ظهور '.length)}';
     }

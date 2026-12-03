@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../purchasing_providers.dart';
@@ -129,8 +130,8 @@ class _CreatePurchaseRequestScreenState
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: _requestType,
-                            decoration: const InputDecoration(
-                              labelText: "نوع الطلب (Request Type)",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("نوع الطلب (Request Type)"),
                               border: OutlineInputBorder(),
                             ),
                             items: const [
@@ -184,8 +185,8 @@ class _CreatePurchaseRequestScreenState
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: _requestedForType,
-                            decoration: const InputDecoration(
-                              labelText: "مطلوب لصالح (Requested For)",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("مطلوب لصالح (Requested For)"),
                               border: OutlineInputBorder(),
                             ),
                             items: const [
@@ -222,8 +223,8 @@ class _CreatePurchaseRequestScreenState
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             value: _priority,
-                            decoration: const InputDecoration(
-                              labelText: "الأولوية (Priority)",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("الأولوية (Priority)"),
                               border: OutlineInputBorder(),
                             ),
                             items: const [
@@ -252,8 +253,8 @@ class _CreatePurchaseRequestScreenState
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _reasonController,
-                      decoration: const InputDecoration(
-                        labelText: "سبب الطلب (Reason - إلزامي)",
+                      decoration:  InputDecoration(
+                        labelText: AppStrings.current("سبب الطلب (Reason - إلزامي)"),
                         border: OutlineInputBorder(),
                       ),
                       validator: (v) => v!.isEmpty ? "مطلوب" : null,
@@ -262,8 +263,8 @@ class _CreatePurchaseRequestScreenState
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _notesController,
-                      decoration: const InputDecoration(
-                        labelText: "ملاحظات إضافية (اختياري)",
+                      decoration:  InputDecoration(
+                        labelText: AppStrings.current("ملاحظات إضافية (اختياري)"),
                         border: OutlineInputBorder(),
                       ),
                       maxLines: 2,
@@ -317,8 +318,8 @@ class _CreatePurchaseRequestScreenState
                           flex: 2,
                           child: DropdownButtonFormField<String>(
                             value: item['itemType'],
-                            decoration: const InputDecoration(
-                              labelText: "النوع",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("النوع"),
                               border: OutlineInputBorder(),
                             ),
                             items: const [
@@ -352,8 +353,8 @@ class _CreatePurchaseRequestScreenState
                           flex: 4,
                           child: TextFormField(
                             initialValue: item['itemName'],
-                            decoration: const InputDecoration(
-                              labelText: "اسم العنصر / المواصفات",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("اسم العنصر / المواصفات"),
                               border: OutlineInputBorder(),
                             ),
                             onChanged: (v) => item['itemName'] = v,
@@ -365,8 +366,8 @@ class _CreatePurchaseRequestScreenState
                           flex: 1,
                           child: TextFormField(
                             initialValue: item['requestedQuantity'].toString(),
-                            decoration: const InputDecoration(
-                              labelText: "الكمية المطلوبة",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("الكمية المطلوبة"),
                               border: OutlineInputBorder(),
                             ),
                             keyboardType: TextInputType.number,
@@ -379,8 +380,8 @@ class _CreatePurchaseRequestScreenState
                           flex: 2,
                           child: TextFormField(
                             initialValue: item['estimatedUnitPrice'].toString(),
-                            decoration: const InputDecoration(
-                              labelText: "السعر التقديري (للوحدة)",
+                            decoration:  InputDecoration(
+                              labelText: AppStrings.current("السعر التقديري (للوحدة)"),
                               border: OutlineInputBorder(),
                             ),
                             keyboardType: TextInputType.number,
@@ -397,7 +398,7 @@ class _CreatePurchaseRequestScreenState
                         IconButton(
                           icon: const Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _removeItem(idx),
-                          tooltip: "إزالة",
+                          tooltip: AppStrings.current("إزالة"),
                         ),
                       ],
                     ),

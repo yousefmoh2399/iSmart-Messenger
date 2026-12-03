@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -258,12 +259,12 @@ class _DesktopActiveSessionsDialogState
                       ),
                     ),
                     IconButton(
-                      tooltip: 'تحديث القائمة',
+                      tooltip: AppStrings.current('تحديث القائمة'),
                       icon: const Icon(Icons.refresh_rounded),
                       onPressed: _loading ? null : () => _loadSessions(),
                     ),
                     IconButton(
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.of(context).pop(),
                     ),

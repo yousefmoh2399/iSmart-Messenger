@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -166,7 +167,7 @@ class _ChatReactionDialogState extends State<_ChatReactionDialog> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'رجوع للتفاعلات السريعة',
+                  tooltip: AppStrings.current('رجوع للتفاعلات السريعة'),
                   icon: const Icon(Icons.arrow_back_rounded, size: 20),
                   onPressed: () => setState(() => _showFullPicker = false),
                 ),
@@ -180,7 +181,7 @@ class _ChatReactionDialogState extends State<_ChatReactionDialog> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'إغلاق',
+                  tooltip: AppStrings.current('إغلاق'),
                   icon: const Icon(Icons.close_rounded, size: 20),
                   onPressed: () => Navigator.of(context).pop(),
                 ),

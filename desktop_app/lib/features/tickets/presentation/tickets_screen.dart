@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -380,7 +381,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                     : Colors.black87,
               ),
               decoration: InputDecoration(
-                hintText: 'ابحث برقم التذكرة أو العنوان أو الوصف',
+                hintText: AppStrings.current('ابحث برقم التذكرة أو العنوان أو الوصف'),
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant.withValues(
                     alpha: 0.7,
@@ -396,7 +397,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'مسح',
+                        tooltip: AppStrings.current('مسح'),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
@@ -506,7 +507,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 ),
               if (authUser?.role == 'admin')
                 IconButton(
-                  tooltip: 'تخصيص قوالب التقارير',
+                  tooltip: AppStrings.current('تخصيص قوالب التقارير'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const ReportTemplatesScreen(
@@ -872,7 +873,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
                       child: TextField(
                         decoration: InputDecoration(
-                          hintText: 'بحث باسم المستخدم أو الاسم...',
+                          hintText: AppStrings.current('بحث باسم المستخدم أو الاسم...'),
                           prefixIcon: Icon(Icons.search_rounded, size: 20, color: brandColor),
                           filled: true,
                           fillColor: fieldFillColor,
@@ -1380,7 +1381,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'تحديث',
+            tooltip: AppStrings.current('تحديث'),
             onPressed: () => ref
                 .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
                 .refresh(),
@@ -1739,7 +1740,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: _isSaving ? null : () => Navigator.pop(context),
                       style: IconButton.styleFrom(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1876,7 +1877,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                         minLines: 4,
                         maxLines: 7,
                         decoration: InputDecoration(
-                          hintText: 'يرجى كتابة التفاصيل بوضوح لمساعدة الفريق المختص في المتابعة والإنجاز...',
+                          hintText: AppStrings.current('يرجى كتابة التفاصيل بوضوح لمساعدة الفريق المختص في المتابعة والإنجاز...'),
                           alignLabelWithHint: true,
                           prefixIcon: Padding(
                             padding: const EdgeInsets.only(bottom: 50),
@@ -2253,7 +2254,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: _isSaving ? null : () => Navigator.pop(context),
                       style: IconButton.styleFrom(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2278,7 +2279,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                           flex: 3,
                           child: TextField(
                             decoration: InputDecoration(
-                              hintText: 'بحث باسم المستخدم أو الاسم...',
+                              hintText: AppStrings.current('بحث باسم المستخدم أو الاسم...'),
                               prefixIcon: Icon(Icons.search_rounded, size: 20, color: brandColor),
                               suffixIcon: _searchText.isNotEmpty
                                   ? IconButton(
@@ -2966,7 +2967,7 @@ class _DepartmentHandlersDialogState
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded, size: 20),
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       onPressed: _isSaving ? null : () => Navigator.pop(context),
                       style: IconButton.styleFrom(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -3072,7 +3073,7 @@ class _DepartmentHandlersDialogState
                     // Search bar
                     TextField(
                       decoration: InputDecoration(
-                        hintText: 'بحث في قائمة الموظفين...',
+                        hintText: AppStrings.current('بحث في قائمة الموظفين...'),
                         prefixIcon: Icon(Icons.search_rounded, size: 20, color: widget.typeColor),
                         suffixIcon: _searchText.isNotEmpty
                             ? IconButton(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -162,7 +163,7 @@ class ChatDownloadQueueButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(chatPendingDownloadCountProvider);
     return IconButton(
-      tooltip: 'تنزيلات الشات',
+      tooltip: AppStrings.current('تنزيلات الشات'),
       icon: Badge(
         isLabelVisible: active > 0,
         label: AppText('$active'),
@@ -308,14 +309,14 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                         ),
                         trailing: entry.canRetry
                             ? IconButton(
-                                tooltip: 'إعادة المحاولة',
+                                tooltip: AppStrings.current('إعادة المحاولة'),
                                 icon: const Icon(Icons.refresh),
                                 onPressed: () => queue.enqueue([entry.message]),
                               )
                             : switch (entry.status) {
                                 _DownloadStatus.queued ||
                                 _DownloadStatus.downloading => IconButton(
-                                  tooltip: 'إيقاف هذا الملف',
+                                  tooltip: AppStrings.current('إيقاف هذا الملف'),
                                   icon: const Icon(Icons.close),
                                   onPressed: () =>
                                       queue.cancelFile(entry.message.id),
@@ -323,7 +324,7 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                                 _DownloadStatus.saved
                                     when entry.openPath != null =>
                                   IconButton(
-                                    tooltip: 'فتح الملف',
+                                    tooltip: AppStrings.current('فتح الملف'),
                                     icon: const Icon(Icons.open_in_new),
                                     onPressed: () => _openSavedFile(
                                       context,

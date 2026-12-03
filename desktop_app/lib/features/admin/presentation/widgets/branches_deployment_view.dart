@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
@@ -349,7 +350,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                 color: isDark ? Colors.white : const Color(0xFF0F172A),
                               ),
                               decoration: InputDecoration(
-                                hintText: 'بحث باسم الفرع أو الكود...',
+                                hintText: AppStrings.current('بحث باسم الفرع أو الكود...'),
                                 hintStyle: TextStyle(
                                   fontSize: 12.5,
                                   color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
@@ -1197,7 +1198,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'بحث باسم الفرع، الكود، أو الموظف...',
+                hintText: AppStrings.current('بحث باسم الفرع، الكود، أو الموظف...'),
                 hintStyle: TextStyle(
                   fontSize: 13.5,
                   color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
@@ -1497,7 +1498,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 ),
                 const SizedBox(width: 6),
                 IconButton(
-                  tooltip: 'فتح بكامل الشاشة',
+                  tooltip: AppStrings.current('فتح بكامل الشاشة'),
                   onPressed: () => _openLiveTopologyScreen(context),
                   icon: const Icon(Icons.fullscreen_rounded, size: 20),
                 ),
@@ -2049,7 +2050,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
                         child: TextField(
                           decoration: InputDecoration(
-                            hintText: 'بحث سريع بالموظف، الفرع، أو اسم الكمبيوتر...',
+                            hintText: AppStrings.current('بحث سريع بالموظف، الفرع، أو اسم الكمبيوتر...'),
                             prefixIcon: const Icon(Icons.search_rounded, size: 18),
                             isDense: true,
                             filled: true,

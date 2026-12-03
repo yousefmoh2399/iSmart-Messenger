@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -392,7 +393,7 @@ class GlobalDesktopMiniAudioPlayerBar extends StatelessWidget {
               const SizedBox(width: 4),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'إيقاف وإغلاق المشغل',
+                tooltip: AppStrings.current('إيقاف وإغلاق المشغل'),
                 onPressed: DesktopAudioPlaybackCoordinator.stopAndDismiss,
                 icon: const Icon(Icons.close_rounded, size: 18),
               ),

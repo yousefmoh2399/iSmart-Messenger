@@ -1,4 +1,5 @@
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -457,7 +458,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                       ),
                       SizedBox(width: isNarrow ? 2 : 4),
                       PopupMenuButton<String>(
-                        tooltip: 'خيارات المحادثة',
+                        tooltip: AppStrings.current('خيارات المحادثة'),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 30,

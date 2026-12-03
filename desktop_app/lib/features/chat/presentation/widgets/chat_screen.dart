@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -4317,7 +4318,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'إغلاق',
+                        tooltip: AppStrings.current('إغلاق'),
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -4948,7 +4949,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         ),
                         if (canManagePinnedMessage)
                           IconButton(
-                            tooltip: 'تعديل',
+                            tooltip: AppStrings.current('تعديل'),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: widget.onToggleRightPanel,
@@ -5995,7 +5996,7 @@ class _ChatHeader extends StatelessWidget {
             ),
           if (!selectionMode)
             _TgHeaderIcon(
-              tooltip: 'مظهر المحادثات',
+              tooltip: AppStrings.current('مظهر المحادثات'),
               icon: Icons.palette_outlined,
               onPressed: () {
                 Navigator.of(context).push(
@@ -6009,12 +6010,12 @@ class _ChatHeader extends StatelessWidget {
           if (!selectionMode)
             _TgHeaderIcon(
               icon: Icons.schedule_rounded,
-              tooltip: 'الرسائل المجدولة',
+              tooltip: AppStrings.current('الرسائل المجدولة'),
               color: iconColor,
               onPressed: onShowScheduled,
             ),
           if (selectionMode && onDownloadSelected != null)
-            _TgHeaderIcon(icon: Icons.download_rounded, tooltip: 'تنزيل الملفات المحددة',
+            _TgHeaderIcon(icon: Icons.download_rounded, tooltip: AppStrings.current('تنزيل الملفات المحددة'),
               color: appearance.accent, onPressed: onDownloadSelected!),
           _TgHeaderIcon(
             icon: selectionMode
@@ -6027,14 +6028,14 @@ class _ChatHeader extends StatelessWidget {
           if (!selectionMode)
             _TgHeaderIcon(
               icon: Icons.perm_media_outlined,
-              tooltip: 'فتح المعرض',
+              tooltip: AppStrings.current('فتح المعرض'),
               color: iconColor,
               onPressed: onOpenGallery,
             ),
           if (!selectionMode)
             _TgHeaderIcon(
               icon: Icons.travel_explore_rounded,
-              tooltip: 'بحث في كل الرسائل',
+              tooltip: AppStrings.current('بحث في كل الرسائل'),
               color: iconColor,
               onPressed: onOpenRemoteSearch,
             ),
@@ -6054,7 +6055,7 @@ class _ChatHeader extends StatelessWidget {
           ),
           _TgHeaderIcon(
             icon: Icons.close_rounded,
-            tooltip: 'إغلاق المحادثة',
+            tooltip: AppStrings.current('إغلاق المحادثة'),
             color: iconColor,
             onPressed: onCloseConversation,
           ),
@@ -6148,7 +6149,7 @@ class _SearchBar extends StatelessWidget {
                 color: isDark ? Colors.white : const Color(0xFF1C2B3A),
               ),
               decoration: InputDecoration(
-                hintText: 'البحث في الرسائل...',
+                hintText: AppStrings.current('البحث في الرسائل...'),
                 hintStyle: TextStyle(
                   fontSize: 14,
                   color: isDark ? Colors.white38 : const Color(0xFFADB5BD),
@@ -6180,17 +6181,17 @@ class _SearchBar extends StatelessWidget {
             ),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: 'بحث في كل الرسائل',
+            tooltip: AppStrings.current('بحث في كل الرسائل'),
             onPressed: onOpenGlobalSearch,
             icon: const Icon(Icons.travel_explore_rounded, size: 18),
           ),
           IconButton(
-            tooltip: 'النتيجة السابقة',
+            tooltip: AppStrings.current('النتيجة السابقة'),
             onPressed: onPrevious,
             icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 18),
           ),
           IconButton(
-            tooltip: 'النتيجة التالية',
+            tooltip: AppStrings.current('النتيجة التالية'),
             onPressed: onNext,
             icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
           ),

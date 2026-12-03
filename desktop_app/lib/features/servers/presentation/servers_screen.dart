@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -936,7 +937,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
           ),
           const SizedBox(width: 6),
           PopupMenuButton<String>(
-            tooltip: 'إعدادات متقدمة',
+            tooltip: AppStrings.current('إعدادات متقدمة'),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
@@ -1125,7 +1126,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'بحث باسم السيرفر أو الرابط...',
+                hintText: AppStrings.current('بحث باسم السيرفر أو الرابط...'),
                 hintStyle: TextStyle(
                   fontSize: 12,
                   color: isDark
@@ -2624,15 +2625,15 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                           .toList();
                               });
                             },
-                            decoration: const InputDecoration(
-                              hintText: 'ابحث في السجل...',
+                            decoration:  InputDecoration(
+                              hintText: AppStrings.current('ابحث في السجل...'),
                               prefixIcon: Icon(Icons.search),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          tooltip: 'مسح السجل',
+                          tooltip: AppStrings.current('مسح السجل'),
                           onPressed: () {
                             setState(() => _history.clear());
                             unawaited(_persistHistory());
@@ -2779,8 +2780,8 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'اكتب كلمة البحث...',
+          decoration:  InputDecoration(
+            hintText: AppStrings.current('اكتب كلمة البحث...'),
             prefixIcon: Icon(Icons.search),
           ),
           onSubmitted: (_) => Navigator.of(context).pop(),
@@ -2909,16 +2910,16 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   children: [
                     TextField(
                       controller: homeController,
-                      decoration: const InputDecoration(
-                        labelText: 'الرئيسية',
+                      decoration:  InputDecoration(
+                        labelText: AppStrings.current('الرئيسية'),
                         hintText: 'https://example.com',
                       ),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       value: selectedSearch,
-                      decoration: const InputDecoration(
-                        labelText: 'محرك البحث',
+                      decoration:  InputDecoration(
+                        labelText: AppStrings.current('محرك البحث'),
                       ),
                       items: options.entries
                           .map(
@@ -3316,7 +3317,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                   title: AppText(item.host),
                                   subtitle: AppText(item.username),
                                   trailing: IconButton(
-                                    tooltip: 'حذف',
+                                    tooltip: AppStrings.current('حذف'),
                                     onPressed: () async {
                                       setState(
                                         () => _credentials.removeAt(index),
@@ -3500,7 +3501,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                     'N:${item.notifications}  C:${item.cookies}  P:${item.popups}',
                                   ),
                                   trailing: IconButton(
-                                    tooltip: 'حذف',
+                                    tooltip: AppStrings.current('حذف'),
                                     onPressed: () async {
                                       setState(
                                         () => _sitePermissions.removeAt(index),
@@ -4109,14 +4110,14 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                               job.status == _DownloadJobStatus.completed &&
                                   job.savedPath != null
                               ? IconButton(
-                                  tooltip: 'فتح الملف',
+                                  tooltip: AppStrings.current('فتح الملف'),
                                   onPressed: () =>
                                       _openLocalFileSafely(job.savedPath!),
                                   icon: const Icon(Icons.open_in_new),
                                 )
                               : job.status == _DownloadJobStatus.failed
                               ? IconButton(
-                                  tooltip: 'إعادة المحاولة',
+                                  tooltip: AppStrings.current('إعادة المحاولة'),
                                   onPressed: () => _retryDownloadJob(job),
                                   icon: const Icon(Icons.refresh),
                                 )
@@ -4485,9 +4486,9 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         title: const AppText('إعدادات التحميل'),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'مسار الحفظ',
-            hintText: 'اكتب مسار مجلد التحميل',
+          decoration:  InputDecoration(
+            labelText: AppStrings.current('مسار الحفظ'),
+            hintText: AppStrings.current('اكتب مسار مجلد التحميل'),
           ),
         ),
         actions: [
@@ -4681,27 +4682,27 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
           ),
           actions: [
             IconButton(
-              tooltip: 'الرئيسية',
+              tooltip: AppStrings.current('الرئيسية'),
               onPressed: _goHome,
               icon: const Icon(Icons.home_outlined),
             ),
             IconButton(
-              tooltip: 'السجل',
+              tooltip: AppStrings.current('السجل'),
               onPressed: _openHistorySheet,
               icon: const Icon(Icons.history),
             ),
             IconButton(
-              tooltip: 'إضافة للمفضلة',
+              tooltip: AppStrings.current('إضافة للمفضلة'),
               onPressed: _addCurrentBookmark,
               icon: const Icon(Icons.bookmark_add_outlined),
             ),
             IconButton(
-              tooltip: 'المفضلة',
+              tooltip: AppStrings.current('المفضلة'),
               onPressed: _openBookmarksSheet,
               icon: const Icon(Icons.bookmarks_outlined),
             ),
             IconButton(
-              tooltip: 'إضافة/إزالة من المفضلة',
+              tooltip: AppStrings.current('إضافة/إزالة من المفضلة'),
               onPressed: _toggleCurrentBookmark,
               icon: Icon(
                 _isCurrentBookmarked()
@@ -4710,42 +4711,42 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'إعدادات التحميل',
+              tooltip: AppStrings.current('إعدادات التحميل'),
               onPressed: _pickDownloadDirectory,
               icon: const Icon(Icons.settings_outlined),
             ),
             IconButton(
-              tooltip: 'حفظ بيانات الدخول',
+              tooltip: AppStrings.current('حفظ بيانات الدخول'),
               onPressed: _saveCredentialsFromCurrentPage,
               icon: const Icon(Icons.password_outlined),
             ),
             IconButton(
-              tooltip: 'تحميل الرابط الحالي',
+              tooltip: AppStrings.current('تحميل الرابط الحالي'),
               onPressed: _downloadCurrentUrl,
               icon: const Icon(Icons.download_outlined),
             ),
             IconButton(
-              tooltip: 'مدير التحميل',
+              tooltip: AppStrings.current('مدير التحميل'),
               onPressed: _openDownloadsSheet,
               icon: const Icon(Icons.folder_zip_outlined),
             ),
             IconButton(
-              tooltip: 'رجوع',
+              tooltip: AppStrings.current('رجوع'),
               onPressed: () => _controller.goBack(),
               icon: const Icon(Icons.arrow_back_ios_new_rounded),
             ),
             IconButton(
-              tooltip: 'تقدم',
+              tooltip: AppStrings.current('تقدم'),
               onPressed: () => _controller.goForward(),
               icon: const Icon(Icons.arrow_forward_ios_rounded),
             ),
             IconButton(
-              tooltip: 'إعادة تحميل',
+              tooltip: AppStrings.current('إعادة تحميل'),
               onPressed: () => _controller.reload(),
               icon: const Icon(Icons.refresh),
             ),
             PopupMenuButton<String>(
-              tooltip: 'أدوات المتصفح',
+              tooltip: AppStrings.current('أدوات المتصفح'),
               onSelected: (value) {
                 switch (value) {
                   case 'tabs':
@@ -4948,9 +4949,9 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                     child: TextField(
                       controller: _urlController,
                       focusNode: _urlFocusNode,
-                      decoration: const InputDecoration(
+                      decoration:  InputDecoration(
                         isDense: true,
-                        hintText: 'أدخل الرابط...',
+                        hintText: AppStrings.current('أدخل الرابط...'),
                         prefixIcon: Icon(Icons.link),
                         border: OutlineInputBorder(),
                       ),
@@ -4985,7 +4986,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   ),
                   const SizedBox(width: 6),
                   IconButton(
-                    tooltip: 'نسخ الرابط',
+                    tooltip: AppStrings.current('نسخ الرابط'),
                     onPressed: () async {
                       final text = _urlController.text.trim();
                       if (text.isEmpty) return;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -75,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'تحديث البيانات',
+            tooltip: AppStrings.current('تحديث البيانات'),
             onPressed: () {
               ref.read(remoteDocumentsControllerProvider.notifier).refresh();
               ref.read(pendingUploadsControllerProvider.notifier).refresh();
@@ -84,7 +85,7 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh_rounded),
           ),
           IconButton(
-            tooltip: 'تبديل الثيم',
+            tooltip: AppStrings.current('تبديل الثيم'),
             onPressed: () =>
                 ref.read(themeModeControllerProvider.notifier).cycleThemeMode(),
             icon: Icon(switch (themeMode) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1616,7 +1617,7 @@ class _LiveOperationsTopologyScreenState
             children: [
               IconButton(
                 icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                tooltip: 'العودة للمراقبة',
+                tooltip: AppStrings.current('العودة للمراقبة'),
                 onPressed: () => Navigator.of(context).pop(),
                 style: IconButton.styleFrom(
                   backgroundColor: isDark
@@ -2489,7 +2490,7 @@ class _LiveOperationsTopologyScreenState
         children: [
           IconButton(
             icon: const Icon(Icons.zoom_in_rounded, size: 18),
-            tooltip: 'تكبير اللوحة',
+            tooltip: AppStrings.current('تكبير اللوحة'),
             onPressed: () {
               final val = _interactiveController.value.clone()..scale(1.2, 1.2);
               _interactiveController.value = val;
@@ -2498,7 +2499,7 @@ class _LiveOperationsTopologyScreenState
           ),
           IconButton(
             icon: const Icon(Icons.zoom_out_rounded, size: 18),
-            tooltip: 'تصغير اللوحة',
+            tooltip: AppStrings.current('تصغير اللوحة'),
             onPressed: () {
               final val = _interactiveController.value.clone()
                 ..scale(0.833, 0.833);
@@ -2508,7 +2509,7 @@ class _LiveOperationsTopologyScreenState
           ),
           IconButton(
             icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            tooltip: 'إعادة ضبط العرض',
+            tooltip: AppStrings.current('إعادة ضبط العرض'),
             onPressed: () {
               _interactiveController.value = Matrix4.identity();
             },
@@ -2684,7 +2685,7 @@ class _LiveOperationsTopologyScreenState
                       fontSize: 11.5,
                       color: isDark ? Colors.white : Colors.black87),
                   decoration: InputDecoration(
-                    hintText: 'بحث بالجهاز أو الموظف أو IP...',
+                    hintText: AppStrings.current('بحث بالجهاز أو الموظف أو IP...'),
                     hintStyle: const TextStyle(fontSize: 10.5),
                     prefixIcon: const Icon(Icons.search_rounded, size: 16),
                     contentPadding:

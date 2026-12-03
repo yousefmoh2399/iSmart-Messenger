@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -421,7 +422,7 @@ class _CreateChatFolderDialogState
                           color: isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                         decoration: InputDecoration(
-                          hintText: 'مثال: محادثات الإدارة، العمل، العملاء...',
+                          hintText: AppStrings.current('مثال: محادثات الإدارة، العمل، العملاء...'),
                           hintStyle: TextStyle(
                             fontSize: 13,
                             color: isDark ? Colors.white38 : Colors.black38,
@@ -578,8 +579,8 @@ class _CreateChatFolderDialogState
                           child: TextField(
                             onChanged: (val) => setState(() => _conversationSearchQuery = val),
                             style: const TextStyle(fontSize: 12),
-                            decoration: const InputDecoration(
-                              hintText: 'بحث في المحادثات...',
+                            decoration:  InputDecoration(
+                              hintText: AppStrings.current('بحث في المحادثات...'),
                               hintStyle: TextStyle(fontSize: 12),
                               border: InputBorder.none,
                               prefixIcon: Icon(Icons.search_rounded, size: 16),

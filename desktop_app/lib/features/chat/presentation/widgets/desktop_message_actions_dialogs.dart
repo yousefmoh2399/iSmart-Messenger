@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -441,7 +442,7 @@ class DesktopDueReminderBanner extends StatelessWidget {
               const SizedBox(width: 4),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'إغلاق التنبيه',
+                tooltip: AppStrings.current('إغلاق التنبيه'),
                 onPressed: () => dueDesktopReminderAlertNotifier.value = null,
                 icon: const Icon(Icons.close_rounded, size: 18),
               ),
@@ -683,8 +684,8 @@ class _DesktopScheduleReminderDialogState
                 TextField(
                   controller: _noteCtrl,
                   decoration: InputDecoration(
-                    labelText: 'ملاحظة إضافية للتذكير (اختياري)',
-                    hintText: 'مثال: الرد بعد مراجعة المدير...',
+                    labelText: AppStrings.current('ملاحظة إضافية للتذكير (اختياري)'),
+                    hintText: AppStrings.current('مثال: الرد بعد مراجعة المدير...'),
                     filled: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1110,7 +1111,7 @@ class _DesktopMessageToTicketDialogState
                   DropdownButtonFormField<String>(
                     initialValue: _priority,
                     decoration: InputDecoration(
-                      labelText: 'الأولوية',
+                      labelText: AppStrings.current('الأولوية'),
                       filled: true,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -1132,7 +1133,7 @@ class _DesktopMessageToTicketDialogState
                   controller: _descCtrl,
                   maxLines: 5,
                   decoration: InputDecoration(
-                    labelText: 'التفاصيل والمرفقات المنسوخة',
+                    labelText: AppStrings.current('التفاصيل والمرفقات المنسوخة'),
                     filled: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),

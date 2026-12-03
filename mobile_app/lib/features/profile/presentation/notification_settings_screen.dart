@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -897,7 +898,7 @@ class _AppleTonePickerTile extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF007AFF), size: 24),
-            tooltip: 'تشغيل النغمة',
+            tooltip: AppStrings.current('تشغيل النغمة'),
             onPressed: onPreviewTone,
           ),
           DropdownButton<String>(

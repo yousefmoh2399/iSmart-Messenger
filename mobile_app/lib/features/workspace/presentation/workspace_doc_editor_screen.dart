@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -636,7 +637,7 @@ class _WorkspaceDocEditorScreenState
             _buildTopActionButton(
               icon: _doc.isFavorite ? CupertinoIcons.star_fill : CupertinoIcons.star,
               color: _doc.isFavorite ? const Color(0xFFFFCC00) : null,
-              tooltip: 'المفضلة',
+              tooltip: AppStrings.current('المفضلة'),
               isDark: isDark,
               paperColor: paperColor,
               onTap: () {
@@ -648,7 +649,7 @@ class _WorkspaceDocEditorScreenState
             const SizedBox(width: 6),
             _buildTopActionButton(
               icon: CupertinoIcons.share,
-              tooltip: 'نسخ ومشاركة',
+              tooltip: AppStrings.current('نسخ ومشاركة'),
               isDark: isDark,
               paperColor: paperColor,
               onTap: _shareAsMarkdown,
@@ -656,7 +657,7 @@ class _WorkspaceDocEditorScreenState
             const SizedBox(width: 6),
             _buildTopActionButton(
               icon: CupertinoIcons.info_circle,
-              tooltip: 'تفاصيل وإحصائيات',
+              tooltip: AppStrings.current('تفاصيل وإحصائيات'),
               isDark: isDark,
               paperColor: paperColor,
               onTap: _showDocInfoModal,
@@ -881,7 +882,7 @@ class _WorkspaceDocEditorScreenState
                                   color: isDark ? Colors.white : const Color(0xFF0F172A),
                                 ),
                                 decoration: InputDecoration(
-                                  hintText: 'عنوان الصفحة أو الملاحظة...',
+                                  hintText: AppStrings.current('عنوان الصفحة أو الملاحظة...'),
                                   hintStyle: TextStyle(
                                     color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                                     fontSize: 23,

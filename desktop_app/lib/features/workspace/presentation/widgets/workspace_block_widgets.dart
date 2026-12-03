@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -415,7 +416,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                       ),
                       const SizedBox(width: 4),
                       PopupMenuButton<String>(
-                        tooltip: 'خيارات العنصر (تحويل، ترتيب، حذف)',
+                        tooltip: AppStrings.current('خيارات العنصر (تحويل، ترتيب، حذف)'),
                         padding: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         child: Container(
@@ -645,7 +646,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
           color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
         ),
         decoration: InputDecoration(
-          hintText: "اكتب ملاحظتك هنا، أو اكتب '/' لإدراج مهمة أو جدول أو عنوان...",
+          hintText: AppStrings.current("اكتب ملاحظتك هنا، أو اكتب '/' لإدراج مهمة أو جدول أو عنوان..."),
           hintStyle: TextStyle(
             color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
             fontSize: 14.5,
@@ -740,7 +741,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     : (isDark ? Colors.white : const Color(0xFF0F172A)),
               ),
               decoration: InputDecoration(
-                hintText: 'مهمة جديدة (اضغط Enter لإضافة مهمة تالية)...',
+                hintText: AppStrings.current('مهمة جديدة (اضغط Enter لإضافة مهمة تالية)...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -784,7 +785,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
               ),
               decoration: InputDecoration(
-                hintText: 'عنصر قائمة نقطية (اضغط Enter للبند التالي)...',
+                hintText: AppStrings.current('عنصر قائمة نقطية (اضغط Enter للبند التالي)...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -835,7 +836,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
               ),
               decoration: InputDecoration(
-                hintText: 'خطوة مرقمة (اضغط Enter للخطوة التالية)...',
+                hintText: AppStrings.current('خطوة مرقمة (اضغط Enter للخطوة التالية)...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -943,7 +944,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
               decoration: InputDecoration(
-                hintText: 'اكتب ملاحظة بارزة أو تنبيه هام...',
+                hintText: AppStrings.current('اكتب ملاحظة بارزة أو تنبيه هام...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white38 : Colors.black38,
                   fontSize: 14,
@@ -1022,7 +1023,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                 color: isDark ? Colors.white70 : const Color(0xFF334155),
               ),
               decoration: InputDecoration(
-                hintText: 'اكتب اقتباساً أو ملاحظة مرجعية...',
+                hintText: AppStrings.current('اكتب اقتباساً أو ملاحظة مرجعية...'),
                 hintStyle: TextStyle(
                   color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   fontSize: 14.5,
@@ -1188,7 +1189,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
-                      hintText: 'عنوان القسم القابل للطي...',
+                      hintText: AppStrings.current('عنوان القسم القابل للطي...'),
                       hintStyle: TextStyle(
                         color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
                         fontSize: 14.5,
@@ -1228,7 +1229,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                   color: isDark ? Colors.white70 : const Color(0xFF334155),
                 ),
                 decoration: InputDecoration(
-                  hintText: 'اكتب التفاصيل والبنود الفرعية داخل هذا القسم...',
+                  hintText: AppStrings.current('اكتب التفاصيل والبنود الفرعية داخل هذا القسم...'),
                   hintStyle: TextStyle(
                     color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
                     fontSize: 13.5,
@@ -1338,7 +1339,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     }),
                     if (!isHeader && rows.length > 2)
                       IconButton(
-                        tooltip: 'حذف الصف',
+                        tooltip: AppStrings.current('حذف الصف'),
                         icon: const Icon(CupertinoIcons.minus_circle, size: 16, color: Colors.redAccent),
                         onPressed: () {
                           setState(() {

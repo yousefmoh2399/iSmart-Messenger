@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -570,7 +571,7 @@ class _InstantClipboardSyncBottomSheetState
                   ),
                   if (syncState.items.isNotEmpty)
                     IconButton(
-                      tooltip: 'مسح السجل',
+                      tooltip: AppStrings.current('مسح السجل'),
                       icon: const Icon(
                         CupertinoIcons.trash,
                         size: 19,
@@ -660,7 +661,7 @@ class _InstantClipboardSyncBottomSheetState
                         style: const TextStyle(fontSize: 13.5),
                         decoration: InputDecoration(
                           hintText:
-                              'أو الصق نصاً، رابطاً، أو كود هنا لإرساله للكمبيوتر...',
+                              AppStrings.current('أو الصق نصاً، رابطاً، أو كود هنا لإرساله للكمبيوتر...'),
                           hintStyle: TextStyle(fontSize: 12.5, color: subColor),
                           border: InputBorder.none,
                           isDense: true,

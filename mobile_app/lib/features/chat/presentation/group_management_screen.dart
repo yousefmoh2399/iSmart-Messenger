@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -511,8 +512,8 @@ class _GroupManagementScreenState
                   color: isDark ? Colors.white : const Color(0xFF0F172A),
                   fontSize: 14,
                 ),
-                decoration: const InputDecoration(
-                  hintText: 'اكتب نص الرسالة التي ستظهر مثبتة لجميع الأعضاء...',
+                decoration:  InputDecoration(
+                  hintText: AppStrings.current('اكتب نص الرسالة التي ستظهر مثبتة لجميع الأعضاء...'),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.all(12),
                 ),
@@ -844,7 +845,7 @@ class _GroupManagementScreenState
             IconButton(
               icon: const Icon(CupertinoIcons.pencil_circle_fill, size: 24),
               color: primaryColor,
-              tooltip: 'تعديل اسم ووصف المجموعة',
+              tooltip: AppStrings.current('تعديل اسم ووصف المجموعة'),
               onPressed: _editGroupInfo,
             ),
           ],

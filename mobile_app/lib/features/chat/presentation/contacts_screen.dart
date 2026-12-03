@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 
@@ -126,7 +127,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 color: isDark ? Colors.white : Colors.black87,
               ),
               decoration: InputDecoration(
-                hintText: 'البحث في دليل الموظفين والأقسام...',
+                hintText: AppStrings.current('البحث في دليل الموظفين والأقسام...'),
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: isDark ? Colors.white38 : const Color(0xFF8E8E93),

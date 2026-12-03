@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -292,7 +293,7 @@ class _FavoriteMessagesScreenState
                   children: [
                     IconButton(
                       icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                      tooltip: 'رجوع للمحادثات',
+                      tooltip: AppStrings.current('رجوع للمحادثات'),
                       style: IconButton.styleFrom(
                         foregroundColor: textHeadingColor,
                         backgroundColor: isDark
@@ -366,7 +367,7 @@ class _FavoriteMessagesScreenState
                     ),
                     IconButton(
                       icon: const Icon(Icons.refresh_rounded, size: 20),
-                      tooltip: 'تحديث المفضلة',
+                      tooltip: AppStrings.current('تحديث المفضلة'),
                       style: IconButton.styleFrom(
                         foregroundColor: textMutedColor,
                         hoverColor: isDark
@@ -401,7 +402,7 @@ class _FavoriteMessagesScreenState
                             color: textHeadingColor,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'بحث في الرسائل المفضلة (النص، الراسل، المحادثة)...',
+                            hintText: AppStrings.current('بحث في الرسائل المفضلة (النص، الراسل، المحادثة)...'),
                             hintStyle: TextStyle(
                               fontSize: 12.5,
                               color: textMutedColor.withValues(alpha: 0.8),
@@ -739,7 +740,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                           color: Color(0xFFF59E0B),
                           size: 22,
                         ),
-                        tooltip: 'إزالة من المفضلة',
+                        tooltip: AppStrings.current('إزالة من المفضلة'),
                         style: IconButton.styleFrom(
                           padding: const EdgeInsets.all(4),
                           minimumSize: Size.zero,

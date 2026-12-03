@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -239,20 +240,20 @@ class _MobileItAssetScannerScreenState
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                tooltip: 'رجوع',
+                tooltip: AppStrings.current('رجوع'),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
         actions: [
           IconButton(
-            tooltip: 'تبديل الكاميرا',
+            tooltip: AppStrings.current('تبديل الكاميرا'),
             onPressed: _permissionGranted
                 ? _scannerController.switchCamera
                 : null,
             icon: const Icon(Icons.cameraswitch_rounded),
           ),
           IconButton(
-            tooltip: 'الفلاش',
+            tooltip: AppStrings.current('الفلاش'),
             onPressed: _permissionGranted
                 ? _scannerController.toggleTorch
                 : null,
@@ -336,8 +337,8 @@ class _MobileItAssetScannerScreenState
                         child: TextField(
                           controller: _manualCodeController,
                           onSubmitted: _processCode,
-                          decoration: const InputDecoration(
-                            labelText: 'إدخال الكود يدويًا',
+                          decoration:  InputDecoration(
+                            labelText: AppStrings.current('إدخال الكود يدويًا'),
                             prefixIcon: Icon(Icons.keyboard_rounded),
                           ),
                         ),
@@ -367,7 +368,7 @@ class _MobileItAssetScannerScreenState
           initialValue: _sessions.any((entry) => entry.id == _selectedSessionId)
               ? _selectedSessionId
               : null,
-          decoration: const InputDecoration(labelText: 'جلسة الجرد'),
+          decoration:  InputDecoration(labelText: AppStrings.current('جلسة الجرد')),
           items: _sessions
               .map(
                 (session) => DropdownMenuItem(
@@ -386,8 +387,8 @@ class _MobileItAssetScannerScreenState
             Expanded(
               child: TextField(
                 controller: _locationController,
-                decoration: const InputDecoration(
-                  labelText: 'المكان الفعلي - اختياري',
+                decoration:  InputDecoration(
+                  labelText: AppStrings.current('المكان الفعلي - اختياري'),
                 ),
               ),
             ),
@@ -395,8 +396,8 @@ class _MobileItAssetScannerScreenState
             Expanded(
               child: TextField(
                 controller: _employeeController,
-                decoration: const InputDecoration(
-                  labelText: 'الموظف الفعلي - اختياري',
+                decoration:  InputDecoration(
+                  labelText: AppStrings.current('الموظف الفعلي - اختياري'),
                 ),
               ),
             ),

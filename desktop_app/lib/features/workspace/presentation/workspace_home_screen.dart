@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -248,7 +249,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'صفحة جديدة',
+                  tooltip: AppStrings.current('صفحة جديدة'),
                   icon: const Icon(CupertinoIcons.square_pencil, size: 19, color: Color(0xFF007AFF)),
                   onPressed: _createBlankDoc,
                 ),
@@ -279,7 +280,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                       onChanged: (_) => setState(() {}),
                       style: TextStyle(fontSize: 12.5, color: isDark ? Colors.white : const Color(0xFF0F172A)),
                       decoration: InputDecoration(
-                        hintText: 'بحث سريع...',
+                        hintText: AppStrings.current('بحث سريع...'),
                         hintStyle: TextStyle(fontSize: 12, color: isDark ? Colors.white30 : const Color(0xFF94A3B8)),
                         border: InputBorder.none,
                         isDense: true,

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -80,7 +81,7 @@ class _ChatAdminManagementScreenState
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                tooltip: 'رجوع',
+                tooltip: AppStrings.current('رجوع'),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
@@ -966,7 +967,7 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
               controller: _searchController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'ابحث باسم الملف أو صاحب الملف',
+                hintText: AppStrings.current('ابحث باسم الملف أو صاحب الملف'),
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: isDark
@@ -1188,7 +1189,7 @@ class _UsersTab extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'توليد كلمة مرور عشوائية',
+                        tooltip: AppStrings.current('توليد كلمة مرور عشوائية'),
                         icon: const Icon(Icons.shuffle_rounded, size: 20),
                         onPressed: isSaving
                             ? null
@@ -2758,7 +2759,7 @@ class _AnnouncementsTabState extends ConsumerState<_AnnouncementsTab> {
               TextField(
                 onChanged: (v) => setState(() => _searchQuery = v),
                 decoration: InputDecoration(
-                  hintText: 'بحث في عناوين ونصوص الإعلانات...',
+                  hintText: AppStrings.current('بحث في عناوين ونصوص الإعلانات...'),
                   prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   filled: true,
                   fillColor: cardBg,
@@ -2899,7 +2900,7 @@ class _AnnouncementsTabState extends ConsumerState<_AnnouncementsTab> {
                                   announcement: item,
                                 ),
                                 icon: const Icon(Icons.edit_outlined, size: 20),
-                                tooltip: 'تعديل',
+                                tooltip: AppStrings.current('تعديل'),
                               ),
                               IconButton(
                                 onPressed: () =>
@@ -2909,7 +2910,7 @@ class _AnnouncementsTabState extends ConsumerState<_AnnouncementsTab> {
                                   size: 20,
                                   color: Colors.redAccent,
                                 ),
-                                tooltip: 'حذف',
+                                tooltip: AppStrings.current('حذف'),
                               ),
                             ],
                           ),
@@ -3035,7 +3036,7 @@ class _DepartmentsTabState extends ConsumerState<_DepartmentsTab> {
                 TextField(
                   onChanged: (v) => setDialogState(() => managerSearch = v),
                   decoration: InputDecoration(
-                    hintText: 'ابحث عن موظف لتعيينه كمدير قسم...',
+                    hintText: AppStrings.current('ابحث عن موظف لتعيينه كمدير قسم...'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     isDense: true,
                     filled: true,
@@ -3339,7 +3340,7 @@ class _DepartmentsTabState extends ConsumerState<_DepartmentsTab> {
           TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: InputDecoration(
-              hintText: 'بحث باسم القسم أو الكود...',
+              hintText: AppStrings.current('بحث باسم القسم أو الكود...'),
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               filled: true,
               fillColor: cardBg,
@@ -3424,7 +3425,7 @@ class _DepartmentsTabState extends ConsumerState<_DepartmentsTab> {
                           onPressed: () =>
                               _showDepartmentDialog(department: dept),
                           icon: const Icon(Icons.edit_outlined, size: 20),
-                          tooltip: 'تعديل القسم',
+                          tooltip: AppStrings.current('تعديل القسم'),
                         ),
                         IconButton(
                           onPressed: () => _deleteDepartment(dept),
@@ -3433,7 +3434,7 @@ class _DepartmentsTabState extends ConsumerState<_DepartmentsTab> {
                             size: 20,
                             color: Colors.redAccent,
                           ),
-                          tooltip: 'حذف القسم',
+                          tooltip: AppStrings.current('حذف القسم'),
                         ),
                       ],
                     ),
@@ -3817,7 +3818,7 @@ class _BranchesTabState extends ConsumerState<_BranchesTab> {
           TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: InputDecoration(
-              hintText: 'بحث باسم الفرع أو الكود...',
+              hintText: AppStrings.current('بحث باسم الفرع أو الكود...'),
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               filled: true,
               fillColor: cardBg,
@@ -3898,7 +3899,7 @@ class _BranchesTabState extends ConsumerState<_BranchesTab> {
                         IconButton(
                           onPressed: () => _showBranchDialog(branch: branch),
                           icon: const Icon(Icons.edit_outlined, size: 20),
-                          tooltip: 'تعديل الفرع',
+                          tooltip: AppStrings.current('تعديل الفرع'),
                         ),
                         IconButton(
                           onPressed: () => _deleteBranch(branch),
@@ -3907,7 +3908,7 @@ class _BranchesTabState extends ConsumerState<_BranchesTab> {
                             size: 20,
                             color: Colors.redAccent,
                           ),
-                          tooltip: 'حذف الفرع',
+                          tooltip: AppStrings.current('حذف الفرع'),
                         ),
                       ],
                     ),
@@ -4302,7 +4303,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                 TextField(
                   onChanged: (v) => setDialogState(() => memberSearch = v),
                   decoration: InputDecoration(
-                    hintText: 'ابحث عن موظف لإضافته للغرفة...',
+                    hintText: AppStrings.current('ابحث عن موظف لإضافته للغرفة...'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     isDense: true,
                     filled: true,
@@ -4367,7 +4368,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                             style: const TextStyle(fontSize: 11),
                           ),
                           trailing: IconButton(
-                            tooltip: 'تعيين كمشرف للغرفة',
+                            tooltip: AppStrings.current('تعيين كمشرف للغرفة'),
                             onPressed: isSaving
                                 ? null
                                 : () {
@@ -4584,7 +4585,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                 TextField(
                   onChanged: (v) => setDialogState(() => memberSearch = v),
                   decoration: InputDecoration(
-                    hintText: 'ابحث في الأعضاء...',
+                    hintText: AppStrings.current('ابحث في الأعضاء...'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
                     isDense: true,
                     filled: true,
@@ -4649,7 +4650,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                             style: const TextStyle(fontSize: 11),
                           ),
                           trailing: IconButton(
-                            tooltip: 'تعيين كمشرف للغرفة',
+                            tooltip: AppStrings.current('تعيين كمشرف للغرفة'),
                             onPressed: isSaving
                                 ? null
                                 : () {
@@ -4871,7 +4872,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                       ),
                     ),
                     IconButton.filledTonal(
-                      tooltip: 'تحديث الغرف',
+                      tooltip: AppStrings.current('تحديث الغرف'),
                       onPressed: _isLoadingRooms
                           ? null
                           : () async {
@@ -4963,7 +4964,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
           TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: InputDecoration(
-              hintText: 'ابحث باسم الغرفة أو القسم...',
+              hintText: AppStrings.current('ابحث باسم الغرفة أو القسم...'),
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               filled: true,
               fillColor: cardBg,
@@ -5095,7 +5096,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                         IconButton(
                           onPressed: () => _showEditRoomDialog(room),
                           icon: const Icon(Icons.tune_rounded, size: 20),
-                          tooltip: 'إعدادات الغرفة والأعضاء',
+                          tooltip: AppStrings.current('إعدادات الغرفة والأعضاء'),
                         ),
                         IconButton(
                           onPressed: () => _deleteRoom(room),
@@ -5104,7 +5105,7 @@ class _RoomsTabState extends ConsumerState<_RoomsTab> {
                             size: 20,
                             color: Colors.redAccent,
                           ),
-                          tooltip: 'حذف الغرفة',
+                          tooltip: AppStrings.current('حذف الغرفة'),
                         ),
                       ],
                     ),
@@ -6025,7 +6026,7 @@ class _MobileServerSettingsTabState
                     IconButton(
                       onPressed: _loading || _saving ? null : _loadSettings,
                       icon: const Icon(Icons.refresh_rounded),
-                      tooltip: 'تحديث',
+                      tooltip: AppStrings.current('تحديث'),
                     ),
                   ],
                 ),

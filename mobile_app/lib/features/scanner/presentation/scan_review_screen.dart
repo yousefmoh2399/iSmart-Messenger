@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -564,7 +565,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton.filledTonal(
-                      tooltip: 'تدوير 90 درجة',
+                      tooltip: AppStrings.current('تدوير 90 درجة'),
                       icon: const Icon(Icons.rotate_left_rounded, size: 22),
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFF222631),

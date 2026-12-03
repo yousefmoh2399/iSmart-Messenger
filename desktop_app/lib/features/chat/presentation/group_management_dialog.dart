@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -199,7 +200,7 @@ class _GroupManagementDialogState
                 controller: descCtrl,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  labelText: 'الوصف',
+                  labelText: AppStrings.current('الوصف'),
                   hintText: _conversation.type == 'broadcast'
                       ? 'اكتب وصفاً مختصراً لقناة البث'
                       : 'اكتب وصفاً مختصراً للمجموعة',
@@ -261,8 +262,8 @@ class _GroupManagementDialogState
           autofocus: true,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'اكتب رسالة تظهر لجميع أعضاء المجموعة',
+          decoration:  InputDecoration(
+            hintText: AppStrings.current('اكتب رسالة تظهر لجميع أعضاء المجموعة'),
           ),
         ),
         actions: [
@@ -553,7 +554,7 @@ class _GroupManagementDialogState
                                           CupertinoIcons.pencil,
                                           size: 18,
                                         ),
-                                        tooltip: 'تعديل الاسم والوصف',
+                                        tooltip: AppStrings.current('تعديل الاسم والوصف'),
                                         onPressed: _editGroupInfo,
                                       ),
                                       if (_conversation.avatarUrl != null)
@@ -563,7 +564,7 @@ class _GroupManagementDialogState
                                             size: 18,
                                             color: Colors.redAccent,
                                           ),
-                                          tooltip: 'إزالة الصورة',
+                                          tooltip: AppStrings.current('إزالة الصورة'),
                                           onPressed: _removeAvatar,
                                         ),
                                     ],
@@ -881,7 +882,7 @@ class _GroupManagementDialogState
                                   CupertinoIcons.ellipsis_circle,
                                   size: 20,
                                 ),
-                                tooltip: 'إجراءات العضو',
+                                tooltip: AppStrings.current('إجراءات العضو'),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -377,8 +378,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           autofocus: true,
           maxLines: 4,
           minLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'اكتب الرسالة التي ستظهر أعلى المحادثة',
+          decoration:  InputDecoration(
+            hintText: AppStrings.current('اكتب الرسالة التي ستظهر أعلى المحادثة'),
           ),
         ),
         actions: [
@@ -5437,16 +5438,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             if (_selectionMode) ...[
               if (_selectedFiles(loadedMessages).isNotEmpty)
                 IconButton(onPressed: () => _downloadSelected(_selectedFiles(loadedMessages)),
-                  icon: const Icon(Icons.download_rounded), tooltip: 'تنزيل الملفات المحددة'),
+                  icon: const Icon(Icons.download_rounded), tooltip: AppStrings.current('تنزيل الملفات المحددة')),
               IconButton(
                 onPressed: () => _forwardSelectedMessages(loadedMessages),
                 icon: const Icon(Icons.forward_to_inbox_rounded),
-                tooltip: 'إعادة توجيه المحدد',
+                tooltip: AppStrings.current('إعادة توجيه المحدد'),
               ),
               IconButton(
                 onPressed: _clearSelection,
                 icon: const Icon(Icons.close_rounded),
-                tooltip: 'إلغاء التحديد',
+                tooltip: AppStrings.current('إلغاء التحديد'),
               ),
             ] else ...[
               const ChatDownloadQueueButton(),
@@ -5465,7 +5466,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     }
                   },
                   icon: const Icon(Icons.group_outlined),
-                  tooltip: 'إدارة المجموعة',
+                  tooltip: AppStrings.current('إدارة المجموعة'),
                 ),
               PopupMenuButton<String>(
                 onSelected: (value) async {
@@ -5897,7 +5898,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           ),
                           if (canManagePinnedMessage)
                             PopupMenuButton<String>(
-                              tooltip: 'إدارة الرسالة المثبتة',
+                              tooltip: AppStrings.current('إدارة الرسالة المثبتة'),
                               onSelected: (value) async {
                                 if (value == 'edit') {
                                   await _upsertPinnedMessage(edit: true);
@@ -7278,7 +7279,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                   isLabelVisible: _unreadBelowCount > 0,
                                   label: AppText('$_unreadBelowCount'),
                                   child: IconButton.filledTonal(
-                                    tooltip: 'الانتقال لآخر رسالة',
+                                    tooltip: AppStrings.current('الانتقال لآخر رسالة'),
                                     onPressed: () => _scrollToBottom(animated: motionDuration != Duration.zero),
                                     icon: const Icon(Icons.keyboard_arrow_down_rounded),
                                   ),
@@ -8295,7 +8296,7 @@ class _DownloadBanner extends StatelessWidget {
                 IconButton(
                   onPressed: onCancel,
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  tooltip: 'إلغاء التنزيل',
+                  tooltip: AppStrings.current('إلغاء التنزيل'),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   visualDensity: VisualDensity.compact,
@@ -8371,7 +8372,7 @@ class _ComposerUploadStrip extends StatelessWidget {
                       value: fraction <= 0 || fraction >= 1 ? null : fraction,
                       backgroundColor: colorScheme.surfaceContainerHighest,
                       color: colorScheme.primary,
-                      semanticsLabel: 'تقدّم رفع الملف',
+                      semanticsLabel: AppStrings.current('تقدّم رفع الملف'),
                     ),
                   ),
                 ],
@@ -8391,7 +8392,7 @@ class _ComposerUploadStrip extends StatelessWidget {
               IconButton(
                 onPressed: onCancel,
                 icon: const Icon(Icons.close_rounded, size: 20),
-                tooltip: 'إلغاء الرفع',
+                tooltip: AppStrings.current('إلغاء الرفع'),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 visualDensity: VisualDensity.compact,
@@ -8889,7 +8890,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                           ? Row(
                               children: [
                                 IconButton(
-                                  tooltip: 'إلغاء وحذف',
+                                  tooltip: AppStrings.current('إلغاء وحذف'),
                                   onPressed: enabled ? onCancelVoiceNote : null,
                                   icon: const Icon(
                                     Icons.delete_outline_rounded,
@@ -8934,7 +8935,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                               children: [
                                 // Left: Emoji button
                                 IconButton(
-                                  tooltip: 'التعبيرات والرموز',
+                                  tooltip: AppStrings.current('التعبيرات والرموز'),
                                   onPressed: enabled && !isUploading
                                       ? (widget.onOpenEmojiPicker ?? widget.onSendGif)
                                       : null,
@@ -9019,7 +9020,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                                       children: [
                                         // Attachment (Paperclip) button
                                         IconButton(
-                                          tooltip: 'إضافة صور أو ملفات',
+                                          tooltip: AppStrings.current('إضافة صور أو ملفات'),
                                           onPressed: enabled && !isUploading
                                               ? _openActionsMenu
                                               : null,
@@ -9046,7 +9047,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                                           child: hasText
                                               ? const SizedBox.shrink()
                                               : IconButton(
-                                                  tooltip: 'الكاميرا',
+                                                  tooltip: AppStrings.current('الكاميرا'),
                                                   onPressed:
                                                       enabled && !isUploading
                                                           ? widget.onTakePhoto

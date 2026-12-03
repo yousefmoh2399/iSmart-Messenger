@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 
 import 'shimmer_skeleton.dart';
@@ -152,7 +153,7 @@ class AppDownloadProgressBanner extends StatelessWidget {
                 IconButton(
                   onPressed: onCancel,
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  tooltip: 'إلغاء التنزيل',
+                  tooltip: AppStrings.current('إلغاء التنزيل'),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   visualDensity: VisualDensity.compact,

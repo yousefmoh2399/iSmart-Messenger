@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -415,7 +416,7 @@ class _WhatsAppMediaEditorDialogState
                     IconButton(
                       onPressed: _saving ? null : () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
-                      tooltip: 'إلغاء',
+                      tooltip: AppStrings.current('إلغاء'),
                     ),
                     const SizedBox(width: 8),
                     const AppText(
@@ -473,7 +474,7 @@ class _WhatsAppMediaEditorDialogState
                         color: Colors.white,
                         size: 22,
                       ),
-                      tooltip: 'تدوير 90°',
+                      tooltip: AppStrings.current('تدوير 90°'),
                     ),
                     // Markup Tool Toggle
                     IconButton(
@@ -489,18 +490,18 @@ class _WhatsAppMediaEditorDialogState
                         color: _isMarkupActive ? const Color(0xFF25D366) : Colors.white,
                         size: 22,
                       ),
-                      tooltip: 'رسم وتوضيح',
+                      tooltip: AppStrings.current('رسم وتوضيح'),
                     ),
                     if (_isMarkupActive && _actionHistory.isNotEmpty) ...[
                       IconButton(
                         onPressed: _saving ? null : _undo,
                         icon: const Icon(Icons.undo_rounded, color: Colors.white, size: 22),
-                        tooltip: 'تراجع',
+                        tooltip: AppStrings.current('تراجع'),
                       ),
                       IconButton(
                         onPressed: _saving ? null : _clearAll,
                         icon: const Icon(Icons.delete_sweep_rounded, color: Colors.white, size: 22),
-                        tooltip: 'مسح الكل',
+                        tooltip: AppStrings.current('مسح الكل'),
                       ),
                     ],
                   ],
@@ -756,8 +757,8 @@ class _WhatsAppMediaEditorDialogState
                             minLines: 1,
                             textInputAction: TextInputAction.send,
                             onSubmitted: (_) => _submitSend(),
-                            decoration: const InputDecoration(
-                              hintText: 'إضافة شرح... (أو اضغط إرسال)',
+                            decoration:  InputDecoration(
+                              hintText: AppStrings.current('إضافة شرح... (أو اضغط إرسال)'),
                               hintStyle: TextStyle(color: Colors.white54, fontSize: 13.5),
                               border: InputBorder.none,
                               isDense: true,
@@ -974,7 +975,7 @@ class _DocumentAttachmentSendDialogState
                 controller: _nameController,
                 maxLines: 1,
                 decoration: InputDecoration(
-                  labelText: 'اسم الملف',
+                  labelText: AppStrings.current('اسم الملف'),
                   prefixIcon: const Icon(Icons.drive_file_rename_outline_rounded, size: 20),
                   filled: true,
                   fillColor: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8FAFC),
@@ -991,7 +992,7 @@ class _DocumentAttachmentSendDialogState
                 controller: _captionController,
                 maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: 'إضافة شرح أو ملاحظة (اختياري)',
+                  labelText: AppStrings.current('إضافة شرح أو ملاحظة (اختياري)'),
                   prefixIcon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
                   filled: true,
                   fillColor: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8FAFC),

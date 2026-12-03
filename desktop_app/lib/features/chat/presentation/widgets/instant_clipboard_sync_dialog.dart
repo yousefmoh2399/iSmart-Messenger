@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:desktop_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -554,7 +555,7 @@ class _DesktopInstantClipboardSyncDialogState
                     ),
                     if (syncState.items.isNotEmpty)
                       IconButton(
-                        tooltip: 'مسح سجل الحافظة المشتركة',
+                        tooltip: AppStrings.current('مسح سجل الحافظة المشتركة'),
                         icon: const Icon(
                           Icons.delete_sweep_outlined,
                           color: Color(0xFFEF4444),
@@ -568,7 +569,7 @@ class _DesktopInstantClipboardSyncDialogState
                         },
                       ),
                     IconButton(
-                      tooltip: 'إغلاق',
+                      tooltip: AppStrings.current('إغلاق'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -649,7 +650,7 @@ class _DesktopInstantClipboardSyncDialogState
                           style: const TextStyle(fontSize: 13.5),
                           decoration: InputDecoration(
                             hintText:
-                                'أو اكتب / الصق نصاً أو رابطاً أو كود هنا لإرساله للموبايل...',
+                                AppStrings.current('أو اكتب / الصق نصاً أو رابطاً أو كود هنا لإرساله للموبايل...'),
                             hintStyle: TextStyle(
                               fontSize: 12.5,
                               color: subColor,
@@ -866,7 +867,7 @@ class _DesktopInstantClipboardSyncDialogState
                                         ),
                                       ),
                                       IconButton(
-                                        tooltip: 'إعادة إرسال للموبايل',
+                                        tooltip: AppStrings.current('إعادة إرسال للموبايل'),
                                         icon: const Icon(
                                           Icons.send_to_mobile_rounded,
                                           size: 16,

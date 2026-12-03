@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -493,13 +494,13 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
           ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-            tooltip: 'رجوع',
+            tooltip: AppStrings.current('رجوع'),
             onPressed: () => Navigator.of(context).pop(),
           ),
           actions: [
             IconButton(
               icon: const Icon(CupertinoIcons.refresh, size: 20),
-              tooltip: 'تحديث القائمة',
+              tooltip: AppStrings.current('تحديث القائمة'),
               onPressed: _loading ? null : () => _loadSessions(),
             ),
           ],
