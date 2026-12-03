@@ -90,13 +90,43 @@ class _ChatInputState extends State<ChatInput> {
     canRequestFocus: false,
     skipTraversal: true,
   );
-  bool _actionsExpanded = false;
+  final _attachmentMenuKey = GlobalKey<PopupMenuButtonState<VoidCallback>>();
+  final _emojiMenu = MenuController();
+  late bool _hasDraft;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasDraft = widget.controller.text.trim().isNotEmpty;
+    widget.controller.addListener(_onDraftChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onDraftChanged);
+      _hasDraft = widget.controller.text.trim().isNotEmpty;
+      widget.controller.addListener(_onDraftChanged);
+    }
+    if (!widget.enabled && _emojiMenu.isOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.enabled && _emojiMenu.isOpen) _emojiMenu.close();
+      });
+    }
+  }
+
+  void _onDraftChanged() {
+    final hasDraft = widget.controller.text.trim().isNotEmpty;
+    if (hasDraft != _hasDraft) setState(() => _hasDraft = hasDraft);
+  }
 
   FocusNode get _effectiveFocusNode =>
       widget.focusNode ?? (_internalFocusNode ??= FocusNode());
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onDraftChanged);
     _internalFocusNode?.dispose();
     _sendButtonFocusNode.dispose();
     super.dispose();
@@ -126,26 +156,228 @@ class _ChatInputState extends State<ChatInput> {
     if (!widget.enabled) return;
     final text = widget.controller.text.trim();
     if (text.isEmpty) return;
+    if (_emojiMenu.isOpen) _emojiMenu.close();
     widget.onSend();
     _effectiveFocusNode.requestFocus();
   }
 
-  void _toggleActions() {
-    if (!widget.enabled) {
-      return;
-    }
-    setState(() {
-      _actionsExpanded = !_actionsExpanded;
-    });
+  Widget _buildAttachmentMenu(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopupMenuButton<VoidCallback>(
+      key: _attachmentMenuKey,
+      tooltip: AppStrings.current('إضافة صور أو ملفات'),
+      enabled: widget.enabled && !widget.isUploading,
+      onSelected: (action) => action(),
+      icon: const Icon(Icons.add_rounded, size: 22),
+      position: PopupMenuPosition.over,
+      color: colors.surfaceContainer,
+      elevation: 3,
+      menuPadding: const EdgeInsets.symmetric(vertical: 6),
+      style: IconButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+        foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: widget.onPickImage,
+          child: const Row(
+            children: [
+              Icon(Icons.photo_library_outlined),
+              SizedBox(width: 12),
+              AppText('صور'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: widget.onAttachFile,
+          child: const Row(
+            children: [
+              Icon(Icons.description_outlined),
+              SizedBox(width: 12),
+              AppText('ملفات'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: widget.onSendScreenshot,
+          child: const Row(
+            children: [
+              Icon(Icons.screenshot_monitor_rounded),
+              SizedBox(width: 12),
+              AppText('لقطة شاشة'),
+            ],
+          ),
+        ),
+        if (widget.onSendPoll != null)
+          PopupMenuItem(
+            value: widget.onSendPoll,
+            child: const Row(
+              children: [
+                Icon(Icons.poll_rounded),
+                SizedBox(width: 12),
+                AppText('استطلاع رأي'),
+              ],
+            ),
+          ),
+        if (widget.onSendChecklist != null)
+          PopupMenuItem(
+            value: widget.onSendChecklist,
+            child: const Row(
+              children: [
+                Icon(Icons.checklist_rounded),
+                SizedBox(width: 12),
+                AppText('قائمة مهام'),
+              ],
+            ),
+          ),
+        if (widget.onSendGif != null)
+          PopupMenuItem(
+            value: widget.onSendGif,
+            child: const Row(
+              children: [
+                Icon(Icons.sticky_note_2_rounded),
+                SizedBox(width: 12),
+                AppText('ملصقات'),
+              ],
+            ),
+          ),
+        if (_hasDraft && widget.onOpenQuickReplies != null)
+          PopupMenuItem(
+            value: widget.onOpenQuickReplies,
+            child: const AppText('الردود السريعة'),
+          ),
+      ],
+    );
   }
 
-  void _runAction(VoidCallback callback) {
-    callback();
-    if (_actionsExpanded) {
-      setState(() {
-        _actionsExpanded = false;
-      });
-    }
+  Widget _buildAttachmentActions(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeFocus(
+                excluding: _hasDraft,
+                child: ExcludeSemantics(
+                  excluding: _hasDraft,
+                  child: IgnorePointer(
+                    ignoring: _hasDraft,
+                    child: AnimatedOpacity(
+                      opacity: _hasDraft ? 0 : 1,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 140),
+                      curve: const Cubic(0.23, 1, 0.32, 1),
+                      child: _buildAttachmentMenu(context),
+                    ),
+                  ),
+                ),
+              ),
+              ExcludeFocus(
+                excluding: !_hasDraft,
+                child: ExcludeSemantics(
+                  excluding: !_hasDraft,
+                  child: IgnorePointer(
+                    ignoring: !_hasDraft,
+                    child: AnimatedOpacity(
+                      opacity: _hasDraft ? 1 : 0,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 140),
+                      curve: const Cubic(0.23, 1, 0.32, 1),
+                      child: GestureDetector(
+                        onSecondaryTap: widget.enabled && !widget.isUploading
+                            ? () => _attachmentMenuKey.currentState
+                                  ?.showButtonMenu()
+                            : null,
+                        child: IconButton(
+                          tooltip: AppStrings.current('إضافة صورة'),
+                          onPressed: widget.enabled && !widget.isUploading
+                              ? widget.onPickImage
+                              : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.secondaryContainer,
+                            foregroundColor: colors.onSecondaryContainer,
+                          ),
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!_hasDraft && widget.onOpenQuickReplies != null) ...[
+          const SizedBox(width: 2),
+          IconButton(
+            tooltip: AppStrings.current('الردود السريعة والقوالب الجاهزة (/)'),
+            onPressed: widget.enabled && !widget.isUploading
+                ? widget.onOpenQuickReplies
+                : null,
+            icon: const Icon(Icons.bolt_rounded),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildEmojiButton(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return MenuAnchor(
+      controller: _emojiMenu,
+      useRootOverlay: true,
+      style: const MenuStyle(
+        alignment: AlignmentDirectional.bottomEnd,
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        minimumSize: WidgetStatePropertyAll(Size.zero),
+      ),
+      menuChildren: [
+        Semantics(
+          label: AppStrings.current('اختر إيموجي'),
+          child: SizedBox(
+            width: (size.width - 24).clamp(0.0, 340.0),
+            height: (size.height - 96).clamp(0.0, 310.0),
+            child: EmojiPickerPanel(
+              onEmojiSelected: (emoji) {
+                if (!widget.enabled) return;
+                widget.controller.value = ChatInput.insertTextAtSelection(
+                  widget.controller.value,
+                  emoji.emoji,
+                );
+                widget.onChanged(widget.controller.text);
+                _effectiveFocusNode.requestFocus();
+              },
+            ),
+          ),
+        ),
+      ],
+      builder: (context, menu, child) => IconButton(
+        tooltip: AppStrings.current('إيموجي'),
+        onPressed: widget.enabled
+            ? () {
+                if (menu.isOpen) {
+                  menu.close();
+                  _effectiveFocusNode.requestFocus();
+                } else {
+                  menu.open();
+                }
+              }
+            : null,
+        icon: const Icon(Icons.sentiment_satisfied_outlined, size: 22),
+      ),
+    );
   }
 
   @override
@@ -254,183 +486,10 @@ class _ChatInputState extends State<ChatInput> {
               ),
             Row(
               children: [
-                PopupMenuButton<VoidCallback>(
-                  tooltip: AppStrings.current('إضافة صور أو ملفات'),
-                  enabled: widget.enabled && !widget.isUploading,
-                  onSelected: (action) => action(),
-                  icon: const Icon(Icons.add_rounded, size: 22),
-                  position: PopupMenuPosition.over,
-                  color: colors.surfaceContainer,
-                  elevation: 3,
-                  menuPadding: const EdgeInsets.symmetric(vertical: 6),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.secondaryContainer,
-                    foregroundColor: Theme.of(
-                      context,
-                    ).colorScheme.onSecondaryContainer,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: widget.onPickImage,
-                      child: const Row(
-                        children: [
-                          Icon(Icons.photo_library_outlined),
-                          SizedBox(width: 12),
-                          AppText('صور'),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: widget.onAttachFile,
-                      child: const Row(
-                        children: [
-                          Icon(Icons.description_outlined),
-                          SizedBox(width: 12),
-                          AppText('ملفات'),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: widget.onSendScreenshot,
-                      child: const Row(
-                        children: [
-                          Icon(Icons.screenshot_monitor_rounded),
-                          SizedBox(width: 12),
-                          AppText('لقطة شاشة'),
-                        ],
-                      ),
-                    ),
-                    // PopupMenuItem(
-                    //   value: widget.onOpenReactionPicker,
-                    //   child: const Row(
-                    //     children: [Icon(Icons.add_reaction_rounded), SizedBox(width: 12), AppText('رياكت')],
-                    //   ),
-                    // ),
-                    if (widget.onSendPoll != null)
-                      PopupMenuItem(
-                        value: widget.onSendPoll,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.poll_rounded),
-                            SizedBox(width: 12),
-                            AppText('استطلاع رأي'),
-                          ],
-                        ),
-                      ),
-                    if (widget.onSendChecklist != null)
-                      PopupMenuItem(
-                        value: widget.onSendChecklist,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.checklist_rounded),
-                            SizedBox(width: 12),
-                            AppText('قائمة مهام'),
-                          ],
-                        ),
-                      ),
-                    if (widget.onSendGif != null)
-                      PopupMenuItem(
-                        value: widget.onSendGif,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.sticky_note_2_rounded),
-                            SizedBox(width: 12),
-                            AppText('ملصقات'),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 2),
-                IconButton(
-                  tooltip: AppStrings.current('إيموجي'),
-                  onPressed: widget.enabled && !widget.isUploading
-                      ? () {
-                          showDialog(
-                            context: context,
-                            builder: (dialogContext) => Dialog(
-                              clipBehavior: Clip.antiAlias,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: SizedBox(
-                                width: 380,
-                                height: 440,
-                                child: Column(
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        14,
-                                        10,
-                                        4,
-                                        4,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: AppText(
-                                              'اختر إيموجي',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleLarge
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            tooltip: AppStrings.current('إغلاق'),
-                                            onPressed: () => Navigator.of(
-                                              dialogContext,
-                                            ).pop(),
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Divider(height: 1),
-                                    Expanded(
-                                      child: EmojiPickerPanel(
-                                        onEmojiSelected: (emoji) {
-                                          widget.controller.value =
-                                              ChatInput.insertTextAtSelection(
-                                                widget.controller.value,
-                                                emoji.emoji,
-                                              );
-                                          widget.onChanged(
-                                            widget.controller.text,
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
-                  icon: const Icon(Icons.sentiment_satisfied_outlined),
-                ),
-                if (widget.onOpenQuickReplies != null) ...[
-                  const SizedBox(width: 2),
-                  IconButton(
-                    tooltip: AppStrings.current('الردود السريعة والقوالب الجاهزة (/)'),
-                    onPressed: widget.enabled && !widget.isUploading
-                        ? widget.onOpenQuickReplies
-                        : null,
-                    icon: const Icon(Icons.bolt_rounded),
-                  ),
-                ],
+                _buildAttachmentActions(context),
                 const SizedBox(width: 6),
                 Expanded(
+                  key: const ValueKey('composer-editor'),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 140),
                     child: ChatTextFieldPasteMenu(
@@ -466,6 +525,11 @@ class _ChatInputState extends State<ChatInput> {
                             }
                           }
                           if (event is KeyDownEvent) {
+                            if (event.logicalKey == LogicalKeyboardKey.escape &&
+                                _emojiMenu.isOpen) {
+                              _emojiMenu.close();
+                              return KeyEventResult.handled;
+                            }
                             final isEnter =
                                 event.logicalKey == LogicalKeyboardKey.enter ||
                                 event.logicalKey ==
@@ -513,9 +577,12 @@ class _ChatInputState extends State<ChatInput> {
                                 ? (widget.isEditing
                                       ? AppStrings.current('عدّل الرسالة...')
                                       : AppStrings.current('اكتب رسالة...'))
-                                : AppStrings.current('هذه المحادثة للقراءة فقط'),
+                                : AppStrings.current(
+                                    'هذه المحادثة للقراءة فقط',
+                                  ),
                             filled: true,
                             fillColor: colors.surface,
+                            suffixIcon: _buildEmojiButton(context),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
@@ -531,40 +598,36 @@ class _ChatInputState extends State<ChatInput> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: widget.controller,
-                  builder: (context, value, _) {
-                    final canSend =
-                        widget.enabled && value.text.trim().isNotEmpty;
-                    return GestureDetector(
-                      onSecondaryTap: canSend && !widget.isEditing
-                          ? widget.onSendOptions
+                GestureDetector(
+                  onSecondaryTap:
+                      (widget.enabled && _hasDraft) && !widget.isEditing
+                      ? widget.onSendOptions
+                      : null,
+                  child: Tooltip(
+                    message: AppStrings.current(
+                      widget.isEditing ? 'حفظ التعديل' : 'إرسال الرسالة',
+                    ),
+                    child: FilledButton(
+                      focusNode: _sendButtonFocusNode,
+                      onPressed: (widget.enabled && _hasDraft)
+                          ? _submitMessage
                           : null,
-                      child: Tooltip(
-                        message: AppStrings.current(widget.isEditing
-                            ? 'حفظ التعديل'
-                            : 'إرسال الرسالة'),
-                        child: FilledButton(
-                          focusNode: _sendButtonFocusNode,
-                          onPressed: canSend ? _submitMessage : null,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(44, 44),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Icon(
-                            widget.isEditing
-                                ? Icons.check_rounded
-                                : Icons.send_rounded,
-                            size: 20,
-                            textDirection: Directionality.of(context),
-                          ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
+                        padding: EdgeInsets.zero,
                       ),
-                    );
-                  },
+                      child: Icon(
+                        widget.isEditing
+                            ? Icons.check_rounded
+                            : Icons.send_rounded,
+                        size: 20,
+                        textDirection: Directionality.of(context),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

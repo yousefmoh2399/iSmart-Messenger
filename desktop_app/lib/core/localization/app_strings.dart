@@ -14,6 +14,7 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'إضافة صورة': 'Add a photo',
     "محتوى محمي: غير مسموح بإعادة التوجيه": "Protected content: forwarding is disabled",
     "ابحث بالاسم أو اسم المستخدم...": "Search by name or username...",
     "الملف": "the file",
