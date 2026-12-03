@@ -1,5 +1,7 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("تم نقل التذكرة من قسم {{0}} إلى قسم {{1}}، وأصبحت في قائمة التذاكر غير المسندة.", "The ticket was moved from {{0}} to {{1}} and is now in the unassigned queue."),
+  ("هل تريد حذف التذكرة {{0}}؟ ستختفي من قوائم التذاكر.", "Delete ticket {{0}}? It will disappear from ticket lists."),
   ("ملاحظة المحاسبة الدقيقة: الرزمة = 500 ورقة | معدل استهلاك العميل المعتمد = {{0}} ورقة. يمكنك تعديل هذا المعدل في الحقل أعلاه في أي وقت لحساب الفرق والعملاء والهدر تلقائياً.", "Accurate Accounting Note: Package = 500 sheets | Authorized customer consumption rate = {{0}} Sheet. You can modify this rate in the field above at any time to automatically calculate variance, customers and waste."),
   ("تم توفير ما يعادل {{0}} ورقة كاملة (~{{1}} رزمة ورقية) عبر الطباعة التلقائية على الوجهين.", "Saved the equivalent of {{0}} full sheets (~{{1}} paper packs) with automatic double-sided printing."),
   ("يجب تحديث هذه المحطات إلى النسخة المعتمدة (v{{0}}) لضمان استقرار الرسائل وسرعة الاتصال.", "These stations must be updated to the supported version (v{{0}}) to ensure stable messages and speed of communication."),

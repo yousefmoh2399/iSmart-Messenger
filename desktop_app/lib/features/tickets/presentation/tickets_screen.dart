@@ -687,7 +687,9 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       ),
     );
 
-    if (selected == null || selected == details.ticket.status || !mounted) return;
+    if (selected == null || selected == details.ticket.status || !mounted) {
+      return;
+    }
 
     try {
       final detailsCtrl = ref.read(
@@ -1063,6 +1065,86 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
     }
   }
 
+  Future<void> _changeTicketDepartment(TicketDetailsData details) async {
+    List<DepartmentSummary> departments;
+    try {
+      departments = await ref.read(chatRepositoryProvider).fetchDepartments();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر تحميل الأقسام، حاول مرة أخرى.')),
+        );
+      }
+      return;
+    }
+    if (!mounted || departments.isEmpty) return;
+
+    final selectedId = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: AppText('اختيار القسم الجديد', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            ...departments.map((department) => ListTile(
+              leading: const Icon(Icons.account_tree_outlined),
+              title: AppText(department.name),
+              subtitle: AppText(department.code),
+              trailing: department.id == details.ticket.targetDepartmentId
+                  ? const Icon(Icons.check_circle_rounded, color: _TicketsUi.brand)
+                  : null,
+              onTap: () => Navigator.pop(context, department.id),
+            )),
+          ],
+        ),
+      ),
+    );
+    if (selectedId == null || selectedId == details.ticket.targetDepartmentId || !mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier)
+          .changeDepartment(selectedId);
+      await ref.read(ticketsControllerProvider.notifier).refresh();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر نقل التذكرة، حاول مرة أخرى.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteTicket(TicketDetailsData details) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const AppText('حذف التذكرة'),
+        content: AppText('هل تريد حذف التذكرة ${details.ticket.ticketNumber}؟ ستختفي من قوائم التذاكر.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const AppText('إلغاء')),
+          FilledButton.tonal(onPressed: () => Navigator.pop(context, true), child: const AppText('حذف التذكرة')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier).deleteTicket();
+      await ref.read(ticketsControllerProvider.notifier).refresh();
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر حذف التذكرة، حاول مرة أخرى.')),
+        );
+      }
+    }
+  }
+
   Future<void> _sendComment(TicketDetailsData details) async {
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
@@ -1421,6 +1503,8 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
             updates: details.updates,
             settings: details.settings,
             canManage: details.canManage,
+            canChangeDepartment: details.canChangeDepartment,
+            isSystemAdmin: details.isSystemAdmin,
           );
           final ticketClosed = displayTicket.status == 'closed';
           final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1441,6 +1525,12 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           : null,
                       onAssign: viewData.canManage
                           ? () => _assignTicket(viewData)
+                          : null,
+                      onChangeDepartment: viewData.canChangeDepartment
+                          ? () => _changeTicketDepartment(viewData)
+                          : null,
+                      onDelete: viewData.isSystemAdmin
+                          ? () => _deleteTicket(viewData)
                           : null,
                     ),
                     const SizedBox(height: 24),
@@ -3600,6 +3690,7 @@ String _kindLabel(String kind) => switch (kind) {
   'assignment_changed' => 'تم تغيير المسؤول',
   'status' => 'تحديث حالة',
   'assignment' => 'تغيير الإسناد',
+  'department' => 'نقل التذكرة إلى قسم آخر',
   'note' => 'ملاحظة داخلية',
   'created' => 'تم إنشاء التذكرة',
   _ => kind,
@@ -3644,6 +3735,7 @@ Color _timelineAccent(TicketUpdateItem update) => switch (update.kind) {
   'status_changed' => _statusColor(update.toStatus ?? 'open'),
   'assignment' => _TicketsUi.purple,
   'assignment_changed' => _TicketsUi.purple,
+  'department' => const Color(0xFF0F766E),
   _ => update.visibility == 'internal' ? _TicketsUi.purple : _TicketsUi.brand,
 };
 

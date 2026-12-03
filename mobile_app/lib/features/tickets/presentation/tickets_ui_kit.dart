@@ -597,6 +597,8 @@ class TicketDetailsHeaderCard extends StatelessWidget {
     required this.canManage,
     this.onChangeStatus,
     this.onAssign,
+    this.onChangeDepartment,
+    this.onDelete,
   });
 
   final TicketItem ticket;
@@ -604,6 +606,8 @@ class TicketDetailsHeaderCard extends StatelessWidget {
   final bool canManage;
   final VoidCallback? onChangeStatus;
   final VoidCallback? onAssign;
+  final VoidCallback? onChangeDepartment;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -775,6 +779,28 @@ class TicketDetailsHeaderCard extends StatelessWidget {
             ],
           ),
         ),
+        if (onChangeDepartment != null || onDelete != null) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (onChangeDepartment != null)
+                OutlinedButton.icon(
+                  onPressed: onChangeDepartment,
+                  icon: const Icon(Icons.drive_file_move_outlined),
+                  label: const AppText('نقل إلى قسم آخر'),
+                ),
+              if (onDelete != null)
+                OutlinedButton.icon(
+                  onPressed: onDelete,
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const AppText('حذف التذكرة'),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

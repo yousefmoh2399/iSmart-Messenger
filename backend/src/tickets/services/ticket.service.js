@@ -1044,6 +1044,8 @@ function ticketNotificationTitle(action, ticket) {
   if (action === "comment_added") return `رد جديد على ${typeLabel}`;
   if (action === "status_updated") return `تغيير حالة ${typeLabel}`;
   if (action === "assignee_updated") return `تحديث إسناد ${typeLabel}`;
+  if (action === "department_changed") return `نقل ${typeLabel} إلى قسم آخر`;
+  if (action === "deleted") return `حذف ${typeLabel}`;
   return `تحديث ${typeLabel}`;
 }
 
@@ -1064,6 +1066,10 @@ function ticketPushBody(action, ticket, update = null) {
       ? `${number}: تم الإسناد إلى ${assignee}`
       : `${number}: تم إلغاء الإسناد`;
   }
+  if (action === "department_changed") {
+    return `${number}: تم نقلها إلى قسم ${ticket?.targetDepartmentName || "آخر"}`;
+  }
+  if (action === "deleted") return `${number}: تم حذف التذكرة بواسطة مدير النظام`;
   return `${number}: يوجد تحديث جديد`;
 }
 
@@ -1073,6 +1079,7 @@ async function getTicketDetails(currentUser, ticketId) {
 
   const support = await isSupportAgent(currentUser.id);
   const canManage = await canManageTicket(currentUser, ticket);
+  const canChangeDepartment = await canChangeTicketDepartment(currentUser, ticket);
 
   const updates = await TicketUpdate.find({ ticketId: ticket._id })
     .sort({ createdAt: 1 })
@@ -1088,8 +1095,123 @@ async function getTicketDetails(currentUser, ticketId) {
     meta: {
       canManage,
       isSupportAgent: support,
+      canChangeDepartment,
+      isSystemAdmin: currentUser.role === "admin",
     },
   };
+}
+
+async function canChangeTicketDepartment(currentUser, ticket) {
+  if (["closed", "resolved"].includes(ticket.status)) return false;
+  if (currentUser.role === "admin") return true;
+  if (resolveUserRefId(ticket.createdBy) !== String(currentUser.id)) return false;
+
+  // Let requesters correct the destination until a staff member has replied.
+  const staffReply = await TicketUpdate.exists({
+    ticketId: ticket._id,
+    kind: "comment",
+    visibility: "public",
+    createdBy: { $ne: currentUser.id },
+  });
+  return !staffReply;
+}
+
+async function changeTicketDepartment(currentUser, ticketId, departmentId) {
+  const ticket = await loadTicketForAccess(ticketId);
+  if (!(await canChangeTicketDepartment(currentUser, ticket))) {
+    throw new ApiError(403, "لا يمكن تغيير قسم هذه التذكرة.");
+  }
+  const nextDepartmentId = toNullableString(departmentId);
+  if (!nextDepartmentId) throw new ApiError(400, "يجب اختيار القسم الجديد.");
+  const nextDepartment = await Department.findOne({
+    _id: nextDepartmentId,
+    deletedAt: null,
+  }).select("_id name code").lean();
+  if (!nextDepartment) throw new ApiError(404, "القسم الجديد غير موجود.");
+
+  const previousDepartmentId = resolveDepartmentRefId(ticket.targetDepartmentId);
+  if (previousDepartmentId === nextDepartment._id.toString()) {
+    return {
+      ticket: serializeTicket(ticket),
+      update: null,
+      notifyUserIds: await buildNotifyUserIds(ticket),
+    };
+  }
+
+  const oldNotifyUserIds = await buildNotifyUserIds(ticket);
+  const previousDepartmentName = ticket.targetDepartmentId?.name || "غير محدد";
+  const previousAssigneeId = resolveUserRefId(ticket.assignedTo);
+  ticket.targetDepartmentId = nextDepartment._id;
+  ticket.assignedTo = null;
+  ticket.status = "open";
+  ticket.resolvedAt = null;
+  ticket.closedAt = null;
+  ticket.lastUpdateAt = new Date();
+  await ticket.save();
+
+  const update = await TicketUpdate.create({
+    ticketId: ticket._id,
+    kind: "department",
+    message: `تم نقل التذكرة من قسم ${previousDepartmentName} إلى قسم ${nextDepartment.name}، وأصبحت في قائمة التذاكر غير المسندة.`,
+    visibility: "public",
+    createdBy: currentUser.id,
+    createdByName: currentUser.fullName || currentUser.username,
+    createdByRole: currentUser.role || "user",
+    metadata: {
+      fromDepartmentId: previousDepartmentId,
+      fromDepartmentName: previousDepartmentName,
+      toDepartmentId: nextDepartment._id.toString(),
+      toDepartmentName: nextDepartment.name,
+    },
+  });
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.department.changed",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      fromDepartmentId: previousDepartmentId,
+      toDepartmentId: nextDepartment._id.toString(),
+      fromAssigneeId: previousAssigneeId,
+    },
+  });
+
+  const hydrated = await loadTicketForAccess(ticket._id);
+  const notifyUserIds = new Set([
+    ...oldNotifyUserIds,
+    ...(await buildNotifyUserIds(hydrated)),
+  ]);
+  return {
+    ticket: serializeTicket(hydrated),
+    update: serializeTicketUpdate(update.toObject()),
+    notifyUserIds: [...notifyUserIds],
+  };
+}
+
+async function deleteTicket(currentUser, ticketId) {
+  if (currentUser.role !== "admin") {
+    throw new ApiError(403, "حذف التذاكر متاح لمدير النظام فقط.");
+  }
+  const ticket = await loadTicketForAccess(ticketId);
+  const notifyUserIds = await buildNotifyUserIds(ticket);
+  ticket.deletedAt = new Date();
+  ticket.lastUpdateAt = ticket.deletedAt;
+  await ticket.save();
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.deleted",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      ticketNumber: ticket.ticketNumber,
+      ticketType: ticket.ticketType || "ticket",
+      title: ticket.title,
+    },
+  });
+
+  return { ticket: serializeTicket(ticket), notifyUserIds };
 }
 
 async function createTicket(currentUser, payload) {
@@ -1936,6 +2058,8 @@ module.exports = {
   listTickets,
   getTicketDetails,
   createTicket,
+  changeTicketDepartment,
+  deleteTicket,
   addTicketComment,
   updateTicketStatus,
   assignTicket,

@@ -68,6 +68,8 @@ class TicketRepository {
       updates: updates,
       settings: settings,
       canManage: canManage,
+      canChangeDepartment: meta['canChangeDepartment'] == true,
+      isSystemAdmin: meta['isSystemAdmin'] == true,
     );
   }
 
@@ -128,6 +130,21 @@ class TicketRepository {
       data: {'assignedToId': assignedToId},
     );
     return fetchTicketDetails(ticketId);
+  }
+
+  Future<TicketDetailsData> changeTicketDepartment({
+    required String ticketId,
+    required String departmentId,
+  }) async {
+    await _apiClient.dio.patch<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/department',
+      data: {'departmentId': departmentId},
+    );
+    return fetchTicketDetails(ticketId);
+  }
+
+  Future<void> deleteTicket(String ticketId) async {
+    await _apiClient.dio.delete<Map<String, dynamic>>('/api/tickets/$ticketId');
   }
 
   Future<TicketSettingsData> fetchSettings() async {

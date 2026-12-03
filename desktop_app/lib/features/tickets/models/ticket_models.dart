@@ -343,12 +343,16 @@ class TicketDetailsData {
     required this.updates,
     required this.settings,
     required this.canManage,
+    this.canChangeDepartment = false,
+    this.isSystemAdmin = false,
   });
 
   final TicketItem ticket;
   final List<TicketUpdateItem> updates;
   final TicketSettingsData settings;
   final bool canManage;
+  final bool canChangeDepartment;
+  final bool isSystemAdmin;
 }
 
 class TicketSupportUsersData {

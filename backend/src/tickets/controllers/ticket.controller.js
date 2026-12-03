@@ -4,6 +4,8 @@ const {
   listTickets,
   getTicketDetails,
   createTicket,
+  changeTicketDepartment,
+  deleteTicket,
   addTicketComment,
   updateTicketStatus,
   assignTicket,
@@ -163,6 +165,39 @@ const setTicketAssignee = asyncHandler(async (req, res) => {
   });
 });
 
+const setTicketDepartment = asyncHandler(async (req, res) => {
+  const result = await changeTicketDepartment(
+    req.user,
+    req.params.id,
+    req.body.departmentId,
+  );
+  if (result.update) {
+    emitTicketUpdate(req, {
+      action: "department_changed",
+      ticket: result.ticket,
+      update: result.update,
+      notifyUserIds: result.notifyUserIds,
+    });
+  }
+  sendChatResponse(res, {
+    data: { ticket: result.ticket, update: result.update },
+    legacy: { ticket: result.ticket, update: result.update },
+  });
+});
+
+const deleteTicketByAdmin = asyncHandler(async (req, res) => {
+  const result = await deleteTicket(req.user, req.params.id);
+  emitTicketUpdate(req, {
+    action: "deleted",
+    ticket: result.ticket,
+    notifyUserIds: result.notifyUserIds,
+  });
+  sendChatResponse(res, {
+    data: { success: true, ticketId: result.ticket.id },
+    legacy: { success: true, ticketId: result.ticket.id },
+  });
+});
+
 const getMyTicketSettings = asyncHandler(async (req, res) => {
   const settings = await getTicketSettings(req.user);
   sendChatResponse(res, {
@@ -289,6 +324,8 @@ module.exports = {
   addCommentToTicket,
   setTicketStatus,
   setTicketAssignee,
+  setTicketDepartment,
+  deleteTicketByAdmin,
   getMyTicketSettings,
   saveTicketSettings,
   getSupportUsers,

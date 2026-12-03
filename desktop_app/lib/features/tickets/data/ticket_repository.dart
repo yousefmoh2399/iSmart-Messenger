@@ -74,6 +74,8 @@ class TicketRepository {
       updates: updates,
       settings: settings,
       canManage: meta['canManage'] == true || settings.canManage,
+      canChangeDepartment: meta['canChangeDepartment'] == true,
+      isSystemAdmin: meta['isSystemAdmin'] == true,
     );
   }
 
@@ -134,6 +136,21 @@ class TicketRepository {
       data: {'assignedToId': assignedToId},
     );
     return fetchTicketDetails(ticketId);
+  }
+
+  Future<TicketDetailsData> changeTicketDepartment({
+    required String ticketId,
+    required String departmentId,
+  }) async {
+    await _apiClient.dio.patch<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/department',
+      data: {'departmentId': departmentId},
+    );
+    return fetchTicketDetails(ticketId);
+  }
+
+  Future<void> deleteTicket(String ticketId) async {
+    await _apiClient.dio.delete<Map<String, dynamic>>('/api/tickets/$ticketId');
   }
 
   Future<TicketSettingsData> fetchSettings() async {
@@ -217,19 +234,19 @@ class TicketRepository {
         : data is List<int>
         ? Uint8List.fromList(data)
         : Uint8List.fromList(const <int>[]);
-        
+
     final prefix = ticketType == 'ticket'
         ? 'tickets'
         : ticketType == 'complaint'
         ? 'complaints'
         : 'suggestions';
-        
+
     final mimeType = format == 'pdf'
         ? 'application/pdf'
         : format == 'xlsx'
         ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         : 'text/csv;charset=utf-8';
-        
+
     await web_bridge.downloadBytes(
       bytes: bytes,
       fileName: '$prefix-report.$format',

@@ -1,5 +1,7 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("تم نقل التذكرة من قسم {{0}} إلى قسم {{1}}، وأصبحت في قائمة التذاكر غير المسندة.", "The ticket was moved from {{0}} to {{1}} and is now in the unassigned queue."),
+  ("هل تريد حذف التذكرة {{0}}؟ ستختفي من قوائم التذاكر.", "Delete ticket {{0}}? It will disappear from ticket lists."),
   ("ذاكرة Node.js المستخدمة: {{0}}", "Node.js heap used: {{0}}"),
   ("فحص الاتصال عبر Terminal ({{0}})", "Check connectivity in Terminal ({{0}})"),
   ("فتح Remote Desktop ({{0}})", "Open Remote Desktop ({{0}})"),

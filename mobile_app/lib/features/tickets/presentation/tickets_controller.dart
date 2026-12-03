@@ -202,6 +202,16 @@ class TicketDetailsController
       rethrow; // Re-throw to be handled by UI
     }
   }
+
+  Future<void> changeDepartment(String departmentId) async {
+    final updated = await _repository().changeTicketDepartment(
+      ticketId: arg,
+      departmentId: departmentId,
+    );
+    state = AsyncData(updated);
+  }
+
+  Future<void> deleteTicket() => _repository().deleteTicket(arg);
 }
 
 
