@@ -613,7 +613,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             _buildProfileHeroCard(user),
             const SizedBox(height: 18),
 
-            _buildSectionTitle('اللغة / Language', isDark),
+            _buildSectionTitle('اللغة', isDark),
             _buildAppleGroup(
               cardColor: cardColor,
               dividerColor: dividerColor,
@@ -621,7 +621,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _AppleTile(
                   icon: CupertinoIcons.globe,
                   iconColor: const Color(0xFF007AFF),
-                  label: 'لغة التطبيق / App language',
+                  label: 'لغة التطبيق',
                   subtitle: 'العربية · English',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(

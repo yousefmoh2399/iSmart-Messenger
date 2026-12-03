@@ -13,17 +13,17 @@ class LanguageSettingsScreen extends ConsumerWidget {
     final language =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     return Scaffold(
-      appBar: AppBar(title: const AppText('اللغة / Language')),
+      appBar: AppBar(title: const AppText('اللغة')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const AppText(
-            'اختر لغة التطبيق\nChoose your app language',
+            'اختر لغة التطبيق',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           const AppText(
-            'سيتم تطبيق اللغة على التطبيق بالكامل وحفظ اختيارك على هذا الجهاز.\nThe app language will be applied throughout the app and saved on this device.',
+            'سيتم تطبيق اللغة على التطبيق بالكامل وحفظ اختيارك على هذا الجهاز.',
           ),
           const SizedBox(height: 20),
           _LanguageOption(
