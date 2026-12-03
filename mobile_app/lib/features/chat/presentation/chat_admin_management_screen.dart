@@ -631,7 +631,7 @@ class _AppleTextField extends StatelessWidget {
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
           decoration: InputDecoration(
-            hintText: AppStrings.current(hint),
+            hintText: hint == null ? null : AppStrings.current(hint!),
             hintStyle: TextStyle(
               fontSize: 13,
               color: isDark ? Colors.white30 : const Color(0xFF94A3B8),

@@ -256,4 +256,3 @@ class ChatUnreadBadgeCard extends StatelessWidget {
     );
   }
 }
-import 'package:desktop_app/core/localization/app_strings.dart';
