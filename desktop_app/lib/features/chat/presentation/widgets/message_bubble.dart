@@ -458,6 +458,27 @@ class _MessageBubbleState extends State<MessageBubble> {
     final headers = widget.token == null || widget.token!.isEmpty
         ? null
         : {'Authorization': 'Bearer ${widget.token}'};
+    final isLtr = Directionality.of(context) == TextDirection.ltr;
+    final incomingAvatar = Padding(
+      padding: const EdgeInsets.only(right: 8, bottom: 2),
+      child: SafeNetworkAvatar(
+        radius: 14,
+        backgroundColor: isDark
+            ? const Color(0xFF223446)
+            : const Color(0xFFDCE6F2),
+        imageUrl: widget.avatarUrl,
+        httpHeaders: headers,
+        fallbackText: widget.senderName.isEmpty
+            ? '?'
+            : widget.senderName[0].toUpperCase(),
+        fallbackTextStyle: TextStyle(
+          fontSize: 11,
+          color: isDark
+              ? const Color(0xFFE7EEF6)
+              : const Color(0xFF24415C),
+        ),
+      ),
+    );
 
     final screenW = MediaQuery.sizeOf(context).width;
     final maxBubbleWidth = math.min(
@@ -886,30 +907,15 @@ class _MessageBubbleState extends State<MessageBubble> {
                     : MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  if (!widget.isMine && isLtr)
+                    widget.showAvatar
+                        ? incomingAvatar
+                        : const SizedBox(width: 36),
                   Flexible(child: bubble),
-                  if (!widget.isMine && widget.showAvatar)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, bottom: 2),
-                      child: SafeNetworkAvatar(
-                        radius: 14,
-                        backgroundColor: isDark
-                            ? const Color(0xFF223446)
-                            : const Color(0xFFDCE6F2),
-                        imageUrl: widget.avatarUrl,
-                        httpHeaders: headers,
-                        fallbackText: widget.senderName.isEmpty
-                            ? '?'
-                            : widget.senderName[0].toUpperCase(),
-                        fallbackTextStyle: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? const Color(0xFFE7EEF6)
-                              : const Color(0xFF24415C),
-                        ),
-                      ),
-                    )
-                  else if (!widget.isMine && !widget.showAvatar)
-                    const SizedBox(width: 36),
+                  if (!widget.isMine && !isLtr)
+                    widget.showAvatar
+                        ? incomingAvatar
+                        : const SizedBox(width: 36),
                 ],
               ),
             ),

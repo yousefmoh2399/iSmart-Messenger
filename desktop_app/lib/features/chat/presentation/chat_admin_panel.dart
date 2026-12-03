@@ -475,10 +475,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
                       else
                         Expanded(
                           child: AppText(
-                            (navDestinations[_tabController.index].label
-                                        as Text)
-                                    .data ??
-                                'لوحة الإدارة',
+                            visibleTabs[_tabController.index].label,
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
