@@ -24,6 +24,7 @@ import '../../it_assets/presentation/mobile_it_asset_scanner_screen.dart';
 import '../../printers/presentation/printer_monitoring_screen.dart';
 import '../../tickets/presentation/tickets_screen.dart';
 import 'active_sessions_screen.dart';
+import 'language_settings_screen.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'storage_management_screen.dart';
@@ -608,6 +609,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
             // ── Top Apple Hero Card ──────────────────────────────────────────
             _buildProfileHeroCard(user),
+            const SizedBox(height: 18),
+
+            _buildSectionTitle('اللغة / Language', isDark),
+            _buildAppleGroup(
+              cardColor: cardColor,
+              dividerColor: dividerColor,
+              children: [
+                _AppleTile(
+                  icon: CupertinoIcons.globe,
+                  iconColor: const Color(0xFF007AFF),
+                  label: 'لغة التطبيق / App language',
+                  subtitle: 'العربية · English',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const LanguageSettingsScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 18),
 
             // ── Group 3: Notifications ───────────────────────────────────────

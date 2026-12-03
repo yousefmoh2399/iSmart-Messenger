@@ -24,6 +24,7 @@ import '../../chat/presentation/widgets/desktop_quick_replies.dart';
 import '../../chat/presentation/widgets/instant_clipboard_sync_dialog.dart';
 import '../../updates/presentation/update_center_screen.dart';
 import 'active_sessions_dialog.dart';
+import 'language_settings_screen.dart';
 
 enum _DesktopSettingsSection {
   profile(
@@ -566,6 +567,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           user: user,
           uploadingAvatar: _uploadingAvatar,
           onPickAvatar: _pickAvatar,
+        ),
+        const SizedBox(height: 24),
+
+        _InsetGroup(
+          title: 'اللغة / Language',
+          children: [
+            _InsetListTile(
+              icon: Icons.language_rounded,
+              iconColor: const Color(0xFF007AFF),
+              title: 'لغة التطبيق / App language',
+              trailing: const Text('العربية · English'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const LanguageSettingsScreen(),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 24),
 
@@ -2137,40 +2156,45 @@ class _InsetListTile extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
   final Widget trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: iconColor, size: 18),
             ),
-            child: Icon(icon, color: iconColor, size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
-          ),
-          trailing,
-        ],
+            trailing,
+          ],
+        ),
       ),
     );
   }
