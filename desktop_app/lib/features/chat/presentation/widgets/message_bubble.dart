@@ -786,8 +786,8 @@ class _MessageBubbleState extends State<MessageBubble> {
                       if (widget.message.isAttachmentViewOnly ||
                           !widget.message.attachmentForwardAllowed ||
                           widget.message.metadata?['allowForward'] == false) ...[
-                        const Tooltip(
-                          message: 'محتوى محمي: غير مسموح بإعادة التوجيه',
+                        Tooltip(
+                          message: AppStrings.current('محتوى محمي: غير مسموح بإعادة التوجيه'),
                           child: Icon(
                             Icons.lock_rounded,
                             size: 11.5,
@@ -817,8 +817,8 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ],
                       if (widget.message.isFavoritedBy(widget.currentUserId)) ...[
                         const SizedBox(width: 4),
-                        const Tooltip(
-                          message: 'رسالة مفضلة',
+                        Tooltip(
+                          message: AppStrings.current('رسالة مفضلة'),
                           child: Icon(
                             Icons.star_rounded,
                             size: 13.5,
@@ -832,7 +832,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           const AppText('في انتظار الإرسال', style: TextStyle(fontSize: 11)),
                         if (widget.message.metadata?['status'] == 'failed')
                           Tooltip(
-                            message: 'خيارات الرسالة (إعادة المحاولة / حذف)',
+                            message: AppStrings.current('خيارات الرسالة (إعادة المحاولة / حذف)'),
                             child: InkWell(
                               onTapDown: (details) =>
                                   _showContextMenuAt(details.globalPosition),
@@ -849,8 +849,8 @@ class _MessageBubbleState extends State<MessageBubble> {
                           )
                         else
                           Tooltip(
-                            message: widget.message.isFailed ? 'تعذّر إرسال الرسالة'
-                                : widget.message.isPending ? 'الرسالة في انتظار الإرسال' : 'حالة الرسالة',
+                            message: AppStrings.current(widget.message.isFailed ? 'تعذّر إرسال الرسالة'
+                                : widget.message.isPending ? 'الرسالة في انتظار الإرسال' : 'حالة الرسالة'),
                             child: Icon(status.icon, size: 15, color: status.color),
                           ),
                       ],
@@ -1227,7 +1227,7 @@ class _AttachmentPreview extends StatelessWidget {
                           if (onCancelUpload != null) ...[
                             const SizedBox(width: 8),
                             Tooltip(
-                              message: 'إلغاء الرفع',
+                              message: AppStrings.current('إلغاء الرفع'),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: onCancelUpload,
@@ -1525,7 +1525,7 @@ class _AttachmentPreview extends StatelessWidget {
                           if (onCancelUpload != null) ...[
                             const SizedBox(width: 8),
                             Tooltip(
-                              message: 'إلغاء الرفع',
+                              message: AppStrings.current('إلغاء الرفع'),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: onCancelUpload,
@@ -1607,7 +1607,7 @@ class _AttachmentPreview extends StatelessWidget {
                           if (onCancelDownload != null) ...[
                             const SizedBox(width: 8),
                             Tooltip(
-                              message: 'إلغاء التحميل',
+                              message: AppStrings.current('إلغاء التحميل'),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: onCancelDownload,

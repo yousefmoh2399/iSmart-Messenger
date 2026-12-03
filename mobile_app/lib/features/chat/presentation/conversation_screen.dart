@@ -6831,7 +6831,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                             top: 8,
                                                                                             left: 8,
                                                                                             child: Tooltip(
-                                                                                              message: 'إلغاء الرفع',
+                                                                                              message: AppStrings.current('إلغاء الرفع'),
                                                                                               child: InkWell(
                                                                                                 borderRadius: BorderRadius.circular(16),
                                                                                                 onTap: () => _cancelPendingUploadMessage(message),
@@ -6928,7 +6928,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                                   ),
                                                                                                 if (message.id.startsWith('temp_') || message.isPending)
                                                                                                   Tooltip(
-                                                                                                    message: 'إلغاء الرفع',
+                                                                                                    message: AppStrings.current('إلغاء الرفع'),
                                                                                                     child: InkWell(
                                                                                                       borderRadius: BorderRadius.circular(12),
                                                                                                       onTap: () => _cancelPendingUploadMessage(message),
@@ -6948,7 +6948,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                                   )
                                                                                                 else if (_downloadStates.containsKey(message.id))
                                                                                                   Tooltip(
-                                                                                                    message: 'إلغاء التنزيل',
+                                                                                                    message: AppStrings.current('إلغاء التنزيل'),
                                                                                                     child: InkWell(
                                                                                                       borderRadius: BorderRadius.circular(12),
                                                                                                       onTap: () => _cancelDownload(message.id),
@@ -7012,8 +7012,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                     if (message.isAttachmentViewOnly ||
                                                                         !message.attachmentForwardAllowed ||
                                                                         message.metadata?['allowForward'] == false) ...[
-                                                                      const Tooltip(
-                                                                        message: 'محتوى محمي: غير مسموح بإعادة التوجيه',
+                                                                      Tooltip(
+                                                                        message: AppStrings.current('محتوى محمي: غير مسموح بإعادة التوجيه'),
                                                                         child: Icon(
                                                                           Icons.lock_rounded,
                                                                           size: 11.5,
@@ -7023,8 +7023,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                       const SizedBox(width: 3),
                                                                     ],
                                                                     if (remindedMessageIds.contains(message.id)) ...[
-                                                                      const Tooltip(
-                                                                        message: 'تم ضبط تذكير لهذه الرسالة',
+                                                                      Tooltip(
+                                                                        message: AppStrings.current('تم ضبط تذكير لهذه الرسالة'),
                                                                         child: Icon(
                                                                           CupertinoIcons.alarm_fill,
                                                                           size: 12,
@@ -9194,7 +9194,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                   child: Material(
                     color: Colors.transparent,
                     child: Tooltip(
-                      message: isEditing ? 'حفظ التعديل' : 'إرسال الرسالة',
+                      message: AppStrings.current(isEditing ? 'حفظ التعديل' : 'إرسال الرسالة'),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(24),
                         onTap: enabled ? onSend : null,
@@ -9210,7 +9210,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                 )
               : Tooltip(
                   key: const ValueKey('mic_btn'),
-                  message: 'اضغط مطوّلاً للتسجيل',
+                  message: AppStrings.current('اضغط مطوّلاً للتسجيل'),
                   child: IgnorePointer(
                     ignoring: !enabled || isUploading,
                     child: GestureDetector(

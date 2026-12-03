@@ -1143,7 +1143,7 @@ class _GroupManagementScreenState
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: CupertinoSearchTextField(
             controller: _membersSearchController,
-            placeholder: 'بحث في الأعضاء...',
+            placeholder: AppStrings.current('بحث في الأعضاء...'),
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black87,
               fontSize: 13.5,
@@ -1323,7 +1323,7 @@ class _GroupManagementScreenState
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: CupertinoSearchTextField(
             controller: _addSearchController,
-            placeholder: 'بحث بالاسم أو اسم المستخدم...',
+            placeholder: AppStrings.current('بحث بالاسم أو اسم المستخدم...'),
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black87,
               fontSize: 13.5,

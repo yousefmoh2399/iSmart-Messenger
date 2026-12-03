@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../chat_appearance.dart';
@@ -229,7 +230,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                 );
               }),
               Tooltip(
-                message: 'اختيار لون مخصص (Hex)',
+                message: AppStrings.current('اختيار لون مخصص (Hex)'),
                 child: InkWell(
                   onTap: () => _showCustomColorDialog(context),
                   borderRadius: BorderRadius.circular(10),
@@ -255,3 +256,4 @@ class ChatUnreadBadgeCard extends StatelessWidget {
     );
   }
 }
+import 'package:desktop_app/core/localization/app_strings.dart';

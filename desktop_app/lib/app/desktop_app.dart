@@ -1726,7 +1726,7 @@ class _UpdateProgressBanner extends StatelessWidget {
                     ),
                     if (onDismiss != null)
                       Tooltip(
-                        message: 'إغلاق الإشعار',
+                        message: AppStrings.current('إغلاق الإشعار'),
                         child: GestureDetector(
                           onTap: onDismiss,
                           child: const Padding(

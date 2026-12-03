@@ -766,7 +766,7 @@ class _GroupManagementDialogState
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: CupertinoSearchTextField(
             controller: _membersSearchController,
-            placeholder: 'ابحث في أعضاء المجموعة...',
+            placeholder: AppStrings.current('ابحث في أعضاء المجموعة...'),
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black87,
               fontSize: 13,
@@ -1019,7 +1019,7 @@ class _GroupManagementDialogState
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: CupertinoSearchTextField(
             controller: _addSearchController,
-            placeholder: 'ابحث بالاسم أو اسم المستخدم...',
+            placeholder: AppStrings.current('ابحث بالاسم أو اسم المستخدم...'),
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black87,
               fontSize: 13,

@@ -1239,14 +1239,14 @@ class _UpdateManagementScreenState
               ),
               const Spacer(),
               Tooltip(
-                message: 'تعديل نطاق وتوزيع الفروع لهذا الإصدار',
+                message: AppStrings.current('تعديل نطاق وتوزيع الفروع لهذا الإصدار'),
                 child: IconButton(
                   icon: const Icon(Iconsax.edit_2, size: 18, color: Color(0xFF8B5CF6)),
                   onPressed: _busy ? null : () => _editReleaseScope(release),
                 ),
               ),
               Tooltip(
-                message: release.isEnabled ? 'الإصدار مفعل' : 'الإصدار متوقف',
+                message: AppStrings.current(release.isEnabled ? 'الإصدار مفعل' : 'الإصدار متوقف'),
                 child: Switch(
                   value: release.isEnabled,
                   onChanged: _busy ? null : (v) => _toggleReleaseEnabled(release, v),
@@ -1673,7 +1673,7 @@ class _UpdateManagementScreenState
             ),
           ),
           Tooltip(
-            message: device.isActive ? 'تعطيل الجهاز من التحديثات' : 'تفعيل الجهاز',
+            message: AppStrings.current(device.isActive ? 'تعطيل الجهاز من التحديثات' : 'تفعيل الجهاز'),
             child: Switch(
               value: device.isActive,
               onChanged: _busy ? null : (v) => _toggleDeviceActive(device, v),

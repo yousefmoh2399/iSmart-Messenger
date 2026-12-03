@@ -107,7 +107,7 @@ class _ChatReactionDialogState extends State<_ChatReactionDialog> {
                   : Colors.black.withValues(alpha: 0.08),
             ),
             Tooltip(
-              message: 'المزيد من الإيموجي',
+              message: AppStrings.current('المزيد من الإيموجي'),
               child: Material(
                 color: Colors.transparent,
                 shape: const CircleBorder(),

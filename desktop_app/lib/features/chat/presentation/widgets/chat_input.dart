@@ -541,9 +541,9 @@ class _ChatInputState extends State<ChatInput> {
                           ? widget.onSendOptions
                           : null,
                       child: Tooltip(
-                        message: widget.isEditing
+                        message: AppStrings.current(widget.isEditing
                             ? 'حفظ التعديل'
-                            : 'إرسال الرسالة',
+                            : 'إرسال الرسالة'),
                         child: FilledButton(
                           focusNode: _sendButtonFocusNode,
                           onPressed: canSend ? _submitMessage : null,

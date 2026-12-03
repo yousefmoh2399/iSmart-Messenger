@@ -1328,7 +1328,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: 'إرسال فوري',
+                            message: AppStrings.current('إرسال فوري'),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(99),
                               onTap: () {

@@ -397,7 +397,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => _showSlashCommandModal(context, replaceCurrent: false),
                         child: Tooltip(
-                          message: 'إدراج عنصر بالأسفل (+)',
+                          message: AppStrings.current('إدراج عنصر بالأسفل (+)'),
                           child: Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
@@ -914,7 +914,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
               widget.onChanged();
             },
             child: Tooltip(
-              message: 'اضغط لتغيير الأيقونة',
+              message: AppStrings.current('اضغط لتغيير الأيقونة'),
               child: Container(
                 width: 38,
                 height: 38,
@@ -965,7 +965,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
               widget.onChanged();
             },
             child: Tooltip(
-              message: 'تغيير لون الصندوق',
+              message: AppStrings.current('تغيير لون الصندوق'),
               child: Container(
                 margin: const EdgeInsets.only(top: 8, right: 4),
                 width: 18,

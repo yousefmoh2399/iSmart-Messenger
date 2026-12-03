@@ -773,9 +773,9 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                       ),
                       // Checkbox for whole department
                       Tooltip(
-                        message: isDeptSelected
+                        message: AppStrings.current(isDeptSelected
                             ? 'إلغاء تحديد القسم بالكامل'
-                            : 'تحديد القسم بالكامل',
+                            : 'تحديد القسم بالكامل'),
                         child: IconButton(
                           icon: Icon(
                             isDeptSelected

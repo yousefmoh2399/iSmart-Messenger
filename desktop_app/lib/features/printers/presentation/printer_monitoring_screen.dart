@@ -1679,7 +1679,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             children: [
               // Back Button (Apple macOS pill style)
               Tooltip(
-                message: 'العودة للوحة مراقبة الطابعات',
+                message: AppStrings.current('العودة للوحة مراقبة الطابعات'),
                 child: InkWell(
                   onTap: () => Navigator.of(context).pop(),
                   borderRadius: BorderRadius.circular(10),
@@ -1763,7 +1763,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: Tooltip(
-                    message: 'فتح صفحة ويب الطابعة (Web UI) في المتصفح',
+                    message: AppStrings.current('فتح صفحة ويب الطابعة (Web UI) في المتصفح'),
                     child: OutlinedButton.icon(
                       onPressed: _openWebUI,
                       icon: const Icon(Icons.language_rounded, size: 16),
@@ -3256,7 +3256,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           ),
           if (onCopy != null && cleanValue != '-') ...[
             Tooltip(
-              message: 'نسخ للقائمة',
+              message: AppStrings.current('نسخ للقائمة'),
               child: IconButton(
                 onPressed: onCopy,
                 icon: const Icon(Icons.copy_rounded, size: 14),
@@ -4192,7 +4192,7 @@ class _BranchPanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Tooltip(
-            message: title.isEmpty ? 'كل الفروع' : title,
+            message: AppStrings.current(title.isEmpty ? 'كل الفروع' : title),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Icon(
