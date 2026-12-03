@@ -782,7 +782,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                   ),
                   decoration: InputDecoration(
-                    hintText: hint,
+                    hintText: AppStrings.current(hint),
                     hintStyle: TextStyle(
                       color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                       fontSize: fontSize,

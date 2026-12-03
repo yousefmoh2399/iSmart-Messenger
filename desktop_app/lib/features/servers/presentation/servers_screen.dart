@@ -3088,7 +3088,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                 child: SingleChildScrollView(
                   child: SelectableText(
                     cookieText.trim().isEmpty
-                        ? 'لا توجد Cookies ظاهرة حاليًا.'
+                        ? AppStrings.text(context, 'لا توجد Cookies ظاهرة حاليًا.')
                         : cookieText,
                   ),
                 ),
@@ -3367,7 +3367,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
             }) {
               return DropdownButtonFormField<String>(
                 value: value,
-                decoration: InputDecoration(labelText: label),
+                decoration: InputDecoration(labelText: AppStrings.current(label)),
                 items: items
                     .map(
                       (item) => DropdownMenuItem<String>(

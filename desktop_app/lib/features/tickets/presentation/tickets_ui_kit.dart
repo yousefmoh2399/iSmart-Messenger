@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/services.dart';
 
 import '../models/ticket_models.dart';
@@ -932,7 +933,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
 
           // 2. Title
           SelectableText(
-            hasTitle ? ticket.title : 'طلب بدون عنوان',
+            hasTitle ? ticket.title : AppStrings.text(context, 'طلب بدون عنوان'),
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
               color: onSurface,
@@ -980,7 +981,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                 SelectableText(
                   hasDescription
                       ? ticket.description
-                      : 'لا يوجد وصف تفصيلي لهذا الطلب.',
+                      : AppStrings.text(context, 'لا يوجد وصف تفصيلي لهذا الطلب.'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: onSurface.withValues(alpha: 0.9),
                     height: 1.65,

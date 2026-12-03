@@ -1170,7 +1170,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                           controller: _searchController,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            hintText: searchHint,
+                            hintText: AppStrings.current(searchHint),
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _searchController.text.trim().isEmpty
                                 ? null

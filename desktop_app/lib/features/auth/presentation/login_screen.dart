@@ -537,7 +537,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 14),
                     SelectableText(
-                      'الخادم الحالي: $currentBaseUrl',
+                      AppStrings.text(context, 'الخادم الحالي: $currentBaseUrl'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: const Color(0xFF64748B),

@@ -548,7 +548,7 @@ class _PermissionDeniedTab extends StatelessWidget {
 // ---------------- Helper for consistent TextFields in Dialogs ----------------
 InputDecoration _dialogInputDecoration(String label) {
   return InputDecoration(
-    labelText: label,
+    labelText: AppStrings.current(label),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     filled: true,
   );
@@ -904,7 +904,7 @@ class _AppleTextField extends StatelessWidget {
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: AppStrings.current(hint),
             hintStyle: TextStyle(
               fontSize: 12.5,
               color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
@@ -9890,7 +9890,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                               child: TextField(
                                 controller: optionCtrls[i],
                                 decoration: InputDecoration(
-                                  labelText: 'خيار رقم ${i + 1}',
+                                  labelText: AppStrings.current('خيار رقم ${i + 1}'),
                                   border: const OutlineInputBorder(),
                                   isDense: true,
                                 ),

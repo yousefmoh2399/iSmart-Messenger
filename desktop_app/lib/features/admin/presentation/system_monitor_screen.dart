@@ -1578,7 +1578,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               child: SelectableText(
                 error.stackTrace?.trim().isNotEmpty == true
                     ? error.stackTrace!
-                    : 'لا يوجد تتبع برمجي مسجل لهذا الخطأ.',
+                    : AppStrings.text(context, 'لا يوجد تتبع برمجي مسجل لهذا الخطأ.'),
                 style: const TextStyle(
                   fontSize: 11,
                   fontFamily: 'monospace',

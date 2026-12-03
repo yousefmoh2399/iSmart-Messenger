@@ -980,7 +980,7 @@ class _AppleEndpointField extends StatelessWidget {
             textDirection: TextDirection.ltr,
             style: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
             decoration: InputDecoration(
-              hintText: hint,
+              hintText: AppStrings.current(hint),
               hintStyle: TextStyle(
                 fontSize: 12.5,
                 color: isDark ? Colors.white30 : Colors.black38,

@@ -1574,7 +1574,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
           ),
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: hintText,
+            hintText: AppStrings.current(hintText),
             hintStyle: TextStyle(
               fontSize: 14,
               color: isDark ? Colors.white38 : colorScheme.onSurfaceVariant,

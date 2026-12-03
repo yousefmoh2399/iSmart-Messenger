@@ -2032,7 +2032,7 @@ class _MobilePrinterMonitoringScreenState
         onChanged: onChanged,
         style: const TextStyle(fontSize: 13.5),
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: AppStrings.current(hint),
           hintStyle: TextStyle(
             fontSize: 12.5,
             color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
