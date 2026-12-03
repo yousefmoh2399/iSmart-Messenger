@@ -9,6 +9,7 @@ import '../providers/providers.dart';
 import 'safe_network_avatar.dart';
 import 'server_settings_dialog.dart';
 import '../../features/chat/presentation/chat_realtime_controller.dart';
+import '../../core/localization/app_strings.dart';
 
 enum DesktopWorkspaceSection {
   chat,
@@ -473,7 +474,7 @@ class _DesktopWorkspaceIconButtonState
         : widget.icon;
 
     return Tooltip(
-      message: widget.tooltip,
+      message: context.tr(widget.tooltip),
       waitDuration: const Duration(milliseconds: 350),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,

@@ -145,6 +145,18 @@ class AppStrings {
     'سيتم إنهاء جلستك الحالية والعودة إلى شاشة تسجيل الدخول.':
         'Your current session will end and you will return to the sign-in screen.',
     'تسجيل الخروج': 'Sign out',
+    'المحادثات': 'Chats',
+    'الملفات': 'Files',
+    'مساحة العمل والملاحظات': 'Workspace and notes',
+    'السيرفرات والخدمات': 'Servers and services',
+    'تذاكر الدعم': 'Support tickets',
+    'مراقبة النظام': 'System monitoring',
+    'لوحة الإدارة': 'Admin panel',
+    'إدارة الطابعات': 'Printer management',
+    'التحديثات': 'Updates',
+    'التبديل إلى الوضع الفاتح': 'Switch to light mode',
+    'التبديل إلى الوضع الداكن': 'Switch to dark mode',
+    'الملف الشخصي': 'Profile',
   };
 
   static String text(BuildContext context, String arabic) {

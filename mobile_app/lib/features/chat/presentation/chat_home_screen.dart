@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
@@ -1698,7 +1699,7 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                         child: Semantics(
                           selected: currentIndex == index,
                           button: true,
-                          label: items[index].label,
+                          label: context.tr(items[index].label),
                           value: items[index].badgeCount > 0
                               ? '${items[index].badgeCount} غير مقروءة'
                               : null,
@@ -1750,7 +1751,7 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    items[index].label,
+                                    context.tr(items[index].label),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -3425,7 +3426,7 @@ class _DrawerTile extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                label,
+                context.tr(label),
                 style: TextStyle(
                   color: textColor,
                   fontSize: 16,
