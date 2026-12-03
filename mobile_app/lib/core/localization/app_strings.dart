@@ -121,11 +121,15 @@ class AppStrings {
         'Delete this account and its data and conversations',
     'الملف الشخصي والإعدادات': 'Profile and settings',
     'رجوع': 'Back',
+    'تم نسخ اسم المستخدم': 'Username copied',
     'تغيير صورة الحساب': 'Change profile photo',
     'مسؤول نظام': 'System administrator',
     'حساب موظف': 'Employee account',
     'متصل الآن': 'Online now',
     'غير متصل': 'Offline',
+    'خامل': 'Idle',
+    'في اجتماع': 'In a meeting',
+    'استراحة': 'On a break',
     'تعديل البيانات': 'Edit details',
     'تعديل البيانات الشخصية': 'Edit personal details',
     'الاسم الكامل': 'Full name',
@@ -197,6 +201,12 @@ class AppStrings {
 
   static String text(BuildContext context, String arabic) {
     if (Localizations.localeOf(context).languageCode != 'en') return arabic;
+    if (arabic.startsWith('آخر ظهور ')) {
+      return 'Last seen ${arabic.substring('آخر ظهور '.length)}';
+    }
+    if (arabic.startsWith('فرع ')) {
+      return 'Branch ${arabic.substring('فرع '.length)}';
+    }
     return _english[arabic] ?? arabic;
   }
 }

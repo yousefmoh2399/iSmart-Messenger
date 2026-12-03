@@ -1929,7 +1929,7 @@ class _ThemeModeCard extends StatelessWidget {
             Icon(icon, color: iconColor, size: 28),
             const SizedBox(height: 8),
             Text(
-              title,
+              context.tr(title),
               style: TextStyle(
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 13,
@@ -2093,7 +2093,7 @@ class _ProfileHero extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                subtitle,
+                context.tr(subtitle),
                 style: TextStyle(
                   fontSize: 12,
                   color: cs.onSurfaceVariant,

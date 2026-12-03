@@ -1404,7 +1404,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       spacing: 10,
                       children: [
                         Text(
-                          user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
+                          context.tr(
+                            user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: colors.onSurfaceVariant,
@@ -1412,7 +1414,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         if (user.branchCode.isNotEmpty)
                           Text(
-                            'فرع ${user.branchCode}',
+                            context.tr('فرع ${user.branchCode}'),
                             style: TextStyle(
                               fontSize: 12,
                               color: colors.onSurfaceVariant,
@@ -1422,11 +1424,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      user.presenceStatus == 'online'
+                      context.tr(
+                        user.presenceStatus == 'online'
                           ? 'متصل الآن'
                           : user.lastSeen != null
                           ? 'آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}'
                           : 'غير متصل',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.onSurfaceVariant,
@@ -1436,7 +1440,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       onTap: () {
                         Clipboard.setData(ClipboardData(text: user.username));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('تم نسخ اسم المستخدم')),
+                          SnackBar(
+                            content: Text(context.tr('تم نسخ اسم المستخدم')),
+                          ),
                         );
                       },
                       child: Padding(

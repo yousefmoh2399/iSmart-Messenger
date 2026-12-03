@@ -145,6 +145,14 @@ class AppStrings {
     'سيتم إنهاء جلستك الحالية والعودة إلى شاشة تسجيل الدخول.':
         'Your current session will end and you will return to the sign-in screen.',
     'تسجيل الخروج': 'Sign out',
+    'متصل الآن': 'Online now',
+    'غير متصل': 'Offline',
+    'خامل': 'Idle',
+    'في اجتماع': 'In a meeting',
+    'استراحة': 'On a break',
+    'مسؤول نظام': 'System administrator',
+    'حساب موظف': 'Employee account',
+    'فرع': 'Branch',
     'المحادثات': 'Chats',
     'الملفات': 'Files',
     'مساحة العمل والملاحظات': 'Workspace and notes',
@@ -161,6 +169,12 @@ class AppStrings {
 
   static String text(BuildContext context, String arabic) {
     if (Localizations.localeOf(context).languageCode != 'en') return arabic;
+    if (arabic.startsWith('آخر ظهور ')) {
+      return 'Last seen ${arabic.substring('آخر ظهور '.length)}';
+    }
+    if (arabic.startsWith('فرع ')) {
+      return 'Branch ${arabic.substring('فرع '.length)}';
+    }
     return _english[arabic] ?? arabic;
   }
 }
