@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../shared/providers/providers.dart';
+import '../../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../../../../shared/widgets/app_loading_placeholders.dart';
 import '../../models/chat_models.dart';
 
@@ -54,19 +55,18 @@ class _AuthenticatedAttachmentImageState
     }
   }
 
-  Future<Uint8List> _loadBytes() {
-    final localPath = widget.message.metadata?['localFilePath']?.toString();
+  Future<Uint8List> _loadBytes() async {
+    final repository = ref.read(chatRepositoryProvider);
+    final message = widget.message;
+    final localPath = message.metadata?['localFilePath']?.toString();
     if (localPath != null && localPath.isNotEmpty && !kIsWeb) {
       try {
-        final f = File(localPath);
-        if (f.existsSync()) {
-          return f.readAsBytes();
-        }
-      } catch (_) {}
+        return await File(localPath).readAsBytes();
+      } on FileSystemException {
+        // The original may have moved. Try its authenticated preview instead.
+      }
     }
-    return ref
-        .read(chatRepositoryProvider)
-        .fetchAttachmentPreviewBytes(widget.message);
+    return repository.fetchAttachmentPreviewBytes(message);
   }
 
   @override
@@ -118,21 +118,30 @@ class _AuthenticatedAttachmentImageState
             ),
           );
         }
+        final legacyRendering = web_bridge.usesSoftwareRendering();
         final isAnimated = _isAnimated(widget.message, bytes);
-        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
-        final targetW = isAnimated
+        final dpr = MediaQuery.devicePixelRatioOf(context)
+            .clamp(1.0, legacyRendering ? 1.25 : 2.0);
+        final targetW = legacyRendering
+            ? 384
+            : isAnimated
             ? null
-            : (widget.width != null ? (widget.width! * dpr).round() : 800);
-        final targetH = isAnimated
-            ? null
-            : (widget.height != null ? (widget.height! * dpr).round() : null);
-        return Image.memory(
-          bytes,
+            : ((widget.width ?? 400) * dpr).round().clamp(1, 800);
+        final original = MemoryImage(bytes);
+        final ImageProvider<Object> preview = targetW == null
+            ? original
+            : ResizeImage(
+                original,
+                width: targetW,
+                height: legacyRendering ? 384 : 800,
+                policy: ResizeImagePolicy.fit,
+              );
+        return Image(
+          image: preview,
           width: widget.width,
           height: widget.height,
-          cacheWidth: targetW,
-          cacheHeight: targetH,
           fit: widget.fit,
+          filterQuality: legacyRendering ? FilterQuality.low : FilterQuality.medium,
           gaplessPlayback: true,
           errorBuilder: (_, __, ___) => SizedBox(
             width: widget.width,

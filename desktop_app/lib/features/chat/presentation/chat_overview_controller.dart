@@ -2686,6 +2686,7 @@ class ConversationMessagesController
     String? replyToMessageId,
     String? customFileName,
     Map<String, dynamic>? metadata,
+    String? clientMessageId,
     String? transferId,
     CancelToken? cancelToken,
     void Function(int sent, int total)? onProgress,
@@ -2733,8 +2734,7 @@ class ConversationMessagesController
         } catch (_) {}
       }
 
-      final stableClientMessageId =
-          'file_${DateTime.now().microsecondsSinceEpoch}_${(1000 + (DateTime.now().millisecond * 7)) % 9999}';
+      final stableClientMessageId = clientMessageId ?? const Uuid().v4();
 
       String effectiveFilePath = filePath;
       if (kIsWeb &&
@@ -2874,7 +2874,10 @@ class ConversationMessagesController
             content: content,
             replyToMessageId: replyToMessageId,
             customFileName: customFileName,
-            metadata: metadata,
+            metadata: {
+              ...?metadata,
+              'clientMessageId': stableClientMessageId,
+            },
             transferId: transferId,
             cancelToken: cancelToken,
             onProgress: handleProgress,
@@ -2952,6 +2955,19 @@ class ConversationMessagesController
             replyToMessageId: replyToMessageId,
             metadata: effectiveMetadata,
           );
+          final latest = state.valueOrNull ?? current;
+          final queued = tempMessage.copyWith(
+            metadata: {...effectiveMetadata, 'status': 'pending'},
+          );
+          _setStateAndCache(
+            latest.copyWith(messages: _upsertMessage(latest.messages, queued)),
+            immediate: true,
+          );
+          try {
+            ref
+                .read(chatOverviewControllerProvider.notifier)
+                .updateLastMessageOptimistically(arg, queued);
+          } catch (_) {}
           await outbox.enqueue(outboxItem);
           debugPrint('[Chat] File $resolvedFileName queued in outbox for auto-upload upon reconnection.');
           return;
@@ -3008,50 +3024,50 @@ class ConversationMessagesController
     } catch (_) {}
   }
 
+  final _retriesInProgress = <String>{};
+
   Future<void> retryMessage(ChatMessage message) async {
-    final clientMessageId = message.metadata?['clientMessageId']?.toString() ??
-        (message.id.startsWith('temp_') ? message.id.substring(5) : null);
+    final failed = state.valueOrNull?.messages
+        .where((item) => item.id == message.id && item.isFailed)
+        .firstOrNull;
+    if (failed == null || !_retriesInProgress.add(failed.id)) return;
 
-    final cleanMetadata = Map<String, dynamic>.from(message.metadata ?? {});
-    cleanMetadata.remove('error');
-    cleanMetadata.remove('progress');
-    cleanMetadata['status'] = message.hasAttachment ? 'uploading' : 'pending';
+    final clientMessageId = failed.metadata?['clientMessageId']?.toString() ??
+        failed.id.substring(5);
+    final metadata = Map<String, dynamic>.from(failed.metadata ?? {})
+      ..remove('status')
+      ..remove('error')
+      ..remove('progress')
+      ..remove('localFilePath');
+    final localPath = failed.metadata?['localFilePath']?.toString();
 
-    final updatedMsg = message.copyWith(metadata: cleanMetadata);
-    final current = state.valueOrNull;
-    if (current != null) {
-      _setStateAndCache(
-        current.copyWith(
-          messages: _upsertMessage(current.messages, updatedMsg),
-        ),
-        immediate: true,
-      );
-    }
-
-    final localPath = message.metadata?['localFilePath']?.toString();
     try {
-      if (message.hasAttachment && localPath != null && localPath.isNotEmpty) {
+      if (failed.hasAttachment && localPath != null && localPath.isNotEmpty) {
         await sendFile(
           localPath,
-          sourceFileName: message.fileName,
-          customFileName: message.fileName,
-          content: message.content.isNotEmpty ? message.content : null,
-          replyToMessageId: message.replyToMessageId,
-          metadata: cleanMetadata,
+          sourceFileName: failed.fileName,
+          customFileName: failed.fileName,
+          content: failed.content.isEmpty ? null : failed.content,
+          replyToMessageId: failed.replyToMessageId,
+          metadata: metadata,
+          clientMessageId: clientMessageId,
         );
+        return;
+      }
+      if (failed.hasAttachment && (failed.fileUrl?.isEmpty ?? true)) {
         return;
       }
 
       await sendMessage(
-        content: message.content,
-        replyToMessageId: message.replyToMessageId,
-        messageType: message.messageType,
-        fileUrl: message.fileUrl,
-        metadata: cleanMetadata,
+        content: failed.content,
+        replyToMessageId: failed.replyToMessageId,
+        messageType: failed.messageType,
+        fileUrl: failed.fileUrl,
+        metadata: metadata,
         clientMessageId: clientMessageId,
       );
-    } catch (_) {
-      // Handled inside sendFile / sendMessage which updates metadata to failed
+    } finally {
+      _retriesInProgress.remove(failed.id);
     }
   }
 

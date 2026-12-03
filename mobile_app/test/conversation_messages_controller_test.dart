@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +39,34 @@ AppUser _createTestUser() {
 class FakeChatRepository implements ChatRepository {
   bool shouldFail = false;
   int sendCallCount = 0;
+  final fileAttempts = <(String, String?)>[];
+  Object? fileFailure;
+
+  @override
+  Future<ChatPostResult> sendFileMessage({
+    required String conversationId,
+    required String filePath,
+    String? content,
+    String? replyToMessageId,
+    String? customFileName,
+    Map<String, dynamic>? metadata,
+    CancelToken? cancelToken,
+    void Function(int sent, int total)? onProgress,
+  }) {
+    final clientId = metadata?['clientMessageId']?.toString();
+    fileAttempts.add((filePath, clientId));
+    final failure = fileFailure;
+    if (failure != null) throw failure;
+    return sendTextMessage(
+      conversationId: conversationId,
+      content: content ?? '',
+      clientMessageId: clientId,
+      replyToMessageId: replyToMessageId,
+      messageType: 'pdf',
+      fileUrl: '/attachment.pdf',
+    );
+  }
+
   int removeCallCount = 0;
   final Duration delay;
   final List<ChatMessage> initialMessages;
@@ -189,6 +220,92 @@ void main() {
   });
 
   group('ConversationMessagesController.sendMessage Tests (mobile)', () {
+    test('retries a failed attachment once with the original file and ID', () async {
+      final fakeRepo = FakeChatRepository();
+      final fakeSocket = FakeChatSocketService();
+      final testUser = _createTestUser();
+
+      final container = ProviderContainer(
+        overrides: [
+          chatRepositoryProvider.overrideWithValue(fakeRepo),
+          chatSocketServiceProvider.overrideWithValue(fakeSocket),
+          chatSocketConnectionProvider.overrideWith((ref) => Future.value()),
+          authControllerProvider.overrideWith(FakeAuthController.new),
+          currentUserProvider.overrideWithValue(testUser),
+          authTokenProvider.overrideWith((ref) => Future.value('dummy_token')),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const convId = 'conv_attachment_retry';
+      final sub = container.listen(conversationMessagesControllerProvider(convId), (_, __) {});
+      addTearDown(sub.close);
+      final controller = container.read(conversationMessagesControllerProvider(convId).notifier);
+      await container.read(conversationMessagesControllerProvider(convId).future);
+
+
+      final directory = await Directory.systemTemp.createTemp('ismart-retry-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = await File('${directory.path}/attachment.pdf').writeAsString('test');
+      fakeRepo.shouldFail = true;
+      await expectLater(
+        controller.sendFile(file.path, clientMessageId: 'attachment-retry'),
+        throwsException,
+      );
+      final provider = conversationMessagesControllerProvider(convId);
+      final failed = container.read(provider).requireValue.messages.single;
+      expect(failed.isFailed, isTrue);
+
+      fakeRepo.shouldFail = false;
+      await Future.wait([
+        controller.retryMessage(failed),
+        controller.retryMessage(failed),
+      ]);
+      expect(fakeRepo.fileAttempts, [
+        (file.path, 'attachment-retry'),
+        (file.path, 'attachment-retry'),
+      ]);
+      final confirmed = container.read(provider).requireValue.messages.single;
+      expect(confirmed.id, 'srv_attachment-retry');
+      expect(confirmed.isFailed, isFalse);
+    });
+
+    test('keeps one pending attachment when the network drops', () async {
+      final fakeRepo = FakeChatRepository();
+      final fakeSocket = FakeChatSocketService();
+      final testUser = _createTestUser();
+
+      final container = ProviderContainer(
+        overrides: [
+          chatRepositoryProvider.overrideWithValue(fakeRepo),
+          chatSocketServiceProvider.overrideWithValue(fakeSocket),
+          chatSocketConnectionProvider.overrideWith((ref) => Future.value()),
+          authControllerProvider.overrideWith(FakeAuthController.new),
+          currentUserProvider.overrideWithValue(testUser),
+          authTokenProvider.overrideWith((ref) => Future.value('dummy_token')),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const convId = 'conv_attachment_offline';
+      final sub = container.listen(conversationMessagesControllerProvider(convId), (_, __) {});
+      addTearDown(sub.close);
+      final controller = container.read(conversationMessagesControllerProvider(convId).notifier);
+      await container.read(conversationMessagesControllerProvider(convId).future);
+
+
+      final directory = await Directory.systemTemp.createTemp('ismart-retry-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = await File('${directory.path}/attachment.pdf').writeAsString('test');
+      fakeRepo.fileFailure = const SocketException('Network is unreachable');
+      await controller.sendFile(file.path, clientMessageId: 'attachment-offline');
+      final provider = conversationMessagesControllerProvider(convId);
+      final queued = container.read(provider).requireValue.messages.single;
+      expect(queued.id, 'temp_attachment-offline');
+      expect(queued.metadata?['status'], 'pending');
+      expect(fakeRepo.fileAttempts.single, (file.path, 'attachment-offline'));
+    });
+
     test('1. Success: optimistic insert -> network completes -> exactly 1 confirmed message', () async {
       final fakeRepo = FakeChatRepository();
       final fakeSocket = FakeChatSocketService();

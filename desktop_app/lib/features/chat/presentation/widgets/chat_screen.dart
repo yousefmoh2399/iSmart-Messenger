@@ -5077,6 +5077,11 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                           controller: _scrollController,
                           child: SelectionArea(
                             child: ListView.builder(
+                              key: PageStorageKey((
+                                widget.currentUser?.id,
+                                _conversationId,
+                                'messages',
+                              )),
                               controller: _scrollController,
                               reverse: true,
                               cacheExtent: softwareRendering ? 180.0 : 500.0,

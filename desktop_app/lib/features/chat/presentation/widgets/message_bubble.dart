@@ -832,9 +832,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                           const AppText('في انتظار الإرسال', style: TextStyle(fontSize: 11)),
                         if (widget.message.metadata?['status'] == 'failed')
                           Tooltip(
-                            message: AppStrings.current('خيارات الرسالة (إعادة المحاولة / حذف)'),
+                            message: AppStrings.current('إعادة المحاولة'),
                             child: InkWell(
-                              onTapDown: (details) =>
+                              onTap: widget.onRetry,
+                              onSecondaryTapDown: (details) =>
                                   _showContextMenuAt(details.globalPosition),
                               borderRadius: BorderRadius.circular(10),
                               child: Padding(
@@ -1068,14 +1069,14 @@ class _AttachmentPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final isUploading = message.metadata?['status'] == 'uploading' ||
-        (message.id.startsWith('temp_') && message.hasAttachment);
-    final isFailed = message.metadata?['status'] == 'failed';
+    final isUploading = message.metadata?['status'] == 'uploading';
+    final isPending = message.isPending;
+    final isFailed = message.isFailed;
     final progressVal = (message.metadata?['progress'] as num?)?.toDouble() ?? 0.0;
     final progressPct = (progressVal * 100).toInt().clamp(0, 100);
 
     if ((message.fileUrl == null || message.fileUrl!.isEmpty) &&
-        !isUploading &&
+        !isUploading && !isPending &&
         !isFailed) {
       return const SizedBox.shrink();
     }
@@ -1163,14 +1164,8 @@ class _AttachmentPreview extends StatelessWidget {
     }
 
     if (message.isImageMessage) {
-      final isUploading = message.metadata?['status'] == 'uploading' ||
-          (message.id.startsWith('temp_') && message.hasAttachment);
-      final isFailed = message.metadata?['status'] == 'failed';
-      final progressVal = (message.metadata?['progress'] as num?)?.toDouble() ?? 0.0;
-      final progressPct = (progressVal * 100).toInt().clamp(0, 100);
-
       return InkWell(
-        onTap: isUploading ? null : onOpen,
+        onTap: isUploading || isPending || isFailed ? null : onOpen,
         borderRadius: BorderRadius.circular(12),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -1365,7 +1360,10 @@ class _AttachmentPreview extends StatelessWidget {
         children: [
           // File Info (tap anywhere to open)
           InkWell(
-            onTap: message.attachmentDownloadAllowed ? onOpen : null,
+            onTap: !isUploading && !isPending && !isFailed &&
+                    message.attachmentDownloadAllowed
+                ? onOpen
+                : null,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),

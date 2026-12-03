@@ -6064,6 +6064,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           _messageRowKey(renderedMessages[index]): index,
                       };
                       return ListView.builder(
+                        key: PageStorageKey((
+                          authUser?.id,
+                          widget.conversation.id,
+                          'messages',
+                        )),
                         findChildIndexCallback: (key) =>
                             key is ValueKey<String> ? rowIndices[key.value] : null,
                         controller: _scrollController,
@@ -7092,12 +7097,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                         width: 4,
                                                                       ),
                                                                       if (message.isFailed)
-                                                                        GestureDetector(
-                                                                          onTap: () => _showActions(message),
+                                                                        InkWell(
+                                                                          onTap: () => _retryMessage(message),
+                                                                          onLongPress: () => _showActions(message),
                                                                           child: Icon(
                                                                             status.icon,
                                                                             size: 15,
                                                                             color: status.color,
+                                                                            semanticLabel: AppStrings.current('إعادة المحاولة'),
                                                                           ),
                                                                         )
                                                                       else if (message.isPending)
@@ -7683,9 +7690,12 @@ class _ChatAttachmentImageState extends ConsumerState<_ChatAttachmentImage>
             return SvgPicture.memory(bytes, fit: widget.fit);
           }
           final logicalWidth = widget.width ?? MediaQuery.sizeOf(context).width;
-          final decodeWidth = logicalWidth.isFinite &&
-                  (widget.fit == BoxFit.cover || widget.message.isStickerMessage)
-              ? (logicalWidth * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 1800)
+          final isInlinePreview =
+              widget.fit == BoxFit.cover || widget.message.isStickerMessage;
+          final decodeWidth = logicalWidth.isFinite && isInlinePreview
+              ? (logicalWidth * MediaQuery.devicePixelRatioOf(context))
+                    .ceil()
+                    .clamp(1, 1024)
               : null;
           return Image.memory(
             bytes,

@@ -2394,33 +2394,50 @@ class ConversationMessagesController
     }
   }
 
+  final _retriesInProgress = <String>{};
+
   Future<void> retryMessage(ChatMessage message) async {
-    final current = state.valueOrNull;
-    if (current != null) {
-      // Instantly remove failed message from state and cache so it doesn't linger
-      _setStateAndCache(
-        current.copyWith(
-          messages: current.messages.where((m) => m.id != message.id).toList(),
-        ),
-        immediate: true,
+    final failed = state.valueOrNull?.messages
+        .where((item) => item.id == message.id && item.isFailed)
+        .firstOrNull;
+    if (failed == null || !_retriesInProgress.add(failed.id)) return;
+
+    final clientMessageId = failed.metadata?['clientMessageId']?.toString() ??
+        failed.id.substring(5);
+    final metadata = Map<String, dynamic>.from(failed.metadata ?? {})
+      ..remove('status')
+      ..remove('error')
+      ..remove('progress');
+    final localPath = failed.metadata?['localPath']?.toString();
+
+    try {
+      if (localPath != null && localPath.isNotEmpty) {
+        await sendFile(
+          localPath,
+          customFileName: failed.fileName,
+          content: failed.content.isEmpty ? null : failed.content,
+          replyToMessageId: failed.replyToMessageId,
+          metadata: metadata,
+          clientMessageId: clientMessageId,
+        );
+        return;
+      }
+      if ((failed.fileName?.isNotEmpty ?? false) &&
+          (failed.fileUrl?.isEmpty ?? true)) {
+        return;
+      }
+
+      await sendMessage(
+        content: failed.content,
+        replyToMessageId: failed.replyToMessageId,
+        messageType: failed.messageType,
+        fileUrl: failed.fileUrl,
+        metadata: metadata,
+        clientMessageId: clientMessageId,
       );
+    } finally {
+      _retriesInProgress.remove(failed.id);
     }
-
-    final clientMessageId = message.metadata?['clientMessageId']?.toString() ??
-        (message.id.startsWith('temp_') ? message.id.substring(5) : null);
-
-    final cleanMetadata = Map<String, dynamic>.from(message.metadata ?? {});
-    cleanMetadata.remove('status');
-    cleanMetadata.remove('error');
-
-    await sendMessage(
-      content: message.content,
-      replyToMessageId: message.replyToMessageId,
-      messageType: message.messageType,
-      fileUrl: message.fileUrl,
-      metadata: cleanMetadata,
-      clientMessageId: clientMessageId,
-    );
   }
 
   Future<void> sendFile(
@@ -2429,13 +2446,14 @@ class ConversationMessagesController
     String? replyToMessageId,
     String? customFileName,
     Map<String, dynamic>? metadata,
+    String? clientMessageId,
     CancelToken? cancelToken,
     void Function(int sent, int total)? onProgress,
   }) async {
     final keepAliveLink = ref.keepAlive();
     try {
       _socketService?.markActivity();
-      final stableClientMessageId = const Uuid().v4();
+      final stableClientMessageId = clientMessageId ?? const Uuid().v4();
       final tempCreatedAt = DateTime.now();
       final fileName = chatAttachmentBaseName(customFileName) ??
           chatAttachmentBaseName(filePath) ??
