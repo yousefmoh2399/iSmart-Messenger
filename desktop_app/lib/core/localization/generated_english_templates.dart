@@ -1,5 +1,6 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("ذاكرة Node.js المستخدمة: {{0}}", "Node.js heap used: {{0}}"),
   ("فحص الاتصال عبر Terminal ({{0}})", "Check connectivity in Terminal ({{0}})"),
   ("فتح Remote Desktop ({{0}})", "Open Remote Desktop ({{0}})"),
   ("ملاحظة المحاسبة الدقيقة: الرزمة = 500 ورقة | معدل استهلاك العميل المعتمد = {{0}} ورقة. يمكنك تعديل هذا المعدل في الحقل أعلاه في أي وقت لحساب الفرق والعملاء والهدر تلقائياً.", "Accurate Accounting Note: Package = 500 sheets | Authorized customer consumption rate = {{0}} Sheet. You can modify this rate in the field above at any time to automatically calculate variance, customers and waste."),

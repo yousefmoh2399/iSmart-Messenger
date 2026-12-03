@@ -177,9 +177,13 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
   // ---------------------------------------------------------------------------
   Widget _buildExecutiveHeader(BuildContext context, SystemMonitorState state,
       SystemMonitorController notifier, bool isDark, ColorScheme cs) {
-    final loading = state.isLoadingStats || state.isLoadingDeployment ||
-        state.isLoadingTelemetry || state.isLoadingPolls ||
-        state.isLoadingSessions || state.isLoadingErrors;
+    final loadingSection = switch (_currentTab) {
+      0 => state.isLoadingDeployment || state.isLoadingTelemetry,
+      1 => state.isLoadingPolls,
+      2 => state.isLoadingSessions,
+      _ => state.isLoadingErrors,
+    };
+    final loading = state.isLoadingStats || loadingSection;
     final latency = state.requestTelemetry?.avgLatencyMs;
     final database = switch (state.stats?.databaseStatus) {
       'connected' => 'قاعدة البيانات متصلة',
@@ -287,7 +291,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               ),
               const SizedBox(height: 6),
               AppText(
-                'Node.js Heap: $heapStr',
+                'ذاكرة Node.js المستخدمة: $heapStr',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontFamily: 'monospace',

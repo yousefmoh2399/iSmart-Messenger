@@ -4,7 +4,10 @@ import 'package:desktop_app/core/network/api_client.dart';
 import 'package:desktop_app/features/admin/data/system_monitor_repository.dart';
 import 'package:desktop_app/features/admin/models/system_monitor_models.dart';
 import 'package:desktop_app/features/admin/presentation/system_monitor_controller.dart';
+import 'package:desktop_app/features/admin/presentation/system_monitor_screen.dart';
 import 'package:desktop_app/shared/providers/providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,6 +57,42 @@ class _Repository extends SystemMonitorRepository {
 }
 
 void main() {
+  for (final language in ['ar', 'en']) {
+    testWidgets('shows the system monitor in $language at a compact width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(720, 680);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            systemMonitorRepositoryProvider.overrideWithValue(_Repository()),
+          ],
+          child: MaterialApp(
+            locale: Locale(language),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const SystemMonitorScreen(isWrapped: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(language == 'ar' ? 'مراقبة وتشخيص النظام' : 'System monitor'),
+        findsOneWidget,
+      );
+      final refresh = find.text(language == 'ar' ? 'تحديث القسم' : 'Refresh section');
+      expect(refresh, findsOneWidget);
+      expect(
+        Directionality.of(tester.element(refresh)),
+        language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test(
     'monitor ignores an outdated poll response after the search changes',
     () async {
