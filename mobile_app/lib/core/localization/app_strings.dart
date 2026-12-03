@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import 'generated_english.dart';
+import 'generated_english_templates.dart';
+
 /// App-owned translations for strings that have been migrated from the UI.
 /// Keep keys in Arabic so existing Arabic copy remains the source of truth.
 class AppStrings {
@@ -124,7 +127,19 @@ class AppStrings {
         'Delete this account and its data and conversations',
     'الملف الشخصي والإعدادات': 'Profile and settings',
     'رجوع': 'Back',
+    '— بدون قسم —': '— No department —',
+    'تفريغ الكل (0)': 'Clear all (0)',
+    '↓ أقل قيمة (أدنى)': '↓ Lowest value (minimum)',
+    '∑ جمع إجمالي (مجموع)': '∑ Grand total',
+    '+ استخدام': '+ Usage',
+    'تطبيق القص': 'Apply crop',
+    'تعذر فتح المتصفح أو الخادم غير متصل حالياً. يمكنك قراءة السياسة الكاملة هنا مباشرة.':
+        'The browser could not be opened or the server is currently offline. You can read the full policy here.',
+    'حفظ وتصدير PDF': 'Save and export PDF',
+    'نلتزم بحماية سرية مراسلاتك ومستنداتك المؤسسية. التطبيق خالٍ تماماً من الإعلانات ومن أي تتبع تجاري أو مشاركة بيانات مع جهات تسويقية.':
+        'We protect the privacy of your messages and business documents. The app has no ads, commercial tracking, or data sharing with marketing organizations.',
     'تم نسخ اسم المستخدم': 'Username copied',
+    'تم تحديث الصورة الشخصية بنجاح': 'Profile photo updated successfully',
     'تغيير صورة الحساب': 'Change profile photo',
     'مسؤول نظام': 'System administrator',
     'حساب موظف': 'Employee account',
@@ -261,8 +276,65 @@ class AppStrings {
     if (arabic.startsWith('فرع ')) {
       return 'Branch ${arabic.substring('فرع '.length)}';
     }
-    return _english[arabic] ?? arabic;
+    return _english[arabic] ??
+        generatedEnglish[arabic] ??
+        _translateGeneratedTemplate(arabic) ??
+        arabic;
   }
+}
+
+class _GeneratedTemplatePattern {
+  const _GeneratedTemplatePattern({
+    required this.sourceLength,
+    required this.prefix,
+    required this.pattern,
+    required this.target,
+  });
+
+  final int sourceLength;
+  final String prefix;
+  final RegExp pattern;
+  final String target;
+}
+
+final _generatedTemplatePatterns = generatedEnglishTemplates.map((entry) {
+  final source = entry.$1;
+  final placeholders = RegExp(r'\{\{(\d+)\}\}').allMatches(source).toList();
+  final expression = StringBuffer('^');
+  var offset = 0;
+  for (final placeholder in placeholders) {
+    expression.write(RegExp.escape(source.substring(offset, placeholder.start)));
+    expression.write('(.*?)');
+    offset = placeholder.end;
+  }
+  expression
+    ..write(RegExp.escape(source.substring(offset)))
+    ..write(r'$');
+  final firstPlaceholder = placeholders.isEmpty ? -1 : placeholders.first.start;
+  return _GeneratedTemplatePattern(
+    sourceLength: source.length,
+    prefix: firstPlaceholder <= 0 ? '' : source.substring(0, firstPlaceholder),
+    pattern: RegExp(expression.toString(), dotAll: true),
+    target: entry.$2,
+  );
+}).toList()
+  ..sort((a, b) => b.sourceLength.compareTo(a.sourceLength));
+
+String? _translateGeneratedTemplate(String source) {
+  if (!RegExp(r'[\u0600-\u06FF]').hasMatch(source)) return null;
+  for (final template in _generatedTemplatePatterns) {
+    if (template.prefix.isNotEmpty && !source.startsWith(template.prefix)) {
+      continue;
+    }
+    final match = template.pattern.firstMatch(source);
+    if (match == null) continue;
+    return template.target.replaceAllMapped(
+      RegExp(r'\{\{(\d+)\}\}'),
+      (placeholder) =>
+          match.group(int.parse(placeholder.group(1)!) + 1) ?? '',
+    );
+  }
+  return null;
 }
 
 extension AppStringsContext on BuildContext {
