@@ -259,6 +259,9 @@ class AppStrings {
     'تم إلغاء كتم الإشعارات': 'Notifications unmuted',
     'تم كتم إشعارات المحادثة': 'Conversation notifications muted',
     'تعذّر فتح المحادثة من الإشعار': 'Could not open the conversation from the notification',
+    'تغيير أيقونة الصفحة': 'Change page icon',
+    'طباعة المرفق': 'Print attachment',
+    'نسخ الرابط': 'Copy link',
   };
 
   static String text(BuildContext context, String arabic) {
@@ -272,6 +275,12 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final serverPort = RegExp(r'^فتح باستخدام المنفذ (\d+)(?: \((\d+)ms\))?$')
+        .firstMatch(arabic);
+    if (serverPort != null) {
+      final latency = serverPort.group(2);
+      return 'Open on port ${serverPort.group(1)}${latency == null ? '' : ' (${latency}ms)'}';
+    }
     final voteCount = RegExp(r'^(\d+) (صوت|أصوات)$').firstMatch(arabic);
     if (voteCount != null) {
       return '${voteCount.group(1)} ${voteCount.group(1) == '1' ? 'vote' : 'votes'}';

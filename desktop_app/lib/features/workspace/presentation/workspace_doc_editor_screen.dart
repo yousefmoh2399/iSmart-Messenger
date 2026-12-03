@@ -671,7 +671,7 @@ class _WorkspaceDocEditorScreenState
                                     borderRadius: BorderRadius.circular(20),
                                     onTap: _pickIcon,
                                     child: Tooltip(
-                                      message: 'تغيير أيقونة الصفحة',
+                                      message: AppStrings.current('تغيير أيقونة الصفحة'),
                                       child: Stack(
                                         clipBehavior: Clip.none,
                                         children: [

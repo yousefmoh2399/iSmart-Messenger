@@ -215,6 +215,9 @@ class AppStrings {
     'حذف نهائي': 'Delete permanently',
     'تم الحذف النهائي بنجاح': 'Permanently deleted',
     'هل تريد تسجيل الخروج من التطبيق الآن؟': 'Do you want to sign out now?',
+    'تغيير أيقونة الصفحة': 'Change page icon',
+    'طباعة المرفق': 'Print attachment',
+    'نسخ الرابط': 'Copy link',
   };
 
   static String text(BuildContext context, String arabic) {
@@ -228,6 +231,12 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final serverPort = RegExp(r'^فتح باستخدام المنفذ (\d+)(?: \((\d+)ms\))?$')
+        .firstMatch(arabic);
+    if (serverPort != null) {
+      final latency = serverPort.group(2);
+      return 'Open on port ${serverPort.group(1)}${latency == null ? '' : ' (${latency}ms)'}';
+    }
     final voteCount = RegExp(r'^(\d+) (صوت|أصوات)$').firstMatch(arabic);
     if (voteCount != null) {
       return '${voteCount.group(1)} ${voteCount.group(1) == '1' ? 'vote' : 'votes'}';

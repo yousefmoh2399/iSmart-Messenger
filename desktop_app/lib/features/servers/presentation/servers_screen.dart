@@ -1338,7 +1338,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                           ),
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: 'نسخ الرابط',
+                            message: AppStrings.current('نسخ الرابط'),
                             child: InkWell(
                               onTap: () {
                                 Clipboard.setData(
@@ -1570,8 +1570,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
         : (probe != null ? const Color(0xFFEF4444) : const Color(0xFF94A3B8));
 
     return Tooltip(
-      message: 'فتح باستخدام المنفذ $port'
-          '${probe?.latencyMs != null ? ' (${probe!.latencyMs}ms)' : ''}',
+      message: AppStrings.current('فتح باستخدام المنفذ $port'
+          '${probe?.latencyMs != null ? ' (${probe!.latencyMs}ms)' : ''}'),
       child: InkWell(
         onTap: () => _openServerWithPort(target, preferredPort: port),
         borderRadius: BorderRadius.circular(8),

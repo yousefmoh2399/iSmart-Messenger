@@ -2379,7 +2379,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
 
           // Action 1: Send to Desktop
           Tooltip(
-            message: 'إرسال ملف إلى الكمبيوتر',
+            message: AppStrings.current('إرسال ملف إلى الكمبيوتر'),
             child: InkWell(
               onTap: _sendLocalFileToDesktop,
               borderRadius: BorderRadius.circular(8),

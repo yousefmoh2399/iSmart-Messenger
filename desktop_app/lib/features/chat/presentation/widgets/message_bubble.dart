@@ -1446,7 +1446,7 @@ class _AttachmentPreview extends StatelessWidget {
                   if (message.isPrintableAttachment && onPrint != null) ...[
                     const SizedBox(width: 4),
                     Tooltip(
-                      message: 'طباعة المرفق',
+                      message: AppStrings.current('طباعة المرفق'),
                       child: IconButton(
                         iconSize: 18,
                         padding: const EdgeInsets.all(6),
