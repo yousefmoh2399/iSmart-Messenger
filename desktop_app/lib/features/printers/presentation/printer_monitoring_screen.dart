@@ -471,8 +471,8 @@ class _PrinterMonitoringScreenState
                   DropdownButtonFormField<String>(
                     value: status,
                     decoration:  InputDecoration(labelText: AppStrings.current('الحالة')),
-                    items: const [
-                      DropdownMenuItem(value: 'active', child: AppText('نشط')),
+                    items: [
+                      DropdownMenuItem(value: 'active', child: AppText(AppStrings.current('نشط'))),
                       DropdownMenuItem(
                         value: 'inactive',
                         child: AppText('غير نشط'),
@@ -4049,7 +4049,7 @@ class _BranchPanel extends StatelessWidget {
           size: 20,
         ),
         onPressed: onToggle,
-        tooltip: isCollapsed ? 'توسيع القائمة' : 'طي القائمة',
+        tooltip: isCollapsed ? AppStrings.current('توسيع القائمة') : AppStrings.current('طي القائمة'),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       ),
@@ -4744,7 +4744,7 @@ class _SidePanel extends StatelessWidget {
                 size: 20,
               ),
               onPressed: onToggle,
-              tooltip: isCollapsed ? 'توسيع القائمة' : 'طي القائمة',
+              tooltip: isCollapsed ? AppStrings.current('توسيع القائمة') : AppStrings.current('طي القائمة'),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             ),
@@ -4982,7 +4982,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
           size: 20,
         ),
         onPressed: onToggle,
-        tooltip: isCollapsed ? 'توسيع القائمة' : 'طي القائمة',
+        tooltip: isCollapsed ? AppStrings.current('توسيع القائمة') : AppStrings.current('طي القائمة'),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       ),

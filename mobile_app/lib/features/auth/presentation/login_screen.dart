@@ -229,7 +229,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
-                      labelText: dialogContext.tr('عنوان الخادم API'),
+                      labelText: dialogContext.tr(AppStrings.current('عنوان الخادم API')),
                       labelStyle: TextStyle(
                         fontSize: 13,
                         color: isDark
@@ -617,7 +617,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
-                                hintText: context.tr('اسم المستخدم أو الكود الوظيفي'),
+                                hintText: context.tr(AppStrings.current('اسم المستخدم أو الكود الوظيفي')),
                                 hintStyle: TextStyle(
                                   color: isDark
                                       ? Colors.white30
@@ -665,7 +665,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                               decoration: InputDecoration(
-                                hintText: context.tr('كلمة المرور'),
+                                hintText: context.tr(AppStrings.current('كلمة المرور')),
                                 hintStyle: TextStyle(
                                   color: isDark
                                       ? Colors.white30

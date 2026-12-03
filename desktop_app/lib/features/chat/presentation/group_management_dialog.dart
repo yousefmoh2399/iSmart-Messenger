@@ -187,11 +187,11 @@ class _GroupManagementDialogState
                 controller: nameCtrl,
                 decoration: InputDecoration(
                   labelText: _conversation.type == 'broadcast'
-                      ? 'اسم قناة البث'
-                      : 'اسم المجموعة',
+                      ? AppStrings.current('اسم قناة البث')
+                      : AppStrings.current('اسم المجموعة'),
                   hintText: _conversation.type == 'broadcast'
-                      ? 'أدخل اسم قناة البث'
-                      : 'أدخل اسم المجموعة',
+                      ? AppStrings.current('أدخل اسم قناة البث')
+                      : AppStrings.current('أدخل اسم المجموعة'),
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -202,8 +202,8 @@ class _GroupManagementDialogState
                 decoration: InputDecoration(
                   labelText: AppStrings.current('الوصف'),
                   hintText: _conversation.type == 'broadcast'
-                      ? 'اكتب وصفاً مختصراً لقناة البث'
-                      : 'اكتب وصفاً مختصراً للمجموعة',
+                      ? AppStrings.current('اكتب وصفاً مختصراً لقناة البث')
+                      : AppStrings.current('اكتب وصفاً مختصراً للمجموعة'),
                   border: const OutlineInputBorder(),
                 ),
               ),

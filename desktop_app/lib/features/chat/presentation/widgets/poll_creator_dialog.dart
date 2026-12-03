@@ -296,8 +296,8 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                           ),
                           decoration: InputDecoration(
                             hintText: isChecklist
-                                ? 'مثال: مهام افتتاح الفرع اليومية، متطلبات التسليم...'
-                                : 'مثال: ما هو الموعد الأنسب للاجتماع القادم؟...',
+                                ? AppStrings.current('مثال: مهام افتتاح الفرع اليومية، متطلبات التسليم...')
+                                : AppStrings.current('مثال: ما هو الموعد الأنسب للاجتماع القادم؟...'),
                             hintStyle: TextStyle(
                               fontSize: 13.5,
                               color: textMutedColor.withValues(alpha: 0.8),

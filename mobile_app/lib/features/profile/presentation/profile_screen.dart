@@ -1707,8 +1707,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
-                  labelText: context.tr('الاسم الكامل'),
-                  hintText: context.tr('أدخل اسمك المعروض للزملاء'),
+                  labelText: context.tr(AppStrings.current('الاسم الكامل')),
+                  hintText: context.tr(AppStrings.current('أدخل اسمك المعروض للزملاء')),
                   prefixIcon: const Icon(Icons.person_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -1727,8 +1727,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
               TextFormField(
                 controller: _jobCtrl,
                 decoration: InputDecoration(
-                  labelText: context.tr('المسمى الوظيفي'),
-                  hintText: context.tr('مثال: مهندس برمجيات، محاسب، مدير فرع...'),
+                  labelText: context.tr(AppStrings.current('المسمى الوظيفي')),
+                  hintText: context.tr(AppStrings.current('مثال: مهندس برمجيات، محاسب، مدير فرع...')),
                   prefixIcon: const Icon(Icons.work_outline_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -1886,7 +1886,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 controller: _pwdCtrl,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                  labelText: context.tr('كلمة المرور الجديدة'),
+                  labelText: context.tr(AppStrings.current('كلمة المرور الجديدة')),
                   prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -1918,7 +1918,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 controller: _confirmCtrl,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                  labelText: context.tr('تأكيد كلمة المرور'),
+                  labelText: context.tr(AppStrings.current('تأكيد كلمة المرور')),
                   prefixIcon: const Icon(Icons.lock_reset_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -2040,7 +2040,7 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
         autofocus: true,
         style: const TextStyle(fontSize: 14),
         decoration: InputDecoration(
-          labelText: context.tr('عنوان الخادم'),
+          labelText: context.tr(AppStrings.current('عنوان الخادم')),
           hintText: 'http://192.168.1.10:5000',
           filled: true,
           fillColor: isDark

@@ -624,7 +624,7 @@ class _WorkspaceDocEditorScreenState
             _buildTopActionButton(
               icon: _doc.isPinned ? CupertinoIcons.pin_fill : CupertinoIcons.pin,
               color: _doc.isPinned ? const Color(0xFFFF9500) : null,
-              tooltip: _doc.isPinned ? 'إلغاء التثبيت' : 'تثبيت الصفحة',
+              tooltip: _doc.isPinned ? AppStrings.current('إلغاء التثبيت') : AppStrings.current('تثبيت الصفحة'),
               isDark: isDark,
               paperColor: paperColor,
               onTap: () {

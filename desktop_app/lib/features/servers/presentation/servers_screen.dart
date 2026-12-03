@@ -521,11 +521,11 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('إلغاء'),
+            child:  AppText(AppStrings.current('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const AppText('حفظ'),
+            child:  AppText(AppStrings.current('حفظ')),
           ),
         ],
       ),
@@ -556,7 +556,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
 
   Future<void> _exportServersSettings() async {
     final targetDir = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'اختر مجلد حفظ إعدادات السيرفرات',
+      dialogTitle: AppStrings.current('اختر مجلد حفظ إعدادات السيرفرات'),
     );
     if (targetDir == null || targetDir.trim().isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
@@ -588,7 +588,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
       type: FileType.custom,
       allowedExtensions: const ['json'],
       allowMultiple: false,
-      dialogTitle: 'اختر ملف إعدادات السيرفرات',
+      dialogTitle: AppStrings.current('اختر ملف إعدادات السيرفرات'),
     );
     final path = result?.files.single.path;
     if (path == null || path.isEmpty) return;
@@ -629,7 +629,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     setState(() {});
     unawaited(_requestRefresh());
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: AppText('تم استيراد إعدادات السيرفرات بنجاح.')),
+       SnackBar(content: AppText(AppStrings.current('تم استيراد إعدادات السيرفرات بنجاح.'))),
     );
   }
 
@@ -641,7 +641,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('تعذر فتح الرابط في المتصفح الخارجي.')),
+           SnackBar(content: AppText(AppStrings.current('تعذر فتح الرابط في المتصفح الخارجي.'))),
         );
       }
     } catch (e) {

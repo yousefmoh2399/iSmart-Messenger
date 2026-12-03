@@ -668,7 +668,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   controller: _fullNameController,
                   style: const TextStyle(fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: context.tr('الاسم الكامل'),
+                    labelText: context.tr(AppStrings.current('الاسم الكامل')),
                     prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
@@ -688,8 +688,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   controller: _jobTitleController,
                   style: const TextStyle(fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: context.tr('المسمى الوظيفي + الفرع'),
-                    hintText: context.tr('مثال: محاسب - فرع شبرا أو مسؤول مبيعات - فرع الدقي'),
+                    labelText: context.tr(AppStrings.current('المسمى الوظيفي + الفرع')),
+                    hintText: context.tr(AppStrings.current('مثال: محاسب - فرع شبرا أو مسؤول مبيعات - فرع الدقي')),
                     prefixIcon: Icon(Icons.work_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
@@ -707,7 +707,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   decoration: InputDecoration(
-                    labelText: context.tr('اسم المستخدم (غير قابل للتعديل)'),
+                    labelText: context.tr(AppStrings.current('اسم المستخدم (غير قابل للتعديل)')),
                     prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
@@ -729,8 +729,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     return null;
                   },
                   decoration: InputDecoration(
-                    labelText: context.tr('كلمة مرور جديدة'),
-                    hintText: context.tr('اتركها فارغة إذا كنت لا تريد تغييرها'),
+                    labelText: context.tr(AppStrings.current('كلمة مرور جديدة')),
+                    hintText: context.tr(AppStrings.current('اتركها فارغة إذا كنت لا تريد تغييرها')),
                     prefixIcon: const Icon(Icons.key_rounded, size: 20),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -1160,7 +1160,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           : preferences.notificationTone.id,
                       isExpanded: true,
                       decoration: InputDecoration(
-                        labelText: isGroup ? 'نغمة الجروبات والقنوات' : 'نغمة المحادثات الخاصة',
+                        labelText: isGroup ? AppStrings.current('نغمة الجروبات والقنوات') : AppStrings.current('نغمة المحادثات الخاصة'),
                         prefixIcon: Icon(isGroup ? Icons.groups_outlined : Icons.person_outline_rounded, size: 20),
                         border: InputBorder.none,
                       ),
@@ -1191,7 +1191,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(width: 12),
                   IconButton.filledTonal(
-                    tooltip: isGroup ? 'تجربة نغمة الجروبات' : 'تجربة نغمة المحادثات الخاصة',
+                    tooltip: isGroup ? AppStrings.current('تجربة نغمة الجروبات') : AppStrings.current('تجربة نغمة المحادثات الخاصة'),
                     onPressed: () {
                       ref.read(localNotificationServiceProvider)
                           .previewNotificationTone(isGroup

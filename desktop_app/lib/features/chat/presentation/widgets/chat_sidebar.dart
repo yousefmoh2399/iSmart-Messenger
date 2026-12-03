@@ -1182,9 +1182,9 @@ class _CompactChatSidebar extends StatelessWidget {
                 const SizedBox(height: 4),
                 // _CompactSidebarIconButton(
                 //   tooltip: switch (currentThemeMode) {
-                //     ThemeMode.dark => 'الوضع الداكن',
-                //     ThemeMode.system => 'الوضع الفاتح',
-                //     ThemeMode.light => 'الوضع الفاتح',
+                //     ThemeMode.dark => AppStrings.current('الوضع الداكن'),
+                //     ThemeMode.system => AppStrings.current('الوضع الفاتح'),
+                //     ThemeMode.light => AppStrings.current('الوضع الفاتح'),
                 //   },
                 //   icon: switch (currentThemeMode) {
                 //     ThemeMode.dark => Icons.dark_mode_outlined,
@@ -1195,7 +1195,7 @@ class _CompactChatSidebar extends StatelessWidget {
                 //   onPressed: onToggleTheme,
                 // ),
                 IconButton(
-                  tooltip: showUnread ? 'عرض كل المحادثات' : 'غير مقروء',
+                  tooltip: showUnread ? AppStrings.current('عرض كل المحادثات') : AppStrings.current('غير مقروء'),
                   isSelected: showUnread,
                   icon: const Icon(Icons.mark_chat_unread_outlined),
                   selectedIcon: Icon(Icons.mark_chat_unread, color: appearance.accent),

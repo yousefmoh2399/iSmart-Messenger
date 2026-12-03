@@ -498,7 +498,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: _isSidebarOpen ? 'إخفاء القائمة الجانبية' : 'إظهار القائمة الجانبية',
+                  tooltip: _isSidebarOpen ? AppStrings.current('إخفاء القائمة الجانبية') : AppStrings.current('إظهار القائمة الجانبية'),
                   icon: Icon(
                     CupertinoIcons.sidebar_right,
                     size: 20,
@@ -529,7 +529,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 ),
                 const Spacer(),
                 IconButton(
-                  tooltip: _isGridView ? 'عرض كقائمة' : 'عرض كشبكة',
+                  tooltip: _isGridView ? AppStrings.current('عرض كقائمة') : AppStrings.current('عرض كشبكة'),
                   icon: Icon(
                     _isGridView ? CupertinoIcons.list_bullet : CupertinoIcons.square_grid_2x2,
                     size: 20,

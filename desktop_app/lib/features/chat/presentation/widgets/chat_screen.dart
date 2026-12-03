@@ -4552,8 +4552,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                           : Icons.lock_rounded,
                                     ),
                                     tooltip: message.attachmentDownloadAllowed
-                                        ? 'تنزيل'
-                                        : 'عرض فقط',
+                                        ? AppStrings.current('تنزيل')
+                                        : AppStrings.current('عرض فقط'),
                                   ),
                                   onTap: () => _openAttachment(message),
                                 );
@@ -5977,7 +5977,7 @@ class _ChatHeader extends StatelessWidget {
                   : Icons.computer_rounded,
               tooltip: hasRemotePeerDevice
                   ? 'فتح Remote Desktop (${remotePeerDevice?.localIp ?? ''})'
-                  : 'فتح Remote Desktop (انقر للبحث عن IP)',
+                  : AppStrings.current('فتح Remote Desktop (انقر للبحث عن IP)'),
               color: hasRemotePeerDevice
                   ? iconColor
                   : iconColor.withValues(alpha: 0.65),
@@ -5988,7 +5988,7 @@ class _ChatHeader extends StatelessWidget {
               icon: Icons.terminal_rounded,
               tooltip: hasRemotePeerDevice
                   ? 'فحص الاتصال عبر Terminal (${remotePeerDevice?.localIp ?? ''})'
-                  : 'فحص الاتصال (انقر للبحث عن IP)',
+                  : AppStrings.current('فحص الاتصال (انقر للبحث عن IP)'),
               color: hasRemotePeerDevice
                   ? iconColor
                   : iconColor.withValues(alpha: 0.65),
@@ -6021,7 +6021,7 @@ class _ChatHeader extends StatelessWidget {
             icon: selectionMode
                 ? Icons.forward_to_inbox_rounded
                 : Icons.search_rounded,
-            tooltip: selectionMode ? 'إعادة توجيه المحدد' : 'بحث في المحادثة',
+            tooltip: selectionMode ? AppStrings.current('إعادة توجيه المحدد') : AppStrings.current('بحث في المحادثة'),
             color: selectionMode ? appearance.accent : iconColor,
             onPressed: selectionMode ? onForwardSelected : onOpenSearch,
           ),
@@ -6046,8 +6046,8 @@ class _ChatHeader extends StatelessWidget {
                       ? Icons.info_rounded
                       : Icons.info_outline_rounded),
             tooltip: selectionMode
-                ? 'إلغاء التحديد'
-                : (rightPanelVisible ? 'إخفاء المعلومات' : 'عرض المعلومات'),
+                ? AppStrings.current('إلغاء التحديد')
+                : (rightPanelVisible ? AppStrings.current('إخفاء المعلومات') : AppStrings.current('عرض المعلومات')),
             color: selectionMode
                 ? const Color(0xFFE53935)
                 : (rightPanelVisible ? appearance.accent : iconColor),

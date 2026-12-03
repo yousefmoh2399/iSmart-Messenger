@@ -337,8 +337,8 @@ class _GroupManagementScreenState
                 ),
                 decoration: InputDecoration(
                   hintText: _conversation.type == 'broadcast'
-                      ? 'اكتب اسم قناة البث...'
-                      : 'اكتب اسم المجموعة...',
+                      ? AppStrings.current('اكتب اسم قناة البث...')
+                      : AppStrings.current('اكتب اسم المجموعة...'),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
@@ -372,8 +372,8 @@ class _GroupManagementScreenState
                 ),
                 decoration: InputDecoration(
                   hintText: _conversation.type == 'broadcast'
-                      ? 'أضف وصفاً يوضح أهداف قناة البث...'
-                      : 'أضف وصفاً يوضح أهداف المجموعة...',
+                      ? AppStrings.current('أضف وصفاً يوضح أهداف قناة البث...')
+                      : AppStrings.current('أضف وصفاً يوضح أهداف المجموعة...'),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),

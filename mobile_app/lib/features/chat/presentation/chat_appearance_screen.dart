@@ -329,7 +329,7 @@ class _LiveChatPreview extends StatelessWidget {
                         ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        tooltip: isDark ? 'معاينة النهاري' : 'معاينة الليلي',
+                        tooltip: isDark ? AppStrings.current('معاينة النهاري') : AppStrings.current('معاينة الليلي'),
                         onPressed: onTogglePreviewDark,
                       ),
                     const SizedBox(width: 10),

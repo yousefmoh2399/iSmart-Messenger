@@ -1304,8 +1304,8 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       ),
                       decoration: InputDecoration(
                         hintText: _internalNote
-                            ? 'اكتب ملاحظة داخلية خاصة بفريق العمل...'
-                            : 'اكتب رداً أو تعليقاً على الطلب...',
+                            ? AppStrings.current('اكتب ملاحظة داخلية خاصة بفريق العمل...')
+                            : AppStrings.current('اكتب رداً أو تعليقاً على الطلب...'),
                         hintStyle: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant.withValues(
                             alpha: 0.7,
@@ -1769,9 +1769,9 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           hintText: switch (widget.ticketType) {
-                            TicketTypeTab.ticket => 'مثال: عطل في طابعة الفرع الرئيسي',
-                            TicketTypeTab.complaint => 'مثال: تأخر في استلام البضائع الأسبوعية',
-                            TicketTypeTab.suggestion => 'مثال: اقتراح نظام إلكتروني للأرشفة',
+                            TicketTypeTab.ticket => AppStrings.current('مثال: عطل في طابعة الفرع الرئيسي'),
+                            TicketTypeTab.complaint => AppStrings.current('مثال: تأخر في استلام البضائع الأسبوعية'),
+                            TicketTypeTab.suggestion => AppStrings.current('مثال: اقتراح نظام إلكتروني للأرشفة'),
                           },
                           prefixIcon: Icon(Icons.title_rounded, color: _themeColor, size: 20),
                           filled: true,

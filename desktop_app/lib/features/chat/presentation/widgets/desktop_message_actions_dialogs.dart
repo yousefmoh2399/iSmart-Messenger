@@ -1099,7 +1099,7 @@ class _DesktopMessageToTicketDialogState
                 TextField(
                   controller: _titleCtrl,
                   decoration: InputDecoration(
-                    labelText: _mode == 'ticket' ? 'عنوان التذكرة' : 'عنوان المهمة',
+                    labelText: _mode == 'ticket' ? AppStrings.current('عنوان التذكرة') : AppStrings.current('عنوان المهمة'),
                     filled: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),

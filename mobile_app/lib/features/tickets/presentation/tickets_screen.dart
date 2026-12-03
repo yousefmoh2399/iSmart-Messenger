@@ -1702,8 +1702,8 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
                                   hintText: ticketClosed
-                                      ? 'التذكرة مغلقة'
-                                      : 'رسالة...',
+                                      ? AppStrings.current('التذكرة مغلقة')
+                                      : AppStrings.current('رسالة...'),
                                   hintStyle: TextStyle(
                                     color: colorScheme.onSurfaceVariant,
                                   ),

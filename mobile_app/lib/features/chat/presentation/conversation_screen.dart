@@ -5091,10 +5091,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                               : Icons.lock_rounded),
                                     ),
                                     tooltip: _cachedAttachmentIds.contains(message.id)
-                                        ? 'فتح'
+                                        ? AppStrings.current('فتح')
                                         : (message.attachmentDownloadAllowed
-                                            ? 'تنزيل'
-                                            : 'عرض فقط'),
+                                            ? AppStrings.current('تنزيل')
+                                            : AppStrings.current('عرض فقط')),
                                   ),
                                   onTap: () => _openAttachment(message),
                                 );
@@ -8911,8 +8911,8 @@ class _MessageComposerState extends State<_MessageComposer> {
                                 if (isRecordingVoice)
                                   IconButton(
                                     tooltip: isVoicePaused
-                                        ? 'استئناف'
-                                        : 'إيقاف مؤقت',
+                                        ? AppStrings.current('استئناف')
+                                        : AppStrings.current('إيقاف مؤقت'),
                                     onPressed: enabled
                                         ? (isVoicePaused
                                             ? onResumeVoiceNote
@@ -8985,9 +8985,9 @@ class _MessageComposerState extends State<_MessageComposer> {
                                         decoration: InputDecoration(
                                           hintText: enabled
                                               ? (isEditing
-                                                  ? 'عدّل الرسالة...'
-                                                  : 'اكتب رسالة...')
-                                              : 'المحادثة للقراءة فقط',
+                                                  ? AppStrings.current('عدّل الرسالة...')
+                                                  : AppStrings.current('اكتب رسالة...'))
+                                              : AppStrings.current('المحادثة للقراءة فقط'),
                                           hintStyle: TextStyle(
                                             fontSize: 15.5,
                                             color: isDark

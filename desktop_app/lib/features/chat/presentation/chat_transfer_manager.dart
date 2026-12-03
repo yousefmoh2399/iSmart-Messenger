@@ -701,8 +701,8 @@ Future<void> showChatTransfers(BuildContext context) async {
                               tooltip:
                                   task.isRunning ||
                                       task.status == ChatTransferStatus.queued
-                                  ? 'إيقاف هذا الملف'
-                                  : 'إزالة من القائمة',
+                                  ? AppStrings.current('إيقاف هذا الملف')
+                                  : AppStrings.current('إزالة من القائمة'),
                               icon: const Icon(Icons.close),
                               onPressed: () =>
                                   task.isRunning ||

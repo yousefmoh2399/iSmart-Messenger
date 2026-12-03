@@ -1518,7 +1518,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                                 color: isDark ? Colors.white : const Color(0xFF0F172A),
                               ),
                               decoration: InputDecoration(
-                                hintText: isHeader ? 'عنوان العمود...' : '...',
+                                hintText: isHeader ? AppStrings.current('عنوان العمود...') : '...',
                                 hintStyle: TextStyle(
                                   color: isDark ? Colors.white24 : Colors.black26,
                                   fontSize: 12.5,

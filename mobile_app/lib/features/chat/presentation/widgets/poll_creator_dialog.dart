@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
@@ -302,8 +303,8 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                         ),
                         decoration: InputDecoration(
                           hintText: isChecklist
-                              ? 'مثال: مهام افتتاح الفرع اليومية...'
-                              : 'مثال: ما هو الموعد الأنسب للاجتماع القادم؟...',
+                              ? AppStrings.current('مثال: مهام افتتاح الفرع اليومية...')
+                              : AppStrings.current('مثال: ما هو الموعد الأنسب للاجتماع القادم؟...'),
                           hintStyle: TextStyle(
                             fontSize: 13,
                             color: textMutedColor.withValues(alpha: 0.8),

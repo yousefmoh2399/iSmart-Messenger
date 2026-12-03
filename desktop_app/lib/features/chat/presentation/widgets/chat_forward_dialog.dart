@@ -799,7 +799,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                             size: 20,
                             color: isDark ? Colors.white60 : Colors.black54,
                           ),
-                          tooltip: isExpanded ? 'طي الأعضاء' : 'عرض أعضاء القسم',
+                          tooltip: isExpanded ? AppStrings.current('طي الأعضاء') : AppStrings.current('عرض أعضاء القسم'),
                           onPressed: () {
                             setState(() {
                               if (isExpanded) {

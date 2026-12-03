@@ -348,8 +348,8 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       filled: true,
                       fillColor: searchBgColor,
                       hintText: _tabController.index == 0
-                          ? 'بحث في الأقسام...'
-                          : 'بحث بالاسم، الكود، القسم أو الفرع...',
+                          ? AppStrings.current('بحث في الأقسام...')
+                          : AppStrings.current('بحث بالاسم، الكود، القسم أو الفرع...'),
                       hintStyle: TextStyle(
                         fontSize: 12.5,
                         color: isDark ? Colors.white38 : Colors.black38,

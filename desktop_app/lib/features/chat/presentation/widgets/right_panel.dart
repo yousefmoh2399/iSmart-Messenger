@@ -921,7 +921,7 @@ class _FileTile extends StatelessWidget {
           ),
           trailing: IconButton(
             onPressed: allowDownload ? onDownload : null,
-            tooltip: allowDownload ? 'تنزيل' : 'عرض فقط',
+            tooltip: allowDownload ? AppStrings.current('تنزيل') : AppStrings.current('عرض فقط'),
             icon: Icon(
               allowDownload ? Icons.download_rounded : Icons.lock_rounded,
               size: 18,

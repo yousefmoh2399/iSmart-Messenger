@@ -511,9 +511,9 @@ class _ChatInputState extends State<ChatInput> {
                           decoration: InputDecoration(
                             hintText: widget.enabled
                                 ? (widget.isEditing
-                                      ? 'عدّل الرسالة...'
-                                      : 'اكتب رسالة...')
-                                : 'هذه المحادثة للقراءة فقط',
+                                      ? AppStrings.current('عدّل الرسالة...')
+                                      : AppStrings.current('اكتب رسالة...'))
+                                : AppStrings.current('هذه المحادثة للقراءة فقط'),
                             filled: true,
                             fillColor: colors.surface,
                             border: OutlineInputBorder(

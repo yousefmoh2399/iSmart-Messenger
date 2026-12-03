@@ -180,7 +180,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: controller,
                       autofocus: true,
                       decoration: InputDecoration(
-                        labelText: dialogContext.tr('عنوان API'),
+                        labelText: dialogContext.tr(AppStrings.current('عنوان API')),
                         hintText: 'http://172.17.100.253',
                       ),
                       onChanged: (_) {
@@ -442,7 +442,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       controller: _usernameController,
                       decoration: InputDecoration(
-                        labelText: context.tr('اسم المستخدم'),
+                        labelText: context.tr(AppStrings.current('اسم المستخدم')),
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       validator: (value) =>
@@ -455,7 +455,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: context.tr('كلمة المرور'),
+                        labelText: context.tr(AppStrings.current('كلمة المرور')),
                         prefixIcon: const Icon(Iconsax.lock),
                         suffixIcon: IconButton(
                           onPressed: () {

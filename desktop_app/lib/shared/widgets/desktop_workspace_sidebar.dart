@@ -215,10 +215,10 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
       if (onOpenUpdates != null)
         _DesktopWorkspaceIconButton(
           tooltip: hasPrepared
-              ? 'تحديث جاهز للتثبيت (اضغط لإعادة التشغيل)'
+              ? AppStrings.current('تحديث جاهز للتثبيت (اضغط لإعادة التشغيل)')
               : hasAvailable
-              ? 'يوجد تحديث جديد متاح للمنظومة'
-              : 'التحديثات',
+              ? AppStrings.current('يوجد تحديث جديد متاح للمنظومة')
+              : AppStrings.current('التحديثات'),
           icon: CupertinoIcons.arrow_down_circle,
           selectedIcon: CupertinoIcons.arrow_down_circle_fill,
           isDark: isDark,
@@ -228,8 +228,8 @@ class DesktopWorkspaceSidebar extends ConsumerWidget {
         ),
       _DesktopWorkspaceIconButton(
         tooltip: isDark
-            ? 'التبديل إلى الوضع الفاتح'
-            : 'التبديل إلى الوضع الداكن',
+            ? AppStrings.current('التبديل إلى الوضع الفاتح')
+            : AppStrings.current('التبديل إلى الوضع الداكن'),
         icon: isDark
             ? CupertinoIcons.moon_stars_fill
             : CupertinoIcons.sun_max_fill,

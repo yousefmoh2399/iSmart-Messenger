@@ -157,7 +157,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
               _isGridView ? CupertinoIcons.list_bullet : CupertinoIcons.square_grid_2x2,
               size: 20,
             ),
-            tooltip: _isGridView ? 'عرض كقائمة' : 'عرض كشبكة',
+            tooltip: _isGridView ? AppStrings.current('عرض كقائمة') : AppStrings.current('عرض كشبكة'),
             onPressed: () {
               HapticFeedback.selectionClick();
               setState(() => _isGridView = !_isGridView);
