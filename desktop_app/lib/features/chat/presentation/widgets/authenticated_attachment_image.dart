@@ -18,6 +18,7 @@ class AuthenticatedAttachmentImage extends ConsumerStatefulWidget {
     this.fit = BoxFit.cover,
     this.width,
     this.height,
+    this.isFullScreen = false,
     this.placeholder,
     this.errorFallback,
   });
@@ -26,6 +27,7 @@ class AuthenticatedAttachmentImage extends ConsumerStatefulWidget {
   final BoxFit fit;
   final double? width;
   final double? height;
+  final bool isFullScreen;
   final Widget? placeholder;
   final Widget? errorFallback;
 
@@ -122,9 +124,12 @@ class _AuthenticatedAttachmentImageState
         final isAnimated = _isAnimated(widget.message, bytes);
         final dpr = MediaQuery.devicePixelRatioOf(context)
             .clamp(1.0, legacyRendering ? 1.25 : 2.0);
+        final maxDecodeSide = legacyRendering
+            ? (widget.isFullScreen ? 2048 : 384)
+            : 800;
         final targetW = legacyRendering
-            ? 384
-            : isAnimated
+            ? maxDecodeSide
+            : isAnimated || widget.isFullScreen
             ? null
             : ((widget.width ?? 400) * dpr).round().clamp(1, 800);
         final original = MemoryImage(bytes);
@@ -133,7 +138,7 @@ class _AuthenticatedAttachmentImageState
             : ResizeImage(
                 original,
                 width: targetW,
-                height: legacyRendering ? 384 : 800,
+                height: maxDecodeSide,
                 policy: ResizeImagePolicy.fit,
               );
         return Image(

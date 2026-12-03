@@ -4392,6 +4392,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                   AuthenticatedAttachmentImage(
                                                     message: message,
                                                     fit: BoxFit.contain,
+                                                    isFullScreen: true,
                                                   ),
                                             ),
                                           ),
@@ -6604,6 +6605,7 @@ class _FullscreenImageViewerState extends State<_FullscreenImageViewer> {
                     child: AuthenticatedAttachmentImage(
                       message: widget.images[index],
                       fit: BoxFit.contain,
+                      isFullScreen: true,
                     ),
                   ),
                 ),

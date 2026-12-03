@@ -392,6 +392,7 @@ Future<void> _showImagePreview(
               child: AuthenticatedAttachmentImage(
                 message: message,
                 fit: BoxFit.contain,
+                isFullScreen: true,
               ),
             ),
           ),
