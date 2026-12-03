@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/app_strings.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/models/managed_user.dart';
 import '../../../shared/providers/providers.dart';
@@ -515,25 +516,25 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
                 Icons.delete_outline_rounded,
                 color: Color(0xFFB91C1C),
               ),
-              title: const Text(
-                'حذف المحادثة من قائمتي',
+              title: Text(
+                context.tr('حذف المحادثة من قائمتي'),
                 style: TextStyle(color: Color(0xFFB91C1C)),
               ),
-              subtitle: const Text('إزالة المحادثة ورسائلها من حسابك فقط'),
+              subtitle: Text(context.tr('إزالة المحادثة ورسائلها من حسابك فقط')),
               onTap: () => Navigator.of(context).pop('self'),
             ),
             ListTile(
               leading: const Icon(Icons.layers_clear_outlined),
-              title: const Text('مسح الرسائل عندي فقط'),
-              subtitle: const Text(
-                'تظل المحادثة في القائمة لكن بدون الرسائل القديمة',
+              title: Text(context.tr('مسح الرسائل عندي فقط')),
+              subtitle: Text(
+                context.tr('تظل المحادثة في القائمة لكن بدون الرسائل القديمة'),
               ),
               onTap: () => Navigator.of(context).pop('clear'),
             ),
             if (conversation.type != 'direct')
               ListTile(
                 leading: const Icon(Icons.logout_rounded),
-                title: const Text('مغادرة المجموعة'),
+                title: Text(context.tr('مغادرة المجموعة')),
                 onTap: () => Navigator.of(context).pop('leave'),
               ),
             if (canDeleteForEveryone)
@@ -542,11 +543,11 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
                   Icons.delete_forever_rounded,
                   color: Color(0xFFB91C1C),
                 ),
-                title: const Text(
-                  'حذف نهائي للجميع',
+                title: Text(
+                  context.tr('حذف نهائي للجميع'),
                   style: TextStyle(color: Color(0xFFB91C1C)),
                 ),
-                subtitle: const Text('يحذف المحادثة بالكامل من كل الأطراف'),
+                subtitle: Text(context.tr('يحذف المحادثة بالكامل من كل الأطراف')),
                 onTap: () => Navigator.of(context).pop('global'),
               ),
           ],
@@ -576,7 +577,9 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('تم مسح الرسائل بنجاح')));
+          ).showSnackBar(
+            SnackBar(content: Text(context.tr('تم مسح الرسائل بنجاح'))),
+          );
         }
         return;
       }
@@ -589,19 +592,19 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            title: const Text('حذف المحادثة'),
-            content: const Text('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟'),
+            title: Text(context.tr('حذف المحادثة')),
+            content: Text(context.tr('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('إلغاء'),
+                child: Text(context.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFB91C1C),
                 ),
-                child: const Text('حذف'),
+                child: Text(context.tr('حذف')),
               ),
             ],
           ),
@@ -613,7 +616,7 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
           _selectConversation(null);
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم حذف المحادثة من قائمتك')),
+          SnackBar(content: Text(context.tr('تم حذف المحادثة من قائمتك'))),
         );
         return;
       }
@@ -628,25 +631,25 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
             ),
             title: Text(
               conversation.type == 'direct'
-                  ? 'تأكيد الحذف النهائي للطرفين'
-                  : 'تأكيد الحذف النهائي للجميع',
+                  ? context.tr('تأكيد الحذف النهائي للطرفين')
+                  : context.tr('تأكيد الحذف النهائي للجميع'),
             ),
             content: Text(
               conversation.type == 'direct'
-                  ? 'سيتم حذف المحادثة ورسائلها نهائيًا عندك وعند الطرف الآخر.'
-                  : 'سيتم حذف المحادثة ورسائلها نهائيًا للجميع.',
+                  ? context.tr('سيتم حذف المحادثة ورسائلها نهائيًا عندك وعند الطرف الآخر.')
+                  : context.tr('سيتم حذف المحادثة ورسائلها نهائيًا للجميع.'),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('إلغاء'),
+                child: Text(context.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFB91C1C),
                 ),
-                child: const Text('حذف نهائي'),
+                child: Text(context.tr('حذف نهائي')),
               ),
             ],
           ),
@@ -664,7 +667,9 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
         }
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم الحذف النهائي بنجاح')));
+        ).showSnackBar(
+          SnackBar(content: Text(context.tr('تم الحذف النهائي بنجاح'))),
+        );
       }
     } catch (error) {
       if (!mounted) return;

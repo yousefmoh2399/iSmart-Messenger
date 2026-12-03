@@ -197,6 +197,38 @@ class AppStrings {
     'إدارة الشات': 'Chat administration',
     'بحث': 'Search',
     'إغلاق اللوحة': 'Close panel',
+    'حذف المحادثة من قائمتي': 'Remove conversation from my list',
+    'إزالة المحادثة ورسائلها من حسابك فقط':
+        'Remove this conversation and its messages from your account only',
+    'مسح الرسائل عندي فقط': 'Clear messages for me only',
+    'تظل المحادثة في القائمة لكن بدون الرسائل القديمة':
+        'Keep the conversation but clear its old messages',
+    'مغادرة المجموعة': 'Leave group',
+    'حذف نهائي للجميع': 'Delete permanently for everyone',
+    'سيتم حذف كل الرسائل والمحادثة نهائيًا من كل الأطراف':
+        'The conversation and all messages will be permanently deleted for everyone',
+    'يحذف المحادثة بالكامل من كل الأطراف':
+        'Delete the conversation for everyone',
+    'حذف المحادثة': 'Delete conversation',
+    'هل أنت متأكد من حذف هذه المحادثة من قائمتك؟':
+        'Are you sure you want to remove this conversation from your list?',
+    'حذف': 'Delete',
+    'تم حذف المحادثة من قائمتك': 'Conversation removed from your list',
+    'تم مسح الرسائل بنجاح': 'Messages cleared successfully',
+    'تمت مغادرة المجموعة': 'You left the group',
+    'تأكيد الحذف النهائي للطرفين': 'Confirm permanent deletion for both people',
+    'تأكيد الحذف النهائي للجميع': 'Confirm permanent deletion for everyone',
+    'سيتم حذف المحادثة ورسائلها نهائيًا عندك وعند الطرف الآخر.':
+        'The conversation and its messages will be permanently deleted for you and the other person.',
+    'سيتم حذف المحادثة ورسائلها نهائيًا للجميع.':
+        'The conversation and its messages will be permanently deleted for everyone.',
+    'حذف نهائي': 'Delete permanently',
+    'تم الحذف النهائي بنجاح': 'Permanently deleted',
+    'هل تريد تسجيل الخروج من التطبيق الآن؟': 'Do you want to sign out now?',
+    'تم تنفيذ العملية بالفعل': 'This action has already been completed',
+    'تم إلغاء كتم الإشعارات': 'Notifications unmuted',
+    'تم كتم إشعارات المحادثة': 'Conversation notifications muted',
+    'تعذّر فتح المحادثة من الإشعار': 'Could not open the conversation from the notification',
   };
 
   static String text(BuildContext context, String arabic) {
