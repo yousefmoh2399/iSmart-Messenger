@@ -2271,4 +2271,7 @@ const Map<String, String> generatedEnglish = {
   "تحديث حالة": "Status update",
   "تغيير الإسناد": "Assignment changed",
   "تم إنشاء التذكرة": "Ticket created",
+  "الثيمات 🎨": "Themes 🎨",
+  "الخلفيات 🖼️": "Wallpapers 🖼️",
+  "تخصيص يدوي 🛠️": "Custom layout 🛠️",
 };
