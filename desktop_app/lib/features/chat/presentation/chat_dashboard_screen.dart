@@ -1530,7 +1530,7 @@ class _ShortcutChip extends StatelessWidget {
               text: label,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            TextSpan(text: '  $hint'),
+            TextSpan(text: '  ${AppStrings.text(context, hint)}'),
           ],
         ),
       ),
