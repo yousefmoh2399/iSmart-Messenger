@@ -7,6 +7,9 @@ class AppStrings {
 
   static const _english = <String, String>{
     'إعدادات الخادم': 'Server settings',
+    'جارٍ تجهيز التطبيق...': 'Preparing the app...',
+    'فشل تهيئة التطبيق.': 'The app could not start.',
+    'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
     'تحديد عنوان خادم المؤسسة للربط': 'Set the organization server address',
     'عنوان الخادم API': 'Server API address',
     'استخدم الدومين أو العنوان الخاص بالسيرفر. إذا كتبت IP فقط سيتم استكمال http تلقائياً.':

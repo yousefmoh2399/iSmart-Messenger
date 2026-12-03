@@ -14,6 +14,7 @@ import 'package:lottie/lottie.dart';
 
 import '../core/config/app_config.dart';
 import '../core/settings/app_language_controller.dart';
+import '../core/localization/app_strings.dart';
 import '../core/settings/user_preferences.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -1462,7 +1463,7 @@ class _LoadingScreen extends StatelessWidget {
           children: [
             const AppLoadingIndicator(size: 28),
             const SizedBox(height: 16),
-            Text(message),
+            Text(AppStrings.text(context, message)),
           ],
         ),
       ),

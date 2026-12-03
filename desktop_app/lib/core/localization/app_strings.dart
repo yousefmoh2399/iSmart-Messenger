@@ -7,6 +7,10 @@ class AppStrings {
 
   static const _english = <String, String>{
     'إعدادات الخادم': 'Server settings',
+    'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
+    'فشل تهيئة التطبيق. افتح إعدادات الخادم ثم حاول مرة أخرى.':
+        'The app could not start. Open server settings and try again.',
+    'فشل تهيئة التطبيق.': 'The app could not start.',
     'عنوان API': 'API address',
     'سيتم فحص الاتصال بالخادم قبل حفظ العنوان.':
         'The server connection will be checked before saving the address.',
