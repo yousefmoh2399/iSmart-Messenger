@@ -129,7 +129,7 @@ class AppDownloadProgressBanner extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppText(
-                      'جاري تنزيل ${fileName ?? 'الملف'}',
+                      'جاري تنزيل ${fileName ?? AppStrings.current('الملف')}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(

@@ -1,10 +1,28 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile_app/core/localization/app_strings.dart';
+import 'package:mobile_app/core/utils/formatters.dart';
 
 void main() {
   final originalLanguage = AppStrings.currentLanguageCode;
 
   tearDown(() => AppStrings.currentLanguageCode = originalLanguage);
+
+  test(
+    'switching languages updates time and mobile chat labels immediately',
+    () async {
+      await initializeDateFormatting('ar');
+      final date = DateTime(2026, 12, 3, 14, 15);
+      AppStrings.currentLanguageCode = 'ar';
+      expect(appDateFormat('MMM').format(date), isNot('Dec'));
+      expect(AppStrings.current('إرسال فوري'), 'إرسال فوري');
+      AppStrings.currentLanguageCode = 'en';
+      expect(appDateFormat('MMM').format(date), 'Dec');
+      expect(formatEgyptTime(date), matches(r'(AM|PM)$'));
+      expect(AppStrings.current('إرسال فوري'), 'Send now');
+      expect(AppStrings.current('مرحباً، أحمد'), 'Hello, أحمد');
+    },
+  );
 
   test('English translates system monitor and admin count templates', () {
     AppStrings.currentLanguageCode = 'en';
@@ -17,7 +35,10 @@ void main() {
       AppStrings.current('سجل المشاكل والأخطاء (3)'),
       'Issue and error log (3)',
     );
-    expect(AppStrings.current('توليد 12 حساب الآن'), 'Generate 12 accounts now');
+    expect(
+      AppStrings.current('توليد 12 حساب الآن'),
+      'Generate 12 accounts now',
+    );
     expect(AppStrings.current('آخر تحديث: اليوم'), 'Last updated: اليوم');
     expect(AppStrings.current('المدير: أحمد علي'), 'Manager: أحمد علي');
     expect(AppStrings.current('تحديد الكل (7)'), 'Select all (7)');

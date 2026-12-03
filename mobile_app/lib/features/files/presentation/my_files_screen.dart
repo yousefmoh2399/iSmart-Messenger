@@ -2116,7 +2116,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: AppText(
-                    'جار إرسال ${_printingFileName ?? 'الملف'} للطباعة...',
+                    'جار إرسال ${_printingFileName ?? AppStrings.current('الملف')} للطباعة...',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -2136,7 +2136,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            AppText('إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
+            AppText('إرسال ${_sendingFileName ?? AppStrings.current('الملف')} إلى الكمبيوتر',
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             LinearProgressIndicator(
@@ -2172,7 +2172,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               Icon(Icons.send_rounded, size: 18, color: colorScheme.primary),
               const SizedBox(width: 10),
               Expanded(child: AppText(
-                'جار إرسال ${_sendingChatFileName ?? 'الملف'} إلى الشات...',
+                'جار إرسال ${_sendingChatFileName ?? AppStrings.current('الملف')} إلى الشات...',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
               )),
             ]),
@@ -2842,7 +2842,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                                     color: colorScheme.primary),
                                 const SizedBox(width: 10),
                                 Expanded(child: AppText(
-                                  'إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
+                                  'إرسال ${_sendingFileName ?? AppStrings.current('الملف')} إلى الكمبيوتر',
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w700),

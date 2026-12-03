@@ -1,10 +1,10 @@
+import 'package:mobile_app/core/utils/formatters.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 import '../models/workspace_doc.dart';
 import 'widgets/workspace_block_widgets.dart';
 import 'workspace_controller.dart';
@@ -459,12 +459,12 @@ class _WorkspaceDocEditorScreenState
                 _buildInfoRow('التصنيف', _doc.category, CupertinoIcons.tag),
                 _buildInfoRow(
                   'تاريخ الإنشاء',
-                  DateFormat('d MMM yyyy - hh:mm a', 'ar').format(_doc.createdAt),
+                  appDateFormat('d MMM yyyy - hh:mm a').format(_doc.createdAt),
                   CupertinoIcons.calendar,
                 ),
                 _buildInfoRow(
                   'آخر تعديل',
-                  DateFormat('d MMM yyyy - hh:mm a', 'ar').format(_doc.updatedAt),
+                  appDateFormat('d MMM yyyy - hh:mm a').format(_doc.updatedAt),
                   CupertinoIcons.time,
                 ),
                 const SizedBox(height: 18),
@@ -845,7 +845,7 @@ class _WorkspaceDocEditorScreenState
                                         ),
                                         const SizedBox(width: 4),
                                         AppText(
-                                          'آخر تعديل: ${DateFormat('d MMM - hh:mm a', 'ar').format(_doc.updatedAt)}',
+                                          'آخر تعديل: ${appDateFormat('d MMM - hh:mm a').format(_doc.updatedAt)}',
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,

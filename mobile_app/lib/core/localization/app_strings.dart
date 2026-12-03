@@ -11,8 +11,24 @@ class AppStrings {
   static String currentLanguageCode = 'ar';
   static const _translationCacheLimit = 4096;
   static final _translationCache = <String, String>{};
+  static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    "محتوى محمي: غير مسموح بإعادة التوجيه": "Protected content: forwarding is disabled",
+    "ابحث بالاسم أو اسم المستخدم...": "Search by name or username...",
+    "الملف": "the file",
+    "المرفق": "the attachment",
+    "الصورة": "the image",
+    "جهاز على الشبكة": "a device on the network",
+    "مستخدم النظام": "iSmart user",
+    "مهم: لو اخترت \"اختيار المكان\" فسيبدأ الاستلام أولًا، وبعد اكتمال التنزيل سيظهر لك حفظ النظام لاختيار المكان النهائي.": "If you choose “Choose location,” the file downloads first. Your device then asks where to save it.",
+    "تم ضبط تذكير لهذه الرسالة": "Reminder set for this message",
+    "اضغط مطوّلاً للتسجيل": "Hold to record",
+    "يمكنك تمييز أي رسالة بالضغط المطوّل عليها واختيار \"إضافة إلى المفضلة\"": "Touch and hold a message, then choose “Add to favorites.”",
+    "بحث في الأعضاء...": "Search members...",
+    "بحث بالاسم أو اسم المستخدم...": "Search by name or username...",
+    "إرسال فوري": "Send now",
+    "اضغط مطوّلاً على أي رسالة داخل المحادثة واختر \"تذكير بهذه الرسالة\" ليصلك إشعار في الوقت المحدد.": "Touch and hold a message and choose “Remind me” to get a notification at the selected time.",
     'إعدادات الخادم': 'Server settings',
     'جارٍ تجهيز التطبيق...': 'Preparing the app...',
     'فشل تهيئة التطبيق.': 'The app could not start.',
@@ -277,6 +293,10 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final exact = _english[arabic] ?? generatedEnglish[arabic];
+    if (exact != null) return exact;
+    if (!_arabicScript.hasMatch(arabic)) return arabic;
+
     final cached = _translationCache[arabic];
     if (cached != null) return cached;
 
@@ -336,10 +356,7 @@ class AppStrings {
     if (arabic.startsWith('فرع ')) {
       return 'Branch ${arabic.substring('فرع '.length)}';
     }
-    return _english[arabic] ??
-        generatedEnglish[arabic] ??
-        _translateGeneratedTemplate(arabic) ??
-        arabic;
+    return _translateGeneratedTemplate(arabic) ?? arabic;
   }
 }
 
@@ -380,9 +397,20 @@ final _generatedTemplatePatterns = generatedEnglishTemplates.map((entry) {
 }).toList()
   ..sort((a, b) => b.sourceLength.compareTo(a.sourceLength));
 
+final _templatesByInitial = <int, List<_GeneratedTemplatePattern>>{};
+
 String? _translateGeneratedTemplate(String source) {
-  if (!RegExp(r'[\u0600-\u06FF]').hasMatch(source)) return null;
-  for (final template in _generatedTemplatePatterns) {
+  final initial = source.codeUnitAt(0);
+  if (_templatesByInitial.length >= 64 &&
+      !_templatesByInitial.containsKey(initial)) {
+    _templatesByInitial.remove(_templatesByInitial.keys.first);
+  }
+  final candidates = _templatesByInitial.putIfAbsent(initial, () {
+    return _generatedTemplatePatterns.where((template) {
+      return template.prefix.isEmpty || template.prefix.codeUnitAt(0) == initial;
+    }).toList(growable: false);
+  });
+  for (final template in candidates) {
     if (template.prefix.isNotEmpty && !source.startsWith(template.prefix)) {
       continue;
     }

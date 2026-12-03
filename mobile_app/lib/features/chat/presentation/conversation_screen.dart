@@ -751,9 +751,15 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   Future<void> _restoreDraft() async {
-    final draft = await _draftStore.load(widget.conversation.id);
-    if (!mounted || draft == null || draft.isEmpty) return;
+    final targetConversationId = widget.conversation.id;
+    final draft = await _draftStore.load(targetConversationId);
+    if (!mounted || draft == null || draft.isEmpty ||
+        widget.conversation.id != targetConversationId ||
+        _messageController.text.isNotEmpty) {
+      return;
+    }
     _restoringDraft = true;
+    _lastDraftValue = (targetConversationId, draft);
     _messageController.value = TextEditingValue(
       text: draft,
       selection: TextSelection.collapsed(offset: draft.length),
@@ -761,11 +767,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _restoringDraft = false;
   }
 
+  (String, String)? _lastDraftValue;
+
   void _onMessageDraftChanged() {
     if (_restoringDraft) return;
-    unawaited(
-      _draftStore.save(widget.conversation.id, _messageController.text),
-    );
+    final draft = (widget.conversation.id, _messageController.text);
+    if (_lastDraftValue == draft) return;
+    _lastDraftValue = draft;
+    unawaited(_draftStore.save(draft.$1, draft.$2));
   }
 
   void _onMessageTextChanged() {
@@ -790,10 +799,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         final query = mentionMatch.group(1)!;
         final lowerQuery = query.toLowerCase();
         nextMentionQuery = query;
-        nextMentionResults = _data.members.where((m) {
-          return m.displayName.toLowerCase().contains(lowerQuery) ||
-              m.username.toLowerCase().contains(lowerQuery);
-        }).toList();
+        if (_mentionQuery != nextMentionQuery) {
+          nextMentionResults = _data.members.where((m) {
+            return m.displayName.toLowerCase().contains(lowerQuery) ||
+                m.username.toLowerCase().contains(lowerQuery);
+          }).toList();
+        }
       }
     }
 
@@ -1003,7 +1014,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           leading: const Icon(CupertinoIcons.timer, size: 20, color: Color(0xFF007AFF)),
                           title: const AppText('بعد 30 دقيقة', style: TextStyle(fontSize: 14)),
                           trailing: AppText(
-                            DateFormat('hh:mm a', 'ar').format(now.add(const Duration(minutes: 30))),
+                            appDateFormat('hh:mm a').format(now.add(const Duration(minutes: 30))),
                             style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : Colors.black45),
                           ),
                           onTap: () {
@@ -1017,7 +1028,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           leading: const Icon(CupertinoIcons.clock, size: 20, color: Color(0xFF007AFF)),
                           title: const AppText('بعد ساعة واحدة', style: TextStyle(fontSize: 14)),
                           trailing: AppText(
-                            DateFormat('hh:mm a', 'ar').format(now.add(const Duration(hours: 1))),
+                            appDateFormat('hh:mm a').format(now.add(const Duration(hours: 1))),
                             style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : Colors.black45),
                           ),
                           onTap: () {
@@ -2732,7 +2743,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: AppText(
-              'تم حفظ ${message.fileName ?? (message.isImageMessage ? 'الصورة' : 'المرفق')} بنجاح في $savedFolder',
+              'تم حفظ ${message.fileName ?? (message.isImageMessage ? AppStrings.current('الصورة') : AppStrings.current('المرفق'))} بنجاح في $savedFolder',
             ),
           ),
         );
@@ -3349,7 +3360,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }..removeWhere((id) => id == null || id.isEmpty);
     return messages.where((message) {
       if (message.isDeleted || message.id.startsWith('temp_') ||
-          !message.hasAttachment || !message.attachmentDownloadAllowed) return false;
+          !message.hasAttachment || !message.attachmentDownloadAllowed) {
+        return false;
+      }
       return _selectedMessageIds.contains(message.id) || (message.isImageMessage &&
           albumIds.contains(message.metadata?['mediaGroupId']?.toString()));
     }).toList();

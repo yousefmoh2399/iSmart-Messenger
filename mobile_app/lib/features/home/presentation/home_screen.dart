@@ -136,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppText(
-                            'مرحباً، ${user?.fullName ?? user?.username ?? 'مستخدم النظام'}',
+                            'مرحباً، ${user?.fullName ?? user?.username ?? AppStrings.current('مستخدم النظام')}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 18,

@@ -4,7 +4,6 @@ import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/providers/providers.dart';
@@ -200,14 +199,14 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final scheduledDay = DateTime(dt.year, dt.month, dt.day);
-    final timeStr = DateFormat('hh:mm a', 'ar').format(dt);
+    final timeStr = appDateFormat('hh:mm a').format(dt);
 
     if (scheduledDay == today) {
       return 'اليوم الساعة $timeStr';
     } else if (scheduledDay == today.add(const Duration(days: 1))) {
       return 'غداً الساعة $timeStr';
     } else {
-      final dateStr = DateFormat('yyyy/MM/dd', 'ar').format(dt);
+      final dateStr = appDateFormat('yyyy/MM/dd').format(dt);
       return '$dateStr الساعة $timeStr';
     }
   }

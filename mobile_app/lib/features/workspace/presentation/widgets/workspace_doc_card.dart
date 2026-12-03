@@ -1,8 +1,8 @@
+import 'package:mobile_app/core/utils/formatters.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import '../../models/workspace_doc.dart';
 
 class WorkspaceDocCard extends StatelessWidget {
@@ -34,12 +34,12 @@ class WorkspaceDocCard extends StatelessWidget {
       return diff.inMinutes <= 1 ? 'الآن' : 'منذ ${diff.inMinutes} د';
     }
     if (diff.inHours < 24 && dt.day == now.day) {
-      return DateFormat('hh:mm a', 'ar').format(dt);
+      return appDateFormat('hh:mm a').format(dt);
     }
     if (diff.inDays == 1) {
       return 'أمس';
     }
-    return DateFormat('d MMM', 'ar').format(dt);
+    return appDateFormat('d MMM').format(dt);
   }
 
   List<Color> _resolveCoverGradient(String coverHex) {

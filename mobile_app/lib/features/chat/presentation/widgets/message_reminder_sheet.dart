@@ -1,3 +1,4 @@
+import 'package:mobile_app/core/utils/formatters.dart';
 import 'dart:async';
 import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:convert';
@@ -7,7 +8,6 @@ import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../shared/providers/providers.dart';
@@ -417,14 +417,14 @@ String formatReminderDateTime(DateTime dt) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final targetDay = DateTime(dt.year, dt.month, dt.day);
-  final timeStr = DateFormat('hh:mm a', 'ar').format(dt);
+  final timeStr = appDateFormat('hh:mm a').format(dt);
 
   if (targetDay == today) {
     return 'اليوم الساعة $timeStr';
   } else if (targetDay == today.add(const Duration(days: 1))) {
     return 'غداً الساعة $timeStr';
   } else {
-    final dateStr = DateFormat('yyyy/MM/dd', 'ar').format(dt);
+    final dateStr = appDateFormat('yyyy/MM/dd').format(dt);
     return '$dateStr الساعة $timeStr';
   }
 }
@@ -641,7 +641,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                           icon: CupertinoIcons.timer,
                           iconColor: const Color(0xFF34C759),
                           title: 'بعد 15 دقيقة',
-                          trailingText: DateFormat('hh:mm a', 'ar')
+                          trailingText: appDateFormat('hh:mm a')
                               .format(now.add(const Duration(minutes: 15))),
                           onTap: () =>
                               selectTime(now.add(const Duration(minutes: 15))),
@@ -651,7 +651,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                           icon: CupertinoIcons.timer,
                           iconColor: const Color(0xFF007AFF),
                           title: 'بعد 30 دقيقة',
-                          trailingText: DateFormat('hh:mm a', 'ar')
+                          trailingText: appDateFormat('hh:mm a')
                               .format(now.add(const Duration(minutes: 30))),
                           onTap: () =>
                               selectTime(now.add(const Duration(minutes: 30))),
@@ -661,7 +661,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                           icon: CupertinoIcons.clock_fill,
                           iconColor: const Color(0xFF5856D6),
                           title: 'بعد ساعة واحدة',
-                          trailingText: DateFormat('hh:mm a', 'ar')
+                          trailingText: appDateFormat('hh:mm a')
                               .format(now.add(const Duration(hours: 1))),
                           onTap: () =>
                               selectTime(now.add(const Duration(hours: 1))),
@@ -671,7 +671,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                           icon: CupertinoIcons.clock,
                           iconColor: const Color(0xFFFF9500),
                           title: 'بعد 3 ساعات',
-                          trailingText: DateFormat('hh:mm a', 'ar')
+                          trailingText: appDateFormat('hh:mm a')
                               .format(now.add(const Duration(hours: 3))),
                           onTap: () =>
                               selectTime(now.add(const Duration(hours: 3))),
