@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/config/app_config.dart';
+import '../core/settings/app_language_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../features/auth/presentation/auth_controller.dart';
@@ -37,6 +38,8 @@ class WorkplaceMobileApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final languageCode =
+        ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final chatPreferences = ref.watch(currentChatPreferencesProvider);
@@ -44,7 +47,7 @@ class WorkplaceMobileApp extends ConsumerWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'iSmart Messenger',
-      locale: const Locale('ar'),
+      locale: Locale(languageCode),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

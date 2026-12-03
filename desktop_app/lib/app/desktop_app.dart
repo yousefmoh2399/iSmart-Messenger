@@ -13,6 +13,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:lottie/lottie.dart';
 
 import '../core/config/app_config.dart';
+import '../core/settings/app_language_controller.dart';
 import '../core/settings/user_preferences.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -50,6 +51,8 @@ class WorkplaceDesktopApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final languageCode =
+        ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final platformBrightness =
@@ -66,7 +69,7 @@ class WorkplaceDesktopApp extends ConsumerWidget {
       scrollBehavior: const AppDesktopScrollBehavior(),
       debugShowCheckedModeBanner: false,
       title: "iSmart Messenger",
-      locale: const Locale('ar'),
+      locale: Locale(languageCode),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -81,7 +84,9 @@ class WorkplaceDesktopApp extends ConsumerWidget {
         final content = child ?? const SizedBox.shrink();
         if (web_bridge.isElectron()) {
           return Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: languageCode == 'ar'
+                ? TextDirection.rtl
+                : TextDirection.ltr,
             child: Padding(
               padding: const EdgeInsets.only(top: 34),
               child: web_bridge.usesSoftwareRendering()
