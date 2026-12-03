@@ -218,10 +218,10 @@ class _MobilePrinterMonitoringScreenState
 
     return '''
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${AppStrings.currentLanguageCode == 'en' ? 'ltr' : 'rtl'}" lang="${AppStrings.currentLanguageCode}">
 <head>
 <meta charset="utf-8">
-<title>اختبار الطابعة الحرارية</title>
+<title>${AppStrings.current('اختبار الطابعة الحرارية')}</title>
 <style>
   @page {
     size: 80mm auto;
@@ -337,30 +337,30 @@ class _MobilePrinterMonitoringScreenState
 <body>
   <div class="receipt-header">
     <div class="brand-title">iSmart Messenger</div>
-    <div class="brand-sub">نظام إدارة ومراقبة الطابعات الذكية</div>
-    <div class="receipt-title">ورقة اختبار حرارية فورية</div>
+    <div class="brand-sub">${AppStrings.current('نظام إدارة ومراقبة الطابعات الذكية')}</div>
+    <div class="receipt-title">${AppStrings.current('ورقة اختبار حرارية فورية')}</div>
   </div>
 
   <div class="data-grid">
-    <div class="data-row"><span class="k">الطابعة:</span><span class="v">$printerName</span></div>
-    <div class="data-row"><span class="k">عنوان IP:</span><span class="v">$ipAddress</span></div>
-    <div class="data-row"><span class="k">الفرع:</span><span class="v">$branchName</span></div>
-    <div class="data-row"><span class="k">الحالة الذكية:</span><span class="v">${smartStatus.label}</span></div>
-    <div class="data-row"><span class="k">العداد الإجمالي:</span><span class="v">$totalPages ورقة</span></div>
-    <div class="data-row"><span class="k">تاريخ الاختبار:</span><span class="v">$timestampStr</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('الطابعة:')}</span><span class="v">$printerName</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('عنوان IP:')}</span><span class="v">$ipAddress</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('الفرع:')}</span><span class="v">$branchName</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('الحالة الذكية:')}</span><span class="v">${AppStrings.current(smartStatus.label)}</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('العداد الإجمالي:')}</span><span class="v">$totalPages ${AppStrings.current('ورقة')}</span></div>
+    <div class="data-row"><span class="k">${AppStrings.current('تاريخ الاختبار:')}</span><span class="v">$timestampStr</span></div>
   </div>
 
   <div class="dash-sep"></div>
 
   <div class="test-box">
-    <div class="test-title">[ فحص محاذاة وجودة الرأس الحراري ]</div>
+    <div class="test-title">[ ${AppStrings.current('فحص محاذاة وجودة الرأس الحراري')} ]</div>
     <div class="test-sample">
       0123456789 - ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>
-      أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ<br>
+      ${AppStrings.currentLanguageCode == 'en' ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ'}<br>
       !@#\$%^&*()_+=-[]{};':",./&lt;&gt;?
     </div>
     <div class="solid-bar"></div>
-    <div class="bar-caption">فحص كثافة الحبر والخطوط الحرارية 100%</div>
+    <div class="bar-caption">${AppStrings.current('فحص كثافة الحبر والخطوط الحرارية 100%')}</div>
   </div>
 
   <div class="status-verdict">
@@ -368,7 +368,7 @@ class _MobilePrinterMonitoringScreenState
   </div>
 
   <div class="receipt-footer">
-    تم إصدار ورقة الفحص بنجاح بنقرة واحدة من التطبيق<br>
+    ${AppStrings.current('تم إصدار ورقة الفحص بنجاح بنقرة واحدة من التطبيق')}<br>
     iSmart Unified Print Subsystem
   </div>
 </body>
