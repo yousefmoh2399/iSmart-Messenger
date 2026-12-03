@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,12 +74,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تحديث الصورة الشخصية بنجاح')),
+        const SnackBar(content: AppText('تم تحديث الصورة الشخصية بنجاح')),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
+        SnackBar(content: AppText(error.toString())),
       );
     } finally {
       if (mounted) {
@@ -144,13 +145,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  const AppText(
                     'مجلدات الحفظ والتخزين',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  AppText(
                     'تخصيص أماكن حفظ المستندات والملفات على جهازك',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -239,12 +240,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 5),
-          Text(
+          AppText(
             path,
             style: TextStyle(
               fontSize: 11.5,
@@ -264,7 +265,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('اختيار مجلد'),
+                child: const AppText('اختيار مجلد'),
               ),
               if (isCustom) ...[
                 const SizedBox(width: 8),
@@ -273,7 +274,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   style: TextButton.styleFrom(
                     textStyle: const TextStyle(fontSize: 12),
                   ),
-                  child: const Text('استعادة الافتراضي'),
+                  child: const AppText('استعادة الافتراضي'),
                 ),
               ],
             ],
@@ -302,7 +303,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (!mounted) return;
       if (!result.isConnected) {
         ScaffoldMessenger.of(this.context)
-            .showSnackBar(SnackBar(content: Text(result.message)));
+            .showSnackBar(SnackBar(content: AppText(result.message)));
         return;
       }
       await controller.save(result.baseUrl);
@@ -323,7 +324,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح الرسائل المحفوظة: $e')),
+          SnackBar(content: AppText('تعذر فتح الرسائل المحفوظة: $e')),
         );
       }
     }
@@ -361,12 +362,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  const AppText(
                     'تسجيل الخروج',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  AppText(
                     'هل أنت متأكد من رغبتك في تسجيل الخروج من هذا الحساب؟',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -386,7 +387,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -401,7 +402,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text('خروج'),
+                          child: const AppText('خروج'),
                         ),
                       ),
                     ],
@@ -451,12 +452,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  const AppText(
                     'حذف الحساب نهائيًا',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     'هل أنت متأكد من رغبتك في حذف حسابك نهائيًا؟\nسيتم حذف جميع محادثاتك ورسائلك ومستنداتك بشكل لا يمكن استرجاعه، وسيتم إنهاء تسجيل الدخول فوراً.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -477,7 +478,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -492,7 +493,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Text('حذف نهائي'),
+                          child: const AppText('حذف نهائي'),
                         ),
                       ),
                     ],
@@ -520,7 +521,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   children: [
                     CircularProgressIndicator(strokeWidth: 2.5),
                     SizedBox(width: 16),
-                    Text('جاري حذف الحساب...'),
+                    AppText('جاري حذف الحساب...'),
                   ],
                 ),
               ),
@@ -541,7 +542,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('تعذر حذف الحساب: $e'),
+              content: AppText('تعذر حذف الحساب: $e'),
               backgroundColor: const Color(0xFFDC2626),
             ),
           );
@@ -569,10 +570,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ShimmerSkeleton(height: 200, borderRadius: 20),
         ],
       ),
-      error: (error, _) => Center(child: Text(error.toString())),
+      error: (error, _) => Center(child: AppText(error.toString())),
       data: (user) {
         if (user == null) {
-          return const Center(child: Text('لا توجد بيانات للمستخدم'));
+          return const Center(child: AppText('لا توجد بيانات للمستخدم'));
         }
 
         final preferences =
@@ -600,7 +601,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
           children: [
             if (widget.isEmbeddedInTab) ...[
-              Text(
+              AppText(
                 context.tr('الإعدادات'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -710,7 +711,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       const Divider(height: 1, thickness: 0.5),
                       const SizedBox(height: 10),
-                      Text(
+                      AppText(
                         'سمات سريعة',
                         style: TextStyle(
                           fontSize: 12,
@@ -785,7 +786,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           context,
                                         ).showSnackBar(
                                           SnackBar(
-                                            content: Text(
+                                            content: AppText(
                                               'تم تفعيل ${t.title} بنجاح!',
                                             ),
                                             behavior:
@@ -850,7 +851,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                               ),
                                               const SizedBox(width: 6),
                                               Expanded(
-                                                child: Text(
+                                                child: AppText(
                                                   t.title,
                                                   style: TextStyle(
                                                     fontSize: 11.5,
@@ -876,7 +877,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                             ],
                                           ),
                                           const SizedBox(height: 4),
-                                          Text(
+                                          AppText(
                                             t.badge,
                                             style: TextStyle(
                                               fontSize: 10,
@@ -1246,7 +1247,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text(
+                    child: const AppText(
                       'v1.2.9',
                       style: TextStyle(
                         fontSize: 12,
@@ -1295,7 +1296,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'الملف الشخصي والإعدادات',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17.5),
         ),
@@ -1389,21 +1390,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       name,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     if (user.jobTitle.isNotEmpty)
-                      Text(
+                      AppText(
                         user.jobTitle,
                         style: TextStyle(color: colors.onSurfaceVariant),
                       ),
                     Wrap(
                       spacing: 10,
                       children: [
-                        Text(
+                        AppText(
                           context.tr(
                             user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
                           ),
@@ -1413,7 +1414,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ),
                         if (user.branchCode.isNotEmpty)
-                          Text(
+                          AppText(
                             context.tr('فرع ${user.branchCode}'),
                             style: TextStyle(
                               fontSize: 12,
@@ -1423,7 +1424,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       context.tr(
                         user.presenceStatus == 'online'
                           ? 'متصل الآن'
@@ -1441,13 +1442,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Clipboard.setData(ClipboardData(text: user.username));
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(context.tr('تم نسخ اسم المستخدم')),
+                            content: AppText(context.tr('تم نسخ اسم المستخدم')),
                           ),
                         );
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Text(
+                        child: AppText(
                           user.username,
                           style: TextStyle(color: colors.primary),
                         ),
@@ -1480,7 +1481,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ? name.trim().characters.first.toUpperCase()
         : 'U';
     return Center(
-      child: Text(
+      child: AppText(
         letter,
         style: const TextStyle(
           fontSize: 32,
@@ -1494,7 +1495,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildSectionTitle(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-      child: Text(
+      child: AppText(
         context.tr(title),
         style: TextStyle(
           fontSize: 12.5,
@@ -1602,7 +1603,7 @@ class _AppleTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       context.tr(label),
                       style: TextStyle(
                         fontSize: 14.5,
@@ -1612,7 +1613,7 @@ class _AppleTile extends StatelessWidget {
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(
+                      AppText(
                         context.tr(subtitle!),
                         style: TextStyle(fontSize: 12.5, color: subtitleColor),
                       ),
@@ -1697,7 +1698,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 context.tr('تعديل البيانات الشخصية'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
@@ -1760,7 +1761,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                             navigator.pop();
                             messenger.showSnackBar(
                               SnackBar(
-                                content: Text(successMessage),
+                                content: AppText(successMessage),
                               ),
                             );
                           }
@@ -1768,7 +1769,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                           if (mounted) {
                             setState(() => _saving = false);
                             messenger.showSnackBar(
-                              SnackBar(content: Text('تعذر الحفظ: $e')),
+                              SnackBar(content: AppText('تعذر الحفظ: $e')),
                             );
                           }
                         }
@@ -1789,7 +1790,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(
+                    : AppText(
                         context.tr('حفظ التعديلات'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
@@ -1866,13 +1867,13 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 context.tr('تغيير كلمة المرور'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 context.tr('أدخل كلمة مرور قوية جديدة لتأمين حسابك'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -1957,7 +1958,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                             navigator.pop();
                             messenger.showSnackBar(
                               SnackBar(
-                                content: Text(successMessage),
+                                content: AppText(successMessage),
                               ),
                             );
                           }
@@ -1965,7 +1966,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                           if (mounted) {
                             setState(() => _saving = false);
                             messenger.showSnackBar(
-                              SnackBar(content: Text('تعذر التحديث: $e')),
+                              SnackBar(content: AppText('تعذر التحديث: $e')),
                             );
                           }
                         }
@@ -1986,7 +1987,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(
+                    : AppText(
                         context.tr('تأكيد وتغيير كلمة المرور'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
@@ -2030,7 +2031,7 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
     return AlertDialog(
       backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
+      title: AppText(
         context.tr('تغيير رابط الخادم (API Base URL)'),
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
@@ -2054,15 +2055,15 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop('__reset__'),
-          child: Text(context.tr('الافتراضي')),
+          child: AppText(context.tr('الافتراضي')),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.tr('إلغاء')),
+          child: AppText(context.tr('إلغاء')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: Text(context.tr('حفظ')),
+          child: AppText(context.tr('حفظ')),
         ),
       ],
     );

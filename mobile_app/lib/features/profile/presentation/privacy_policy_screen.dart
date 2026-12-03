@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -26,7 +27,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: AppText(
             'تعذر فتح المتصفح أو الخادم غير متصل حالياً. يمكنك قراءة السياسة الكاملة هنا مباشرة.',
           ),
         ),
@@ -52,7 +53,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
         backgroundColor: bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: const AppText(
           'سياسة الخصوصية وأمان البيانات',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
@@ -87,7 +88,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
                       size: 20,
                     ),
                     SizedBox(width: 8),
-                    Text(
+                    AppText(
                       'iSmart Messenger • حماية الخصوصية',
                       style: TextStyle(
                         fontSize: 15,
@@ -98,7 +99,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   'نلتزم بحماية سرية مراسلاتك ومستنداتك المؤسسية. التطبيق خالٍ تماماً من الإعلانات ومن أي تتبع تجاري أو مشاركة بيانات مع جهات تسويقية.',
                   style: TextStyle(fontSize: 13.5, height: 1.5, color: subColor),
                 ),
@@ -175,7 +176,7 @@ class PrivacyPolicyScreen extends ConsumerWidget {
             ),
             onPressed: () => _openInBrowser(context, baseUrl),
             icon: const Icon(CupertinoIcons.globe, size: 18),
-            label: const Text(
+            label: const AppText(
               'فتح النسخة الإلكترونية في المتصفح',
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
@@ -230,7 +231,7 @@ class _PolicySectionCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: const TextStyle(
                     fontSize: 14.5,
@@ -247,7 +248,7 @@ class _PolicySectionCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     '•  ',
                     style: TextStyle(
                       fontSize: 13.5,
@@ -256,7 +257,7 @@ class _PolicySectionCard extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       item,
                       style: TextStyle(
                         fontSize: 13,

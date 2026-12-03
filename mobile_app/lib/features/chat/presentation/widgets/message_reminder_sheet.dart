@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -524,7 +525,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               existing != null
                                   ? 'تعديل تذكير الرسالة'
                                   : 'تذكير بهذه الرسالة',
@@ -534,7 +535,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                                 color: textColor,
                               ),
                             ),
-                            Text(
+                            AppText(
                               existing != null
                                   ? 'مضبوط حالياً: ${formatReminderDateTime(existing.remindAt)}'
                                   : 'سيصلك إشعار وتنبيه للرد أو متابعة الرسالة',
@@ -560,7 +561,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                               Navigator.of(sheetContext).pop();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('تم إلغاء التذكير'),
+                                  content: AppText('تم إلغاء التذكير'),
                                   duration: Duration(seconds: 2),
                                 ),
                               );
@@ -570,7 +571,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                             foregroundColor: Colors.redAccent,
                           ),
                           icon: const Icon(CupertinoIcons.trash, size: 16),
-                          label: const Text('إلغاء'),
+                          label: const AppText('إلغاء'),
                         ),
                     ],
                   ),
@@ -586,7 +587,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                       color: cardBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
+                    child: AppText(
                       preview,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -731,7 +732,7 @@ Future<ChatMessageReminder?> showSetMessageReminderSheet({
                             } else if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text(
+                                  content: AppText(
                                     'يرجى اختيار وقت في المستقبل للتذكير.',
                                   ),
                                 ),
@@ -800,7 +801,7 @@ class _ReminderOptionTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: AppText(
                 title,
                 style: TextStyle(
                   fontSize: 14.5,
@@ -809,7 +810,7 @@ class _ReminderOptionTile extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
+            AppText(
               trailingText,
               style: TextStyle(
                 fontSize: 12.5,
@@ -906,7 +907,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'تذكيرات الرسائل',
                           style: TextStyle(
                             fontSize: 18,
@@ -914,7 +915,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                             letterSpacing: -0.3,
                           ),
                         ),
-                        Text(
+                        AppText(
                           reminders.isEmpty
                               ? 'لا توجد تذكيرات نشطة'
                               : '${reminders.length} تذكير قادم',
@@ -959,7 +960,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
+                            const AppText(
                               'لا توجد تذكيرات مضبوطة',
                               style: TextStyle(
                                 fontSize: 17,
@@ -967,7 +968,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text(
+                            AppText(
                               'اضغط مطوّلاً على أي رسالة داخل المحادثة واختر "تذكير بهذه الرسالة" ليصلك إشعار في الوقت المحدد.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -1026,7 +1027,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                             color: Color(0xFFFF9500),
                                           ),
                                           const SizedBox(width: 5),
-                                          Text(
+                                          AppText(
                                             formatReminderDateTime(
                                               rem.remindAt,
                                             ),
@@ -1040,7 +1041,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                       ),
                                     ),
                                     const Spacer(),
-                                    Text(
+                                    AppText(
                                       '${rem.senderName} • ${rem.conversationTitle}',
                                       style: TextStyle(
                                         fontSize: 11.5,
@@ -1057,7 +1058,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                 Padding(
                                   padding:
                                       const EdgeInsets.fromLTRB(14, 4, 14, 2),
-                                  child: Text(
+                                  child: AppText(
                                     '📝 ${rem.note!}',
                                     style: const TextStyle(
                                       fontSize: 13,
@@ -1071,7 +1072,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                   horizontal: 14,
                                   vertical: 6,
                                 ),
-                                child: Text(
+                                child: AppText(
                                   rem.contentPreview,
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
@@ -1112,7 +1113,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                         CupertinoIcons.checkmark_circle,
                                         size: 17,
                                       ),
-                                      label: const Text(
+                                      label: const AppText(
                                         'تم / حذف',
                                         style: TextStyle(
                                           fontSize: 12.5,
@@ -1137,7 +1138,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                         CupertinoIcons.zzz,
                                         size: 16,
                                       ),
-                                      label: const Text(
+                                      label: const AppText(
                                         'تأجيل 30 د',
                                         style: TextStyle(
                                           fontSize: 12.5,
@@ -1171,7 +1172,7 @@ class MessageRemindersSheet extends ConsumerWidget {
                                           CupertinoIcons.arrow_up_left_circle,
                                           size: 16,
                                         ),
-                                        label: const Text(
+                                        label: const AppText(
                                           'عرض الرسالة',
                                           style: TextStyle(
                                             fontSize: 12.5,

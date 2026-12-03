@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -246,7 +247,7 @@ class _ChatRemoteSearchDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'البحث في كل رسائل المحادثة',
                             style: TextStyle(
                               color: textPrimary,
@@ -255,7 +256,7 @@ class _ChatRemoteSearchDialogState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'البحث السحابي في جميع الرسائل والمستندات والوسائط القديمة',
                             style: TextStyle(
                               color: textSecondary,
@@ -386,7 +387,7 @@ class _ChatRemoteSearchDialogState
                                     color: Colors.white,
                                   ),
                                   const SizedBox(width: 4),
-                                  const Text(
+                                  const AppText(
                                     'بحث',
                                     style: TextStyle(
                                       color: Colors.white,
@@ -453,7 +454,7 @@ class _ChatRemoteSearchDialogState
                                         : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                   ),
                                   const SizedBox(width: 5),
-                                  Text(
+                                  AppText(
                                     '${filter.label} ($count)',
                                     style: TextStyle(
                                       color: isSelected
@@ -485,7 +486,7 @@ class _ChatRemoteSearchDialogState
                           color: primaryAccent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(
+                        child: AppText(
                           'تم العثور على ${filteredResults.length} نتيجة',
                           style: TextStyle(
                             color: primaryAccent,
@@ -495,7 +496,7 @@ class _ChatRemoteSearchDialogState
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         'اضغط على أي رسالة للانتقال إليها في المحادثة',
                         style: TextStyle(
                           color: textSecondary,
@@ -516,7 +517,7 @@ class _ChatRemoteSearchDialogState
                           children: [
                             AppLoadingIndicator(size: 32),
                             SizedBox(height: 12),
-                            Text(
+                            AppText(
                               'جارٍ البحث في السيرفر...',
                               style: TextStyle(fontSize: 12.5),
                             ),
@@ -536,7 +537,7 @@ class _ChatRemoteSearchDialogState
                                 color: Color(0xFFEF4444),
                               ),
                               const SizedBox(height: 10),
-                              Text(
+                              AppText(
                                 'حدث خطأ أثناء البحث',
                                 style: TextStyle(
                                   color: textPrimary,
@@ -545,7 +546,7 @@ class _ChatRemoteSearchDialogState
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              AppText(
                                 _errorText!,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
@@ -557,7 +558,7 @@ class _ChatRemoteSearchDialogState
                               OutlinedButton.icon(
                                 onPressed: _runSearch,
                                 icon: const Icon(Icons.refresh_rounded, size: 16),
-                                label: const Text('إعادة المحاولة'),
+                                label: const AppText('إعادة المحاولة'),
                               ),
                             ],
                           ),
@@ -586,7 +587,7 @@ class _ChatRemoteSearchDialogState
                                 ),
                               ),
                               const SizedBox(height: 14),
-                              Text(
+                              AppText(
                                 _lastSearchedQuery != null
                                     ? 'لا توجد نتائج مطابقة لـ «$_lastSearchedQuery»'
                                     : 'البحث الشامل في المحادثة',
@@ -597,7 +598,7 @@ class _ChatRemoteSearchDialogState
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              AppText(
                                 _lastSearchedQuery != null
                                     ? 'تأكد من كتابة الكلمة بشكل صحيح، أو جرّب البحث بكلمة أخرى.'
                                     : 'اكتب كلمة أو عبارة للبحث في الرسائل، النصوص، الملفات والمستندات السحابية.',
@@ -613,7 +614,7 @@ class _ChatRemoteSearchDialogState
                       )
                     : filteredResults.isEmpty
                     ? Center(
-                        child: Text(
+                        child: AppText(
                           'لا توجد نتائج في هذا القسم.',
                           style: TextStyle(
                             color: textSecondary,
@@ -680,7 +681,7 @@ class _ChatRemoteSearchDialogState
                                           Row(
                                             children: [
                                               Expanded(
-                                                child: Text(
+                                                child: AppText(
                                                   senderName,
                                                   style: TextStyle(
                                                     color: textPrimary,
@@ -720,7 +721,7 @@ class _ChatRemoteSearchDialogState
                                                 ),
                                                 const SizedBox(width: 6),
                                               ],
-                                              Text(
+                                              AppText(
                                                 DateFormat(
                                                   'dd/MM • HH:mm',
                                                 ).format(message.createdAt.toLocal()),
@@ -733,7 +734,7 @@ class _ChatRemoteSearchDialogState
                                             ],
                                           ),
                                           const SizedBox(height: 5),
-                                          Text(
+                                          AppText(
                                             preview,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
@@ -753,7 +754,7 @@ class _ChatRemoteSearchDialogState
                                                   color: textSecondary,
                                                 ),
                                                 const SizedBox(width: 4),
-                                                Text(
+                                                AppText(
                                                   _formatFileSize(message.fileSize!),
                                                   style: TextStyle(
                                                     color: textSecondary,
@@ -801,7 +802,7 @@ class _ChatRemoteSearchDialogState
           width: 0.8,
         ),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,

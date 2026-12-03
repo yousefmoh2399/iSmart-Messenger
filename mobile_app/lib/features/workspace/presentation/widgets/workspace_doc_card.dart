@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -116,7 +117,7 @@ class WorkspaceDocCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   children: [
-                    Text(doc.icon, style: const TextStyle(fontSize: 18)),
+                    AppText(doc.icon, style: const TextStyle(fontSize: 18)),
                     const Spacer(),
                     if (doc.isPinned)
                       const Padding(
@@ -140,7 +141,7 @@ class WorkspaceDocCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Title
-                      Text(
+                      AppText(
                         doc.title.trim().isNotEmpty ? doc.title : 'بدون عنوان',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -166,7 +167,7 @@ class WorkspaceDocCard extends StatelessWidget {
                                   : gradColors.first,
                             ),
                             const SizedBox(width: 4),
-                            Text(
+                            AppText(
                               '$completedTodos/$totalTodos مهام',
                               style: TextStyle(
                                 fontSize: 11,
@@ -192,7 +193,7 @@ class WorkspaceDocCard extends StatelessWidget {
                         ),
                       ] else ...[
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             doc.previewText,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -217,7 +218,7 @@ class WorkspaceDocCard extends StatelessWidget {
                               color: gradColors.first.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
+                            child: AppText(
                               doc.category,
                               style: TextStyle(
                                 fontSize: 9.5,
@@ -226,7 +227,7 @@ class WorkspaceDocCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Text(
+                          AppText(
                             _formatDate(doc.updatedAt),
                             style: TextStyle(
                               fontSize: 10,
@@ -286,7 +287,7 @@ class WorkspaceDocCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: Text(doc.icon, style: const TextStyle(fontSize: 22)),
+                  child: AppText(doc.icon, style: const TextStyle(fontSize: 22)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -296,7 +297,7 @@ class WorkspaceDocCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               doc.title.trim().isNotEmpty ? doc.title : 'بدون عنوان',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -320,7 +321,7 @@ class WorkspaceDocCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         totalTodos > 0
                             ? '$completedTodos من $totalTodos مهام مكتملة • ${doc.previewText}'
                             : doc.previewText,
@@ -338,7 +339,7 @@ class WorkspaceDocCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
+                    AppText(
                       _formatDate(doc.updatedAt),
                       style: TextStyle(
                         fontSize: 10.5,
@@ -352,7 +353,7 @@ class WorkspaceDocCard extends StatelessWidget {
                         color: gradColors.first.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(5),
                       ),
-                      child: Text(
+                      child: AppText(
                         doc.category,
                         style: TextStyle(
                           fontSize: 9.5,
@@ -412,7 +413,7 @@ class WorkspaceDocCard extends StatelessWidget {
                 color: const Color(0xFFF59E0B),
               ),
               const SizedBox(width: 10),
-              Text(doc.isPinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى'),
+              AppText(doc.isPinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى'),
             ],
           ),
         ),
@@ -426,7 +427,7 @@ class WorkspaceDocCard extends StatelessWidget {
                 color: const Color(0xFFF59E0B),
               ),
               const SizedBox(width: 10),
-              Text(doc.isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'),
+              AppText(doc.isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'),
             ],
           ),
         ),
@@ -436,7 +437,7 @@ class WorkspaceDocCard extends StatelessWidget {
             children: [
               Icon(CupertinoIcons.plus_square_on_square, size: 17),
               SizedBox(width: 10),
-              Text('تكرار الصفحة'),
+              AppText('تكرار الصفحة'),
             ],
           ),
         ),
@@ -447,7 +448,7 @@ class WorkspaceDocCard extends StatelessWidget {
             children: [
               Icon(CupertinoIcons.trash, size: 17, color: Color(0xFFEF4444)),
               SizedBox(width: 10),
-              Text('حذف الصفحة', style: TextStyle(color: Color(0xFFEF4444))),
+              AppText('حذف الصفحة', style: TextStyle(color: Color(0xFFEF4444))),
             ],
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -193,7 +194,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
           backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: const AppText(
             'مركز تحديثات المنظومة',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
           ),
@@ -209,7 +210,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Iconsax.refresh, size: 18),
-                label: Text(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات'),
+                label: AppText(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات'),
               ),
             ),
           ],
@@ -244,7 +245,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   valueListenable: agent.statusMessageNotifier,
                   builder: (context, status, _) => status == null || status.isEmpty
                       ? const SizedBox.shrink()
-                      : Padding(padding: const EdgeInsets.only(top: 8), child: Text(status)),
+                      : Padding(padding: const EdgeInsets.only(top: 8), child: AppText(status)),
                 ),
                 const SizedBox(height: 20),
 
@@ -277,7 +278,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         Icon(Iconsax.info_circle, size: 18, color: primaryColor),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             _statusMessage!,
                             style: TextStyle(
                               fontSize: 13,
@@ -356,7 +357,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
+                          const AppText(
                             'تحديث جاهز للتثبيت الفوري',
                             style: TextStyle(
                               fontSize: 18,
@@ -370,7 +371,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                               color: const Color(0xFF10B981).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: AppText(
                               'v' + targetVer,
                               style: const TextStyle(
                                 color: Color(0xFF10B981),
@@ -383,7 +384,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'تم تنزيل الحزمة محلياً والتحقق من سلامتها (SHA-256). التطبيق جاهز للتثبيت ولن يتم استهلاك أي بيانات إنترنت ثانية.',
                         style: TextStyle(
                           fontSize: 13,
@@ -414,7 +415,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   icon: const Icon(Icons.restart_alt_rounded, size: 20),
-                  label: const Text(
+                  label: const AppText(
                     'تثبيت التحديث وإعادة التشغيل الآن',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
@@ -422,7 +423,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                 const SizedBox(width: 12),
                 TextButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('المتابعة لاحقاً'),
+                  child: const AppText('المتابعة لاحقاً'),
                 ),
               ],
             ),
@@ -470,7 +471,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'جارٍ تنزيل التحديث في الخلفية...',
                         style: TextStyle(
                           fontSize: 18,
@@ -479,7 +480,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'التحميل يتم بهدوء دون التأثير على عملك. يمكنك استخدام الشات والملفات بحرية.',
                         style: TextStyle(
                           fontSize: 13,
@@ -489,7 +490,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     ],
                   ),
                 ),
-                Text(
+                AppText(
                   percentInt.toString() + '%',
                   style: TextStyle(
                     fontSize: 22,
@@ -514,14 +515,14 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                AppText(
                   'يدعم استئناف التحميل في حال ضعف الشبكة (Auto-Resuming)',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
                   ),
                 ),
-                Text(
+                AppText(
                   'الإصدار المستهدف: ' + targetVersionStr,
                   style: TextStyle(
                     fontSize: 12,
@@ -576,7 +577,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
+                          const AppText(
                             'يتوفر إصدار جديد للمنظومة',
                             style: TextStyle(
                               fontSize: 18,
@@ -590,7 +591,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                               color: primaryColor.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: AppText(
                               'v' + latestRelease.version,
                               style: TextStyle(
                                 color: primaryColor,
@@ -603,7 +604,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'إصدار جديد معتمد متاح للتحميل. الإصدار الحالي لديك: ' + currentVersion + '.',
                         style: TextStyle(
                           fontSize: 13,
@@ -638,7 +639,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   icon: const Icon(Iconsax.direct_down, size: 20),
-                  label: const Text(
+                  label: const AppText(
                     'تنزيل التحديث في الخلفية',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
@@ -680,12 +681,12 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      const AppText(
                         'تعذر إكمال التحديث الأخير',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         _localState?.lastError ?? 'حدث خطأ أثناء تنزيل أو معالجة التحديث.',
                         style: const TextStyle(fontSize: 13, color: Colors.redAccent),
                       ),
@@ -706,7 +707,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                 }
               },
               icon: const Icon(Iconsax.refresh, size: 18),
-              label: const Text('إعادة المحاولة الآن'),
+              label: const AppText('إعادة المحاولة الآن'),
             ),
           ],
         ),
@@ -751,7 +752,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
               children: [
                 Row(
                   children: [
-                    const Text(
+                    const AppText(
                       'نظامك محدّث بالكامل',
                       style: TextStyle(
                         fontSize: 18,
@@ -765,7 +766,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                         color: const Color(0xFF10B981).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(
+                      child: AppText(
                         'v' + currentVersion,
                         style: const TextStyle(
                           color: Color(0xFF10B981),
@@ -778,7 +779,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   'أنت تستخدم أحدث إصدار معتمد من منظومة iSmart Messenger.',
                   style: TextStyle(
                     fontSize: 13,
@@ -810,14 +811,14 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
             children: [
               const Icon(Iconsax.note_2, size: 20, color: Color(0xFF38BDF8)),
               const SizedBox(width: 10),
-              Text(
+              AppText(
                 'ما الجديد في الإصدار ' + release.version,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             release.notes.trim(),
             style: TextStyle(
               fontSize: 13,
@@ -849,7 +850,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
             children: [
               const Icon(Iconsax.shield_tick, size: 18, color: Color(0xFF10B981)),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'ميزات التحميل الآمن والمخصص للشبكة الداخلية (LAN/Intranet)',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
@@ -879,9 +880,9 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
+          const AppText('• ', style: TextStyle(fontWeight: FontWeight.bold)),
           Expanded(
-            child: Text(
+            child: AppText(
               text,
               style: TextStyle(
                 fontSize: 12,
@@ -917,7 +918,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
             children: [
               const Icon(Iconsax.setting_4, size: 18, color: Color(0xFF94A3B8)),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'معلومات الجهاز والنظام',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
@@ -939,14 +940,14 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          AppText(
             label,
             style: TextStyle(
               fontSize: 13,
               color: isDark ? Colors.white60 : const Color(0xFF64748B),
             ),
           ),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 13,

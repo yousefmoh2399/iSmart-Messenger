@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -58,7 +59,7 @@ class _FavoriteMessagesScreenState
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -88,7 +89,7 @@ class _FavoriteMessagesScreenState
       setState(() => _isLoadingMore = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -109,7 +110,7 @@ class _FavoriteMessagesScreenState
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -155,7 +156,7 @@ class _FavoriteMessagesScreenState
     return Scaffold(
         backgroundColor: scaffoldBg,
         appBar: AppBar(
-          title: const Text('الرسائل المفضلة', style: TextStyle(fontWeight: FontWeight.w700)),
+          title: const AppText('الرسائل المفضلة', style: TextStyle(fontWeight: FontWeight.w700)),
           backgroundColor: scaffoldBg,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -192,7 +193,7 @@ class _FavoriteMessagesScreenState
                     ),
                     const SizedBox(height: 18),
                     const Center(
-                      child: Text(
+                      child: AppText(
                         'لا توجد رسائل مفضلة بعد',
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                       ),
@@ -201,7 +202,7 @@ class _FavoriteMessagesScreenState
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: Text(
+                        child: AppText(
                           'يمكنك تمييز أي رسالة بالضغط المطوّل عليها واختيار "إضافة إلى المفضلة"',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -226,7 +227,7 @@ class _FavoriteMessagesScreenState
                               : TextButton.icon(
                                   onPressed: _loadMore,
                                   icon: const Icon(Icons.expand_more_rounded, size: 18),
-                                  label: const Text('تحميل المزيد من الرسائل'),
+                                  label: const AppText('تحميل المزيد من الرسائل'),
                                 ),
                         ),
                       );
@@ -284,7 +285,7 @@ class _FavoriteMessagesScreenState
                                             const SizedBox(width: 5),
                                             ConstrainedBox(
                                               constraints: const BoxConstraints(maxWidth: 200),
-                                              child: Text(
+                                              child: AppText(
                                                 entry.conversation.displayTitle(currentUserId),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -337,7 +338,7 @@ class _FavoriteMessagesScreenState
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
+                                            AppText(
                                               senderName,
                                               style: const TextStyle(
                                                 color: Color(0xFF007AFF),
@@ -346,7 +347,7 @@ class _FavoriteMessagesScreenState
                                               ),
                                             ),
                                             const SizedBox(height: 3),
-                                            Text(
+                                            AppText(
                                               _messagePreview(message),
                                               maxLines: 3,
                                               overflow: TextOverflow.ellipsis,
@@ -366,7 +367,7 @@ class _FavoriteMessagesScreenState
                                   // Bottom row: Timestamp + jump hint
                                   Row(
                                     children: [
-                                      Text(
+                                      AppText(
                                         DateFormat('yyyy/MM/dd - HH:mm').format(message.createdAt.toLocal()),
                                         style: TextStyle(
                                           color: isDark ? Colors.white38 : const Color(0xFF8E8E93),
@@ -378,7 +379,7 @@ class _FavoriteMessagesScreenState
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Text(
+                                          AppText(
                                             'الانتقال للرسالة',
                                             style: TextStyle(
                                               color: isDark ? Colors.white54 : const Color(0xFF6E6E73),

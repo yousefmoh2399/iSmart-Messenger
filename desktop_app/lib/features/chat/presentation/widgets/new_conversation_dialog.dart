@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,7 @@ class _NewConversationDialogState
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل اختيار الصورة: $e')),
+        SnackBar(content: AppText('فشل اختيار الصورة: $e')),
       );
     }
   }
@@ -228,7 +229,7 @@ class _NewConversationDialogState
       if (_selectedType == 'direct') {
         if (_selectedDirectUser == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يرجى اختيار زميل لبدء المحادثة')),
+            const SnackBar(content: AppText('يرجى اختيار زميل لبدء المحادثة')),
           );
           setState(() => _isCreating = false);
           return;
@@ -240,14 +241,14 @@ class _NewConversationDialogState
         final name = _nameController.text.trim();
         if (name.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يرجى إدخال اسم المجموعة')),
+            const SnackBar(content: AppText('يرجى إدخال اسم المجموعة')),
           );
           setState(() => _isCreating = false);
           return;
         }
         if (_selectedMembers.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يرجى تحديد عضو واحد على الأقل للمجموعة')),
+            const SnackBar(content: AppText('يرجى تحديد عضو واحد على الأقل للمجموعة')),
           );
           setState(() => _isCreating = false);
           return;
@@ -262,7 +263,7 @@ class _NewConversationDialogState
       } else if (_selectedType == 'department') {
         if (_departmentRoomDeptId == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يرجى اختيار القسم')),
+            const SnackBar(content: AppText('يرجى اختيار القسم')),
           );
           setState(() => _isCreating = false);
           return;
@@ -285,7 +286,7 @@ class _NewConversationDialogState
         final name = _nameController.text.trim();
         if (name.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يرجى إدخال اسم قناة البث')),
+            const SnackBar(content: AppText('يرجى إدخال اسم قناة البث')),
           );
           setState(() => _isCreating = false);
           return;
@@ -319,7 +320,7 @@ class _NewConversationDialogState
       if (mounted) {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشلت العملية: $e')),
+          SnackBar(content: AppText('فشلت العملية: $e')),
         );
       }
     }
@@ -479,7 +480,7 @@ class _NewConversationDialogState
             ),
           ),
           const SizedBox(width: 10),
-          const Text(
+          const AppText(
             'رسالة جديدة',
             style: TextStyle(
               fontSize: 17,
@@ -536,7 +537,7 @@ class _NewConversationDialogState
                                   : (isDark ? Colors.white70 : Colors.black87),
                             ),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               label,
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -670,7 +671,7 @@ class _NewConversationDialogState
                       children: [
                         Icon(Icons.clear_rounded, size: 12, color: Colors.red),
                         SizedBox(width: 3),
-                        Text(
+                        AppText(
                           'إعادة ضبط',
                           style: TextStyle(
                             fontSize: 10.5,
@@ -849,7 +850,7 @@ class _NewConversationDialogState
         Expanded(
           child: filteredUsers.isEmpty
               ? Center(
-                  child: Text(
+                  child: AppText(
                     'لا يوجد زملاء مطابقين للبحث',
                     style: TextStyle(
                       color: isDark ? Colors.white54 : Colors.black54,
@@ -950,7 +951,7 @@ class _NewConversationDialogState
                         title: Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 user.displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -971,7 +972,7 @@ class _NewConversationDialogState
                                   color: Colors.amber.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: const Text(
+                                child: const AppText(
                                   'مسؤول',
                                   style: TextStyle(
                                     fontSize: 9.5,
@@ -991,7 +992,7 @@ class _NewConversationDialogState
                                   color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: const Text(
+                                child: const AppText(
                                   'مدير',
                                   style: TextStyle(
                                     fontSize: 9.5,
@@ -1014,7 +1015,7 @@ class _NewConversationDialogState
                                   ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   deptName,
                                   style: const TextStyle(
                                     fontSize: 10,
@@ -1029,7 +1030,7 @@ class _NewConversationDialogState
                         subtitle: Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 [
                                   if (user.jobTitle.isNotEmpty) user.jobTitle,
                                   if (branchDisplayName.isNotEmpty) '🏢 $branchDisplayName',
@@ -1095,7 +1096,7 @@ class _NewConversationDialogState
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -1131,7 +1132,7 @@ class _NewConversationDialogState
                     : const Color(0xFFEAEFF5)),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Text(
+          child: AppText(
             label,
             style: TextStyle(
               fontSize: 11.5,
@@ -1205,7 +1206,7 @@ class _NewConversationDialogState
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               title,
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
@@ -1223,7 +1224,7 @@ class _NewConversationDialogState
                 color: const Color(0xFF00A884),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
+              child: AppText(
                 allSelected ? 'إلغاء' : 'تحديد الكل',
                 style: const TextStyle(
                   color: Colors.white,
@@ -1294,12 +1295,12 @@ class _NewConversationDialogState
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              const AppText(
                 'اختر جهة اتصال',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 'انقر على أي زميل في القائمة لبدء المحادثة المباشرة معه فوراً',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -1354,11 +1355,11 @@ class _NewConversationDialogState
             ),
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             user.displayName,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
-          Text(
+          AppText(
             '@${user.username}',
             style: TextStyle(
               fontSize: 12,
@@ -1404,7 +1405,7 @@ class _NewConversationDialogState
                       ),
                     )
                   : const Icon(Icons.chat_bubble_rounded),
-              label: Text(
+              label: AppText(
                 'بدء المحادثة مع ${user.displayName.split(' ').first}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
@@ -1473,7 +1474,7 @@ class _NewConversationDialogState
           // Selected Members Counter & Clear
           Row(
             children: [
-              Text(
+              AppText(
                 'الأعضاء المختارون (${selectedUsers.length})',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
@@ -1484,7 +1485,7 @@ class _NewConversationDialogState
               if (selectedUsers.isNotEmpty)
                 GestureDetector(
                   onTap: () => setState(() => _selectedMembers.clear()),
-                  child: const Text(
+                  child: const AppText(
                     'مسح الكل',
                     style: TextStyle(
                       fontSize: 12,
@@ -1511,7 +1512,7 @@ class _NewConversationDialogState
               ),
               child: selectedUsers.isEmpty
                   ? Center(
-                      child: Text(
+                      child: AppText(
                         'حدد الأعضاء من القائمة المقابلة',
                         style: TextStyle(
                           fontSize: 12,
@@ -1537,7 +1538,7 @@ class _NewConversationDialogState
                                 color: Colors.white,
                               ),
                             ),
-                            label: Text(
+                            label: AppText(
                               u.displayName,
                               style: const TextStyle(fontSize: 11),
                             ),
@@ -1567,7 +1568,7 @@ class _NewConversationDialogState
                     ),
                   )
                 : const Icon(Icons.check_rounded),
-            label: Text(
+            label: AppText(
               selectedUsers.isEmpty
                   ? 'اختر عضواً واحداً على الأقل'
                   : 'إنشاء المجموعة (${selectedUsers.length} أعضاء)',
@@ -1614,7 +1615,7 @@ class _NewConversationDialogState
             items: departments.map((d) {
               return DropdownMenuItem<String>(
                 value: d.id,
-                child: Text('${d.name} (${d.membersCount} موظف)'),
+                child: AppText('${d.name} (${d.membersCount} موظف)'),
               );
             }).toList(),
             onChanged: (val) => setState(() => _departmentRoomDeptId = val),
@@ -1668,7 +1669,7 @@ class _NewConversationDialogState
                     ),
                   )
                 : const Icon(Icons.add_rounded),
-            label: const Text(
+            label: const AppText(
               'إنشاء غرفة القسم',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
@@ -1736,7 +1737,7 @@ class _NewConversationDialogState
 
           const SizedBox(height: 14),
 
-          Text(
+          AppText(
             _selectedMembers.isEmpty
                 ? 'المستلمون: لم يتم تحديد مستلمين بعد (اختياري)'
                 : 'المستلمون المحددون: ${_selectedMembers.length} زميل',
@@ -1757,7 +1758,7 @@ class _NewConversationDialogState
                     ),
                   )
                 : const Icon(Icons.campaign_rounded),
-            label: Text(
+            label: AppText(
               'إنشاء قناة البث (${_selectedMembers.length} مستلم)',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
@@ -1800,7 +1801,7 @@ class _NewConversationDialogState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'تنبيه حول صلاحيات النشر والمشرفين:',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -1809,7 +1810,7 @@ class _NewConversationDialogState
                   ),
                 ),
                 const SizedBox(height: 5),
-                Text(
+                AppText(
                   '• أنت (منشئ القناة) فقط من يملك صلاحية إرسال الرسائل والنشر لجميع الأعضاء.\n'
                   '• الزملاء المحددون في القائمة هم مستمعون ومستلمون فقط ولا يمكنهم إرسال أي رسائل داخل القناة.\n'
                   '• إذا رغبت مستقبلاً بالسماح لأي زميل بالنشر معك، يمكنك ترقيته كمشرف من إعدادات القناة.',
@@ -1833,14 +1834,14 @@ class _NewConversationDialogState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          AppText(
             label,
             style: TextStyle(
               fontSize: 12,
               color: isDark ? Colors.white54 : Colors.black54,
             ),
           ),
-          Text(
+          AppText(
             value,
             style: const TextStyle(
               fontSize: 12,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
 import 'chat_text_field_paste_menu.dart';
@@ -212,7 +213,7 @@ class _ChatInputState extends State<ChatInput> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             widget.uploadLabel ?? 'مرفق',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -239,7 +240,7 @@ class _ChatInputState extends State<ChatInput> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    AppText(
                       '${(widget.uploadProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
@@ -279,7 +280,7 @@ class _ChatInputState extends State<ChatInput> {
                         children: [
                           Icon(Icons.photo_library_outlined),
                           SizedBox(width: 12),
-                          Text('صور'),
+                          AppText('صور'),
                         ],
                       ),
                     ),
@@ -289,7 +290,7 @@ class _ChatInputState extends State<ChatInput> {
                         children: [
                           Icon(Icons.description_outlined),
                           SizedBox(width: 12),
-                          Text('ملفات'),
+                          AppText('ملفات'),
                         ],
                       ),
                     ),
@@ -299,14 +300,14 @@ class _ChatInputState extends State<ChatInput> {
                         children: [
                           Icon(Icons.screenshot_monitor_rounded),
                           SizedBox(width: 12),
-                          Text('لقطة شاشة'),
+                          AppText('لقطة شاشة'),
                         ],
                       ),
                     ),
                     // PopupMenuItem(
                     //   value: widget.onOpenReactionPicker,
                     //   child: const Row(
-                    //     children: [Icon(Icons.add_reaction_rounded), SizedBox(width: 12), Text('رياكت')],
+                    //     children: [Icon(Icons.add_reaction_rounded), SizedBox(width: 12), AppText('رياكت')],
                     //   ),
                     // ),
                     if (widget.onSendPoll != null)
@@ -316,7 +317,7 @@ class _ChatInputState extends State<ChatInput> {
                           children: [
                             Icon(Icons.poll_rounded),
                             SizedBox(width: 12),
-                            Text('استطلاع رأي'),
+                            AppText('استطلاع رأي'),
                           ],
                         ),
                       ),
@@ -327,7 +328,7 @@ class _ChatInputState extends State<ChatInput> {
                           children: [
                             Icon(Icons.checklist_rounded),
                             SizedBox(width: 12),
-                            Text('قائمة مهام'),
+                            AppText('قائمة مهام'),
                           ],
                         ),
                       ),
@@ -338,7 +339,7 @@ class _ChatInputState extends State<ChatInput> {
                           children: [
                             Icon(Icons.sticky_note_2_rounded),
                             SizedBox(width: 12),
-                            Text('ملصقات'),
+                            AppText('ملصقات'),
                           ],
                         ),
                       ),
@@ -371,7 +372,7 @@ class _ChatInputState extends State<ChatInput> {
                                       child: Row(
                                         children: [
                                           Expanded(
-                                            child: Text(
+                                            child: AppText(
                                               'اختر إيموجي',
                                               style: Theme.of(context)
                                                   .textTheme
@@ -589,7 +590,7 @@ class _ActionChipButton extends StatelessWidget {
     return TextButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 18),
-      label: Text(label),
+      label: AppText(label),
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         backgroundColor: Theme.of(

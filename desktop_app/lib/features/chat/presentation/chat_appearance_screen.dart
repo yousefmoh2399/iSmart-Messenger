@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/app_user.dart';
@@ -43,14 +44,14 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('استعادة المظهر الافتراضي'),
-        content: const Text(
+        title: const AppText('استعادة المظهر الافتراضي'),
+        content: const AppText(
           'هل تريد إعادة ضبط السمة والخلفية وزخارف واتساب إلى المظهر الافتراضي القياسي؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () {
@@ -58,13 +59,13 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
               _save(ChatPreferences.defaults);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('تمت استعادة المظهر الافتراضي بنجاح'),
+                  content: AppText('تمت استعادة المظهر الافتراضي بنجاح'),
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 2),
                 ),
               );
             },
-            child: const Text('استعادة'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -144,7 +145,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
+                                        AppText(
                                           'استوديو مظهر المحادثات',
                                           style: theme.textTheme.headlineSmall
                                               ?.copyWith(
@@ -153,7 +154,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 2),
-                                        Text(
+                                        AppText(
                                           'خصص خلفيات واتساب الأيقونية والسمات وزخارف الدودلز المتزامنة عبر جميع أجهزتك',
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
@@ -171,7 +172,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                       Icons.restart_alt_rounded,
                                       size: 18,
                                     ),
-                                    label: const Text('استعادة الافتراضي'),
+                                    label: const AppText('استعادة الافتراضي'),
                                     style: OutlinedButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -297,7 +298,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
+                                    AppText(
                                       'معاينة حية للمحادثة',
                                       style: theme.textTheme.titleSmall
                                           ?.copyWith(
@@ -461,7 +462,7 @@ class _WhatsAppDoodlesCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text(
+                    const AppText(
                       'رسومات وزخارف واتساب (Doodles)',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
@@ -478,7 +479,7 @@ class _WhatsAppDoodlesCard extends StatelessWidget {
                         color: const Color(0xFF00A884).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
+                      child: const AppText(
                         'WhatsApp Signature',
                         style: TextStyle(
                           fontSize: 10,
@@ -490,7 +491,7 @@ class _WhatsAppDoodlesCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   'إظهار الرموز والزخارف الكلاسيكية الشفافة (الساعة، الفنجان، الكاميرا، القلب، الطائرة) المتكررة بنعومة فوق خلفية المحادثة',
                   style: TextStyle(
                     fontSize: 12,
@@ -614,7 +615,7 @@ class _TabPill extends StatelessWidget {
                     : theme.colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
-              Text(
+              AppText(
                 title,
                 style: TextStyle(
                   fontSize: 13,
@@ -781,7 +782,7 @@ class _DesktopWallpapersView extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => onSave(preferences.copyWith(wallpaperId: 'wa_classic')),
               icon: const Icon(Icons.undo_rounded, size: 16),
-              label: const Text('إلغاء الخلفية المخصصة والعودة لواتساب'),
+              label: const AppText('إلغاء الخلفية المخصصة والعودة لواتساب'),
             ),
           ),
         ],
@@ -819,7 +820,7 @@ class _FilterChipPill extends StatelessWidget {
               : (isDark ? const Color(0xFF1B222C) : const Color(0xFFE9EEF4)),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 12,
@@ -925,7 +926,7 @@ class _DesktopWallpaperCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           wallpaper.title,
                           style: TextStyle(
                             fontSize: 11.5,
@@ -1108,7 +1109,7 @@ class _DesktopThemeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(
+                        child: AppText(
                           themeOption.title,
                           style: TextStyle(
                             fontSize: 14,
@@ -1130,7 +1131,7 @@ class _DesktopThemeCard extends StatelessWidget {
                             color: themeOption.color.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
+                          child: AppText(
                             themeOption.badge!,
                             style: TextStyle(
                               fontSize: 9.5,
@@ -1143,7 +1144,7 @@ class _DesktopThemeCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  Text(
+                  AppText(
                     themeOption.description,
                     style: TextStyle(
                       fontSize: 11,
@@ -1189,7 +1190,7 @@ class _DesktopThemeCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: Text(
+                      child: AppText(
                         'مرحباً! 💬',
                         style: TextStyle(
                           fontSize: 9,
@@ -1220,7 +1221,7 @@ class _DesktopThemeCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             'أهلاً بك ✓✓',
                             style: TextStyle(
                               fontSize: 9,
@@ -1412,7 +1413,7 @@ class _DesktopCustomizerView extends StatelessWidget {
                 ),
               ),
               icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-              label: const Text('تفعيل الثيم المخصص الآن'),
+              label: const AppText('تفعيل الثيم المخصص الآن'),
             ),
             const SizedBox(width: 12),
             OutlinedButton.icon(
@@ -1421,7 +1422,7 @@ class _DesktopCustomizerView extends StatelessWidget {
                 wallpaperId: 'custom',
               ),
               icon: const Icon(Icons.restart_alt_rounded, size: 18),
-              label: const Text('إرجاع ألوان الثيم المخصص القياسية'),
+              label: const AppText('إرجاع ألوان الثيم المخصص القياسية'),
             ),
           ],
         ),
@@ -1485,7 +1486,7 @@ class _ColorPickerTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
+              AppText(
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
@@ -1495,7 +1496,7 @@ class _ColorPickerTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 3),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 11.5,
@@ -1583,7 +1584,7 @@ class _CustomPaletteTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: const TextStyle(
               fontWeight: FontWeight.w700,
@@ -1591,7 +1592,7 @@ class _CustomPaletteTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 11.5,
@@ -1773,7 +1774,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          const AppText(
                             'فريق الدعم الفني وتجربة المستخدم',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
@@ -1784,7 +1785,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                           ),
                           Row(
                             children: [
-                              Text(
+                              AppText(
                                 'متصل الآن • يكتب الآن...',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -1812,7 +1813,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Text(
+                      child: const AppText(
                         '2 جديدة',
                         style: TextStyle(
                           color: Colors.white,
@@ -1871,7 +1872,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Text(
+                          child: AppText(
                             'اليوم',
                             style: TextStyle(
                               fontSize: 11,
@@ -1918,7 +1919,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  AppText(
                                     'مرحباً بك! 👋 جرب اختيار أي خلفية أو سمة من لوحة التحكم لتشاهد التحول الفوري أمامك الآن.',
                                     style: TextStyle(
                                       color: resolved.incomingTextColor,
@@ -1930,7 +1931,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Align(
                                     alignment: AlignmentDirectional.bottomEnd,
-                                    child: Text(
+                                    child: AppText(
                                       '10:30 ص',
                                       style: TextStyle(
                                         color: resolved.incomingTextColor
@@ -2012,7 +2013,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    AppText(
                                       'فريق الدعم الفني',
                                       style: TextStyle(
                                         fontSize: 11,
@@ -2021,7 +2022,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
+                                    AppText(
                                       'مرحباً بك! جرب اختيار أي خلفية...',
                                       style: TextStyle(
                                         fontSize: 11,
@@ -2035,7 +2036,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
+                              AppText(
                                 'خلفيات واتساب وزخارف الدودلز المتكررة تعطي مظهراً رائعاً ومريحاً للغاية للعين! 🚀✨',
                                 style: TextStyle(
                                   color: resolved.outgoingTextColor,
@@ -2049,7 +2050,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  Text(
+                                  AppText(
                                     '10:32 ص',
                                     style: TextStyle(
                                       color: resolved.outgoingTextColor
@@ -2141,7 +2142,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
+                                        AppText(
                                           '0:24',
                                           style: TextStyle(
                                             fontSize: 10,
@@ -2210,7 +2211,7 @@ class _DesktopLiveChatMockup extends StatelessWidget {
                               : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
+                        child: AppText(
                           'اكتب رسالة تجريبية...',
                           style: TextStyle(
                             fontSize: 12.5,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -231,7 +232,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: isError ? _TicketsUi.danger : null,
-          content: Text(message),
+          content: AppText(message),
         ),
       );
   }
@@ -426,7 +427,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
-                      label: Text(filter.label),
+                      label: AppText(filter.label),
                       selected: _activeFilter == filter,
                       onSelected: (_) => setState(() => _activeFilter = filter),
                       showCheckmark: false,
@@ -493,7 +494,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 onPressed: () =>
                     ref.read(ticketsControllerProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('تحديث'),
+                label: const AppText('تحديث'),
               ),
               if (data.settings.canExportTicketReport ||
                   data.settings.canExportComplaintReport ||
@@ -501,7 +502,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 FilledButton.tonalIcon(
                   onPressed: _showCustomExportDialog,
                   icon: const Icon(Icons.file_download_outlined),
-                  label: const Text('تصدير التقرير'),
+                  label: const AppText('تصدير التقرير'),
                 ),
               if (authUser?.role == 'admin')
                 IconButton(
@@ -621,7 +622,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
-        title: const Text('مركز التذاكر'),
+        title: const AppText('مركز التذاكر'),
       ),
       body: _buildContent(),
     );
@@ -673,7 +674,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
               .map(
                 (status) => ListTile(
                   leading: _StatusDot(color: _statusColor(status)),
-                  title: Text(_statusLabel(status)),
+                  title: AppText(_statusLabel(status)),
                   trailing: details.ticket.status == status
                       ? const Icon(Icons.check_rounded)
                       : null,
@@ -700,7 +701,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ: $e'),
+            content: AppText('خطأ: $e'),
           ),
         );
       }
@@ -717,7 +718,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ في جلب المستخدمين: $e'),
+            content: AppText('خطأ في جلب المستخدمين: $e'),
           ),
         );
       }
@@ -835,12 +836,12 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                const AppText(
                                   'تعيين مسؤول للتذكرة',
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                AppText(
                                   departmentName != null && departmentName.isNotEmpty
                                       ? 'قسم التذكرة: $departmentName'
                                       : 'حدد الموظف الذي سيتولى معالجة هذه التذكرة',
@@ -931,7 +932,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                     color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                   ),
                                 ),
-                                title: const Text('بدون إسناد (إلغاء التعيين)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                title: const AppText('بدون إسناد (إلغاء التعيين)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                                 trailing: currentAssignedId == null
                                     ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
                                     : null,
@@ -942,7 +943,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                             if (departmentId != null && departmentId.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                                child: Text(
+                                child: AppText(
                                   useHandlers ? 'مسؤولو هذا القسم المعينون:' : 'لا يوجد مسؤولو دعم مخصصين لهذا القسم',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -956,7 +957,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 24),
                                 child: Center(
-                                  child: Text(
+                                  child: AppText(
                                     'لا توجد نتائج مطابقة لبحثك.',
                                     style: TextStyle(
                                       color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -992,7 +993,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                     leading: CircleAvatar(
                                       radius: 17,
                                       backgroundColor: brandColor.withValues(alpha: 0.15),
-                                      child: Text(
+                                      child: AppText(
                                         name.isNotEmpty ? name[0].toUpperCase() : '?',
                                         style: TextStyle(
                                           fontSize: 13,
@@ -1001,8 +1002,8 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                         ),
                                       ),
                                     ),
-                                    title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                    subtitle: Text('@' + username, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
+                                    title: AppText(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                    subtitle: AppText('@' + username, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
                                     trailing: isSelected
                                         ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
                                         : null,
@@ -1027,7 +1028,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           style: TextButton.styleFrom(
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                     ),
@@ -1055,7 +1056,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: _TicketsUi.danger,
-          content: Text('خطأ في الإسناد: $error'),
+          content: AppText('خطأ في الإسناد: $error'),
         ),
       );
     }
@@ -1082,7 +1083,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ: $e'),
+            content: AppText('خطأ: $e'),
           ),
         );
       }
@@ -1144,7 +1145,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'هذا الطلب مغلق حالياً، لا يمكن إرسال تحديثات أو ردود جديدة إلا بعد إعادة فتحه.',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
@@ -1196,7 +1197,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                   : theme.colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'رد عام للعميل / الموظف',
                               style: TextStyle(
                                 fontSize: 12,
@@ -1246,7 +1247,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                   : theme.colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'ملاحظة داخلية خاصة',
                               style: TextStyle(
                                 fontSize: 12,
@@ -1264,7 +1265,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                     ),
                     const Spacer(),
                     if (_internalNote)
-                      Text(
+                      AppText(
                         '🔒 مرئية لفريق الدعم فقط',
                         style: TextStyle(
                           fontSize: 11,
@@ -1346,7 +1347,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                   ),
                   onPressed: ticketClosed ? null : () => _sendComment(details),
                   icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text(
+                  label: const AppText(
                     'إرسال',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
@@ -1371,7 +1372,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text(
+        title: AppText(
           widget.initialTicket != null &&
                   widget.initialTicket!.ticketNumber.isNotEmpty
               ? 'طلب #${widget.initialTicket!.ticketNumber}'
@@ -1458,7 +1459,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
+                        AppText(
                           'سجل التحديثات والنشاط',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
@@ -1476,7 +1477,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                 : const Color(0xFFE5E5EA),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text(
+                          child: AppText(
                             '${details.updates.length}',
                             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w800,
@@ -1484,7 +1485,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           ),
                         ),
                         const Spacer(),
-                        Text(
+                        AppText(
                           'مرتب من الأقدم إلى الأحدث',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1716,7 +1717,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             _titleLabel,
                             style: const TextStyle(
                               fontSize: 17,
@@ -1725,7 +1726,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             _subtitleLabel,
                             style: TextStyle(
                               fontSize: 12,
@@ -1812,7 +1813,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               ),
                               SizedBox(width: 12),
-                              Text('جارٍ تحميل الأقسام...', style: TextStyle(fontSize: 13)),
+                              AppText('جارٍ تحميل الأقسام...', style: TextStyle(fontSize: 13)),
                             ],
                           ),
                         )
@@ -1843,7 +1844,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                               .map(
                                 (dept) => DropdownMenuItem(
                                   value: dept['id'],
-                                  child: Text(
+                                  child: AppText(
                                     dept['name'] ?? '',
                                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                                   ),
@@ -1913,7 +1914,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                               const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 20),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
+                                child: AppText(
                                   _errorText!,
                                   style: const TextStyle(
                                     color: Color(0xFFDC2626),
@@ -1946,7 +1947,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       ),
-                      child: const Text('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
                     FilledButton.icon(
@@ -1960,7 +1961,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                       icon: _isSaving
                           ? const ButtonLoadingIndicator(radius: 8)
                           : const Icon(Icons.send_rounded, size: 18),
-                      label: Text(
+                      label: AppText(
                         _isSaving ? 'جارٍ الإنشاء...' : 'إرسال الآن',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -1978,13 +1979,13 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
   Widget _buildFieldLabel(String label, {bool isRequired = false}) {
     return Row(
       children: [
-        Text(
+        AppText(
           label,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
         if (isRequired) ...[
           const SizedBox(width: 4),
-          const Text('*', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+          const AppText('*', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
         ],
       ],
     );
@@ -2036,7 +2037,7 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
                           : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                     ),
                     const SizedBox(width: 4),
-                    Text(
+                    AppText(
                       label,
                       style: TextStyle(
                         fontSize: 12.5,
@@ -2230,7 +2231,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'إعداد فريق الدعم والصلاحيات',
                             style: TextStyle(
                               fontSize: 17,
@@ -2239,7 +2240,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             'عيّن موظفي الدعم الفني وحدّد صلاحيات تصدير تذاكر وشكاوى ومقترحات النظام',
                             style: TextStyle(
                               fontSize: 12,
@@ -2333,12 +2334,12 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                             items: [
                               const DropdownMenuItem<String?>(
                                 value: null,
-                                child: Text('جميع الأقسام', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                child: AppText('جميع الأقسام', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                               ),
                               ..._departments.map(
                                 (dept) => DropdownMenuItem<String?>(
                                   value: dept.id,
-                                  child: Text(
+                                  child: AppText(
                                     dept.name.isNotEmpty ? dept.name : dept.code,
                                     style: const TextStyle(fontSize: 13),
                                   ),
@@ -2369,7 +2370,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                             children: [
                               Icon(Icons.check_circle_rounded, size: 14, color: brandColor),
                               const SizedBox(width: 5),
-                              Text(
+                              AppText(
                                 'تم تحديد ${_selectedIds.length} كأعضاء دعم فني',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -2381,7 +2382,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                           ),
                         ),
                         const Spacer(),
-                        Text(
+                        AppText(
                           '${filteredUsers.length} مستخدم',
                           style: TextStyle(
                             fontSize: 12,
@@ -2402,7 +2403,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                     ? const Center(child: CircularProgressIndicator())
                     : filteredUsers.isEmpty
                     ? Center(
-                        child: Text(
+                        child: AppText(
                           users.isEmpty ? 'لا يوجد مستخدمون بالنظام.' : 'لا توجد نتائج مطابقة لبحثك.',
                           style: TextStyle(
                             color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -2474,7 +2475,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                                           CircleAvatar(
                                             radius: 18,
                                             backgroundColor: brandColor.withValues(alpha: 0.15),
-                                            child: Text(
+                                            child: AppText(
                                               (user.displayName as String).isNotEmpty
                                                   ? (user.displayName as String)[0].toUpperCase()
                                                   : '?',
@@ -2493,7 +2494,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                                               children: [
                                                 Row(
                                                   children: [
-                                                    Text(
+                                                    AppText(
                                                       user.displayName,
                                                       style: const TextStyle(
                                                         fontSize: 14,
@@ -2507,7 +2508,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                                                         color: isDark ? const Color(0xFF333338) : const Color(0xFFE2E8F0),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
-                                                      child: Text(
+                                                      child: AppText(
                                                         _roleLabel(user.role),
                                                         style: TextStyle(
                                                           fontSize: 11,
@@ -2519,7 +2520,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                                                   ],
                                                 ),
                                                 const SizedBox(height: 3),
-                                                Text(
+                                                AppText(
                                                   '@${user.username} • ${_departmentName(user.departmentId)}',
                                                   style: TextStyle(
                                                     fontSize: 12,
@@ -2546,7 +2547,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                                         children: [
                                           Icon(Icons.file_download_outlined, size: 16, color: brandColor),
                                           const SizedBox(width: 6),
-                                          Text(
+                                          AppText(
                                             'صلاحيات التصدير:',
                                             style: TextStyle(
                                               fontSize: 12,
@@ -2596,7 +2597,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
               if (_errorText != null) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  child: Text(
+                  child: AppText(
                     _errorText!,
                     style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, fontWeight: FontWeight.w600),
                   ),
@@ -2618,7 +2619,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       ),
-                      child: const Text('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
                     FilledButton.icon(
@@ -2632,7 +2633,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                       icon: _isSaving
                           ? const ButtonLoadingIndicator(radius: 8)
                           : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(
+                      label: AppText(
                         _isSaving ? 'جارٍ الحفظ...' : 'حفظ التغييرات',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -2688,7 +2689,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
               Icon(Icons.check_rounded, size: 12, color: color),
               const SizedBox(width: 4),
             ],
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontSize: 11.5,
@@ -2943,7 +2944,7 @@ class _DepartmentHandlersDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             widget.dialogTitle,
                             style: const TextStyle(
                               fontSize: 17,
@@ -2952,7 +2953,7 @@ class _DepartmentHandlersDialogState
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             widget.dialogSubtitle,
                             style: TextStyle(
                               fontSize: 12,
@@ -2998,7 +2999,7 @@ class _DepartmentHandlersDialogState
                             children: [
                               Icon(Icons.apartment_rounded, size: 16, color: widget.typeColor),
                               const SizedBox(width: 6),
-                              const Text(
+                              const AppText(
                                 'القسم المراد تعيين مسؤولي الرد له:',
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
@@ -3009,7 +3010,7 @@ class _DepartmentHandlersDialogState
                                   color: widget.typeColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   'تم تعيين ${_selectedHandlerIds.length} مسؤول',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -3047,7 +3048,7 @@ class _DepartmentHandlersDialogState
                                 .map(
                                   (dept) => DropdownMenuItem<String>(
                                     value: dept.id?.toString(),
-                                    child: Text(
+                                    child: AppText(
                                       dept.name?.toString() ?? '',
                                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                                     ),
@@ -3109,7 +3110,7 @@ class _DepartmentHandlersDialogState
                     ? const Center(child: CircularProgressIndicator())
                     : filteredUsers.isEmpty
                     ? Center(
-                        child: Text(
+                        child: AppText(
                           _supportUsers.isEmpty ? 'لا يوجد مستخدمون متاحون.' : 'لا توجد نتائج مطابقة لبحثك.',
                           style: TextStyle(
                             color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -3194,7 +3195,7 @@ class _DepartmentHandlersDialogState
                                           CircleAvatar(
                                             radius: 18,
                                             backgroundColor: widget.typeColor.withValues(alpha: 0.15),
-                                            child: Text(
+                                            child: AppText(
                                               user.displayName.isNotEmpty
                                                   ? user.displayName[0].toUpperCase()
                                                   : '?',
@@ -3213,7 +3214,7 @@ class _DepartmentHandlersDialogState
                                               children: [
                                                 Row(
                                                   children: [
-                                                    Text(
+                                                    AppText(
                                                       user.displayName,
                                                       style: const TextStyle(
                                                         fontSize: 14,
@@ -3227,7 +3228,7 @@ class _DepartmentHandlersDialogState
                                                         color: isDark ? const Color(0xFF333338) : const Color(0xFFE2E8F0),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
-                                                      child: Text(
+                                                      child: AppText(
                                                         _roleLabel(user.role),
                                                         style: TextStyle(
                                                           fontSize: 11,
@@ -3239,7 +3240,7 @@ class _DepartmentHandlersDialogState
                                                   ],
                                                 ),
                                                 const SizedBox(height: 3),
-                                                Text(
+                                                AppText(
                                                   '@${user.username} • ${_departmentName(user.departmentId)}',
                                                   style: TextStyle(
                                                     fontSize: 12,
@@ -3274,7 +3275,7 @@ class _DepartmentHandlersDialogState
                                                 color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                               ),
                                               const SizedBox(width: 5),
-                                              Text(
+                                              AppText(
                                                 'مسؤول أيضاً في: ${otherDepartments.join('، ')}',
                                                 style: TextStyle(
                                                   fontSize: 11,
@@ -3299,7 +3300,7 @@ class _DepartmentHandlersDialogState
               if (_errorText != null) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  child: Text(
+                  child: AppText(
                     _errorText!,
                     style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, fontWeight: FontWeight.w600),
                   ),
@@ -3321,7 +3322,7 @@ class _DepartmentHandlersDialogState
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       ),
-                      child: const Text('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
                     FilledButton.icon(
@@ -3335,7 +3336,7 @@ class _DepartmentHandlersDialogState
                       icon: _isSaving
                           ? const ButtonLoadingIndicator(radius: 8)
                           : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(
+                      label: AppText(
                         _isSaving ? 'جارٍ الحفظ...' : 'حفظ التعيينات',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -3366,7 +3367,7 @@ class _TicketTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(_TicketsUi.chipRadius),
         border: Border.all(color: color.withValues(alpha: 0.22)),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,
@@ -3436,18 +3437,18 @@ class _TimelineTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(timestamp, style: Theme.of(context).textTheme.bodySmall),
+              AppText(timestamp, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             actor,
             style: Theme.of(
               context,
             ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             message,
             style: Theme.of(
               context,
@@ -3495,14 +3496,14 @@ class _TicketsStateView extends StatelessWidget {
           children: [
             Icon(icon, size: 48),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               title,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
@@ -3552,14 +3553,14 @@ class _TimelineEmptyView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            AppText(
               'لا توجد تحديثات حتى الآن',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'لم يتم تسجيل أي ردود أو تغييرات في حالة هذا الطلب بعد.\nيمكنك كتابة أول تعليق أو ملاحظة باستخدام النموذج بالأسفل.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(

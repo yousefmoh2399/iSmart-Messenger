@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../models/ticket_models.dart';
 
@@ -137,7 +138,7 @@ class TicketsHeroHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -146,7 +147,7 @@ class TicketsHeroHeader extends StatelessWidget {
                           ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       subtitle,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Colors.white.withValues(alpha: 0.9),
@@ -172,7 +173,7 @@ class TicketsHeroHeader extends StatelessWidget {
                   ),
                   onPressed: onCreate,
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(createLabel),
+                  label: AppText(createLabel),
                 ),
               ),
               if (onSecondary != null) ...[
@@ -191,7 +192,7 @@ class TicketsHeroHeader extends StatelessWidget {
                     ),
                     onPressed: onSecondary,
                     icon: Icon(secondaryIcon ?? Icons.settings_outlined),
-                    label: Text(secondaryLabel ?? ''),
+                    label: AppText(secondaryLabel ?? ''),
                   ),
                 ),
               ],
@@ -211,7 +212,7 @@ class TicketsHeroHeader extends StatelessWidget {
                     ),
                     onPressed: onTertiary,
                     icon: Icon(tertiaryIcon ?? Icons.corporate_fare_rounded),
-                    label: Text(tertiaryLabel ?? ''),
+                    label: AppText(tertiaryLabel ?? ''),
                   ),
                 ),
               ],
@@ -283,7 +284,7 @@ class TicketsTypeSegmentBar extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             labels[index],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -342,14 +343,14 @@ class TicketsStatChip extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: color,
                 ),
               ),
-              Text(
+              AppText(
                 label,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -402,7 +403,7 @@ class _TicketPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,
@@ -481,7 +482,7 @@ class ModernTicketCard extends StatelessWidget {
                               color: accent,
                             ),
                             const SizedBox(width: 4),
-                            Text(
+                            AppText(
                               TicketsPalette.typeLabel(ticket.ticketType),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: accent,
@@ -492,7 +493,7 @@ class ModernTicketCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      Text(
+                      AppText(
                         ticket.ticketNumber.isNotEmpty
                             ? ticket.ticketNumber
                             : '—',
@@ -504,7 +505,7 @@ class ModernTicketCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -514,7 +515,7 @@ class ModernTicketCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  AppText(
                     preview,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -554,7 +555,7 @@ class ModernTicketCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           ticket.lastUpdateAt != null
                               ? 'آخر تحديث ${dateFormat(ticket.lastUpdateAt!)}'
                               : 'بدون تحديثات',
@@ -622,7 +623,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Text(
+              AppText(
                 title,
                 style: theme.textTheme.bodyLarge?.copyWith(color: onSurface),
               ),
@@ -651,7 +652,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 hasTitle ? ticket.title : 'بدون عنوان',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -667,7 +668,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                     color: accent,
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     '${TicketsPalette.typeLabel(ticket.ticketType)} #${ticket.ticketNumber.isNotEmpty ? ticket.ticketNumber : '—'}',
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: accent,
@@ -675,7 +676,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  Text(
+                  AppText(
                     dateFormat(
                       ticket.createdAt ?? ticket.updatedAt ?? DateTime.now(),
                     ),
@@ -687,7 +688,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               if (hasDescription)
-                Text(
+                AppText(
                   ticket.description,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: onSurface,
@@ -734,7 +735,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
               ],
               buildRow(
                 'مقدم الطلب',
-                Text(
+                AppText(
                   ticket.createdBy.displayName,
                   style: TextStyle(color: onSurfaceVariant),
                 ),
@@ -749,7 +750,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                   ticket.targetDepartmentName!.trim().isNotEmpty) ...[
                 buildRow(
                   'القسم الموجه إليه',
-                  Text(
+                  AppText(
                     ticket.targetDepartmentName!,
                     style: TextStyle(color: onSurfaceVariant),
                   ),
@@ -765,7 +766,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
               ],
               buildRow(
                 'المسؤول',
-                Text(
+                AppText(
                   ticket.assignedTo?.displayName ?? 'بدون مسؤول',
                   style: TextStyle(color: TicketsPalette.brand),
                 ),
@@ -816,7 +817,7 @@ class TicketTimelineTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           children: [
-            Text(
+            AppText(
               '$actor قام بـ $label • $timestamp',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -826,7 +827,7 @@ class TicketTimelineTile extends StatelessWidget {
             ),
             if (message.trim().isNotEmpty && message != '—') ...[
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 message,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -855,7 +856,7 @@ class TicketTimelineTile extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Text(
+            child: AppText(
               '$actor • $timestamp$internalLabel',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -874,7 +875,7 @@ class TicketTimelineTile extends StatelessWidget {
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text(
+            child: AppText(
               message,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: textColor,
@@ -930,7 +931,7 @@ class TicketsEmptyIllustration extends StatelessWidget {
               child: Icon(icon, size: 36, color: accent),
             ),
             const SizedBox(height: 18),
-            Text(
+            AppText(
               title,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge?.copyWith(
@@ -938,7 +939,7 @@ class TicketsEmptyIllustration extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               subtitle,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(

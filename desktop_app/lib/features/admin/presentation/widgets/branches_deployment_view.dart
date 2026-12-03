@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/system_monitor_models.dart';
@@ -86,7 +87,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
     final isPerBranch = scope == 'per_branch';
     messenger.showSnackBar(
       SnackBar(
-        content: Text(isOutdated
+        content: AppText(isOutdated
             ? 'جاري إعداد وتصدير كشف أجهزة الكمبيوتر القديمة Excel...'
             : isPerBranch
                 ? 'جاري إنشاء ملف إكسيل مقسم بالفروع مع تفاصيل الأجهزة...'
@@ -104,7 +105,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(isOutdated
+            content: AppText(isOutdated
                 ? '✅ تم تصدير كشف الأجهزة القديمة بنجاح وحفظه في مجلد التنزيلات!'
                 : isPerBranch
                     ? '✅ تم تصدير تقرير الفروع المقسم Excel بنجاح وحفظه في مجلد التنزيلات!'
@@ -118,7 +119,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('❌ تعذر تصدير الملف: $e'),
+            content: AppText('❌ تعذر تصدير الملف: $e'),
             backgroundColor: const Color(0xFFEF4444),
             duration: const Duration(seconds: 4),
           ),
@@ -161,7 +162,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 child: const Icon(Icons.tune_rounded, color: Color(0xFF0284C7), size: 20),
               ),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'تحديد الإصدار المعتمد للفحص',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -171,7 +172,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const AppText(
                 'أدخل رقم الإصدار الرسمي المطلوب مقارعته وفرز الأجهزة المطابقة أو القديمة بناءً عليه:',
                 style: TextStyle(fontSize: 13.5, height: 1.4),
               ),
@@ -193,7 +194,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
               ),
               if (detectedVersions.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                const Text(
+                const AppText(
                   'نسخ مكتشفة على الشبكة:',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey),
                 ),
@@ -203,7 +204,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   runSpacing: 6,
                   children: detectedVersions.map((v) {
                     return ActionChip(
-                      label: Text('v$v', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                      label: AppText('v$v', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
                       onPressed: () {
                         _targetVersionCtrl.text = v;
                       },
@@ -216,7 +217,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء', style: TextStyle(fontSize: 13.5)),
+              child: const AppText('إلغاء', style: TextStyle(fontSize: 13.5)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -228,7 +229,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              child: const Text('تطبيق التغيير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              child: const AppText('تطبيق التغيير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -244,7 +245,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
     if (allBranches.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('لا توجد فروع متاحة للتصدير حالياً'),
+          content: AppText('لا توجد فروع متاحة للتصدير حالياً'),
           backgroundColor: Color(0xFFEF4444),
         ),
       );
@@ -299,12 +300,12 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              const AppText(
                                 'تصدير إكسيل مقسم بالفروع (ورقة لكل فرع)',
                                 style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 2),
-                              Text(
+                              AppText(
                                 'يحتوي الملف على ملخص مقارنة الفروع + صفحة مخصصة لكل فرع بالأجهزة وحالة التحديث',
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -390,7 +391,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                         : (isDark ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFCBD5E1)),
                                   ),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   'تحديد كافة الفروع (${allBranches.length})',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -419,7 +420,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                     color: isDark ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFCBD5E1),
                                   ),
                                 ),
-                                child: const Text(
+                                child: const AppText(
                                   'إلغاء التحديد',
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                                 ),
@@ -450,7 +451,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                       color: const Color(0xFFEF4444).withValues(alpha: 0.3),
                                     ),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     'الفروع ذات النسخ القديمة فقط ($outdatedBranchesCount) ⚠️',
                                     style: const TextStyle(
                                       fontSize: 12,
@@ -471,7 +472,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   Expanded(
                     child: filteredBranches.isEmpty
                         ? Center(
-                            child: Text(
+                            child: AppText(
                               'لا توجد فروع مطابقة للبحث',
                               style: TextStyle(
                                 color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -531,14 +532,14 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              Text(
+                                              AppText(
                                                 branch.branchName,
                                                 style: const TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w700,
                                                 ),
                                               ),
-                                              Text(
+                                              AppText(
                                                 'كود: ${branch.branchCode} • ${branch.devicesCount} محطة عمل',
                                                 style: TextStyle(
                                                   fontSize: 12,
@@ -558,7 +559,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                 color: const Color(0xFFEF4444).withValues(alpha: 0.3),
                                               ),
                                             ),
-                                            child: Text(
+                                            child: AppText(
                                               '⚠️ ${branch.outdatedDevicesCount} قديم',
                                               style: const TextStyle(
                                                 fontSize: 11,
@@ -574,7 +575,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                               color: const Color(0xFF10B981).withValues(alpha: 0.1),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Text(
+                                            child: const AppText(
                                               '✅ محدث',
                                               style: TextStyle(
                                                 fontSize: 11,
@@ -590,7 +591,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                               color: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: Text(
+                                            child: AppText(
                                               'غير مثبت',
                                               style: TextStyle(
                                                 fontSize: 11,
@@ -611,7 +612,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   // Footer actions
                   Row(
                     children: [
-                      Text(
+                      AppText(
                         'تم اختيار $totalSelected فرع من أصل ${allBranches.length}',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -622,7 +623,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                       const Spacer(),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('إلغاء', style: TextStyle(fontSize: 13.5)),
+                        child: const AppText('إلغاء', style: TextStyle(fontSize: 13.5)),
                       ),
                       const SizedBox(width: 8),
                       FilledButton.icon(
@@ -643,7 +644,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         icon: const Icon(Icons.download_rounded, size: 16),
-                        label: Text(
+                        label: AppText(
                           isAllSelected
                               ? 'تصدير كافة الفروع (${allBranches.length} صفحة)'
                               : 'تصدير الفروع المحددة ($totalSelected صفحة)',
@@ -969,7 +970,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 14,
@@ -987,7 +988,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                     color: (badgeColor ?? accentColor).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: AppText(
                     badge,
                     style: TextStyle(
                       fontSize: 12,
@@ -999,7 +1000,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 26,
@@ -1009,7 +1010,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 13,
@@ -1069,7 +1070,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'تنبيه متابعة الأجهزة: تم رصد $totalOlderDevs محطة عمل تعمل بنسخ قديمة',
                       style: const TextStyle(
                         fontSize: 15.5,
@@ -1078,7 +1079,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       'يجب تحديث هذه المحطات إلى النسخة المعتمدة (v$targetVer) لضمان استقرار الرسائل وسرعة الاتصال.',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -1105,7 +1106,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   elevation: 0,
                 ),
                 icon: const Icon(Icons.list_alt_rounded, size: 16),
-                label: Text(
+                label: AppText(
                   'عرض كشف الأجهزة القديمة ($totalOlderDevs)',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1119,7 +1120,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.table_chart_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   'تصدير كشف القديمة Excel',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1265,7 +1266,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.rule_folder_rounded, size: 16),
-                label: Text(
+                label: AppText(
                   'المعتمد: v$targetVersion',
                   style: const TextStyle(fontSize: 13, fontFamily: 'monospace', fontWeight: FontWeight.w700),
                 ),
@@ -1289,7 +1290,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.table_chart_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   'تصدير إكسيل',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1313,7 +1314,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.view_carousel_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   'تصدير إكسيل بالفروع',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1337,7 +1338,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.picture_as_pdf_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   'تصدير PDF',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1417,7 +1418,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: border),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 13,
@@ -1468,11 +1469,11 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      const AppText(
                         'خريطة العمارة والشبكة التفاعلية (n8n Workflow Map)',
                         style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
-                      Text(
+                      AppText(
                         'مخطط تفاعلي حي لمسار تدفق الرسائل وسيرفرات الفروع وقواعد البيانات',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -1489,7 +1490,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                     });
                   },
                   icon: Icon(_showTopologyMap ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 16),
-                  label: Text(
+                  label: AppText(
                     _showTopologyMap ? 'إخفاء الخريطة' : 'إظهار الخريطة',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
@@ -1556,7 +1557,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Text(
+                    child: AppText(
                       'الفرع والكود',
                       style: TextStyle(
                         fontSize: 14,
@@ -1567,7 +1568,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(
+                    child: AppText(
                       'موقف التثبيت',
                       style: TextStyle(
                         fontSize: 14,
@@ -1578,7 +1579,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(
+                    child: AppText(
                       'محطات العمل',
                       style: TextStyle(
                         fontSize: 14,
@@ -1589,7 +1590,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                   Expanded(
                     flex: 3,
-                    child: Text(
+                    child: AppText(
                       'موقف التحديث والإصدارات',
                       style: TextStyle(
                         fontSize: 14,
@@ -1600,7 +1601,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(
+                    child: AppText(
                       'آخر نشاط',
                       style: TextStyle(
                         fontSize: 14,
@@ -1611,7 +1612,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                   const SizedBox(
                     width: 140,
-                    child: Text(
+                    child: AppText(
                       'الإجراءات',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -1656,7 +1657,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                 color: isDark ? const Color(0xFF1F2937) : const Color(0xFFE2E8F0),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text(
+                              child: AppText(
                                 b.branchCode.isNotEmpty ? b.branchCode : 'BR',
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -1668,7 +1669,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 b.branchName,
                                 style: TextStyle(
                                   fontSize: 15,
@@ -1713,7 +1714,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                AppText(
                                   isInstalled ? 'تم التثبيت' : 'بانتظار التثبيت',
                                   style: TextStyle(
                                     fontSize: 13,
@@ -1734,7 +1735,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         flex: 2,
                         child: Row(
                           children: [
-                            Text(
+                            AppText(
                               '${b.devicesCount} جهاز',
                               style: TextStyle(
                                 fontSize: 14.5,
@@ -1750,7 +1751,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                   color: const Color(0xFF10B981).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   '🟢 ${b.onlineDevicesCount} متصل',
                                   style: const TextStyle(
                                     fontSize: 12,
@@ -1770,7 +1771,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: !isInstalled
-                              ? const Text('-', style: TextStyle(fontSize: 13, color: Colors.grey))
+                              ? const AppText('-', style: TextStyle(fontSize: 13, color: Colors.grey))
                               : branchOlderDevs > 0
                                   ? Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -1791,7 +1792,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                           ),
                                           const SizedBox(width: 5),
                                           Flexible(
-                                            child: Text(
+                                            child: AppText(
                                               'يوجد $branchOlderDevs أجهزة قديمة ⚠️',
                                               style: const TextStyle(
                                                 fontSize: 13,
@@ -1823,7 +1824,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                             color: Color(0xFF10B981),
                                           ),
                                           const SizedBox(width: 5),
-                                          Text(
+                                          AppText(
                                             'محدث بالكامل (v$targetVersion) ✅',
                                             style: const TextStyle(
                                               fontSize: 13,
@@ -1840,7 +1841,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                       // Last activity
                       Expanded(
                         flex: 2,
-                        child: Text(
+                        child: AppText(
                           _formatTimeAgo(b.lastActivityAt),
                           style: TextStyle(
                             fontSize: 13.5,
@@ -1860,7 +1861,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          child: Text(
+                          child: AppText(
                             'تفاصيل الأجهزة (${b.devicesCount})',
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                           ),
@@ -1897,7 +1898,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
             color: isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8),
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             'لا توجد فروع أو أجهزة تطابق معايير البحث الحالية',
             style: TextStyle(
               fontSize: 15,
@@ -1998,7 +1999,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  AppText(
                                     'كشف حصر أجهزة الكمبيوتر ذات الإصدارات القديمة (${allOutdated.length} جهاز)',
                                     style: TextStyle(
                                       fontSize: 18,
@@ -2007,7 +2008,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                     ),
                                   ),
                                   const SizedBox(height: 3),
-                                  Text(
+                                  AppText(
                                     'أجهزة كمبيوتر ومحطات عمل تتطلب التحديث للنسخة المعتمدة (v$targetVersion) • بدون تكرار',
                                     style: TextStyle(
                                       fontSize: 13,
@@ -2030,7 +2031,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               icon: const Icon(Icons.table_chart_rounded, size: 16),
-                              label: const Text(
+                              label: const AppText(
                                 'تصدير هذا الكشف Excel',
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                               ),
@@ -2081,7 +2082,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                       color: Color(0xFF10B981),
                                     ),
                                     const SizedBox(height: 12),
-                                    Text(
+                                    AppText(
                                       allOutdated.isEmpty
                                           ? 'ممتاز! جميع أجهزة الكمبيوتر محدثة للنسخة المعتمدة v$targetVersion'
                                           : 'لا توجد أجهزة مطابقة للبحث داخل الكشف',
@@ -2115,7 +2116,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                         Container(
                                           width: 32,
                                           alignment: Alignment.center,
-                                          child: Text(
+                                          child: AppText(
                                             '${idx + 1}',
                                             style: TextStyle(
                                               fontSize: 13,
@@ -2139,7 +2140,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                       color: isDark ? const Color(0xFF1F2937) : const Color(0xFFE2E8F0),
                                                       borderRadius: BorderRadius.circular(4),
                                                     ),
-                                                    child: Text(
+                                                    child: AppText(
                                                       b.branchCode.isNotEmpty ? b.branchCode : 'BR',
                                                       style: TextStyle(
                                                         fontSize: 11,
@@ -2151,7 +2152,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                   ),
                                                   const SizedBox(width: 6),
                                                   Expanded(
-                                                    child: Text(
+                                                    child: AppText(
                                                       b.branchName,
                                                       style: TextStyle(
                                                         fontSize: 13.5,
@@ -2173,7 +2174,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                           child: Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              Text(
+                                              AppText(
                                                 d.fullName.isNotEmpty ? d.fullName : (d.username.isNotEmpty ? d.username : 'غير محدد'),
                                                 style: TextStyle(
                                                   fontSize: 13.5,
@@ -2184,7 +2185,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                               if (d.username.isNotEmpty)
-                                                Text(
+                                                AppText(
                                                   '@${d.username}',
                                                   style: TextStyle(
                                                     fontSize: 12,
@@ -2206,7 +2207,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                               ),
                                               const SizedBox(width: 6),
                                               Expanded(
-                                                child: Text(
+                                                child: AppText(
                                                   d.hostname.isNotEmpty ? d.hostname : 'PC-Workstation',
                                                   style: TextStyle(
                                                     fontSize: 13,
@@ -2242,7 +2243,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                   color: Color(0xFFEF4444),
                                                 ),
                                                 const SizedBox(width: 4),
-                                                Text(
+                                                AppText(
                                                   'v${d.appVersion}',
                                                   style: const TextStyle(
                                                     fontSize: 12.5,
@@ -2252,7 +2253,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 4),
-                                                const Text(
+                                                const AppText(
                                                   'قديم',
                                                   style: TextStyle(
                                                     fontSize: 11,
@@ -2280,7 +2281,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                                 ),
                                               ),
                                               const SizedBox(width: 5),
-                                              Text(
+                                              AppText(
                                                 d.isOnline ? 'متصل الآن' : 'غير متصل',
                                                 style: TextStyle(
                                                   fontSize: 12,
@@ -2362,7 +2363,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              AppText(
                                 'محطات عمل ومستخدمي فرع: ${branch.branchName}',
                                 style: TextStyle(
                                   fontSize: 17,
@@ -2371,7 +2372,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                 ),
                               ),
                               const SizedBox(height: 3),
-                              Text(
+                              AppText(
                                 'كود الفرع: ${branch.branchCode}  •  إجمالي الأجهزة: ${branch.devicesCount} محطة  •  المتصلين: ${branch.onlineDevicesCount}',
                                 style: TextStyle(
                                   fontSize: 13.5,
@@ -2410,7 +2411,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                                 const Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444), size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     'أجهزة بنسخ قديمة تتطلب التحديث (${outdatedDevices.length} جهاز):',
                                     style: const TextStyle(
                                       fontSize: 14.5,
@@ -2429,7 +2430,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
 
                         // Up to date Devices
                         if (upToDateDevices.isNotEmpty) ...[
-                          Text(
+                          AppText(
                             'المحطات المحدثة بالكامل (${upToDateDevices.length} جهاز):',
                             style: TextStyle(
                               fontSize: 14.5,
@@ -2442,7 +2443,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                         ],
 
                         if (branch.devices.isEmpty && branch.installedUsers.isNotEmpty) ...[
-                          Text(
+                          AppText(
                             'المستخدمين المسجلين بالفرع (${branch.installedUsers.length}):',
                             style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
                           ),
@@ -2505,7 +2506,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
               children: [
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       d.hostname,
                       style: TextStyle(
                         fontSize: 15,
@@ -2523,7 +2524,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             : const Color(0xFF10B981).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
+                      child: AppText(
                         isOutdated
                             ? 'v${d.appVersion} (قديم يتطلب تحديث) ⚠️'
                             : 'v${d.appVersion} (معتمد) ✅',
@@ -2538,7 +2539,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   'الموظف: ${d.fullName.isNotEmpty ? d.fullName : d.username}  •  المسمى: ${d.workstationType}',
                   style: TextStyle(
                     fontSize: 13.5,
@@ -2547,7 +2548,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   'عنوان IP: ${d.ipAddress}  •  النظام: ${d.os} ${d.osVersion}  •  آخر ظهور: ${_formatTimeAgo(d.lastSeenAt)}',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -2565,7 +2566,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                   : (isDark ? const Color(0xFF1F2937) : const Color(0xFFE2E8F0)),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(
+            child: AppText(
               d.isOnline ? '🟢 متصل الآن' : '⚪ غير متصل',
               style: TextStyle(
                 fontSize: 12,
@@ -2595,7 +2596,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
           CircleAvatar(
             radius: 16,
             backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
-            child: Text(
+            child: AppText(
               u.fullName.isNotEmpty ? u.fullName.characters.first : 'U',
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF2563EB)),
             ),
@@ -2605,7 +2606,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   u.fullName,
                   style: TextStyle(
                     fontSize: 14,
@@ -2613,7 +2614,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                   ),
                 ),
-                Text(
+                AppText(
                   'الحساب: @${u.username}  •  المسمى: ${u.jobTitle}',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -2623,7 +2624,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
               ],
             ),
           ),
-          Text(
+          AppText(
             _formatTimeAgo(u.lastActiveAt),
             style: TextStyle(
               fontSize: 12,
@@ -2677,7 +2678,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           'سجل حركة واستجابة طلبات الخادم المباشرة (API Telemetry Stream)',
                           style: TextStyle(
                             fontSize: 14,
@@ -2685,7 +2686,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             color: isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),
                           ),
                         ),
-                        Text(
+                        AppText(
                           'مراقبة فورية لأداء ومعدل طلبات الخادم (RPS: ${telemetry?.rps.toStringAsFixed(1) ?? "0"} req/s  •  Latency: ${telemetry?.avgLatencyMs ?? 14}ms)',
                           style: TextStyle(
                             fontSize: 12.5,
@@ -2702,7 +2703,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                       });
                     },
                     icon: Icon(_showRequestsStream ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 18),
-                    label: Text(
+                    label: AppText(
                       _showRequestsStream ? 'طي السجل' : 'عرض السجل (${recent.length})',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                     ),
@@ -2716,7 +2717,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Center(
-                    child: Text('جاري استقبال طلبات الـ API من الخادم...', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                    child: AppText('جاري استقبال طلبات الـ API من الخادم...', style: TextStyle(fontSize: 13, color: Colors.grey)),
                   ),
                 )
               else
@@ -2735,7 +2736,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Row(
                         children: [
-                          Text(
+                          AppText(
                             '${req.timestamp.hour.toString().padLeft(2, '0')}:${req.timestamp.minute.toString().padLeft(2, '0')}:${req.timestamp.second.toString().padLeft(2, '0')}',
                             style: const TextStyle(fontSize: 12, fontFamily: 'monospace', color: Colors.grey),
                           ),
@@ -2746,14 +2747,14 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                               color: const Color(0xFF0284C7).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(
+                            child: AppText(
                               req.method,
                               style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               req.path,
                               style: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
                               maxLines: 1,
@@ -2761,7 +2762,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text(
+                          AppText(
                             '${req.statusCode}',
                             style: TextStyle(
                               fontSize: 12.5,
@@ -2771,7 +2772,7 @@ class _BranchesDeploymentViewState extends State<BranchesDeploymentView> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text(
+                          AppText(
                             '${req.durationMs}ms',
                             style: const TextStyle(fontSize: 12, fontFamily: 'monospace', color: Colors.grey),
                           ),

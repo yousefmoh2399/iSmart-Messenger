@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,11 +103,11 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
   Future<void> _createFolder() async {
     final controller = TextEditingController();
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('فولدر جديد'),
+      title: const AppText('فولدر جديد'),
       content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(hintText: 'اسم الفولدر', prefixIcon: Icon(Icons.folder_outlined))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('إنشاء')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const AppText('إنشاء')),
       ],
     ));
     if (name == null || name.isEmpty) return;
@@ -117,11 +118,11 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
   Future<void> _renameFolder(DocumentFolder folder) async {
     final controller = TextEditingController(text: folder.name);
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('إعادة تسمية الفولدر'),
+      title: const AppText('إعادة تسمية الفولدر'),
       content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(hintText: 'اسم الفولدر')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('حفظ')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const AppText('حفظ')),
       ],
     ));
     if (name == null || name.isEmpty) return;
@@ -130,11 +131,11 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
   }
   Future<void> _deleteFolder(DocumentFolder folder) async {
     final confirm = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('حذف الفولدر'),
-      content: Text('سيتم حذف الفولدر «${folder.name}» والملفات ستعود للقائمة الرئيسية.'),
+      title: const AppText('حذف الفولدر'),
+      content: AppText('سيتم حذف الفولدر «${folder.name}» والملفات ستعود للقائمة الرئيسية.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const AppText('إلغاء')),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const AppText('حذف')),
       ],
     ));
     if (confirm != true) return;
@@ -147,8 +148,8 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
     if (folders.isEmpty) return;
     final targetFolderId = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(padding: EdgeInsets.all(16), child: Text('اختر الفولدر', style: TextStyle(fontWeight: FontWeight.w800))),
-        ...folders.map((f) => ListTile(title: Text(f.name), onTap: () => Navigator.pop(ctx, f.id))),
+        const Padding(padding: EdgeInsets.all(16), child: AppText('اختر الفولدر', style: TextStyle(fontWeight: FontWeight.w800))),
+        ...folders.map((f) => ListTile(title: AppText(f.name), onTap: () => Navigator.pop(ctx, f.id))),
       ])
     ));
     if (targetFolderId == null) return;
@@ -185,7 +186,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
   Future<void> _openTransferCenter({required bool isAdmin}) async {
     if (!kIsWeb || !web_bridge.isElectron()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('مركز النقل متاح في نسخة Electron فقط.')),
+        const SnackBar(content: AppText('مركز النقل متاح في نسخة Electron فقط.')),
       );
       return;
     }
@@ -226,7 +227,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
             state['policy'] as Map? ?? const <String, dynamic>{},
           );
           return AlertDialog(
-            title: const Text('مركز النقل'),
+            title: const AppText('مركز النقل'),
             content: SizedBox(
               width: 920,
               height: 620,
@@ -267,7 +268,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                                             savedPath,
                                           ),
                                 icon: const Icon(Icons.folder_open_rounded),
-                                label: const Text('فتح المكان'),
+                                label: const AppText('فتح المكان'),
                               );
                             },
                           ),
@@ -303,11 +304,11 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                   state = await web_bridge.getElectronTransferCenterState();
                   setDialogState(() {});
                 },
-                child: const Text('تحديث'),
+                child: const AppText('تحديث'),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إغلاق'),
+                child: const AppText('إغلاق'),
               ),
             ],
           );
@@ -540,7 +541,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         final opened = await web_bridge.openElectronLocalFile(filePath);
         if (!opened && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر فتح الملف المحلي.')),
+            const SnackBar(content: AppText('تعذر فتح الملف المحلي.')),
           );
         }
       } else if (!kIsWeb) {
@@ -550,7 +551,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       _openingDocuments.remove(docId);
       if (mounted) {
@@ -579,12 +580,12 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -593,7 +594,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعادة تسمية الملف'),
+        title: const AppText('إعادة تسمية الملف'),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(labelText: 'اسم الملف'),
@@ -601,11 +602,11 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -620,7 +621,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -629,16 +630,16 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الملف'),
-            content: Text('هل تريد حذف "${document.fileName}"؟'),
+            title: const AppText('حذف الملف'),
+            content: AppText('هل تريد حذف "${document.fileName}"؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -654,7 +655,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -777,7 +778,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         final maxLabel = user.role == 'admin' ? '200 ميجا' : '30 ميجا';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('حجم الملف أكبر من الحد المسموح ($maxLabel).'),
+            content: AppText('حجم الملف أكبر من الحد المسموح ($maxLabel).'),
           ),
         );
         return;
@@ -831,7 +832,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               ack['error']?.toString() ?? 'تعذر إرسال الملف إلى الموبايل.',
             ),
           ),
@@ -890,7 +891,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             message?.isNotEmpty == true
                 ? message!
                 : (success
@@ -908,7 +909,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         status: 'انتهت مهلة انتظار رد الموبايل.',
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('انتهت مهلة انتظار رد الموبايل.')),
+        const SnackBar(content: AppText('انتهت مهلة انتظار رد الموبايل.')),
       );
     } catch (error) {
       if (!mounted) return;
@@ -920,7 +921,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       );
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       await progressSubscription?.cancel();
       if (mounted) {
@@ -999,14 +1000,14 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: const Text('إرسال ملف لجهاز على الشبكة'),
+            title: const AppText('إرسال ملف لجهاز على الشبكة'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (branchPeersError != null &&
                     branchPeersError.trim().isNotEmpty) ...[
-                  Text(
+                  AppText(
                     'تعذر تحميل أجهزة الفرع الآن: ${branchPeersError.trim()}',
                     style: Theme.of(dialogContext).textTheme.bodySmall
                         ?.copyWith(
@@ -1017,7 +1018,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                 ],
                 if (availablePeers.isNotEmpty) ...[
                   if (_localLanIps.isNotEmpty) ...[
-                    Text(
+                    AppText(
                       filteredToSameNetwork
                           ? 'تم عرض الأجهزة الموجودة على نفس الشبكة الحالية فقط.'
                           : 'سيتم عرض الأجهزة المتاحة حسب عناوين الشبكة المحلية المسجلة.',
@@ -1034,7 +1035,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                         .map(
                           (peer) => DropdownMenuItem<String>(
                             value: peer.deviceUid,
-                            child: Text(
+                            child: AppText(
                               peer.displayLabel,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1086,7 +1087,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                   ),
                   const SizedBox(height: 10),
                 ] else ...[
-                  Text(
+                  AppText(
                     'لم يتم العثور على أجهزة ديسكتوب فعالة في هذا الفرع حاليًا. تأكد أن الجهاز الآخر فتح التطبيق وسجل دخوله مؤخرًا.',
                     style: Theme.of(dialogContext).textTheme.bodySmall,
                   ),
@@ -1112,13 +1113,13 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                 ),
                 if (_localLanIps.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     'عناوين هذا الجهاز: ${_localLanIps.join(' , ')}',
                     style: Theme.of(dialogContext).textTheme.bodySmall,
                   ),
                 ],
                 const SizedBox(height: 10),
-                Text(
+                AppText(
                   'الخطوة الأولى: فحص الاتصال بالجهاز الآخر قبل اختيار الملف.',
                   style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
@@ -1153,7 +1154,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                           setDialogState(() => probeResult = result);
                         },
                         icon: const Icon(Icons.wifi_find_rounded),
-                        label: const Text('فحص الاتصال'),
+                        label: const AppText('فحص الاتصال'),
                       ),
                     ),
                   ],
@@ -1178,14 +1179,14 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                                 .withValues(alpha: 0.22),
                       ),
                     ),
-                    child: Text(
+                    child: AppText(
                       probeResult!.message,
                       style: Theme.of(dialogContext).textTheme.bodySmall,
                     ),
                   ),
                 ],
                 const SizedBox(height: 10),
-                Text(
+                AppText(
                   'الحد الأقصى للنقل المحلي المباشر: ${formatFileSize(_lanTransferMaxBytes)}.',
                   style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
@@ -1194,13 +1195,13 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: probeResult?.success == true
                     ? () => Navigator.of(dialogContext).pop(true)
                     : null,
-                child: const Text('اختيار الملف'),
+                child: const AppText('اختيار الملف'),
               ),
             ],
           ),
@@ -1213,7 +1214,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (ipController.text.trim().isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أدخل عنوان IP للجهاز الآخر أولًا.')),
+          const SnackBar(content: AppText('أدخل عنوان IP للجهاز الآخر أولًا.')),
         );
         return;
       }
@@ -1241,7 +1242,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(result.message)));
+        ).showSnackBar(SnackBar(content: AppText(result.message)));
         return;
       }
 
@@ -1268,7 +1269,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'حجم الملف أكبر من الحد المسموح للنقل المحلي (${formatFileSize(_lanTransferMaxBytes)}).',
             ),
           ),
@@ -1320,7 +1321,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       ipController.dispose();
       if (mounted) {
@@ -1542,14 +1543,14 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         selectedPeer = await showDialog<BranchPeerDevice>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('إرسال ملف لجهاز ديسكتوب'),
+            title: const AppText('إرسال ملف لجهاز ديسكتوب'),
             content: SizedBox(
               width: 420,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  const AppText(
                     'على الويب يتم الإرسال عبر السيرفر إلى تطبيق الديسكتوب المتصل، لأن المتصفح لا يسمح بالنقل المباشر عبر IP.',
                   ),
                   const SizedBox(height: 12),
@@ -1559,8 +1560,8 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                         (peer) => ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(Icons.computer_rounded),
-                          title: Text(peer.displayLabel),
-                          subtitle: Text(peer.localIp ?? 'ديسكتوب متصل'),
+                          title: AppText(peer.displayLabel),
+                          subtitle: AppText(peer.localIp ?? 'ديسكتوب متصل'),
                           onTap: () => Navigator.of(dialogContext).pop(peer),
                         ),
                       ),
@@ -1570,7 +1571,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
             ],
           ),
@@ -1598,7 +1599,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'حجم الملف أكبر من الحد المسموح (${formatFileSize(maxAllowed)}).',
             ),
           ),
@@ -1704,7 +1705,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             message?.isNotEmpty == true
                 ? message!
                 : (success
@@ -1717,7 +1718,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (progressSubscription != null) {
         await progressSubscription.cancel();
@@ -1739,18 +1740,18 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تأكيد تسجيل الخروج'),
-        content: const Text(
+        title: const AppText('تأكيد تسجيل الخروج'),
+        content: const AppText(
           'سيتم تسجيل خروجك من هذا الجهاز. هل تريد المتابعة؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('تسجيل الخروج'),
+            child: const AppText('تسجيل الخروج'),
           ),
         ],
       ),
@@ -1805,7 +1806,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                               color: Theme.of(context).colorScheme.outline,
                             ),
                             const SizedBox(height: 12),
-                            Text(
+                            AppText(
                               'تعذر تحميل الملفات',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
@@ -1815,7 +1816,7 @@ class _FilesDashboardScreenState extends ConsumerState<FilesDashboardScreen> {
                                   .read(documentsControllerProvider.notifier)
                                   .refresh(),
                               icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('إعادة المحاولة'),
+                              label: const AppText('إعادة المحاولة'),
                             ),
                           ],
                         ),
@@ -2075,7 +2076,7 @@ class _TransferCenterList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return Center(child: Text(emptyText));
+      return Center(child: AppText(emptyText));
     }
     return ListView.separated(
       itemCount: items.length,
@@ -2106,8 +2107,8 @@ class _TransferCenterList extends StatelessWidget {
         return ListTile(
           dense: true,
           leading: const Icon(Icons.insert_drive_file_outlined),
-          title: Text(fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
+          title: AppText(fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: AppText(
             subtitle.isEmpty ? '-' : subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -2221,7 +2222,7 @@ class _TransferPolicyEditorState extends State<_TransferPolicyEditor> {
                         return;
                       }
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('تم حفظ سياسة النقل.')),
+                        const SnackBar(content: AppText('تم حفظ سياسة النقل.')),
                       );
                     }
                   },
@@ -2232,7 +2233,7 @@ class _TransferPolicyEditorState extends State<_TransferPolicyEditor> {
                     child: ButtonLoadingIndicator(),
                   )
                 : const Icon(Icons.save_rounded),
-            label: const Text('حفظ السياسة'),
+            label: const AppText('حفظ السياسة'),
           ),
         ),
       ],
@@ -2427,14 +2428,14 @@ class _SideNav extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              AppText(
                                 'إدارة الملفات',
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
                                 ),
                               ),
-                              Text(
+                              AppText(
                                 user?.fullName.isNotEmpty == true
                                     ? user!.fullName
                                     : 'المستندات والطباعة',
@@ -2489,7 +2490,7 @@ class _SideNav extends StatelessWidget {
                       if (folders.length > 6)
                         Padding(
                           padding: const EdgeInsets.only(right: 12, top: 4),
-                          child: Text(
+                          child: AppText(
                             '+ ${folders.length - 6} مجلدات أخرى',
                             style: TextStyle(
                               fontSize: 11,
@@ -2556,7 +2557,7 @@ class _SideNav extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
+                                child: AppText(
                                   'طلبات استلام معلقة ($pendingLanReceiveCount)',
                                   style: const TextStyle(
                                     color: Color(0xFF34C759),
@@ -2607,7 +2608,7 @@ class _SideNav extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
+                              AppText(
                                 'متصل بالشبكة المحلية',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -2619,7 +2620,7 @@ class _SideNav extends StatelessWidget {
                           ),
                           if (localLanIps.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               localLanIps.first,
                               style: TextStyle(
                                 fontSize: 10,
@@ -2659,7 +2660,7 @@ class _SidebarSectionHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(
+          child: AppText(
             title,
             style: TextStyle(
               fontSize: 11,
@@ -2732,7 +2733,7 @@ class _SidebarItemTile extends StatelessWidget {
               Icon(icon, size: 18, color: effectiveIconColor),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
+                child: AppText(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2760,7 +2761,7 @@ class _SidebarItemTile extends StatelessWidget {
                             : Colors.black.withValues(alpha: 0.06)),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
+                  child: AppText(
                     countBadge!,
                     style: TextStyle(
                       fontSize: 11,
@@ -2949,7 +2950,7 @@ class _WorkspaceTopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(
+                child: AppText(
                   'الملفات',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: cs.onSurfaceVariant,
@@ -2981,7 +2982,7 @@ class _WorkspaceTopBar extends StatelessWidget {
                     color: Color(0xFFFF9500),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     currentFolderName ?? 'مجلد',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -2992,7 +2993,7 @@ class _WorkspaceTopBar extends StatelessWidget {
               ),
             ),
           ] else ...[
-            Text(
+            AppText(
               'الملفات',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
@@ -3008,7 +3009,7 @@ class _WorkspaceTopBar extends StatelessWidget {
                     : const Color(0xFFF2F2F7),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
+              child: AppText(
                 '$totalDocuments ملف',
                 style: TextStyle(
                   fontSize: 12,
@@ -3025,7 +3026,7 @@ class _WorkspaceTopBar extends StatelessWidget {
           FilledButton.tonalIcon(
             onPressed: onCreateFolder,
             icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-            label: const Text('مجلد جديد'),
+            label: const AppText('مجلد جديد'),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -3169,7 +3170,7 @@ class _MobileLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(userName.isNotEmpty ? userName : 'الملفات'),
+        title: AppText(userName.isNotEmpty ? userName : 'الملفات'),
         actions: [
           IconButton(
             tooltip: 'الشات',
@@ -3196,26 +3197,26 @@ class _MobileLayout extends StatelessWidget {
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: 'profile',
-                child: Text('الملف الشخصي'),
+                child: AppText('الملف الشخصي'),
               ),
               if (showServersShortcut)
-                const PopupMenuItem(value: 'servers', child: Text('السيرفرات')),
+                const PopupMenuItem(value: 'servers', child: AppText('السيرفرات')),
               if (isAdmin)
                 const PopupMenuItem(
                   value: 'admin',
-                  child: Text('لوحة الإدارة'),
+                  child: AppText('لوحة الإدارة'),
                 ),
               PopupMenuItem(
                 value: 'theme',
-                child: Text(switch (themeMode) {
+                child: AppText(switch (themeMode) {
                   ThemeMode.dark => 'الوضع الداكن',
                   ThemeMode.system => 'الوضع الفاتح',
                   ThemeMode.light => 'الوضع الفاتح',
                 }),
               ),
-              const PopupMenuItem(value: 'refresh', child: Text('تحديث')),
+              const PopupMenuItem(value: 'refresh', child: AppText('تحديث')),
               const PopupMenuDivider(),
-              const PopupMenuItem(value: 'logout', child: Text('تسجيل الخروج')),
+              const PopupMenuItem(value: 'logout', child: AppText('تسجيل الخروج')),
             ],
           ),
         ],
@@ -3238,7 +3239,7 @@ class _MobileLayout extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.phone_android_rounded, size: 18),
-                  label: Text(
+                  label: AppText(
                     sendingToMobile ? 'جارٍ الإرسال...' : 'إرسال للموبايل',
                   ),
                 ),
@@ -3254,7 +3255,7 @@ class _MobileLayout extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.lan_rounded, size: 18),
-                  label: Text(
+                  label: AppText(
                     preparingLanDesktopSend
                         ? 'جارٍ فتح النافذة...'
                         : sendingToLanDesktop
@@ -3265,13 +3266,13 @@ class _MobileLayout extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: onOpenTransferCenter,
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: const Text('مركز النقل'),
+                label: const AppText('مركز النقل'),
               ),
               if (pendingLanReceiveCount > 0)
                 FilledButton.icon(
                   onPressed: onOpenPendingLanReceive,
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: Text('طلبات استلام ($pendingLanReceiveCount)'),
+                  label: AppText('طلبات استلام ($pendingLanReceiveCount)'),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.green.shade600,
                     foregroundColor: Colors.white,
@@ -3387,7 +3388,7 @@ class _FilesFeed extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 12, right: 4),
                 child: Row(
                   children: [
-                    Text(
+                    AppText(
                       'المجلدات',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -3402,7 +3403,7 @@ class _FilesFeed extends StatelessWidget {
                         color: theme.colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
+                      child: AppText(
                         '${folders.length}',
                         style: TextStyle(
                           fontSize: 11,
@@ -3462,7 +3463,7 @@ class _FilesFeed extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 12, right: 4),
                 child: Row(
                   children: [
-                    Text(
+                    AppText(
                       'الملفات والمستندات',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -3477,7 +3478,7 @@ class _FilesFeed extends StatelessWidget {
                         color: theme.colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
+                      child: AppText(
                         '${documents.length}',
                         style: TextStyle(
                           fontSize: 11,
@@ -3613,7 +3614,7 @@ class _AnnouncementsSection extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  AppText(
                                     a.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -3623,7 +3624,7 @@ class _AnnouncementsSection extends StatelessWidget {
                                         ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   const SizedBox(height: 3),
-                                  Text(
+                                  AppText(
                                     a.message,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
@@ -3751,7 +3752,7 @@ class _AppleStatCapsule extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -3760,7 +3761,7 @@ class _AppleStatCapsule extends StatelessWidget {
                     fontSize: 16,
                   ),
                 ),
-                Text(
+                AppText(
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: cs.onSurfaceVariant,
@@ -4001,7 +4002,7 @@ class _AppleTextSegmentBtn extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 12,
@@ -4048,7 +4049,7 @@ class _FolderGridCard extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('تم نقل الملف إلى «${folder.name}»'),
+              content: AppText('تم نقل الملف إلى «${folder.name}»'),
             ),
           );
         }
@@ -4111,7 +4112,7 @@ class _FolderGridCard extends ConsumerWidget {
                               Icon(Icons.drive_file_rename_outline_rounded,
                                   size: 18),
                               SizedBox(width: 8),
-                              Text('إعادة تسمية'),
+                              AppText('إعادة تسمية'),
                             ],
                           ),
                         ),
@@ -4122,7 +4123,7 @@ class _FolderGridCard extends ConsumerWidget {
                               Icon(Icons.delete_outline_rounded,
                                   size: 18, color: Colors.red),
                               SizedBox(width: 8),
-                              Text('حذف', style: TextStyle(color: Colors.red)),
+                              AppText('حذف', style: TextStyle(color: Colors.red)),
                             ],
                           ),
                         ),
@@ -4151,7 +4152,7 @@ class _FolderGridCard extends ConsumerWidget {
                 const SizedBox(height: 10),
 
                 // Name
-                Text(
+                AppText(
                   folder.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -4164,7 +4165,7 @@ class _FolderGridCard extends ConsumerWidget {
                 const SizedBox(height: 2),
 
                 // Count or Drop target feedback
-                Text(
+                AppText(
                   isHovered ? 'أفلت لنقل الملف هنا' : '$docCount ملف',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: isHovered
@@ -4218,7 +4219,7 @@ class _FolderListCard extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('تم نقل الملف إلى «${folder.name}»'),
+              content: AppText('تم نقل الملف إلى «${folder.name}»'),
             ),
           );
         }
@@ -4267,14 +4268,14 @@ class _FolderListCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         folder.name,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
                       ),
-                      Text(
+                      AppText(
                         isHovered ? 'أفلت للنقل إلى هنا' : '$docCount ملف',
                         style: TextStyle(
                           fontSize: 11,
@@ -4304,7 +4305,7 @@ class _FolderListCard extends ConsumerWidget {
                           Icon(Icons.drive_file_rename_outline_rounded,
                               size: 18),
                           SizedBox(width: 8),
-                          Text('إعادة تسمية'),
+                          AppText('إعادة تسمية'),
                         ],
                       ),
                     ),
@@ -4315,7 +4316,7 @@ class _FolderListCard extends ConsumerWidget {
                           Icon(Icons.delete_outline_rounded,
                               size: 18, color: Colors.red),
                           SizedBox(width: 8),
-                          Text('حذف', style: TextStyle(color: Colors.red)),
+                          AppText('حذف', style: TextStyle(color: Colors.red)),
                         ],
                       ),
                     ),
@@ -4385,7 +4386,7 @@ class _DocumentGridCard extends StatelessWidget {
                     color: typeInfo.color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: AppText(
                     typeInfo.label,
                     style: TextStyle(
                       color: typeInfo.color,
@@ -4422,7 +4423,7 @@ class _DocumentGridCard extends StatelessWidget {
             // File Name
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
+              child: AppText(
                 document.fileName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -4437,7 +4438,7 @@ class _DocumentGridCard extends StatelessWidget {
             const SizedBox(height: 4),
 
             // Metadata: Size & Date
-            Text(
+            AppText(
               '${formatFileSize(document.fileSize)} • ${formatDate(document.createdAt)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -4524,7 +4525,7 @@ class _FileListItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     document.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -4543,7 +4544,7 @@ class _FileListItem extends StatelessWidget {
                           color: typeInfo.color.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(
+                        child: AppText(
                           typeInfo.label,
                           style: TextStyle(
                             fontSize: 9,
@@ -4553,7 +4554,7 @@ class _FileListItem extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         '${formatFileSize(document.fileSize)} • ${formatDate(document.createdAt)}',
                         style: TextStyle(
                           fontSize: 11,
@@ -4562,7 +4563,7 @@ class _FileListItem extends StatelessWidget {
                       ),
                       if (document.pageCount > 0) ...[
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           '• ${document.pageCount} صفحة',
                           style: TextStyle(
                             fontSize: 11,
@@ -4671,7 +4672,7 @@ class _FileMenu extends StatelessWidget {
             children: [
               Icon(Icons.open_in_new_rounded, size: 18),
               SizedBox(width: 8),
-              Text('فتح المستند'),
+              AppText('فتح المستند'),
             ],
           ),
         ),
@@ -4681,7 +4682,7 @@ class _FileMenu extends StatelessWidget {
             children: [
               Icon(Icons.print_outlined, size: 18),
               SizedBox(width: 8),
-              Text('طباعة'),
+              AppText('طباعة'),
             ],
           ),
         ),
@@ -4691,7 +4692,7 @@ class _FileMenu extends StatelessWidget {
             children: [
               Icon(Icons.drive_file_move_outlined, size: 18),
               SizedBox(width: 8),
-              Text('نقل لمجلد...'),
+              AppText('نقل لمجلد...'),
             ],
           ),
         ),
@@ -4702,7 +4703,7 @@ class _FileMenu extends StatelessWidget {
               children: [
                 Icon(Icons.drive_file_move_rtl_outlined, size: 18),
                 SizedBox(width: 8),
-                Text('إخراج من المجلد'),
+                AppText('إخراج من المجلد'),
               ],
             ),
           ),
@@ -4712,7 +4713,7 @@ class _FileMenu extends StatelessWidget {
             children: [
               Icon(Icons.drive_file_rename_outline_rounded, size: 18),
               SizedBox(width: 8),
-              Text('إعادة تسمية'),
+              AppText('إعادة تسمية'),
             ],
           ),
         ),
@@ -4723,7 +4724,7 @@ class _FileMenu extends StatelessWidget {
             children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
               SizedBox(width: 8),
-              Text('حذف', style: TextStyle(color: Colors.red)),
+              AppText('حذف', style: TextStyle(color: Colors.red)),
             ],
           ),
         ),
@@ -4761,14 +4762,14 @@ class _AdminOverviewCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: AppText(
                   'ملخص المستخدمين',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              TextButton(onPressed: onGoToAdmin, child: const Text('التفاصيل')),
+              TextButton(onPressed: onGoToAdmin, child: const AppText('التفاصيل')),
             ],
           ),
           const SizedBox(height: 8),
@@ -4777,7 +4778,7 @@ class _AdminOverviewCard extends StatelessWidget {
               padding: EdgeInsets.all(10),
               child: ShimmerSkeleton(height: 30, borderRadius: 10),
             ),
-            error: (e, _) => Text(e.toString()),
+            error: (e, _) => AppText(e.toString()),
             data: (users) {
               final active = users.where((u) => u.isActive).length;
               final inactive = users.length - active;
@@ -4873,7 +4874,7 @@ class _AdminMetricChip extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: cs.primary),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w700,
@@ -4881,7 +4882,7 @@ class _AdminMetricChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Text(
+          AppText(
             label,
             style: TextStyle(
               fontSize: 11,
@@ -4935,7 +4936,7 @@ class _EmptyFilesState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 'لا توجد ملفات في هذا المجلد',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -4943,7 +4944,7 @@ class _EmptyFilesState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 'يمكنك سحب وإفلات الملفات أو استخدام مركز النقل لاستيراد ملفات جديدة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -4955,7 +4956,7 @@ class _EmptyFilesState extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: onRefresh,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('تحديث القائمة'),
+                label: const AppText('تحديث القائمة'),
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -4994,7 +4995,7 @@ class _DownloadProgressBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            AppText(
               'جاري تنزيل ${fileName ?? 'الملف'}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -5058,7 +5059,7 @@ class _OutgoingTransferBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'إرسال ${fileName ?? 'الملف'} إلى $targetLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -5067,7 +5068,7 @@ class _OutgoingTransferBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         status,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -5079,7 +5080,7 @@ class _OutgoingTransferBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text(
+                AppText(
                   '$percent%',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: const Color(0xFF3390EC),

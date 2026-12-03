@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
@@ -156,7 +157,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('تم استبدال الشعار $logoIndex بنجاح'),
+              content: AppText('تم استبدال الشعار $logoIndex بنجاح'),
             ),
           );
         }
@@ -179,7 +180,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        content: Text('تم استعادة الشعار الافتراضي للشعار $logoIndex'),
+        content: AppText('تم استعادة الشعار الافتراضي للشعار $logoIndex'),
       ),
     );
   }
@@ -244,7 +245,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم حفظ قالب التقرير بنجاح'),
+          content: AppText('تم حفظ قالب التقرير بنجاح'),
         ),
       );
     } catch (e) {
@@ -258,17 +259,17 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('حذف القالب'),
-        content: Text('هل أنت متأكد من حذف القالب "${template.name}"؟'),
+        title: const AppText('حذف القالب'),
+        content: AppText('هل أنت متأكد من حذف القالب "${template.name}"؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -285,7 +286,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم حذف القالب'),
+          content: AppText('تم حذف القالب'),
         ),
       );
     } catch (e) {
@@ -305,7 +306,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم تعيين القالب كافتراضي لهذا التقرير'),
+          content: AppText('تم تعيين القالب كافتراضي لهذا التقرير'),
         ),
       );
     } catch (e) {
@@ -333,7 +334,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Text(
+              child: AppText(
                 'اختر عموداً لإضافته إلى التقرير',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -352,8 +353,8 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                       backgroundColor: Color(0xFFE0E7FF),
                       child: Icon(Icons.view_column_rounded, color: Color(0xFF4F46E5), size: 20),
                     ),
-                    title: Text(col.label, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(col.description.isNotEmpty ? col.description : col.key),
+                    title: AppText(col.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: AppText(col.description.isNotEmpty ? col.description : col.key),
                     trailing: const Icon(Icons.add_circle_outline_rounded),
                     onTap: () {
                       Navigator.pop(context);
@@ -381,7 +382,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.red.shade700,
-        content: Text(message),
+        content: AppText(message),
       ),
     );
   }
@@ -397,7 +398,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
         ),
         child: const Center(
-          child: Text(
+          child: AppText(
             'شعار مخفي',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold),
@@ -468,11 +469,11 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text('تخصيص قوالب التقارير (Excel / PDF)'),
+        title: const AppText('تخصيص قوالب التقارير (Excel / PDF)'),
       ),
       body: templatesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('خطأ: $err')),
+        error: (err, _) => Center(child: AppText('خطأ: $err')),
         data: (templates) {
           if (_selectedTemplate == null && templates.isNotEmpty && !_isEditingNew) {
             final defaultTpl = templates.firstWhere(
@@ -508,7 +509,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                     Expanded(
                       child: availableColumnsAsync.when(
                         loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (e, _) => Center(child: Text('خطأ: $e')),
+                        error: (e, _) => Center(child: AppText('خطأ: $e')),
                         data: (available) => _buildTemplateEditor(
                           available,
                           theme,
@@ -553,7 +554,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'محرر ومصمم شكل التقارير',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -561,7 +562,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       'تخصيص شكل التقرير، استبدال الشعارات، إضافة نصوص ثابتة، وتحديد العمليات الحسابية',
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: isCompact ? 11.5 : 12,
@@ -650,7 +651,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Row(
               children: [
-                Text(
+                AppText(
                   'نماذج وقوالب التقرير',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
@@ -669,7 +670,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                     }
                   },
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('قالب جديد', style: TextStyle(fontSize: 12)),
+                  label: const AppText('قالب جديد', style: TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -709,7 +710,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 t.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -731,7 +732,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                       .withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Text(
+                                child: const AppText(
                                   'افتراضي',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -744,7 +745,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                         ),
                         if (t.description.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text(
+                          AppText(
                             t.description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -762,7 +763,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
-                            Text(
+                            AppText(
                               '${t.columns.where((c) => c.enabled).length} عمود مفعل',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -862,7 +863,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                   ),
                   onPressed: () => setState(() => _editorTabIndex = 3),
                   icon: const Icon(Icons.preview_rounded, size: 18),
-                  label: const Text('معاينة حية', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: const AppText('معاينة حية', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 const SizedBox(width: 10),
                 FilledButton.icon(
@@ -876,7 +877,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                   ),
                   onPressed: _isSaving ? null : _saveCurrentTemplate,
                   icon: const Icon(Icons.save_rounded, size: 18),
-                  label: Text(
+                  label: AppText(
                     _isSaving ? 'جارٍ الحفظ...' : 'حفظ التغييرات',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
@@ -914,23 +915,23 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           color: isDark ? const Color(0xFF222224) : const Color(0xFFF1F5F9),
           child: const Row(
             children: [
-              SizedBox(width: 36, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold))),
-              SizedBox(width: 44, child: Text('تفعيل', style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 36, child: AppText('#', style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 44, child: AppText('تفعيل', style: TextStyle(fontWeight: FontWeight.bold))),
               Expanded(
                 flex: 4,
-                child: Text('مسمى العمود في التقرير (قابل للتعديل)', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: AppText('مسمى العمود في التقرير (قابل للتعديل)', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               SizedBox(width: 12),
               Expanded(
                 flex: 3,
-                child: Text('العملية الحسابية في الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: AppText('العملية الحسابية في الإجمالي', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               SizedBox(width: 12),
               Expanded(
                 flex: 3,
-                child: Text('المعرف البرمجي / الوصف', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: AppText('المعرف البرمجي / الوصف', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
-              SizedBox(width: 80, child: Text('الترتيب', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold))),
+              SizedBox(width: 80, child: AppText('الترتيب', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold))),
               SizedBox(width: 44),
             ],
           ),
@@ -1017,30 +1018,30 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'none', child: Text('بدون عملية حسابية', style: TextStyle(fontSize: 12))),
+                          DropdownMenuItem(value: 'none', child: AppText('بدون عملية حسابية', style: TextStyle(fontSize: 12))),
                           DropdownMenuItem(
                             value: 'sum',
-                            child: Text('∑ جمع إجمالي (مجموع)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5))),
+                            child: AppText('∑ جمع إجمالي (مجموع)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5))),
                           ),
                           DropdownMenuItem(
                             value: 'avg',
-                            child: Text('∅ متوسط حسابي', style: TextStyle(fontSize: 12, color: Color(0xFF0D9488))),
+                            child: AppText('∅ متوسط حسابي', style: TextStyle(fontSize: 12, color: Color(0xFF0D9488))),
                           ),
                           DropdownMenuItem(
                             value: 'count',
-                            child: Text('# عدد السجلات', style: TextStyle(fontSize: 12, color: Color(0xFFD97706))),
+                            child: AppText('# عدد السجلات', style: TextStyle(fontSize: 12, color: Color(0xFFD97706))),
                           ),
                           DropdownMenuItem(
                             value: 'diff',
-                            child: Text('− طرح / فرق صافي', style: TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+                            child: AppText('− طرح / فرق صافي', style: TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
                           ),
                           DropdownMenuItem(
                             value: 'min',
-                            child: Text('↓ أقل قيمة (أدنى)', style: TextStyle(fontSize: 12)),
+                            child: AppText('↓ أقل قيمة (أدنى)', style: TextStyle(fontSize: 12)),
                           ),
                           DropdownMenuItem(
                             value: 'max',
-                            child: Text('↑ أعلى قيمة (أقصى)', style: TextStyle(fontSize: 12)),
+                            child: AppText('↑ أعلى قيمة (أقصى)', style: TextStyle(fontSize: 12)),
                           ),
                         ],
                         onChanged: (val) {
@@ -1053,7 +1054,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 3,
-                      child: Text(
+                      child: AppText(
                         col.description.isNotEmpty ? col.description : col.key,
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
@@ -1120,10 +1121,10 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               OutlinedButton.icon(
                 onPressed: () => _showAddColumnPicker(available),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('إضافة عمود إضافي من بيانات النظام...'),
+                label: const AppText('إضافة عمود إضافي من بيانات النظام...'),
               ),
               const Spacer(),
-              Text(
+              AppText(
                 'يمكنك تحديد العملية الحسابية لكل عمود في صف الإجماليات (جمع، طرح، متوسط، عدد).',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -1142,7 +1143,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             'بيانات واسم القالب',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -1177,19 +1178,19 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
             contentPadding: EdgeInsets.zero,
             value: _isDefault,
             onChanged: (val) => setState(() => _isDefault = val),
-            title: const Text('تعيين كقالب معتمد افتراضي لهذا التقرير'),
-            subtitle: const Text('سيتم تصدير التقارير تلقائياً بهذا الشكل لجميع المستخدمين ما لم يتم اختيار قالب آخر'),
+            title: const AppText('تعيين كقالب معتمد افتراضي لهذا التقرير'),
+            subtitle: const AppText('سيتم تصدير التقارير تلقائياً بهذا الشكل لجميع المستخدمين ما لم يتم اختيار قالب آخر'),
           ),
 
           const Divider(height: 36),
 
           // Custom Logos Replacement Section
-          Text(
+          AppText(
             'استبدال وإدارة شعارات التقرير (Logos)',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'يمكنك رفع شعار مخصص من حاسوبك لاستبدال الشعارات الافتراضية للجهة أو الجمعية',
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -1219,12 +1220,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                const AppText(
                                   'الشعار الأيمن (الجهة / المؤسسة)',
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                AppText(
                                   _customLogo1 != null ? 'شعار مخصص تم رفعه' : 'الشعار الافتراضي (جمعية رجال الأعمال)',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -1242,7 +1243,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                         contentPadding: EdgeInsets.zero,
                         value: _showLogo1,
                         onChanged: (val) => setState(() => _showLogo1 = val == true),
-                        title: const Text('إظهار الشعار في التقرير', style: TextStyle(fontSize: 13)),
+                        title: const AppText('إظهار الشعار في التقرير', style: TextStyle(fontSize: 13)),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -1253,14 +1254,14 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                             ),
                             onPressed: () => _pickCustomLogo(1),
                             icon: const Icon(Icons.file_upload_outlined, size: 16),
-                            label: const Text('استبدال الشعار', style: TextStyle(fontSize: 12)),
+                            label: const AppText('استبدال الشعار', style: TextStyle(fontSize: 12)),
                           ),
                           if (_customLogo1 != null) ...[
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
                               icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                              label: const Text('استعادة الافتراضي', style: TextStyle(fontSize: 12)),
+                              label: const AppText('استعادة الافتراضي', style: TextStyle(fontSize: 12)),
                               onPressed: () => _resetLogo(1),
                             ),
                           ],
@@ -1294,12 +1295,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                const AppText(
                                   'الشعار الأيسر (الجمعية / الشريك)',
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                AppText(
                                   _customLogo2 != null ? 'شعار مخصص تم رفعه' : 'الشعار الافتراضي (تنمية المنشآت)',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -1317,7 +1318,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                         contentPadding: EdgeInsets.zero,
                         value: _showLogo2,
                         onChanged: (val) => setState(() => _showLogo2 = val == true),
-                        title: const Text('إظهار الشعار في التقرير', style: TextStyle(fontSize: 13)),
+                        title: const AppText('إظهار الشعار في التقرير', style: TextStyle(fontSize: 13)),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -1328,14 +1329,14 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                             ),
                             onPressed: () => _pickCustomLogo(2),
                             icon: const Icon(Icons.file_upload_outlined, size: 16),
-                            label: const Text('استبدال الشعار', style: TextStyle(fontSize: 12)),
+                            label: const AppText('استبدال الشعار', style: TextStyle(fontSize: 12)),
                           ),
                           if (_customLogo2 != null) ...[
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
                               icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                              label: const Text('استعادة الافتراضي', style: TextStyle(fontSize: 12)),
+                              label: const AppText('استعادة الافتراضي', style: TextStyle(fontSize: 12)),
                               onPressed: () => _resetLogo(2),
                             ),
                           ],
@@ -1350,12 +1351,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
 
           const Divider(height: 36),
 
-          Text(
+          AppText(
             'بيانات وهوية الترويسة الرسمية (Header)',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'هذه السطور تظهر في أعلى صفحة التقرير في ملفات PDF والإكسل',
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -1404,12 +1405,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
           const Divider(height: 36),
 
           // Custom Static Text Section
-          Text(
+          AppText(
             'نصوص ثابتة وتنبيهات عامة (Custom Static Text)',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'إضافة كلام ثابت وتنويهات في التقرير (مثل تعليمات سرية البيانات أو ملاحظات الاعتماد)',
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -1427,7 +1428,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
 
           const Divider(height: 36),
 
-          Text(
+          AppText(
             'تذييل وهوامش الاعتماد والتوقيع (Signatures & Footer)',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -1480,7 +1481,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             'اتجاه صفحة التقرير في PDF',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -1490,19 +1491,19 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               ButtonSegment(
                 value: 'landscape',
                 icon: Icon(Icons.panorama_horizontal_outlined),
-                label: Text('عرضي (Landscape) - موصى به للجداول'),
+                label: AppText('عرضي (Landscape) - موصى به للجداول'),
               ),
               ButtonSegment(
                 value: 'portrait',
                 icon: Icon(Icons.panorama_vertical_outlined),
-                label: Text('طولي (Portrait)'),
+                label: AppText('طولي (Portrait)'),
               ),
             ],
             selected: {_orientation},
             onSelectionChanged: (val) => setState(() => _orientation = val.first),
           ),
           const Divider(height: 32),
-          Text(
+          AppText(
             'إحصائيات وإجماليات التقرير',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -1511,11 +1512,11 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
             contentPadding: EdgeInsets.zero,
             value: _includeSummaryRow,
             onChanged: (val) => setState(() => _includeSummaryRow = val),
-            title: const Text('تضمين صف الإجماليات (Totals & Calculations Row) أسفل الجدول'),
-            subtitle: const Text('يقوم بحساب العمليات المحددة (جمع، متوسط، عدد، طرح) تلقائياً في نهاية التقرير'),
+            title: const AppText('تضمين صف الإجماليات (Totals & Calculations Row) أسفل الجدول'),
+            subtitle: const AppText('يقوم بحساب العمليات المحددة (جمع، متوسط، عدد، طرح) تلقائياً في نهاية التقرير'),
           ),
           const Divider(height: 32),
-          Text(
+          AppText(
             'الصيغة الافتراضية المفضلة عند التصدير',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -1525,12 +1526,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
               ButtonSegment(
                 value: 'xlsx',
                 icon: Icon(Icons.table_chart_rounded, color: Colors.green),
-                label: Text('Excel (.xlsx)'),
+                label: AppText('Excel (.xlsx)'),
               ),
               ButtonSegment(
                 value: 'pdf',
                 icon: Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
-                label: Text('PDF (.pdf)'),
+                label: AppText('PDF (.pdf)'),
               ),
             ],
             selected: {_exportFormatDefault},
@@ -1591,7 +1592,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                     children: [
                       Icon(Icons.remove_red_eye_rounded, size: 16, color: Color(0xFF059669)),
                       SizedBox(width: 6),
-                      Text(
+                      AppText(
                         'معاينة حية ومطابقة لمستند الطباعة والإكسل (Live Preview)',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
                       ),
@@ -1599,12 +1600,12 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                   ),
                 ),
                 const SizedBox(width: 14),
-                Text(
+                AppText(
                   'اتجاه الصفحة: ${isLandscape ? "عرضي (Landscape)" : "طولي (Portrait)"}',
                   style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(width: 12),
-                Text(
+                AppText(
                   '|   الأعمدة المفعلة: ${enabledCols.length}',
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -1615,7 +1616,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   icon: const Icon(Icons.tune_rounded, size: 16),
-                  label: const Text('تعديل الحسابات والأعمدة', style: TextStyle(fontSize: 12)),
+                  label: const AppText('تعديل الحسابات والأعمدة', style: TextStyle(fontSize: 12)),
                   onPressed: () => setState(() => _editorTabIndex = 0),
                 ),
               ],
@@ -1658,7 +1659,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                           Expanded(
                             child: Column(
                               children: [
-                                Text(
+                                AppText(
                                   _line1Controller.text.trim().isNotEmpty
                                       ? _line1Controller.text.trim()
                                       : 'جمعية رجال الأعمال والمستثمرين بالدقهلية',
@@ -1670,7 +1671,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
+                                AppText(
                                   _line2Controller.text.trim().isNotEmpty
                                       ? _line2Controller.text.trim()
                                       : 'مشروع تنمية المنشآت الصغيرة والحرفية',
@@ -1682,7 +1683,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                AppText(
                                   _line3Controller.text.trim().isNotEmpty
                                       ? _line3Controller.text.trim()
                                       : 'رقم الإشهار: 777 لسنة 1995 - رقم الترخيص: 1031',
@@ -1707,7 +1708,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                       const SizedBox(height: 14),
 
                       // 2. Main Report Title
-                      Text(
+                      AppText(
                         title,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -1733,7 +1734,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                               const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF475569)),
                               const SizedBox(width: 8),
                               Flexible(
-                                child: Text(
+                                child: AppText(
                                   _secondaryNoteController.text.trim(),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
@@ -1755,7 +1756,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                         Container(
                           padding: const EdgeInsets.all(32),
                           alignment: Alignment.center,
-                          child: const Text('لم يتم تفعيل أي أعمدة في هذا القالب بعد.'),
+                          child: const AppText('لم يتم تفعيل أي أعمدة في هذا القالب بعد.'),
                         )
                       else
                         SingleChildScrollView(
@@ -1775,7 +1776,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    AppText(
                                       _preparedByController.text.trim(),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
@@ -1784,7 +1785,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 24),
-                                    const Text('التوقيع: .......................................',
+                                    const AppText('التوقيع: .......................................',
                                         style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                                   ],
                                 ),
@@ -1794,7 +1795,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text(
+                                    AppText(
                                       _approvedByController.text.trim(),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
@@ -1803,7 +1804,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 24),
-                                    const Text('التوقيع والاعتماد: ..............................',
+                                    const AppText('التوقيع والاعتماد: ..............................',
                                         style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                                   ],
                                 ),
@@ -1815,7 +1816,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
 
                       // 6. Footer Note
                       if (_footerNoteController.text.trim().isNotEmpty)
-                        Text(
+                        AppText(
                           _footerNoteController.text.trim(),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -1863,7 +1864,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       col.label,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -1880,7 +1881,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                           color: const Color(0xFF4F46E5).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(
+                        child: AppText(
                           _calcBadgeLabel(col.calculationType),
                           style: const TextStyle(
                             fontSize: 9.5,
@@ -1906,7 +1907,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   alignment: _alignmentFrom(col.align),
-                  child: Text(
+                  child: AppText(
                     _formatPreviewValue(sampleRows[r][col.key]),
                     textAlign: _textAlignFrom(col.align),
                     style: const TextStyle(
@@ -1929,7 +1930,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
                   alignment: Alignment.center,
-                  child: Text(
+                  child: AppText(
                     _computePreviewSummary(enabledCols[i], sampleRows, i),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -2227,7 +2228,7 @@ class _TypePill extends StatelessWidget {
               color: isSelected ? Colors.white : Colors.grey,
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -2281,7 +2282,7 @@ class _SubTabPill extends StatelessWidget {
               color: isSelected ? const Color(0xFF4F46E5) : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,

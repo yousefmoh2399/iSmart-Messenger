@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,7 +146,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('فولدر جديد'),
+        title: const AppText('فولدر جديد'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -159,12 +160,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('إنشاء'),
+            child: const AppText('إنشاء'),
           ),
         ],
       ),
@@ -180,7 +181,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إعادة تسمية الفولدر'),
+        title: const AppText('إعادة تسمية الفولدر'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -191,12 +192,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -212,20 +213,20 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الفولدر'),
-        content: Text(
+        title: const AppText('حذف الفولدر'),
+        content: AppText(
           'سيتم حذف الفولدر «${folder.name}» والملفات ستعود للقائمة الرئيسية.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -249,7 +250,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       // No folders yet — offer to create one first
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('أنشئ فولدراً أولاً باستخدام زر +'),
+          content: const AppText('أنشئ فولدراً أولاً باستخدام زر +'),
           action: SnackBarAction(
             label: 'إنشاء',
             onPressed: () async {
@@ -275,7 +276,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Text(
+              child: AppText(
                 'اختر الفولدر',
                 style: TextStyle(
                     fontWeight: FontWeight.w800, fontSize: 16),
@@ -285,8 +286,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               (f) => ListTile(
                 leading: const Icon(Icons.folder_rounded,
                     color: Color(0xFFF59E0B)),
-                title: Text(f.name),
-                subtitle: Text('${f.documentIds.length} ملف'),
+                title: AppText(f.name),
+                subtitle: AppText('${f.documentIds.length} ملف'),
                 onTap: () => Navigator.pop(ctx, f.id),
               ),
             ),
@@ -302,7 +303,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         .moveDocumentToFolder(documentId, targetFolderId);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم نقل الملف إلى الفولدر')),
+        const SnackBar(content: AppText('تم نقل الملف إلى الفولدر')),
       );
     }
   }
@@ -313,7 +314,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         .removeDocumentFromFolder(documentId);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم نقل الملف إلى الرئيسية')),
+        const SnackBar(content: AppText('تم نقل الملف إلى الرئيسية')),
       );
     }
   }
@@ -323,7 +324,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعادة تسمية الملف'),
+        title: const AppText('إعادة تسمية الملف'),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(labelText: 'اسم الملف'),
@@ -332,11 +333,11 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -354,13 +355,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم تحديث اسم الملف')));
+        ).showSnackBar(const SnackBar(content: AppText('تم تحديث اسم الملف')));
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -370,16 +371,16 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الملف'),
-            content: Text('هل تريد حذف "${document.fileName}" نهائيًا؟'),
+            title: const AppText('حذف الملف'),
+            content: AppText('هل تريد حذف "${document.fileName}" نهائيًا؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -398,13 +399,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم حذف الملف')));
+        ).showSnackBar(const SnackBar(content: AppText('تم حذف الملف')));
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -436,7 +437,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -466,7 +467,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  const AppText(
                     'اختيار الطابعة',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
@@ -474,14 +475,14 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   RadioListTile<String?>(
                     value: null,
                     groupValue: selected,
-                    title: const Text('الطابعة الافتراضية'),
+                    title: const AppText('الطابعة الافتراضية'),
                     onChanged: (value) => setModalState(() => selected = value),
                   ),
                   ...catalog.printers.map(
                     (printer) => RadioListTile<String?>(
                       value: printer,
                       groupValue: selected,
-                      title: Text(printer),
+                      title: AppText(printer),
                       onChanged: (value) =>
                           setModalState(() => selected = value),
                     ),
@@ -497,7 +498,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               printerName: null,
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -509,7 +510,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               printerName: selected,
                             ),
                           ),
-                          child: const Text('تأكيد'),
+                          child: const AppText('تأكيد'),
                         ),
                       ),
                     ],
@@ -556,7 +557,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -585,7 +586,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -621,7 +622,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -646,7 +647,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -692,7 +693,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -716,7 +717,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -756,7 +757,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -783,7 +784,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -810,7 +811,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -840,7 +841,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -871,7 +872,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -899,7 +900,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -966,7 +967,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Text(
+                child: AppText(
                   'اختر المحادثة',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
@@ -983,8 +984,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                             ? Icons.person_outline
                             : Icons.groups_outlined,
                       ),
-                      title: Text(conversation.displayTitle(authUserId)),
-                      subtitle: Text(
+                      title: AppText(conversation.displayTitle(authUserId)),
+                      subtitle: AppText(
                         conversation.type == 'direct'
                             ? 'محادثة مباشرة'
                             : 'مجموعة/غرفة',
@@ -1022,7 +1023,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تم إرسال ${document.fileName} إلى ${target.displayTitle(ref.read(authControllerProvider).valueOrNull?.id ?? '')}',
           ),
         ),
@@ -1031,7 +1032,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -1061,7 +1062,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تم إرسال ${upload.fileName} إلى ${target.displayTitle(ref.read(authControllerProvider).valueOrNull?.id ?? '')}',
           ),
         ),
@@ -1070,7 +1071,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -1092,12 +1093,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('تم الرفع بنجاح')));
+      ).showSnackBar(const SnackBar(content: AppText('تم الرفع بنجاح')));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -1107,16 +1108,16 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الملف المحلي'),
-            content: Text('هل تريد حذف "${upload.fileName}" من الموبايل؟'),
+            title: const AppText('حذف الملف المحلي'),
+            content: AppText('هل تريد حذف "${upload.fileName}" من الموبايل؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -1130,7 +1131,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('تم حذف الملف المحلي')));
+    ).showSnackBar(const SnackBar(content: AppText('تم حذف الملف المحلي')));
   }
 
   Future<void> _shareDocument(RemoteDocument document) async {
@@ -1149,7 +1150,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -1172,7 +1173,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -1240,7 +1241,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 behavior: SnackBarBehavior.floating,
-                content: Text('الملف غير موجود على مساحة التخزين المحلية.'),
+                content: AppText('الملف غير موجود على مساحة التخزين المحلية.'),
               ),
             );
             return;
@@ -1250,7 +1251,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 behavior: SnackBarBehavior.floating,
-                content: Text('تعذر فتح الملف، تأكد من تثبيت تطبيق يدعم هذا الملف على هاتفك.'),
+                content: AppText('تعذر فتح الملف، تأكد من تثبيت تطبيق يدعم هذا الملف على هاتفك.'),
               ),
             );
           }
@@ -1259,7 +1260,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('حدث خطأ أثناء فتح الملف: $e'),
+              content: AppText('حدث خطأ أثناء فتح الملف: $e'),
             ),
           );
         }
@@ -1293,7 +1294,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         children: [
           Icon(icon, size: 14, color: colorScheme.primary),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             label,
             style: Theme.of(
               context,
@@ -1331,7 +1332,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 fileName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1385,7 +1386,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       pendingUpload.fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1402,7 +1403,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         ),
                         const SizedBox(width: 4),
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             'محلي - ${pendingUpload.pageCount} صفحة • ${formatFileSize(pendingUpload.fileSize)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1462,41 +1463,41 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: _PendingMenuAction.open,
-                child: Text('فتح محليًا'),
+                child: AppText('فتح محليًا'),
               ),
               const PopupMenuItem(
                 value: _PendingMenuAction.upload,
-                child: Text('رفع للسيرفر'),
+                child: AppText('رفع للسيرفر'),
               ),
               const PopupMenuItem(
                 value: _PendingMenuAction.print,
-                child: Text('طباعة'),
+                child: AppText('طباعة'),
               ),
               const PopupMenuItem(
                 value: _PendingMenuAction.sendToDesktop,
-                child: Text('إرسال للكمبيوتر'),
+                child: AppText('إرسال للكمبيوتر'),
               ),
               const PopupMenuItem(
                 value: _PendingMenuAction.sendToChat,
-                child: Text('إرسال للشات'),
+                child: AppText('إرسال للشات'),
               ),
               const PopupMenuItem(
                 value: _PendingMenuAction.share,
-                child: Text('مشاركة / حفظ في الهاتف'),
+                child: AppText('مشاركة / حفظ في الهاتف'),
               ),
               if (isInFolder)
                 const PopupMenuItem(
                   value: _PendingMenuAction.removeFromFolder,
-                  child: Text('إزالة من الفولدر'),
+                  child: AppText('إزالة من الفولدر'),
                 )
               else
                 const PopupMenuItem(
                   value: _PendingMenuAction.moveToFolder,
-                  child: Text('نقل إلى فولدر'),
+                  child: AppText('نقل إلى فولدر'),
                 ),
               const PopupMenuItem(
                 value: _PendingMenuAction.delete,
-                child: Text('حذف', style: TextStyle(color: Colors.red)),
+                child: AppText('حذف', style: TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -1516,7 +1517,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.open_in_new_rounded, size: 20),
-          title: Text('فتح الملف'),
+          title: AppText('فتح الملف'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1525,7 +1526,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.print_outlined, size: 20),
-          title: Text('طباعة'),
+          title: AppText('طباعة'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1534,7 +1535,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.computer_rounded, size: 20),
-          title: Text('إرسال للكمبيوتر'),
+          title: AppText('إرسال للكمبيوتر'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1543,7 +1544,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.chat_bubble_outline, size: 20),
-          title: Text('إرسال للشات'),
+          title: AppText('إرسال للشات'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1552,7 +1553,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.share_outlined, size: 20),
-          title: Text('مشاركة / حفظ في الهاتف'),
+          title: AppText('مشاركة / حفظ في الهاتف'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1561,7 +1562,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.drive_file_rename_outline, size: 20),
-          title: Text('إعادة تسمية'),
+          title: AppText('إعادة تسمية'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1571,7 +1572,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.folder_off_outlined, size: 20),
-            title: Text('إزالة من الفولدر'),
+            title: AppText('إزالة من الفولدر'),
             contentPadding: EdgeInsets.zero,
           ),
         )
@@ -1581,7 +1582,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.drive_file_move_outline, size: 20),
-            title: Text('نقل إلى فولدر'),
+            title: AppText('نقل إلى فولدر'),
             contentPadding: EdgeInsets.zero,
           ),
         ),
@@ -1591,7 +1592,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.delete_outline, size: 20, color: Colors.red),
-          title: Text('حذف', style: TextStyle(color: Colors.red)),
+          title: AppText('حذف', style: TextStyle(color: Colors.red)),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1633,7 +1634,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       document.fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1644,7 +1645,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       '${formatDate(document.createdAt)} • ${formatFileSize(document.fileSize)} • ${document.pageCount} صفحة',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -1744,7 +1745,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
+                  child: AppText(
                     document.fileName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1756,7 +1757,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   formatFileSize(document.fileSize),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1826,7 +1827,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content:
-                    Text('تم نقل الملف إلى ${folder.name} بنجاح')),
+                    AppText('تم نقل الملف إلى ${folder.name} بنجاح')),
           );
         }
       },
@@ -1876,7 +1877,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                             color: theme.colorScheme.primary,
                             borderRadius: BorderRadius.circular(99),
                           ),
-                          child: Text(
+                          child: AppText(
                             '$docCount',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1891,7 +1892,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
+                  child: AppText(
                     folder.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1903,7 +1904,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   '$docCount ملف',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1932,7 +1933,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         dense: true,
                         leading:
                             Icon(Icons.drive_file_rename_outline, size: 20),
-                        title: Text('إعادة تسمية'),
+                        title: AppText('إعادة تسمية'),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -1943,7 +1944,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         dense: true,
                         leading: Icon(Icons.delete_outline,
                             size: 20, color: Colors.red),
-                        title: Text('حذف الفولدر',
+                        title: AppText('حذف الفولدر',
                             style: TextStyle(color: Colors.red)),
                         contentPadding: EdgeInsets.zero,
                       ),
@@ -1976,7 +1977,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content:
-                    Text('تم نقل الملف إلى ${folder.name} بنجاح')),
+                    AppText('تم نقل الملف إلى ${folder.name} بنجاح')),
           );
         }
       },
@@ -2015,7 +2016,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         folder.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2025,7 +2026,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                           color: isDark ? Colors.white : Colors.black,
                         ),
                       ),
-                      Text(
+                      AppText(
                         '$docCount ملف',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -2045,11 +2046,11 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   itemBuilder: (_) => [
                     const PopupMenuItem(
                       value: 'rename',
-                      child: Text('إعادة تسمية الفولدر'),
+                      child: AppText('إعادة تسمية الفولدر'),
                     ),
                     const PopupMenuItem(
                       value: 'delete',
-                      child: Text('حذف الفولدر',
+                      child: AppText('حذف الفولدر',
                           style: TextStyle(color: Colors.red)),
                     ),
                   ],
@@ -2113,7 +2114,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 Icon(Icons.print_rounded, size: 18, color: colorScheme.primary),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'جار إرسال ${_printingFileName ?? 'الملف'} للطباعة...',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
                   ),
@@ -2134,7 +2135,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
+            AppText('إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             LinearProgressIndicator(
@@ -2144,12 +2145,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             ),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: Text(
+              Expanded(child: AppText(
                 _desktopSendStageMessage ?? 'جاري الإرسال...',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
               )),
               const SizedBox(width: 12),
-              Text(
+              AppText(
                 '${(_desktopSendProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                 style: Theme.of(context).textTheme.labelLarge,
               ),
@@ -2169,7 +2170,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             Row(children: [
               Icon(Icons.send_rounded, size: 18, color: colorScheme.primary),
               const SizedBox(width: 10),
-              Expanded(child: Text(
+              Expanded(child: AppText(
                 'جار إرسال ${_sendingChatFileName ?? 'الملف'} إلى الشات...',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
               )),
@@ -2287,7 +2288,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         : (isDark ? Colors.white70 : const Color(0xFF6E6E73)),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     chip['label'] as String,
                     style: TextStyle(
                       fontSize: 12,
@@ -2323,7 +2324,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 children: [
                   const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: Color(0xFF007AFF)),
                   const SizedBox(width: 4),
-                  const Text(
+                  const AppText(
                     'رجوع',
                     style: TextStyle(color: Color(0xFF007AFF), fontWeight: FontWeight.w700, fontSize: 13),
                   ),
@@ -2336,7 +2337,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             Icon(CupertinoIcons.folder_fill, size: 16, color: const Color(0xFFF59E0B)),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(
+              child: AppText(
                 currentFolder.name,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                 maxLines: 1,
@@ -2347,7 +2348,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             Expanded(
               child: Row(
                 children: [
-                  Text(
+                  AppText(
                     'كافة المستندات',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
@@ -2362,7 +2363,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                       color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(
+                    child: AppText(
                       '${remoteDocs.length + pendingDocs.length}',
                       style: TextStyle(
                         fontSize: 11,
@@ -2396,7 +2397,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   children: [
                     Icon(CupertinoIcons.device_laptop, size: 14, color: const Color(0xFF5856D6)),
                     const SizedBox(width: 5),
-                    const Text('للكمبيوتر', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    const AppText('للكمبيوتر', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -2487,12 +2488,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                       color: isDark ? Colors.white38 : Colors.black38,
                     ),
                     const SizedBox(height: 12),
-                    const Text('تعذر تحميل الملفات', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const AppText('تعذر تحميل الملفات', style: TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 12),
                     FilledButton.tonalIcon(
                       onPressed: refreshDocuments,
                       icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('إعادة المحاولة'),
+                      label: const AppText('إعادة المحاولة'),
                     ),
                   ],
                 ),
@@ -2586,7 +2587,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                                 color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
                               ),
                               const SizedBox(height: 12),
-                              Text(
+                              AppText(
                                 'لا توجد مستندات تطابق الفلتر المحدد',
                                 style: TextStyle(
                                   color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
@@ -2646,7 +2647,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
                             ),
                             const SizedBox(height: 12),
-                            Text(
+                            AppText(
                               'لا توجد مستندات في هذا العرض',
                               style: TextStyle(
                                 color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
@@ -2662,7 +2663,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                     if (filteredFolders.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-                        child: Text(
+                        child: AppText(
                           'المجلدات (${filteredFolders.length})',
                           style: TextStyle(
                             fontSize: 12,
@@ -2712,7 +2713,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                     if (merged.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-                        child: Text(
+                        child: AppText(
                           'المستندات والملفات (${merged.length})',
                           style: TextStyle(
                             fontSize: 12,
@@ -2767,7 +2768,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         child: TextButton.icon(
                           onPressed: () => ref.read(remoteDocumentsControllerProvider.notifier).loadMore(),
                           icon: const Icon(Icons.expand_more_rounded, size: 18),
-                          label: const Text('تحميل المزيد من الملفات القديمة'),
+                          label: const AppText('تحميل المزيد من الملفات القديمة'),
                         ),
                       ),
                     ),
@@ -2779,8 +2780,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
 
     // ── AppBar title ──────────────────────────────────────────────────────────
     final appBarTitle = currentFolder != null
-        ? Text(currentFolder.name)
-        : const Text('الملفات');
+        ? AppText(currentFolder.name)
+        : const AppText('الملفات');
 
     return Scaffold(
       appBar: AppBar(
@@ -2839,7 +2840,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                                 Icon(Icons.computer_rounded,
                                     color: colorScheme.primary),
                                 const SizedBox(width: 10),
-                                Expanded(child: Text(
+                                Expanded(child: AppText(
                                   'إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleMedium
@@ -2856,13 +2857,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               ),
                               const SizedBox(height: 12),
                               Row(children: [
-                                Expanded(child: Text(
+                                Expanded(child: AppText(
                                   _desktopSendStageMessage ?? 'جاري الإرسال...',
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 )),
                                 const SizedBox(width: 12),
-                                Text(
+                                AppText(
                                   '${(_desktopSendProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w800),

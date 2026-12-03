@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
@@ -527,7 +528,7 @@ class ChatTransferManager extends Notifier<ChatTransferManagerState> {
       if (opened) return;
     } catch (_) {}
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reveal
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: AppText(reveal
           ? 'تعذّر عرض الملف في المجلد. تحقّق من مكان الحفظ.'
           : 'تعذّر فتح الملف. تأكّد إنه موجود وفيه برنامج يدعم نوعه.')));
     }
@@ -555,13 +556,13 @@ Future<void> showChatTransfers(BuildContext context) async {
         final colors = theme.colorScheme;
         return AlertDialog(
           icon: Icon(Icons.swap_vert_rounded, color: colors.primary),
-          title: const Text('نقل ملفات الشات'),
+          title: const AppText('نقل ملفات الشات'),
           content: SizedBox(
             width: 560,
             height: 360,
             child: tasks.isEmpty
                 ? Center(
-                    child: Text(
+                    child: AppText(
                       'لم تبدأ أي عمليات نقل بعد.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -625,7 +626,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                         title: Tooltip(
                           message: task.fileName,
                           excludeFromSemantics: true,
-                          child: Text(
+                          child: AppText(
                             task.fileName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -635,7 +636,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               task.isRunning && progress != null
                                   ? '$status · $percent%'
                                   : status,
@@ -647,7 +648,7 @@ Future<void> showChatTransfers(BuildContext context) async {
                               Tooltip(
                                 message: detail,
                                 excludeFromSemantics: true,
-                                child: Text(
+                                child: AppText(
                                   detail,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -722,11 +723,11 @@ Future<void> showChatTransfers(BuildContext context) async {
             ))
               TextButton(
                 onPressed: manager.stopDownloads,
-                child: const Text('إيقاف التنزيلات'),
+                child: const AppText('إيقاف التنزيلات'),
               ),
             FilledButton.tonal(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('إغلاق'),
+              child: const AppText('إغلاق'),
             ),
           ],
         );

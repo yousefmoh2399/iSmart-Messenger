@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -145,7 +146,7 @@ class _SmartMuteDurationSheetContentState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              AppText(
                                 'كتم إشعارات المحادثة',
                                 style: TextStyle(
                                   fontSize: 17,
@@ -154,7 +155,7 @@ class _SmartMuteDurationSheetContentState
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
+                              AppText(
                                 title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -235,7 +236,7 @@ class _SmartMuteDurationSheetContentState
                                 : Colors.black.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(14),
                             onPressed: () => Navigator.pop(context, null),
-                            child: Text(
+                            child: AppText(
                               'إلغاء',
                               style: TextStyle(
                                 fontSize: 15,
@@ -267,7 +268,7 @@ class _SmartMuteDurationSheetContentState
                               }
                               Navigator.pop(context, result);
                             },
-                            child: const Text(
+                            child: const AppText(
                               'كتم الصوت',
                               style: TextStyle(
                                 fontSize: 15,
@@ -331,7 +332,7 @@ class _SmartMuteDurationSheetContentState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     title,
                     style: TextStyle(
                       fontSize: 15.5,
@@ -340,7 +341,7 @@ class _SmartMuteDurationSheetContentState
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     subtitle,
                     style: TextStyle(
                       fontSize: 12.5,

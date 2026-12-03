@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../../models/system_monitor_models.dart';
 import '../system_monitor_controller.dart';
@@ -228,7 +229,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 11.5,
@@ -244,7 +245,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 18,
@@ -254,7 +255,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 10,
@@ -402,7 +403,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                 : Colors.transparent,
           ),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -460,7 +461,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                 radius: 16,
                 backgroundColor:
                     const Color(0xFF6366F1).withValues(alpha: 0.15),
-                child: Text(
+                child: AppText(
                   poll.creator.fullName.isNotEmpty
                       ? poll.creator.fullName.characters.first
                       : 'U',
@@ -478,7 +479,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        AppText(
                           poll.creator.fullName,
                           style: TextStyle(
                             fontSize: 13,
@@ -498,7 +499,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                                 : const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text(
+                          child: AppText(
                             poll.creator.branchName,
                             style: TextStyle(
                               fontSize: 10,
@@ -512,7 +513,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       'المسمى: ${poll.creator.jobTitle}  •  المحادثة: ${poll.conversation.title}  •  ${_formatTimeAgo(poll.createdAt)}',
                       style: TextStyle(
                         fontSize: 10.5,
@@ -548,7 +549,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    AppText(
                       statusText,
                       style: TextStyle(
                         fontSize: 10.5,
@@ -584,7 +585,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     poll.question,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -600,7 +601,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                     color: const Color(0xFF6366F1).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: AppText(
                     '${poll.totalVotes} صوت مسجل',
                     style: const TextStyle(
                       fontSize: 11,
@@ -626,7 +627,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             opt.text,
                             style: TextStyle(
                               fontSize: 12,
@@ -637,7 +638,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                             ),
                           ),
                         ),
-                        Text(
+                        AppText(
                           '${opt.votesCount} صوت  (${opt.percentage}%)',
                           style: TextStyle(
                             fontSize: 11,
@@ -705,7 +706,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                         ),
                       )
                     : const Icon(Icons.table_chart_rounded, size: 15),
-                label: const Text(
+                label: const AppText(
                   'تصدير إكسيل (.xlsx)',
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
@@ -742,7 +743,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                         ),
                       )
                     : const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                label: const Text(
+                label: const AppText(
                   'تصدير PDF (.pdf)',
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
@@ -757,7 +758,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
                   size: 15,
                   color: isClosed ? const Color(0xFF10B981) : const Color(0xFF64748B),
                 ),
-                label: Text(
+                label: AppText(
                   isClosed ? 'إعادة فتح' : 'إغلاق التصويت',
                   style: TextStyle(
                     fontSize: 11,
@@ -795,7 +796,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
             color: isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8),
           ),
           const SizedBox(height: 8),
-          Text(
+          AppText(
             'لا توجد استطلاعات رأي تطابق البحث',
             style: TextStyle(
               fontSize: 13,
@@ -807,7 +808,7 @@ class _AdminPollsViewState extends State<AdminPollsView> {
           ElevatedButton.icon(
             onPressed: () => widget.notifier.seedDefaultPolls(),
             icon: const Icon(Icons.auto_awesome, size: 16),
-            label: const Text('توليد استطلاعات نموذجية للاختبار'),
+            label: const AppText('توليد استطلاعات نموذجية للاختبار'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6366F1),
               foregroundColor: Colors.white,

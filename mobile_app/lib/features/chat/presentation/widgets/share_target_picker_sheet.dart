@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -210,7 +211,7 @@ class _ShareTargetPickerSheetState
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('حدث خطأ أثناء المشاركة: $e'),
+            content: AppText('حدث خطأ أثناء المشاركة: $e'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -469,7 +470,7 @@ class _ShareTargetPickerSheetState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            const AppText(
                               'إرسال إلى...',
                               style: TextStyle(
                                 fontSize: 17,
@@ -477,7 +478,7 @@ class _ShareTargetPickerSheetState
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               _selectedTargets.isEmpty
                                   ? 'اختر جهة اتصال أو أكثر للمشاركة'
                                   : 'تم تحديد ${_selectedTargets.length} وجهة',
@@ -663,7 +664,7 @@ class _ShareTargetPickerSheetState
                                 color: isDark ? Colors.white24 : Colors.black26,
                               ),
                               const SizedBox(height: 12),
-                              Text(
+                              AppText(
                                 'لا توجد نتائج مطابقة لـ "$_searchQuery"',
                                 style: TextStyle(
                                   fontSize: 14,
@@ -750,7 +751,7 @@ class _ShareTargetPickerSheetState
                                             width: 1.5,
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           '${_selectedTargets.length}',
                                           style: const TextStyle(
                                             color: Colors.white,
@@ -790,7 +791,7 @@ class _ShareTargetPickerSheetState
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           _statusMessage!,
                           style: const TextStyle(
                             color: Colors.white,
@@ -816,7 +817,7 @@ class _ShareTargetPickerSheetState
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 12,
@@ -833,7 +834,7 @@ class _ShareTargetPickerSheetState
                 color: isDark ? Colors.white12 : Colors.black.withOpacity(0.06),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
+              child: AppText(
                 '$count',
                 style: TextStyle(
                   fontSize: 10.5,
@@ -860,7 +861,7 @@ class _ShareTargetPickerSheetState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                AppText(
                   'المحددون (${targets.length})',
                   style: const TextStyle(
                     fontSize: 12,
@@ -870,7 +871,7 @@ class _ShareTargetPickerSheetState
                 ),
                 GestureDetector(
                   onTap: _clearAllSelections,
-                  child: Text(
+                  child: AppText(
                     'مسح الكل',
                     style: TextStyle(
                       fontSize: 11.5,
@@ -931,7 +932,7 @@ class _ShareTargetPickerSheetState
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           target.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -980,7 +981,7 @@ class _ShareTargetPickerSheetState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     target.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -992,7 +993,7 @@ class _ShareTargetPickerSheetState
                   ),
                   if (target.subtitle != null && target.subtitle!.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       target.subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1086,7 +1087,7 @@ class _ShareTargetPickerSheetState
           radius: radius,
           backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           avatarUrl: target.avatarUrl,
-          fallback: Text(
+          fallback: AppText(
             letter,
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -1140,7 +1141,7 @@ class _ShareTargetPickerSheetState
                       child: Container(
                         color: Colors.black54,
                         alignment: Alignment.center,
-                        child: Text(
+                        child: AppText(
                           '+${paths.length - 4}',
                           style: const TextStyle(
                             color: Colors.white,
@@ -1199,7 +1200,7 @@ class _ShareTargetPickerSheetState
                 const SizedBox(width: 6),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
-                  child: Text(
+                  child: AppText(
                     fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

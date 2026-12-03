@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -129,7 +130,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
     final release = _lastResponse?.availableRelease;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('التحديثات')),
+      appBar: AppBar(title: const AppText('التحديثات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -164,7 +165,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2.2),
                   )
                 : const Icon(Icons.system_update_alt_rounded),
-            label: Text(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات الآن'),
+            label: AppText(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات الآن'),
           ),
           if (_statusMessage != null) ...[
             const SizedBox(height: 12),
@@ -181,7 +182,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   ).colorScheme.primary.withValues(alpha: 0.18),
                 ),
               ),
-              child: Text(_statusMessage!),
+              child: AppText(_statusMessage!),
             ),
           ],
         ],
@@ -209,7 +210,7 @@ class _UpdateInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: Theme.of(
               context,
@@ -219,7 +220,7 @@ class _UpdateInfoCard extends StatelessWidget {
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(line),
+              child: AppText(line),
             ),
         ],
       ),

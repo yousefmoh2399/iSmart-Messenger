@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -706,7 +707,7 @@ class _UpdateDistributionTopologyScreenState
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          content: const Text(
+          content: const AppText(
             'يرجى رفع أو تفعيل نسخة تحديث أولاً قبل إرسال أمر السحب للأجهزة.',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
@@ -775,7 +776,7 @@ class _UpdateDistributionTopologyScreenState
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          content: const Text(
+          content: const AppText(
             'لا توجد حزمة تحديث مرفوعة على السيرفر حالياً لنشرها.',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
@@ -793,7 +794,7 @@ class _UpdateDistributionTopologyScreenState
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          content: Text(
+          content: AppText(
             _allFleetDevices.isEmpty
                 ? 'لا توجد أجهزة مسجلة في المنظومة حالياً.'
                 : 'كافة الأجهزة المسجلة محدثة بالفعل للنسخة v$_targetVersion!',
@@ -986,30 +987,30 @@ class _UpdateDistributionTopologyScreenState
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (!widget.isEmbedded) const BackButton(),
-            Text('شبكة توزيع التحديثات', style: theme.textTheme.titleLarge),
+            AppText('شبكة توزيع التحديثات', style: theme.textTheme.titleLarge),
             FilledButton.tonalIcon(
               onPressed: _isReloading || _isSyncInFlight ? null : () => _reloadRealData(silent: false),
               icon: const Icon(Icons.refresh),
-              label: const Text('مزامنة الآن'),
+              label: const AppText('مزامنة الآن'),
             ),
             FilledButton.icon(
               onPressed: _activeRelease == null || _syncFailed || _isAutoRolloutActive ? null : _triggerFleetRollout,
               icon: const Icon(Icons.rocket_launch_outlined),
-              label: Text(_isAutoRolloutActive ? 'جارٍ إعداد التوزيع' : 'نشر التحديث'),
+              label: AppText(_isAutoRolloutActive ? 'جارٍ إعداد التوزيع' : 'نشر التحديث'),
             ),
           ]),
           const SizedBox(height: 6),
           Wrap(spacing: 16, runSpacing: 6, children: [
-            Text(_activeRelease == null ? 'لا توجد حزمة مفعّلة للتوزيع' : 'الإصدار المستهدف $_targetVersion'),
-            Text(status, style: TextStyle(color: _syncFailed ? colors.error : colors.onSurfaceVariant)),
-            Text(_isSocketConnected ? 'البث الحي متصل' : 'البث الحي غير متصل'),
-            if (_liveDevices.length >= 200) const Text('تعرض القائمة أول 200 جهاز'),
+            AppText(_activeRelease == null ? 'لا توجد حزمة مفعّلة للتوزيع' : 'الإصدار المستهدف $_targetVersion'),
+            AppText(status, style: TextStyle(color: _syncFailed ? colors.error : colors.onSurfaceVariant)),
+            AppText(_isSocketConnected ? 'البث الحي متصل' : 'البث الحي غير متصل'),
+            if (_liveDevices.length >= 200) const AppText('تعرض القائمة أول 200 جهاز'),
           ]),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
             for (var i = 0; i < tabs.length; i++)
               ChoiceChip(
-                label: Text(tabs[i].$1),
+                label: AppText(tabs[i].$1),
                 avatar: Icon(tabs[i].$2, size: 17),
                 selected: i == _activeTab,
                 onSelected: (selected) {
@@ -1168,7 +1169,7 @@ class _UpdateDistributionTopologyScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   totalRegistered == 0
                       ? 'لا توجد أجهزة مسجلة حالياً في قاعدة البيانات'
                       : 'شبكة سحب التحديثات الحقيقية جاهزة ($outdatedCount جهاز بانتظار التحديث)',
@@ -1176,7 +1177,7 @@ class _UpdateDistributionTopologyScreenState
                       fontSize: 11.2, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   'تظهر الأجهزة الفعلية حول السيرفر فور بدء سحب التحديث، وتتحول للأخضر فقط عند تأكيد اكتمال التثبيت من الجهاز.',
                   style: TextStyle(
                     fontSize: 9.5,
@@ -1257,7 +1258,7 @@ class _UpdateDistributionTopologyScreenState
                 _isSocketConnected ? const Color(0xFF10B981) : Colors.amber,
           ),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             _isSocketConnected
                 ? 'الربط الفعلي للتحديثات: نشط 🟢'
                 : 'جاري الاتصال بالسيرفر...',
@@ -1282,7 +1283,7 @@ class _UpdateDistributionTopologyScreenState
                         strokeWidth: 2, color: Color(0xFF10B981)),
                   )
                 : const Icon(Icons.sync_rounded, size: 14),
-            label: const Text('تحديث البيانات الحقيقية',
+            label: const AppText('تحديث البيانات الحقيقية',
                 style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
           ),
         ],
@@ -1340,7 +1341,7 @@ class _UpdateDistributionTopologyScreenState
                       children: [
                         Icon(Icons.hub_rounded, color: Colors.white, size: 11),
                         SizedBox(width: 4),
-                        Text(
+                        AppText(
                           'خادم التحديثات المعتمد • ONLINE 🟢',
                           style: TextStyle(
                             fontSize: 9.2,
@@ -1353,7 +1354,7 @@ class _UpdateDistributionTopologyScreenState
                     ),
                   ),
                   const Spacer(),
-                  Text(
+                  AppText(
                     '${_allFleetDevices.length} جهاز مسجل',
                     style: TextStyle(
                       fontSize: 9.0,
@@ -1384,7 +1385,7 @@ class _UpdateDistributionTopologyScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           _activeRelease == null ? 'لا يوجد إصدار محدد' : 'الإصدار المعتمد: v$_targetVersion',
                           style: TextStyle(
                             fontSize: 13.0,
@@ -1397,7 +1398,7 @@ class _UpdateDistributionTopologyScreenState
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           fileSizeMb != null
                               ? '$fileName ($fileSizeMb MB)'
                               : fileName,
@@ -1422,7 +1423,7 @@ class _UpdateDistributionTopologyScreenState
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       _canvasPullingDevices.isNotEmpty
                           ? '⚡ يتابع تحديث ${_canvasPullingDevices.length} جهاز حالياً...'
                           : 'جاهز لتوزيع التحديثات الفعلية للفروع',
@@ -1450,7 +1451,7 @@ class _UpdateDistributionTopologyScreenState
                         borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: green.withValues(alpha: 0.4)),
                       ),
-                      child: const Text(
+                      child: const AppText(
                         '🔄 فحص الحالة',
                         style: TextStyle(
                           fontSize: 9.0,
@@ -1571,7 +1572,7 @@ class _UpdateDistributionTopologyScreenState
                       Icon(topBadgeIcon, color: Colors.white, size: 11),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           topBadgeText,
                           style: const TextStyle(
                             fontSize: 8.8,
@@ -1617,7 +1618,7 @@ class _UpdateDistributionTopologyScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       dev.cashierName.trim().isNotEmpty
                           ? dev.cashierName
                           : dev.hostname,
@@ -1632,7 +1633,7 @@ class _UpdateDistributionTopologyScreenState
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       dev.hostname.trim().isNotEmpty &&
                               dev.hostname.trim() != dev.cashierName.trim()
                           ? '${dev.hostname} • ${dev.branchName}'
@@ -1659,7 +1660,7 @@ class _UpdateDistributionTopologyScreenState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   dev.statusMessage,
                   style: TextStyle(
                     fontSize: 8.6,
@@ -1687,7 +1688,7 @@ class _UpdateDistributionTopologyScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     isDone
                         ? 'الإصدار الحالي: v${dev.targetVersion} (معتمد) 🟢'
                         : dev.statusMessage,
@@ -1702,7 +1703,7 @@ class _UpdateDistributionTopologyScreenState
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
+                AppText(
                   dev.ipAddress,
                   style: TextStyle(
                     fontSize: 8.8,
@@ -1796,7 +1797,7 @@ class _UpdateDistributionTopologyScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       dev.cashierName.trim().isNotEmpty
                           ? dev.cashierName
                           : dev.hostname,
@@ -1805,7 +1806,7 @@ class _UpdateDistributionTopologyScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
+                    AppText(
                       dev.hostname.trim().isNotEmpty &&
                               dev.hostname.trim() != dev.cashierName.trim()
                           ? '${dev.hostname} • ${dev.branchName}'
@@ -1830,7 +1831,7 @@ class _UpdateDistributionTopologyScreenState
                       : Colors.grey.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: Text(
+                child: AppText(
                   dev.isOnline ? 'متصل 🟢' : 'غير متصل ⚪',
                   style: TextStyle(
                     fontSize: 9.5,
@@ -1852,12 +1853,12 @@ class _UpdateDistributionTopologyScreenState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('النسخة الحالية: v${dev.currentVersion}',
+                AppText('النسخة الحالية: v${dev.currentVersion}',
                     style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFEF4444))),
-                Text('المعتمد: v$_targetVersion',
+                AppText('المعتمد: v$_targetVersion',
                     style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -1867,7 +1868,7 @@ class _UpdateDistributionTopologyScreenState
           ),
           if (isPullingNow) ...[
             const SizedBox(height: 8),
-            Text(
+            AppText(
               '⏳ حالة السحب الفعلية: ${dev.updateStatus} (${dev.updateProgress}%)',
               style: const TextStyle(
                   fontSize: 10,
@@ -1888,7 +1889,7 @@ class _UpdateDistributionTopologyScreenState
                   borderRadius: BorderRadius.circular(8)),
             ),
             icon: const Icon(Icons.download_rounded, size: 15),
-            label: const Text('إرسال أمر سحب التحديث لهذا الجهاز ⬇️',
+            label: const AppText('إرسال أمر سحب التحديث لهذا الجهاز ⬇️',
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
           ),
         ],
@@ -1940,12 +1941,12 @@ class _UpdateDistributionTopologyScreenState
                   const Icon(Icons.info_outline_rounded,
                       size: 40, color: Color(0xFF64748B)),
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     'لا توجد أجهزة على الإصدار v$_targetVersion حتى الآن',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     'لا يظهر هنا أي جهاز إلا بعد أن يقوم بسحب وتثبيت التحديث فعلياً وإرسال تأكيد المطابقة للسيرفر.',
                     style: TextStyle(
                       fontSize: 11,
@@ -1999,7 +2000,7 @@ class _UpdateDistributionTopologyScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       dev.cashierName.trim().isNotEmpty
                           ? dev.cashierName
                           : dev.hostname,
@@ -2008,7 +2009,7 @@ class _UpdateDistributionTopologyScreenState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
+                    AppText(
                       dev.hostname.trim().isNotEmpty &&
                               dev.hostname.trim() != dev.cashierName.trim()
                           ? '${dev.hostname} • ${dev.branchName}'
@@ -2031,7 +2032,7 @@ class _UpdateDistributionTopologyScreenState
                   color: const Color(0xFF10B981).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: const Text('محدث فعلياً ✓',
+                child: const AppText('محدث فعلياً ✓',
                     style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w900,
@@ -2043,12 +2044,12 @@ class _UpdateDistributionTopologyScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('الإصدار: v${dev.currentVersion} 🟢',
+              AppText('الإصدار: v${dev.currentVersion} 🟢',
                   style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF10B981))),
-              Text(dev.ipAddress,
+              AppText(dev.ipAddress,
                   style: TextStyle(
                       fontSize: 10.5,
                       fontFamily: 'monospace',
@@ -2081,7 +2082,7 @@ class _UpdateDistributionTopologyScreenState
           ),
           child: Row(
             children: [
-              Text(
+              AppText(
                 '[${item['time']}]',
                 style: const TextStyle(
                     fontSize: 11,
@@ -2100,7 +2101,7 @@ class _UpdateDistributionTopologyScreenState
                           : const Color(0xFF38BDF8).withValues(alpha: 0.15)),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(
+                child: AppText(
                   item['source'] as String? ?? 'Hub',
                   style: TextStyle(
                     fontSize: 10,
@@ -2115,7 +2116,7 @@ class _UpdateDistributionTopologyScreenState
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
+                child: AppText(
                   item['message'] as String? ?? '',
                   style: TextStyle(
                     fontSize: 11.5,
@@ -2172,7 +2173,7 @@ class _UpdateDistributionTopologyScreenState
                     isDark ? const Color(0xFF141824) : Colors.white,
                 items: branchOptions.entries
                     .map((e) =>
-                        DropdownMenuItem(value: e.key, child: Text(e.value)))
+                        DropdownMenuItem(value: e.key, child: AppText(e.value)))
                     .toList(),
                 onChanged: (val) {
                   if (val == null) return;
@@ -2228,10 +2229,10 @@ class _UpdateDistributionTopologyScreenState
           const Icon(Icons.devices_other_rounded,
               size: 46, color: Color(0xFF64748B)),
           const SizedBox(height: 12),
-          const Text('لا توجد أجهزة مسجلة في قاعدة البيانات حالياً',
+          const AppText('لا توجد أجهزة مسجلة في قاعدة البيانات حالياً',
               style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             'تظهر الأجهزة الحقيقية تلقائياً فور اتصالها بالسيرفر وإرسال نبضة التعريف (Heartbeat).',
             style: TextStyle(
                 fontSize: 11,
@@ -2259,10 +2260,10 @@ class _UpdateDistributionTopologyScreenState
           const Icon(Icons.verified_rounded,
               size: 48, color: Color(0xFF10B981)),
           const SizedBox(height: 12),
-          const Text('رائع! جميع الأجهزة المسجلة محدثة بالكامل 🟢',
+          const AppText('رائع! جميع الأجهزة المسجلة محدثة بالكامل 🟢',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text(
+          AppText(
               'كافة أجهزة الفروع المسجلة تعمل الآن بالنسخة المعتمدة v$_targetVersion.',
               style: TextStyle(
                   fontSize: 11,

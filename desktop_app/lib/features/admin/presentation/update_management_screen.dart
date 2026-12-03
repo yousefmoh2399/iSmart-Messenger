@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
@@ -284,14 +285,14 @@ class _UpdateManagementScreenState
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('حذف الإصدار'),
-          content: Text(
+          title: const AppText('حذف الإصدار'),
+          content: AppText(
             'سيتم حذف الإصدار v${release.version} وملف التحديث الخاص به نهائياً. هل أنت متأكد؟',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -299,7 +300,7 @@ class _UpdateManagementScreenState
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('حذف نهائي'),
+              child: const AppText('حذف نهائي'),
             ),
           ],
         ),
@@ -394,7 +395,7 @@ class _UpdateManagementScreenState
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: AppText(message),
         backgroundColor: isError ? const Color(0xFFEF4444) : const Color(0xFF10B981),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -487,7 +488,7 @@ class _UpdateManagementScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     'إدارة التحديثات ونشر الإصدارات',
                     style: TextStyle(
                       fontSize: isCompact ? 18 : 20,
@@ -495,7 +496,7 @@ class _UpdateManagementScreenState
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     'رفع وتوزيع حزم التحديثات (.exe) ومراقبة أجهزة المنظومة في الشبكة الداخلية',
                     style: TextStyle(
                       fontSize: isCompact ? 12 : 13,
@@ -522,7 +523,7 @@ class _UpdateManagementScreenState
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Iconsax.refresh, size: 18),
-          label: const Text('تحديث البيانات'),
+          label: const AppText('تحديث البيانات'),
         );
 
         final topologyBtn = FilledButton.icon(
@@ -550,7 +551,7 @@ class _UpdateManagementScreenState
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
           icon: const Icon(Icons.hub_rounded, size: 17),
-          label: const Text(
+          label: const AppText(
             'شبكة سحب التحديثات (n8n Live Map)',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
           ),
@@ -679,7 +680,7 @@ class _UpdateManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -688,14 +689,14 @@ class _UpdateManagementScreenState
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   value,
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 11,
@@ -759,7 +760,7 @@ class _UpdateManagementScreenState
                   children: [
                     Icon(tab['icon'] as IconData, size: 18, color: color),
                     const SizedBox(width: 8),
-                    Text(
+                    AppText(
                       tab['label'] as String,
                       style: TextStyle(
                         fontSize: 13,
@@ -857,7 +858,7 @@ class _UpdateManagementScreenState
                 child: Icon(Iconsax.cloud_add, color: primaryColor, size: 20),
               ),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'رفع حزمة تحديث جديدة (.exe / .msi)',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -890,7 +891,7 @@ class _UpdateManagementScreenState
                     size: 38,
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     hasArtifact
                         ? (_artifactFileName ?? 'تم تحديد ملف التحديث')
                         : 'انقر لاختيار ملف التحديث من جهازك (.exe أو .msi)',
@@ -903,7 +904,7 @@ class _UpdateManagementScreenState
                   ),
                   if (hasArtifact) ...[
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       'الملف جاهز للرفع والتحقق الرقمي',
                       style: TextStyle(
                         fontSize: 12,
@@ -941,9 +942,9 @@ class _UpdateManagementScreenState
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'stable', child: Text('Stable')),
-                    DropdownMenuItem(value: 'beta', child: Text('Beta')),
-                    DropdownMenuItem(value: 'internal', child: Text('Internal')),
+                    DropdownMenuItem(value: 'stable', child: AppText('Stable')),
+                    DropdownMenuItem(value: 'beta', child: AppText('Beta')),
+                    DropdownMenuItem(value: 'internal', child: AppText('Internal')),
                   ],
                   onChanged: (val) => setState(() => _releaseChannel = val ?? 'stable'),
                 ),
@@ -984,7 +985,7 @@ class _UpdateManagementScreenState
                   children: [
                     Icon(Iconsax.routing, size: 18, color: Color(0xFF8B5CF6)),
                     SizedBox(width: 8),
-                    Text(
+                    AppText(
                       'نطاق توزيع هذا الإصدار (التحكم بالفروع):',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
@@ -1001,15 +1002,15 @@ class _UpdateManagementScreenState
                   items: const [
                     DropdownMenuItem(
                       value: 'job_only',
-                      child: Text('يدوي عبر مهام التوزيع فقط (موصى به - تحكم فرع فرع)'),
+                      child: AppText('يدوي عبر مهام التوزيع فقط (موصى به - تحكم فرع فرع)'),
                     ),
                     DropdownMenuItem(
                       value: 'branch',
-                      child: Text('فروع محددة فقط (متاح لأجهزة هذه الفروع)'),
+                      child: AppText('فروع محددة فقط (متاح لأجهزة هذه الفروع)'),
                     ),
                     DropdownMenuItem(
                       value: 'all',
-                      child: Text('كافة فروع المنظومة (متاح للجميع فوراً)'),
+                      child: AppText('كافة فروع المنظومة (متاح للجميع فوراً)'),
                     ),
                   ],
                   onChanged: (val) => setState(() => _releaseTargetType = val ?? 'job_only'),
@@ -1028,7 +1029,7 @@ class _UpdateManagementScreenState
             children: [
               Expanded(
                 child: SwitchListTile(
-                  title: const Text('تفعيل الإصدار فوراً', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  title: const AppText('تفعيل الإصدار فوراً', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                   value: _releaseEnabled,
                   contentPadding: EdgeInsets.zero,
                   onChanged: _busy ? null : (v) => setState(() => _releaseEnabled = v),
@@ -1036,7 +1037,7 @@ class _UpdateManagementScreenState
               ),
               Expanded(
                 child: SwitchListTile(
-                  title: const Text('تحديث إجباري', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  title: const AppText('تحديث إجباري', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                   value: _releaseMandatory,
                   contentPadding: EdgeInsets.zero,
                   onChanged: _busy ? null : (v) => setState(() => _releaseMandatory = v),
@@ -1056,7 +1057,7 @@ class _UpdateManagementScreenState
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'جارٍ الرفع: ${formatFileSize(_uploadProgress)} من ${formatFileSize(_uploadTotal)}',
               style: TextStyle(
                 fontSize: 11,
@@ -1083,7 +1084,7 @@ class _UpdateManagementScreenState
                       child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                     )
                   : const Icon(Iconsax.direct_up, size: 20),
-              label: Text(
+              label: AppText(
                 _busy ? 'جارٍ رفع الحزمة وحفظ الإصدار...' : 'نشر الإصدار الجديد',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
@@ -1111,7 +1112,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.box, size: 20, color: Color(0xFF38BDF8)),
               const SizedBox(width: 10),
-              Text(
+              AppText(
                 'قائمة الإصدارات المتوفرة (${_filteredReleases.length})',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -1122,7 +1123,7 @@ class _UpdateManagementScreenState
             Container(
               padding: const EdgeInsets.all(32),
               alignment: Alignment.center,
-              child: Text(
+              child: AppText(
                 'لا توجد إصدارات مسجلة حتى الآن.',
                 style: TextStyle(color: isDark ? Colors.white38 : const Color(0xFF94A3B8)),
               ),
@@ -1162,7 +1163,7 @@ class _UpdateManagementScreenState
                   color: const Color(0xFF10B981).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
+                child: AppText(
                   'v${release.version}',
                   style: const TextStyle(
                     color: Color(0xFF10B981),
@@ -1180,7 +1181,7 @@ class _UpdateManagementScreenState
                     color: Colors.red.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: const AppText(
                     'إجباري',
                     style: TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold),
                   ),
@@ -1214,7 +1215,7 @@ class _UpdateManagementScreenState
                               : const Color(0xFF8B5CF6)),
                     ),
                     const SizedBox(width: 4),
-                    Text(
+                    AppText(
                       release.targetType == 'all'
                           ? 'كافة الفروع'
                           : (release.targetType == 'branch'
@@ -1259,7 +1260,7 @@ class _UpdateManagementScreenState
           ),
           if (release.notes.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
+            AppText(
               release.notes.trim(),
               style: TextStyle(
                 fontSize: 12,
@@ -1272,7 +1273,7 @@ class _UpdateManagementScreenState
           const SizedBox(height: 10),
           Row(
             children: [
-              Text(
+              AppText(
                 'المنصة: ${release.platform} • الحجم: ${formatFileSize(release.fileSize)}',
                 style: TextStyle(
                   fontSize: 11,
@@ -1294,7 +1295,7 @@ class _UpdateManagementScreenState
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 ),
-                child: const Text('توزيع هذا الإصدار', style: TextStyle(fontSize: 12)),
+                child: const AppText('توزيع هذا الإصدار', style: TextStyle(fontSize: 12)),
               ),
             ],
           ),
@@ -1331,7 +1332,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.send_square, size: 20, color: Color(0xFFF59E0B)),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'إطلاق مهمة ترقية جديدة لأجهزة المنظومة',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -1351,7 +1352,7 @@ class _UpdateManagementScreenState
                   items: _releases.map((release) {
                     return DropdownMenuItem(
                       value: release.id,
-                      child: Text('v${release.version} (${release.platform})'),
+                      child: AppText('v${release.version} (${release.platform})'),
                     );
                   }).toList(),
                   onChanged: (val) => setState(() => _selectedReleaseId = val),
@@ -1366,9 +1367,9 @@ class _UpdateManagementScreenState
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'branch', child: Text('فروع محددة (توزيع فرع فرع)')),
-                    DropdownMenuItem(value: 'all', child: Text('كل أجهزة المنظومة (كافة الفروع)')),
-                    DropdownMenuItem(value: 'devices', child: Text('أجهزة مخصصة')),
+                    DropdownMenuItem(value: 'branch', child: AppText('فروع محددة (توزيع فرع فرع)')),
+                    DropdownMenuItem(value: 'all', child: AppText('كل أجهزة المنظومة (كافة الفروع)')),
+                    DropdownMenuItem(value: 'devices', child: AppText('أجهزة مخصصة')),
                   ],
                   onChanged: (val) => setState(() => _targetType = val ?? 'branch'),
                 ),
@@ -1387,11 +1388,11 @@ class _UpdateManagementScreenState
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             activeColor: const Color(0xFF8B5CF6),
-            title: const Text(
+            title: const AppText(
               'استثناء جهازي الحالي من التحديث التلقائي',
               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
             ),
-            subtitle: Text(
+            subtitle: AppText(
               _currentDeviceUid != null && _currentDeviceUid!.isNotEmpty
                   ? 'معرف جهازك: $_currentDeviceUid'
                   : 'تفعيل هذا الخيار يمنع تحديث جهاز الإدارة الحالي',
@@ -1416,7 +1417,7 @@ class _UpdateManagementScreenState
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             icon: const Icon(Iconsax.play, size: 18),
-            label: const Text('بدء مهمة التوزيع الآن', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const AppText('بدء مهمة التوزيع الآن', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -1440,7 +1441,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.activity, size: 20, color: Color(0xFF8B5CF6)),
               const SizedBox(width: 10),
-              Text(
+              AppText(
                 'سجل مهام التوزيع السابقة والجارية (${_jobs.length})',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -1451,7 +1452,7 @@ class _UpdateManagementScreenState
             Container(
               padding: const EdgeInsets.all(32),
               alignment: Alignment.center,
-              child: Text(
+              child: AppText(
                 'لا توجد مهام توزيع مسجلة.',
                 style: TextStyle(color: isDark ? Colors.white38 : const Color(0xFF94A3B8)),
               ),
@@ -1498,7 +1499,7 @@ class _UpdateManagementScreenState
               children: [
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       'المهمة: ${job.id.substring(0, job.id.length > 8 ? 8 : job.id.length)}',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
@@ -1509,7 +1510,7 @@ class _UpdateManagementScreenState
                         color: (isRunning ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(
+                      child: AppText(
                         isRunning ? 'قيد التنفيذ' : (job.status == 'cancelled' ? 'ملغية' : 'مكتملة'),
                         style: TextStyle(
                           color: isRunning ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
@@ -1521,7 +1522,7 @@ class _UpdateManagementScreenState
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   'النطاق: ${job.targetType} • الأجهزة: ${job.total} (مكتمل: ${job.completed} • قيد التنزيل: ${job.downloading})',
                   style: TextStyle(
                     fontSize: 12,
@@ -1535,7 +1536,7 @@ class _UpdateManagementScreenState
             TextButton(
               onPressed: _busy ? null : () => _cancelJob(job),
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('إلغاء المهمة'),
+              child: const AppText('إلغاء المهمة'),
             ),
         ],
       ),
@@ -1560,7 +1561,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.monitor, size: 20, color: Color(0xFF10B981)),
               const SizedBox(width: 10),
-              Text(
+              AppText(
                 'أجهزة المنظومة في الشبكة (${_devices.length})',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
@@ -1589,7 +1590,7 @@ class _UpdateManagementScreenState
             Container(
               padding: const EdgeInsets.all(32),
               alignment: Alignment.center,
-              child: Text(
+              child: AppText(
                 'لم يتم العثور على أجهزة مطابقة للبحث.',
                 style: TextStyle(color: isDark ? Colors.white38 : const Color(0xFF94A3B8)),
               ),
@@ -1636,7 +1637,7 @@ class _UpdateManagementScreenState
               children: [
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       name,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
@@ -1647,7 +1648,7 @@ class _UpdateManagementScreenState
                         color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
+                      child: AppText(
                         'v${device.appVersion}',
                         style: const TextStyle(
                           fontSize: 11,
@@ -1660,7 +1661,7 @@ class _UpdateManagementScreenState
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   'المستخدم: ' + userName + ' • الفرع: ' + device.branchCode + ' • IP: ' + ip,
                   style: TextStyle(
                     fontSize: 12,
@@ -1717,7 +1718,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.buildings, size: 18, color: Color(0xFF8B5CF6)),
               const SizedBox(width: 8),
-              const Text(
+              const AppText(
                 'اختر الفروع المستهدفة بالتحديث:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
@@ -1732,7 +1733,7 @@ class _UpdateManagementScreenState
                     }
                   });
                 },
-                child: Text(
+                child: AppText(
                   _selectedBranchCodes.length == allCodes.length
                       ? 'إلغاء تحديد الكل'
                       : 'تحديد كل الفروع (${allCodes.length})',
@@ -1756,7 +1757,7 @@ class _UpdateManagementScreenState
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       name == code ? code : '$name ($code)',
                       style: TextStyle(
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -1773,7 +1774,7 @@ class _UpdateManagementScreenState
                               : (isDark ? Colors.white12 : Colors.black12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
+                        child: AppText(
                           '$deviceCount أجهزة',
                           style: TextStyle(
                             fontSize: 10,
@@ -1846,7 +1847,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.buildings, size: 16, color: Color(0xFF8B5CF6)),
               const SizedBox(width: 8),
-              const Text(
+              const AppText(
                 'اختر الفروع المسموح لها بسحب هذا التحديث:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
@@ -1861,7 +1862,7 @@ class _UpdateManagementScreenState
                     }
                   });
                 },
-                child: Text(
+                child: AppText(
                   _releaseTargetBranchCodes.length == allCodes.length
                       ? 'إلغاء تحديد الكل'
                       : 'تحديد كل الفروع (${allCodes.length})',
@@ -1885,7 +1886,7 @@ class _UpdateManagementScreenState
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       name == code ? code : '$name ($code)',
                       style: TextStyle(
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -1903,7 +1904,7 @@ class _UpdateManagementScreenState
                               : (isDark ? Colors.white12 : Colors.black12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
+                        child: AppText(
                           '$deviceCount',
                           style: TextStyle(
                             fontSize: 10,
@@ -1975,7 +1976,7 @@ class _UpdateManagementScreenState
                 children: [
                   const Icon(Iconsax.routing, size: 20, color: Color(0xFF8B5CF6)),
                   const SizedBox(width: 8),
-                  Text('تعديل نطاق وتوزيع الإصدار v${release.version}', style: const TextStyle(fontSize: 16)),
+                  AppText('تعديل نطاق وتوزيع الإصدار v${release.version}', style: const TextStyle(fontSize: 16)),
                 ],
               ),
               content: SizedBox(
@@ -1985,7 +1986,7 @@ class _UpdateManagementScreenState
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      const AppText(
                         'حدد كيف يتم إتاحة وتوزيع هذا الإصدار على أجهزة الفروع:',
                         style: TextStyle(fontSize: 13),
                       ),
@@ -2000,15 +2001,15 @@ class _UpdateManagementScreenState
                         items: const [
                           DropdownMenuItem(
                             value: 'job_only',
-                            child: Text('يدوي عبر مهام التوزيع فقط (فرع فرع - موصى به)'),
+                            child: AppText('يدوي عبر مهام التوزيع فقط (فرع فرع - موصى به)'),
                           ),
                           DropdownMenuItem(
                             value: 'branch',
-                            child: Text('فروع محددة فقط (متاح لأجهزة هذه الفروع)'),
+                            child: AppText('فروع محددة فقط (متاح لأجهزة هذه الفروع)'),
                           ),
                           DropdownMenuItem(
                             value: 'all',
-                            child: Text('كافة فروع المنظومة (متاح للجميع فوراً)'),
+                            child: AppText('كافة فروع المنظومة (متاح للجميع فوراً)'),
                           ),
                         ],
                         onChanged: (val) {
@@ -2021,7 +2022,7 @@ class _UpdateManagementScreenState
                         const SizedBox(height: 16),
                         Row(
                           children: [
-                            const Text('الفروع المحددة:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            const AppText('الفروع المحددة:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             const Spacer(),
                             TextButton(
                               onPressed: () {
@@ -2033,7 +2034,7 @@ class _UpdateManagementScreenState
                                   }
                                 });
                               },
-                              child: Text(
+                              child: AppText(
                                 selectedBranches.length == allCodes.length
                                     ? 'إلغاء تحديد الكل'
                                     : 'تحديد كل الفروع (${allCodes.length})',
@@ -2053,7 +2054,7 @@ class _UpdateManagementScreenState
                               selected: isSel,
                               selectedColor: const Color(0xFF8B5CF6).withValues(alpha: 0.25),
                               checkmarkColor: const Color(0xFF8B5CF6),
-                              label: Text(
+                              label: AppText(
                                 name == code ? code : '$name ($code)',
                                 style: TextStyle(
                                   fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
@@ -2091,7 +2092,7 @@ class _UpdateManagementScreenState
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(false),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
@@ -2099,7 +2100,7 @@ class _UpdateManagementScreenState
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () => Navigator.of(dialogCtx).pop(true),
-                  child: const Text('حفظ التعديلات'),
+                  child: const AppText('حفظ التعديلات'),
                 ),
               ],
             ),
@@ -2172,7 +2173,7 @@ class _UpdateManagementScreenState
             children: [
               const Icon(Iconsax.monitor, size: 18, color: Color(0xFF8B5CF6)),
               const SizedBox(width: 8),
-              const Text(
+              const AppText(
                 'اختر الأجهزة المستهدفة بالتحديث:',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
@@ -2183,7 +2184,7 @@ class _UpdateManagementScreenState
                   color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
+                child: AppText(
                   'تم اختيار ${_selectedDeviceIds.length} من أصل ${_devices.length} جهاز',
                   style: const TextStyle(
                     color: Color(0xFF8B5CF6),
@@ -2220,7 +2221,7 @@ class _UpdateManagementScreenState
                     }
                   });
                 },
-                child: Text(
+                child: AppText(
                   _selectedDeviceIds.containsAll(filtered.map((d) => d.id).toSet()) && filtered.isNotEmpty
                       ? 'إلغاء تحديد الكل'
                       : 'تحديد الكل',
@@ -2236,7 +2237,7 @@ class _UpdateManagementScreenState
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
+                      child: AppText(
                         _devices.isEmpty
                             ? 'لا توجد أجهزة مسجلة في النظام حتى الآن.'
                             : 'لا توجد أجهزة مطابقة للبحث.',
@@ -2290,7 +2291,7 @@ class _UpdateManagementScreenState
                           ),
                           title: Row(
                             children: [
-                              Text(
+                              AppText(
                                 displayName,
                                 style: TextStyle(
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
@@ -2313,14 +2314,14 @@ class _UpdateManagementScreenState
                                   color: isDark ? Colors.white10 : Colors.black12,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   'الإصدار: ${device.appVersion}',
                                   style: const TextStyle(fontSize: 10),
                                 ),
                               ),
                             ],
                           ),
-                          subtitle: Text(
+                          subtitle: AppText(
                             'الموظف: $userName • الفرع: ${device.branchCode} • IP: ${device.localIp ?? "غير معروف"}',
                             style: TextStyle(
                               fontSize: 11,

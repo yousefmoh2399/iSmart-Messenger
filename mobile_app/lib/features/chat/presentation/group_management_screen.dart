@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,7 +65,7 @@ class _GroupManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -110,7 +111,7 @@ class _GroupManagementScreenState
                   ),
                   child: const Icon(CupertinoIcons.camera_fill, color: Color(0xFF007AFF), size: 19),
                 ),
-                title: const Text('التقاط صورة بالكاميرا', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const AppText('التقاط صورة بالكاميرا', style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickAndUploadAvatar(ImageSource.camera);
@@ -125,7 +126,7 @@ class _GroupManagementScreenState
                   ),
                   child: const Icon(CupertinoIcons.photo_fill_on_rectangle_fill, color: Color(0xFF34C759), size: 19),
                 ),
-                title: const Text('اختيار من معرض الصور', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: const AppText('اختيار من معرض الصور', style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickAndUploadAvatar(ImageSource.gallery);
@@ -142,7 +143,7 @@ class _GroupManagementScreenState
                     ),
                     child: const Icon(CupertinoIcons.trash_fill, color: Color(0xFFFF3B30), size: 19),
                   ),
-                  title: const Text(
+                  title: const AppText(
                     'إزالة الصورة الحالية',
                     style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFFF3B30)),
                   ),
@@ -191,7 +192,7 @@ class _GroupManagementScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_conversation.type == 'broadcast'
+          content: AppText(_conversation.type == 'broadcast'
               ? 'تم تحديث صورة قناة البث بنجاح! 🎉'
               : 'تم تحديث صورة المجموعة بنجاح! 🎉'),
           behavior: SnackBarBehavior.floating,
@@ -202,7 +203,7 @@ class _GroupManagementScreenState
       setState(() => _uploadingAvatar = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('فشل رفع الصورة: $error'),
+          content: AppText('فشل رفع الصورة: $error'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -217,21 +218,21 @@ class _GroupManagementScreenState
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-          title: Text(_conversation.type == 'broadcast'
+          title: AppText(_conversation.type == 'broadcast'
               ? 'إزالة صورة قناة البث'
               : 'إزالة صورة المجموعة'),
-          content: Text(_conversation.type == 'broadcast'
+          content: AppText(_conversation.type == 'broadcast'
               ? 'هل أنت متأكد من حذف صورة قناة البث؟'
               : 'هل أنت متأكد من حذف صورة المجموعة؟'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF3B30)),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف الصورة'),
+              child: const AppText('حذف الصورة'),
             ),
           ],
         );
@@ -293,7 +294,7 @@ class _GroupManagementScreenState
                   child: const Icon(CupertinoIcons.pencil, color: Color(0xFF007AFF), size: 18),
                 ),
                 const SizedBox(width: 10),
-                Text(
+                AppText(
                   _conversation.type == 'broadcast'
                       ? 'تعديل معلومات قناة البث'
                       : 'تعديل معلومات المجموعة',
@@ -306,7 +307,7 @@ class _GroupManagementScreenState
               ],
             ),
             const SizedBox(height: 18),
-            Text(
+            AppText(
               _conversation.type == 'broadcast'
                   ? 'اسم قناة البث'
                   : 'اسم المجموعة',
@@ -343,7 +344,7 @@ class _GroupManagementScreenState
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            AppText(
               'الوصف (اختياري)',
               style: TextStyle(
                 fontSize: 12.5,
@@ -387,7 +388,7 @@ class _GroupManagementScreenState
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('إلغاء'),
+                    child: const AppText('إلغاء'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -399,7 +400,7 @@ class _GroupManagementScreenState
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('حفظ التعديلات', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: const AppText('حفظ التعديلات', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -415,7 +416,7 @@ class _GroupManagementScreenState
     if (newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_conversation.type == 'broadcast'
+          content: AppText(_conversation.type == 'broadcast'
               ? 'اسم قناة البث لا يمكن أن يكون فارغاً'
               : 'اسم المجموعة لا يمكن أن يكون فارغاً'),
           behavior: SnackBarBehavior.floating,
@@ -481,7 +482,7 @@ class _GroupManagementScreenState
                   child: const Icon(CupertinoIcons.pin_fill, color: Color(0xFF007AFF), size: 18),
                 ),
                 const SizedBox(width: 10),
-                Text(
+                AppText(
                   edit ? 'تعديل الرسالة المثبتة' : 'تثبيت رسالة جديدة',
                   style: TextStyle(
                     fontSize: 16,
@@ -527,7 +528,7 @@ class _GroupManagementScreenState
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('إلغاء'),
+                    child: const AppText('إلغاء'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -539,7 +540,7 @@ class _GroupManagementScreenState
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-                    child: Text(edit ? 'حفظ التعديل' : 'تثبيت الآن', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: AppText(edit ? 'حفظ التعديل' : 'تثبيت الآن', style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -569,17 +570,17 @@ class _GroupManagementScreenState
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-          title: const Text('حذف الرسالة المثبتة'),
-          content: const Text('هل تريد بالتأكيد إلغاء تثبيت وحذف الرسالة الحالية؟'),
+          title: const AppText('حذف الرسالة المثبتة'),
+          content: const AppText('هل تريد بالتأكيد إلغاء تثبيت وحذف الرسالة الحالية؟'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF3B30)),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('حذف التثبيت'),
+              child: const AppText('حذف التثبيت'),
             ),
           ],
         );
@@ -637,7 +638,7 @@ class _GroupManagementScreenState
                       radius: 22,
                       backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.12),
                       avatarUrl: member.avatarUrl,
-                      fallback: Text(
+                      fallback: AppText(
                         member.displayName.isNotEmpty ? member.displayName[0] : '?',
                         style: const TextStyle(color: Color(0xFF007AFF), fontWeight: FontWeight.bold),
                       ),
@@ -647,7 +648,7 @@ class _GroupManagementScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             member.displayName,
                             style: TextStyle(
                               fontSize: 15,
@@ -655,7 +656,7 @@ class _GroupManagementScreenState
                               color: isDark ? Colors.white : const Color(0xFF0F172A),
                             ),
                           ),
-                          Text(
+                          AppText(
                             member.jobTitle.isNotEmpty
                                 ? '${member.jobTitle} • @${member.username}'
                                 : '@${member.username}',
@@ -687,7 +688,7 @@ class _GroupManagementScreenState
                     size: 19,
                   ),
                 ),
-                title: Text(
+                title: AppText(
                   isMemberAdmin
                       ? (_conversation.type == 'broadcast'
                           ? 'إلغاء صفة الناشر والمشرف'
@@ -721,7 +722,7 @@ class _GroupManagementScreenState
                   ),
                   child: const Icon(CupertinoIcons.person_crop_circle_badge_minus, color: Color(0xFFFF9500), size: 19),
                 ),
-                title: Text(
+                title: AppText(
                   _conversation.type == 'broadcast' ? 'إزالة من القناة' : 'إزالة من المجموعة',
                   style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFFF9500)),
                 ),
@@ -744,7 +745,7 @@ class _GroupManagementScreenState
                   ),
                   child: const Icon(CupertinoIcons.slash_circle, color: Color(0xFFFF3B30), size: 19),
                 ),
-                title: Text(
+                title: AppText(
                   _conversation.type == 'broadcast' ? 'حظر العضو من القناة' : 'حظر العضو من المجموعة',
                   style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFFF3B30)),
                 ),
@@ -785,11 +786,11 @@ class _GroupManagementScreenState
     if (currentUserId == null || !canManage) {
       return Scaffold(
         backgroundColor: surfaceBgColor,
-        appBar: AppBar(title: const Text('إدارة المجموعة')),
+        appBar: AppBar(title: const AppText('إدارة المجموعة')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text(
+            child: AppText(
               'غير مصرح لك بإدارة هذه المجموعة.\nيمكن فقط لمالك المجموعة أو مشرفيها إدارتها.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16),
@@ -835,7 +836,7 @@ class _GroupManagementScreenState
             icon: const Icon(CupertinoIcons.back),
             onPressed: () => Navigator.pop(context, _conversation),
           ),
-          title: Text(
+          title: AppText(
             _conversation.type == 'broadcast' ? 'إدارة قناة البث' : 'إدارة المجموعة',
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
           ),
@@ -922,7 +923,7 @@ class _GroupManagementScreenState
                       const SizedBox(height: 10),
 
                       // Title & Description
-                      Text(
+                      AppText(
                         _conversation.name.isNotEmpty
                             ? _conversation.name
                             : 'مجموعة بدون اسم',
@@ -935,7 +936,7 @@ class _GroupManagementScreenState
                       ),
                       if (_conversation.description.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           _conversation.description,
                           style: TextStyle(
                             fontSize: 12.5,
@@ -1112,7 +1113,7 @@ class _GroupManagementScreenState
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(
+          AppText(
             text,
             style: TextStyle(
               fontSize: 11.5,
@@ -1161,7 +1162,7 @@ class _GroupManagementScreenState
                         color: isDark ? Colors.white24 : Colors.black12,
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      AppText(
                         'لا يوجد أعضاء مطابقين للبحث',
                         style: TextStyle(
                           color: isDark ? Colors.white54 : Colors.black45,
@@ -1202,7 +1203,7 @@ class _GroupManagementScreenState
                             radius: 20,
                             backgroundColor: primaryColor.withValues(alpha: 0.12),
                             avatarUrl: member.avatarUrl,
-                            fallback: Text(
+                            fallback: AppText(
                               member.displayName.isNotEmpty
                                   ? member.displayName[0]
                                   : '?',
@@ -1234,7 +1235,7 @@ class _GroupManagementScreenState
                       title: Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               member.displayName,
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
@@ -1245,7 +1246,7 @@ class _GroupManagementScreenState
                             ),
                           ),
                           if (isMe) ...[
-                            Text(
+                            AppText(
                               '(أنت)',
                               style: TextStyle(
                                 fontSize: 11,
@@ -1280,7 +1281,7 @@ class _GroupManagementScreenState
                             ),
                         ],
                       ),
-                      subtitle: Text(
+                      subtitle: AppText(
                         member.jobTitle.isNotEmpty
                             ? '${member.jobTitle} • @${member.username}'
                             : '@${member.username}',
@@ -1356,7 +1357,7 @@ class _GroupManagementScreenState
                           radius: 20,
                           backgroundColor: primaryColor.withValues(alpha: 0.12),
                           avatarUrl: user.avatarUrl,
-                          fallback: Text(
+                          fallback: AppText(
                             user.displayName.isNotEmpty ? user.displayName[0] : '?',
                             style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold),
                           ),
@@ -1364,7 +1365,7 @@ class _GroupManagementScreenState
                         const SizedBox(height: 3),
                         SizedBox(
                           width: 52,
-                          child: Text(
+                          child: AppText(
                             user.displayName.split(' ').first,
                             style: TextStyle(
                               fontSize: 10.5,
@@ -1414,7 +1415,7 @@ class _GroupManagementScreenState
                         color: isDark ? Colors.white24 : Colors.black12,
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      AppText(
                         'لا توجد جهات اتصال متاحة للإضافة',
                         style: TextStyle(
                           color: isDark ? Colors.white54 : Colors.black45,
@@ -1453,7 +1454,7 @@ class _GroupManagementScreenState
                         radius: 20,
                         backgroundColor: primaryColor.withValues(alpha: 0.12),
                         avatarUrl: user.avatarUrl,
-                        fallback: Text(
+                        fallback: AppText(
                           user.displayName.isNotEmpty ? user.displayName[0] : '?',
                           style: TextStyle(
                             color: primaryColor,
@@ -1461,7 +1462,7 @@ class _GroupManagementScreenState
                           ),
                         ),
                       ),
-                      title: Text(
+                      title: AppText(
                         user.displayName,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
@@ -1469,7 +1470,7 @@ class _GroupManagementScreenState
                           color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
                         ),
                       ),
-                      subtitle: Text(
+                      subtitle: AppText(
                         user.jobTitle.isNotEmpty
                             ? '${user.jobTitle} • @${user.username}'
                             : '@${user.username}',
@@ -1524,7 +1525,7 @@ class _GroupManagementScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     _conversation.type == 'broadcast'
                         ? 'المستلمون المحددون'
                         : 'الأعضاء المحددون',
@@ -1533,7 +1534,7 @@ class _GroupManagementScreenState
                       color: isDark ? Colors.white54 : Colors.black45,
                     ),
                   ),
-                  Text(
+                  AppText(
                     _conversation.type == 'broadcast'
                         ? '${_selectedToAdd.length} مستلم'
                         : '${_selectedToAdd.length} عضو',
@@ -1572,7 +1573,7 @@ class _GroupManagementScreenState
                           _tabController.animateTo(0);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(_conversation.type == 'broadcast'
+                              content: AppText(_conversation.type == 'broadcast'
                                   ? 'تمت إضافة المستلمين بنجاح! 🎉'
                                   : 'تمت إضافة الأعضاء بنجاح! 🎉'),
                               behavior: SnackBarBehavior.floating,
@@ -1581,7 +1582,7 @@ class _GroupManagementScreenState
                         }
                       },
                 icon: const Icon(CupertinoIcons.person_badge_plus, size: 17),
-                label: Text(
+                label: AppText(
                   _conversation.type == 'broadcast'
                       ? 'إضافة إلى القناة'
                       : 'إضافة إلى المجموعة',
@@ -1638,7 +1639,7 @@ class _GroupManagementScreenState
                       child: Icon(CupertinoIcons.pin_fill, color: primaryColor, size: 18),
                     ),
                     const SizedBox(width: 10),
-                    Text(
+                    AppText(
                       'الرسالة المثبتة الحالية',
                       style: TextStyle(
                         fontSize: 15,
@@ -1649,7 +1650,7 @@ class _GroupManagementScreenState
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text(
+                AppText(
                   hasPinned
                       ? pinned.content
                       : 'لا توجد رسالة مثبتة حالياً. يمكنك تثبيت رسالة هامة لتظهر في شريط علوي بارز لجميع أعضاء المجموعة.',
@@ -1667,7 +1668,7 @@ class _GroupManagementScreenState
                     children: [
                       Icon(CupertinoIcons.person_crop_circle, size: 13, color: isDark ? Colors.white38 : Colors.black38),
                       const SizedBox(width: 4),
-                      Text(
+                      AppText(
                         'تم التثبيت بواسطة: ${pinned.setByName}',
                         style: TextStyle(
                           fontSize: 11.5,
@@ -1697,7 +1698,7 @@ class _GroupManagementScreenState
                     hasPinned ? CupertinoIcons.pencil : CupertinoIcons.pin_fill,
                     size: 16,
                   ),
-                  label: Text(
+                  label: AppText(
                     hasPinned ? 'تعديل الرسالة' : 'تثبيت رسالة',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -1717,7 +1718,7 @@ class _GroupManagementScreenState
                     ),
                     onPressed: _removePinnedMessage,
                     icon: const Icon(CupertinoIcons.trash, size: 16),
-                    label: const Text('إلغاء التثبيت', style: TextStyle(fontWeight: FontWeight.w700)),
+                    label: const AppText('إلغاء التثبيت', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -1753,7 +1754,7 @@ class _GroupManagementScreenState
               ),
             ),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               'لا يوجد أعضاء محظورون',
               style: TextStyle(
                 fontSize: 14.5,
@@ -1762,7 +1763,7 @@ class _GroupManagementScreenState
               ),
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               'الأعضاء المحظورون من المجموعة سيظهرون هنا ويمكنك إلغاء حظرهم.',
               style: TextStyle(
                 fontSize: 12,
@@ -1792,12 +1793,12 @@ class _GroupManagementScreenState
             radius: 20,
             backgroundColor: const Color(0xFFFF3B30).withValues(alpha: 0.12),
             avatarUrl: user.avatarUrl,
-            fallback: Text(
+            fallback: AppText(
               user.displayName.isNotEmpty ? user.displayName[0] : '?',
               style: const TextStyle(color: Color(0xFFFF3B30), fontWeight: FontWeight.bold),
             ),
           ),
-          title: Text(
+          title: AppText(
             user.displayName,
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -1805,7 +1806,7 @@ class _GroupManagementScreenState
               color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
             ),
           ),
-          subtitle: Text(
+          subtitle: AppText(
             '@${user.username}',
             style: TextStyle(
               fontSize: 12,
@@ -1825,7 +1826,7 @@ class _GroupManagementScreenState
                     userId: user.id,
                   ),
             ),
-            child: const Text('إلغاء الحظر', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            child: const AppText('إلغاء الحظر', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         );
       },

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/workspace_doc.dart';
@@ -219,7 +220,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
+                      AppText(
                         replaceCurrent ? 'تغيير نوع العنصر (/)' : 'إدراج عنصر جديد في الصفحة',
                         style: TextStyle(
                           fontSize: 15.5,
@@ -273,7 +274,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
   Widget _buildSectionHeader(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6, right: 4),
-      child: Text(
+      child: AppText(
         title,
         style: TextStyle(
           fontSize: 11.5,
@@ -318,7 +319,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
           ),
           child: Icon(icon, color: color, size: 18),
         ),
-        title: Text(
+        title: AppText(
           title,
           style: TextStyle(
             fontSize: 13.5,
@@ -326,7 +327,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
         ),
-        subtitle: Text(
+        subtitle: AppText(
           subtitle,
           style: TextStyle(
             fontSize: 11.5,
@@ -445,7 +446,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                               children: [
                                 Icon(CupertinoIcons.arrow_2_squarepath, size: 16, color: Color(0xFF007AFF)),
                                 SizedBox(width: 8),
-                                Text('تغيير نوع العنصر...', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                AppText('تغيير نوع العنصر...', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                               ],
                             ),
                           ),
@@ -456,7 +457,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                                 children: [
                                   Icon(CupertinoIcons.arrow_up, size: 16),
                                   SizedBox(width: 8),
-                                  Text('تحريك لأعلى', style: TextStyle(fontSize: 13)),
+                                  AppText('تحريك لأعلى', style: TextStyle(fontSize: 13)),
                                 ],
                               ),
                             ),
@@ -467,7 +468,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                                 children: [
                                   Icon(CupertinoIcons.arrow_down, size: 16),
                                   SizedBox(width: 8),
-                                  Text('تحريك لأسفل', style: TextStyle(fontSize: 13)),
+                                  AppText('تحريك لأسفل', style: TextStyle(fontSize: 13)),
                                 ],
                               ),
                             ),
@@ -478,7 +479,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                                 children: [
                                   Icon(CupertinoIcons.plus_square_on_square, size: 16),
                                   SizedBox(width: 8),
-                                  Text('تكرار العنصر', style: TextStyle(fontSize: 13)),
+                                  AppText('تكرار العنصر', style: TextStyle(fontSize: 13)),
                                 ],
                               ),
                             ),
@@ -489,7 +490,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                               children: [
                                 Icon(CupertinoIcons.trash, size: 16, color: Colors.redAccent),
                                 SizedBox(width: 8),
-                                Text('حذف العنصر', style: TextStyle(fontSize: 13, color: Colors.redAccent)),
+                                AppText('حذف العنصر', style: TextStyle(fontSize: 13, color: Colors.redAccent)),
                               ],
                             ),
                           ),
@@ -813,7 +814,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
               color: const Color(0xFF007AFF).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: Text(
+            child: AppText(
               '${widget.numberIndex}',
               style: const TextStyle(
                 fontSize: 12,
@@ -921,7 +922,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 alignment: Alignment.center,
-                child: Text(block.calloutIcon, style: const TextStyle(fontSize: 20)),
+                child: AppText(block.calloutIcon, style: const TextStyle(fontSize: 20)),
               ),
             ),
           ),
@@ -1057,7 +1058,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
               const SizedBox(width: 6),
               Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFF27C93F), shape: BoxShape.circle)),
               const SizedBox(width: 10),
-              const Text(
+              const AppText(
                 'CODE / TERMINAL',
                 style: TextStyle(
                   color: Colors.white54,
@@ -1072,7 +1073,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                   Clipboard.setData(ClipboardData(text: _controller.text));
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('تم نسخ النص البرمجي إلى الحافظة ✓'),
+                      content: AppText('تم نسخ النص البرمجي إلى الحافظة ✓'),
                       duration: Duration(seconds: 1),
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -1090,7 +1091,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     children: [
                       Icon(CupertinoIcons.doc_on_doc, size: 12, color: Colors.white70),
                       SizedBox(width: 4),
-                      Text('نسخ الكود', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                      AppText('نسخ الكود', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -1370,7 +1371,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   icon: const Icon(CupertinoIcons.add, size: 13, color: Color(0xFF007AFF)),
-                  label: const Text('إضافة صف جديد', style: TextStyle(fontSize: 12, color: Color(0xFF007AFF), fontWeight: FontWeight.w700)),
+                  label: const AppText('إضافة صف جديد', style: TextStyle(fontSize: 12, color: Color(0xFF007AFF), fontWeight: FontWeight.w700)),
                   onPressed: () {
                     setState(() {
                       rows.add(List<String>.filled(colCount, '', growable: true));
@@ -1387,7 +1388,7 @@ class _WorkspaceBlockWidgetState extends State<WorkspaceBlockWidget> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(CupertinoIcons.add_circled, size: 13, color: Color(0xFF5856D6)),
-                    label: const Text('إضافة عمود', style: TextStyle(fontSize: 12, color: Color(0xFF5856D6), fontWeight: FontWeight.w700)),
+                    label: const AppText('إضافة عمود', style: TextStyle(fontSize: 12, color: Color(0xFF5856D6), fontWeight: FontWeight.w700)),
                     onPressed: () {
                       setState(() {
                         for (var i = 0; i < rows.length; i++) {

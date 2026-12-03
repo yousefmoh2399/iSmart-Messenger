@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -341,7 +342,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                     color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: const AppText(
                     '/',
                     style: TextStyle(
                       color: AppColors.primary,
@@ -351,7 +352,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
+                AppText(
                   normalizedQuery.isEmpty
                       ? 'الردود السريعة الجاهزة'
                       : 'بحث في الردود السريعة: "$query"',
@@ -365,7 +366,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: onManageTap,
                   icon: const Icon(Icons.tune_rounded, size: 15),
-                  label: const Text(
+                  label: const AppText(
                     'إدارة وإضافة ردود',
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
@@ -401,7 +402,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
+                    child: AppText(
                       'لا يوجد رد سريع مطابق. يمكنك إضافة ردودك الخاصة من زر الإدارة.',
                       style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
                     ),
@@ -409,7 +410,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                   FilledButton.tonalIcon(
                     onPressed: onManageTap,
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('إضافة رد جديد'),
+                    label: const AppText('إضافة رد جديد'),
                   ),
                 ],
               ),
@@ -448,7 +449,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                               color: AppColors.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(7),
                             ),
-                            child: Text(
+                            child: AppText(
                               '/${item.shortcut}',
                               style: const TextStyle(
                                 fontSize: 11.5,
@@ -462,7 +463,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   item.title,
                                   style: TextStyle(
                                     fontSize: 12.5,
@@ -473,7 +474,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                AppText(
                                   item.content,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -499,7 +500,7 @@ class DesktopQuickRepliesSlashPopup extends ConsumerWidget {
                                   : const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
+                            child: AppText(
                               item.category,
                               style: TextStyle(
                                 fontSize: 10.5,
@@ -660,7 +661,7 @@ class _DesktopQuickRepliesManagerDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'الردود السريعة والقوالب الجاهزة (/)',
                             style: TextStyle(
                               fontSize: 17,
@@ -671,7 +672,7 @@ class _DesktopQuickRepliesManagerDialogState
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             'اكتب / في أي محادثة لإدراج رد جاهز فوراً، أو أضف قوالبك الخاصة هنا',
                             style: TextStyle(
                               fontSize: 12.5,
@@ -687,7 +688,7 @@ class _DesktopQuickRepliesManagerDialogState
                       FilledButton.icon(
                         onPressed: _startAdd,
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('إضافة رد جديد'),
+                        label: const AppText('إضافة رد جديد'),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -716,7 +717,7 @@ class _DesktopQuickRepliesManagerDialogState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           _editingId == null
                               ? 'إضافة قالب رد سريع جديد'
                               : 'تعديل الرد السريع',
@@ -790,13 +791,13 @@ class _DesktopQuickRepliesManagerDialogState
                                 _showForm = false;
                                 _editingId = null;
                               }),
-                              child: const Text('إلغاء'),
+                              child: const AppText('إلغاء'),
                             ),
                             const SizedBox(width: 8),
                             FilledButton.icon(
                               onPressed: _saveForm,
                               icon: const Icon(Icons.check_rounded, size: 18),
-                              label: const Text('حفظ الرد السريع'),
+                              label: const AppText('حفظ الرد السريع'),
                             ),
                           ],
                         ),
@@ -836,7 +837,7 @@ class _DesktopQuickRepliesManagerDialogState
                                 color: AppColors.primary.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Text(
+                              child: AppText(
                                 '/${item.shortcut}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
@@ -852,7 +853,7 @@ class _DesktopQuickRepliesManagerDialogState
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
+                                      AppText(
                                         item.title,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -874,7 +875,7 @@ class _DesktopQuickRepliesManagerDialogState
                                               : const Color(0xFFE2E8F0),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           item.category,
                                           style: const TextStyle(
                                             fontSize: 10.5,
@@ -885,7 +886,7 @@ class _DesktopQuickRepliesManagerDialogState
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  AppText(
                                     item.content,
                                     style: TextStyle(
                                       fontSize: 12.5,

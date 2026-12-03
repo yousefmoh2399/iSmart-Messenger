@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -312,7 +313,7 @@ class _MessageToWorkspaceTaskSheetState
     } else {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('تمت إضافة المهمة إلى "${targetDoc.title}" بنجاح'),
+          content: AppText('تمت إضافة المهمة إلى "${targetDoc.title}" بنجاح'),
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'فتح مساحة العمل',
@@ -387,7 +388,7 @@ class _MessageToWorkspaceTaskSheetState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'إضافة إلى مهامي في مساحة العمل',
                             style: TextStyle(
                               fontSize: 16,
@@ -396,7 +397,7 @@ class _MessageToWorkspaceTaskSheetState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'تم نسخ النص والمرفق تلقائياً — عدّل أو أضف تفاصيلك',
                             style: TextStyle(
                               fontSize: 12,
@@ -432,7 +433,7 @@ class _MessageToWorkspaceTaskSheetState
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           widget.draft.metadataSummary,
                           style: TextStyle(
                             fontSize: 11.5,
@@ -449,7 +450,7 @@ class _MessageToWorkspaceTaskSheetState
                 const SizedBox(height: 14),
 
                 // Task content field
-                Text(
+                AppText(
                   'عنوان وتفاصيل المهمة',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -487,7 +488,7 @@ class _MessageToWorkspaceTaskSheetState
                 const SizedBox(height: 12),
 
                 // Extra note
-                Text(
+                AppText(
                   'ملاحظة إضافية أو خطوة مطلوبة (اختياري)',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -515,7 +516,7 @@ class _MessageToWorkspaceTaskSheetState
                 const SizedBox(height: 14),
 
                 // Destination selector
-                Text(
+                AppText(
                   'مكان الحفظ في مساحة العمل',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -558,7 +559,7 @@ class _MessageToWorkspaceTaskSheetState
                               ),
                               const SizedBox(width: 6),
                               Flexible(
-                                child: Text(
+                                child: AppText(
                                   'قائمة مهامي الحالية',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -609,7 +610,7 @@ class _MessageToWorkspaceTaskSheetState
                               ),
                               const SizedBox(width: 6),
                               Flexible(
-                                child: Text(
+                                child: AppText(
                                   'صفحة مشروع جديدة',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -643,7 +644,7 @@ class _MessageToWorkspaceTaskSheetState
                         value: _selectedDocId,
                         isExpanded: true,
                         dropdownColor: cardColor,
-                        hint: Text(
+                        hint: AppText(
                           '📋 مهام المتابعة من المحادثات (افتراضي)',
                           style: TextStyle(
                             fontSize: 13,
@@ -654,7 +655,7 @@ class _MessageToWorkspaceTaskSheetState
                         items: [
                           DropdownMenuItem<String?>(
                             value: null,
-                            child: Text(
+                            child: AppText(
                               '📋 مهام المتابعة من المحادثات (تلقائي)',
                               style: TextStyle(
                                 fontSize: 13,
@@ -666,7 +667,7 @@ class _MessageToWorkspaceTaskSheetState
                           ...docs.map(
                             (doc) => DropdownMenuItem<String?>(
                               value: doc.id,
-                              child: Text(
+                              child: AppText(
                                 '${doc.icon} ${doc.title}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -702,7 +703,7 @@ class _MessageToWorkspaceTaskSheetState
                           CupertinoIcons.checkmark_alt,
                           size: 17,
                         ),
-                        label: const Text(
+                        label: const AppText(
                           'حفظ سريع',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
@@ -730,7 +731,7 @@ class _MessageToWorkspaceTaskSheetState
                           CupertinoIcons.arrow_up_left_square_fill,
                           size: 17,
                         ),
-                        label: const Text(
+                        label: const AppText(
                           'حفظ وفتح في مساحة العمل',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,

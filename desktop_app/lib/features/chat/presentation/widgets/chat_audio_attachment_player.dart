@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
@@ -282,7 +283,7 @@ class GlobalDesktopMiniAudioPlayerBar extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 'رسالة صوتية • ${session.senderName}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -297,7 +298,7 @@ class GlobalDesktopMiniAudioPlayerBar extends StatelessWidget {
                             ),
                             if (onTapSession != null) ...[
                               const SizedBox(width: 6),
-                              const Text(
+                              const AppText(
                                 'الانتقال للرسالة ↗',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -341,7 +342,7 @@ class GlobalDesktopMiniAudioPlayerBar extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
+                                AppText(
                                   '${_formatDuration(pos)} / ${_formatDuration(total)}',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -376,7 +377,7 @@ class GlobalDesktopMiniAudioPlayerBar extends StatelessWidget {
                         color: _kAudioPrimary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(
+                      child: AppText(
                         '${speed}x',
                         style: const TextStyle(
                           fontSize: 11.5,
@@ -431,7 +432,7 @@ class ChatAudioAttachmentPlayer extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFDCE6F0)),
         ),
-        child: Text(
+        child: AppText(
           style: const TextStyle(color: Colors.black),
           onLinux
               ? 'تشغيل الملاحظات الصوتية غير مدعوم حاليًا على لينكس. يمكنك تحميل الملف من قائمة الرسالة إن وُجدت.'
@@ -537,7 +538,7 @@ class ChatAudioAttachmentPlayer extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
+                                AppText(
                                   '${_formatDuration(position)} / ${_formatDuration(total)}',
                                   style: Theme.of(context).textTheme.labelSmall,
                                 ),
@@ -562,7 +563,7 @@ class ChatAudioAttachmentPlayer extends StatelessWidget {
                                           borderRadius:
                                               BorderRadius.circular(10),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           '${speed}x',
                                           style: const TextStyle(
                                             fontSize: 10,

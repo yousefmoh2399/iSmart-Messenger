@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -438,7 +439,7 @@ class _MobilePrinterMonitoringScreenState
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'تم إرسال أمر طباعة ورقة الاختبار إلى "$printerName" بنجاح.',
                     style: const TextStyle(
                       color: Colors.white,
@@ -459,7 +460,7 @@ class _MobilePrinterMonitoringScreenState
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            content: Text(
+            content: AppText(
               result.message,
               style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
@@ -486,7 +487,7 @@ class _MobilePrinterMonitoringScreenState
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            content: Text(
+            content: AppText(
               'حدث خطأ: $err',
               style: const TextStyle(color: Colors.white),
             ),
@@ -562,14 +563,14 @@ class _MobilePrinterMonitoringScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'معاينة ورقة الاختبار الحرارية (80mm)',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          Text(
+                          AppText(
                             printerName,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -602,7 +603,7 @@ class _MobilePrinterMonitoringScreenState
                   ),
                   child: Column(
                     children: [
-                      const Text(
+                      const AppText(
                         'iSmart Messenger POS Network',
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
@@ -610,7 +611,7 @@ class _MobilePrinterMonitoringScreenState
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      const AppText(
                         'تقرير اختبار الجاهزية الحرارية الفورية',
                         style: TextStyle(
                           fontSize: 11,
@@ -632,7 +633,7 @@ class _MobilePrinterMonitoringScreenState
                           color: isDark ? Colors.white10 : Colors.black12,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           '[ ✓ PRINTER HARDWARE TEST OK ]',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -659,7 +660,7 @@ class _MobilePrinterMonitoringScreenState
                       ),
                     ),
                     icon: const Icon(Icons.print_rounded, size: 20),
-                    label: const Text(
+                    label: const AppText(
                       'إعادة إرسال أمر الطباعة الآن',
                       style: TextStyle(
                         fontSize: 14.5,
@@ -752,12 +753,12 @@ class _MobilePrinterMonitoringScreenState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              AppText(
                                 name,
                                 style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 2),
-                              Text(
+                              AppText(
                                 '$branch • $ip',
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -786,7 +787,7 @@ class _MobilePrinterMonitoringScreenState
                         children: [
                           Icon(status.icon, color: status.color, size: 18),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             status.label,
                             style: TextStyle(
                               fontSize: 13,
@@ -832,7 +833,7 @@ class _MobilePrinterMonitoringScreenState
                               children: [
                                 const Icon(Icons.warning_amber_rounded, size: 14, color: Colors.amber),
                                 const SizedBox(width: 4),
-                                Text(
+                                AppText(
                                   tag,
                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                                 ),
@@ -854,7 +855,7 @@ class _MobilePrinterMonitoringScreenState
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         icon: const Icon(Icons.receipt_long_rounded, size: 20),
-                        label: const Text(
+                        label: const AppText(
                           'طباعة ورقة اختبار حرارية الآن',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
@@ -892,7 +893,7 @@ class _MobilePrinterMonitoringScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    AppText(
                       item.$1,
                       style: TextStyle(
                         fontSize: 12.5,
@@ -900,7 +901,7 @@ class _MobilePrinterMonitoringScreenState
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    Text(
+                    AppText(
                       item.$2,
                       style: const TextStyle(
                         fontSize: 13,
@@ -930,7 +931,7 @@ class _MobilePrinterMonitoringScreenState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          AppText(
             key,
             style: const TextStyle(
               fontSize: 12,
@@ -938,7 +939,7 @@ class _MobilePrinterMonitoringScreenState
               color: Colors.grey,
             ),
           ),
-          Text(
+          AppText(
             value,
             style: const TextStyle(
               fontSize: 12.5,
@@ -966,7 +967,7 @@ class _MobilePrinterMonitoringScreenState
       child: Scaffold(
         backgroundColor: scaffoldBg,
         appBar: AppBar(
-          title: const Text(
+          title: const AppText(
             'منظومة الطابعات الذكية',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
           ),
@@ -985,14 +986,14 @@ class _MobilePrinterMonitoringScreenState
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('تمت مزامنة وتحديث بيانات كافة الطابعات بنجاح.'),
+                          content: AppText('تمت مزامنة وتحديث بيانات كافة الطابعات بنجاح.'),
                         ),
                       );
                     }
                   } catch (error) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(error.toString())),
+                        SnackBar(content: AppText(error.toString())),
                       );
                     }
                   }
@@ -1046,7 +1047,7 @@ class _MobilePrinterMonitoringScreenState
                     size: 48,
                   ),
                   const SizedBox(height: 12),
-                  Text(
+                  AppText(
                     error.toString(),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14),
@@ -1056,7 +1057,7 @@ class _MobilePrinterMonitoringScreenState
                     onPressed: () =>
                         ref.read(mobilePrinterControllerProvider.notifier).refresh(),
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
+                    label: const AppText('إعادة المحاولة'),
                   ),
                 ],
               ),
@@ -1162,7 +1163,7 @@ class _MobilePrinterMonitoringScreenState
               children: [
                 Icon(Icons.print_rounded, size: 16),
                 SizedBox(width: 4),
-                Text('الطابعات'),
+                AppText('الطابعات'),
               ],
             ),
           ),
@@ -1173,7 +1174,7 @@ class _MobilePrinterMonitoringScreenState
               children: [
                 Icon(Icons.account_tree_rounded, size: 16),
                 SizedBox(width: 4),
-                Text('الفروع'),
+                AppText('الفروع'),
               ],
             ),
           ),
@@ -1184,7 +1185,7 @@ class _MobilePrinterMonitoringScreenState
               children: [
                 Icon(Icons.notifications_rounded, size: 16),
                 SizedBox(width: 4),
-                Text('التنبيهات'),
+                AppText('التنبيهات'),
               ],
             ),
           ),
@@ -1195,7 +1196,7 @@ class _MobilePrinterMonitoringScreenState
               children: [
                 Icon(Icons.analytics_rounded, size: 16),
                 SizedBox(width: 4),
-                Text('الإحصائيات'),
+                AppText('الإحصائيات'),
               ],
             ),
           ),
@@ -1284,7 +1285,7 @@ class _MobilePrinterMonitoringScreenState
                   Icon(Icons.filter_alt_rounded, size: 16, color: cs.primary),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'مصفاة حسب: ${_selectedBranchFilterName ?? "الفرع"}',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -1306,7 +1307,7 @@ class _MobilePrinterMonitoringScreenState
                       padding: const EdgeInsets.all(4),
                       child: Row(
                         children: [
-                          Text(
+                          AppText(
                             'إلغاء',
                             style: TextStyle(
                               fontSize: 11.5,
@@ -1346,7 +1347,7 @@ class _MobilePrinterMonitoringScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              AppText(
                 'كافة الطابعات (${filtered.length} من أصل $totalCount)',
                 style: TextStyle(
                   fontSize: 13,
@@ -1365,7 +1366,7 @@ class _MobilePrinterMonitoringScreenState
                       _selectedBranchFilterName = null;
                     });
                   },
-                  child: const Text('إعادة ضبط الكل', style: TextStyle(fontSize: 11.5)),
+                  child: const AppText('إعادة ضبط الكل', style: TextStyle(fontSize: 11.5)),
                 ),
             ],
           ),
@@ -1455,7 +1456,7 @@ class _MobilePrinterMonitoringScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              AppText(
                 'فروع الشبكة (${filteredBranches.length} فرع)',
                 style: TextStyle(
                   fontSize: 13,
@@ -1520,7 +1521,7 @@ class _MobilePrinterMonitoringScreenState
                             color: cs.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
+                          child: AppText(
                             branchCode,
                             style: TextStyle(
                               fontSize: 12,
@@ -1531,7 +1532,7 @@ class _MobilePrinterMonitoringScreenState
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             branchName,
                             style: const TextStyle(
                               fontSize: 15,
@@ -1547,7 +1548,7 @@ class _MobilePrinterMonitoringScreenState
                                 : const Color(0xFFF59E0B).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
+                          child: AppText(
                             bTotalPrinters == 0
                                 ? 'بدون طابعات'
                                 : (bOffline == 0 ? 'جاهزية 100%' : '$bOnline متصلة'),
@@ -1588,7 +1589,7 @@ class _MobilePrinterMonitoringScreenState
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                        label: Text('عرض طابعات هذا الفرع ($bTotalPrinters)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        label: AppText('عرض طابعات هذا الفرع ($bTotalPrinters)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                         onPressed: () {
                           HapticFeedback.selectionClick();
                           setState(() {
@@ -1623,11 +1624,11 @@ class _MobilePrinterMonitoringScreenState
               children: [
                 Icon(icon, size: 11, color: Colors.grey),
                 const SizedBox(width: 2),
-                Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                AppText(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
               ],
             ),
             const SizedBox(height: 2),
-            Text(
+            AppText(
               value,
               style: TextStyle(
                 fontSize: 12.5,
@@ -1726,13 +1727,13 @@ class _MobilePrinterMonitoringScreenState
                         title: Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 title,
                                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                               ),
                             ),
                             if (timeStr.isNotEmpty)
-                              Text(
+                              AppText(
                                 timeStr,
                                 style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                               ),
@@ -1740,7 +1741,7 @@ class _MobilePrinterMonitoringScreenState
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text(
+                          child: AppText(
                             message,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -1790,7 +1791,7 @@ class _MobilePrinterMonitoringScreenState
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: 12,
@@ -1805,7 +1806,7 @@ class _MobilePrinterMonitoringScreenState
                   color: isSelected ? color.withValues(alpha: 0.3) : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   '$count',
                   style: TextStyle(
                     fontSize: 10.5,
@@ -1872,13 +1873,13 @@ class _MobilePrinterMonitoringScreenState
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        const AppText(
                           'جاهزية منظومة الطباعة',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
-                    Text(
+                    AppText(
                       '$readinessPct%',
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF10B981)),
                     ),
@@ -1898,11 +1899,11 @@ class _MobilePrinterMonitoringScreenState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    AppText(
                       '$onlineCount متصلة من أصل $totalPrinters طابعة',
                       style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
-                    Text(
+                    AppText(
                       '$offlineCount غير متصلة',
                       style: TextStyle(fontSize: 12, color: offlineCount > 0 ? Colors.red : Colors.grey),
                     ),
@@ -1990,8 +1991,8 @@ class _MobilePrinterMonitoringScreenState
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('العدادات الإجمالية للشبكة', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                        Text('Lifetime Printed Counters', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        AppText('العدادات الإجمالية للشبكة', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                        AppText('Lifetime Printed Counters', style: TextStyle(fontSize: 11, color: Colors.grey)),
                       ],
                     ),
                   ],
@@ -2078,7 +2079,7 @@ class _MobilePrinterMonitoringScreenState
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -2095,7 +2096,7 @@ class _MobilePrinterMonitoringScreenState
                   color: isSelected ? activeColor.withValues(alpha: 0.3) : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   count.toString(),
                   style: TextStyle(
                     fontSize: 10.5,
@@ -2189,7 +2190,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         printerName,
                         style: const TextStyle(
                           fontSize: 15,
@@ -2206,7 +2207,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 3),
-                          Text(
+                          AppText(
                             branchName,
                             style: TextStyle(
                               fontSize: 12,
@@ -2230,7 +2231,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                                 Clipboard.setData(ClipboardData(text: ipAddress));
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('تم نسخ الـ IP: $ipAddress'),
+                                    content: AppText('تم نسخ الـ IP: $ipAddress'),
                                     duration: const Duration(seconds: 1),
                                   ),
                                 );
@@ -2244,7 +2245,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                                     color: Theme.of(context).colorScheme.primary,
                                   ),
                                   const SizedBox(width: 3),
-                                  Text(
+                                  AppText(
                                     ipAddress,
                                     style: TextStyle(
                                       fontSize: 11.5,
@@ -2316,7 +2317,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                   Icon(smartStatus.icon, size: 15, color: smartStatus.color),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       smartStatus.label,
                       style: TextStyle(
                         fontSize: 12.5,
@@ -2326,7 +2327,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                     ),
                   ),
                   if (model.isNotEmpty)
-                    Text(
+                    AppText(
                       model,
                       style: TextStyle(
                         fontSize: 10.5,
@@ -2357,19 +2358,19 @@ class _InteractivePrinterCard extends StatelessWidget {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           'العداد: ',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        Text(
+                        AppText(
                           '$totalPages',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(width: 2),
-                        const Text(' ورقة', style: TextStyle(fontSize: 10.5, color: Colors.grey)),
+                        const AppText(' ورقة', style: TextStyle(fontSize: 10.5, color: Colors.grey)),
                       ],
                     ),
                   ),
@@ -2412,7 +2413,7 @@ class _InteractivePrinterCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF10B981)),
                       )
                     : const Icon(Icons.receipt_long_rounded, size: 17),
-                label: Text(
+                label: AppText(
                   isPrinting ? 'جارِ إرسال أمر الطباعة...' : 'طباعة ورقة اختبار حرارية فورية',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -2472,7 +2473,7 @@ class _InteractivePrinterCard extends StatelessWidget {
               width: isLow ? 1.2 : 0.8,
             ),
           ),
-          child: Text(
+          child: AppText(
             '$label ${pct.toInt()}%',
             style: TextStyle(
               fontSize: 9.5,
@@ -2529,7 +2530,7 @@ Widget _buildBrandAvatar(String name, _PrinterSmartStatus status, {bool isDark =
           border: Border.all(color: brandColor.withValues(alpha: 0.2)),
         ),
         alignment: Alignment.center,
-        child: Text(
+        child: AppText(
           brandCode,
           style: TextStyle(
             color: brandColor,
@@ -2566,7 +2567,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 2, left: 2, bottom: 2),
-      child: Text(
+      child: AppText(
         title,
         style: TextStyle(
           fontSize: 13.5,
@@ -2605,7 +2606,7 @@ class _EmptyState extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             text,
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -2657,7 +2658,7 @@ class _StatCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2671,7 +2672,7 @@ class _StatCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             value.toStringAsFixed(0),
             style: const TextStyle(
               fontSize: 22,

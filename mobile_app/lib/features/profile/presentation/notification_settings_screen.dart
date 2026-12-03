@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,7 +65,7 @@ class _NotificationSettingsScreenState
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر فتح نغمات الهاتف: $error')),
+            SnackBar(content: AppText('تعذر فتح نغمات الهاتف: $error')),
           );
         }
         return;
@@ -107,7 +108,7 @@ class _NotificationSettingsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               !allowed
                   ? 'اسمح بالإشعارات من إعدادات النظام ثم أعد التجربة.'
                   : !delivered
@@ -130,7 +131,7 @@ class _NotificationSettingsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل إرسال الإشعار التجريبي: $e'),
+            content: AppText('فشل إرسال الإشعار التجريبي: $e'),
             backgroundColor: const Color(0xFFFF3B30),
           ),
         );
@@ -169,7 +170,7 @@ class _NotificationSettingsScreenState
               ),
             ),
             const SizedBox(height: 16),
-            Text(
+            AppText(
               'استعادة إعدادات الإشعارات الافتراضية',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -179,7 +180,7 @@ class _NotificationSettingsScreenState
               ),
             ),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'سيتم إعادة تفعيل كافة الإشعارات، وتفعيل تجميع المحادثات كواتساب، وتعيين النغمات والاهتزاز للوضع الافتراضي.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -199,7 +200,7 @@ class _NotificationSettingsScreenState
                 ),
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text(
+              child: const AppText(
                 'إعادة الضبط الآن',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
@@ -210,7 +211,7 @@ class _NotificationSettingsScreenState
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
+              child: AppText(
                 'إلغاء',
                 style: TextStyle(
                   fontSize: 15,
@@ -232,7 +233,7 @@ class _NotificationSettingsScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تمت استعادة إعدادات الإشعارات الافتراضية بنجاح!'),
+            content: AppText('تمت استعادة إعدادات الإشعارات الافتراضية بنجاح!'),
             backgroundColor: Color(0xFF34C759),
           ),
         );
@@ -254,7 +255,7 @@ class _NotificationSettingsScreenState
         backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7),
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: const AppText(
           'إعدادات الإشعارات',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
@@ -288,7 +289,7 @@ class _NotificationSettingsScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'الإشعارات معطلة في النظام',
                           style: TextStyle(
                             fontSize: 14,
@@ -297,7 +298,7 @@ class _NotificationSettingsScreenState
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           'لن تصلك أي تنبيهات لأن صلاحية إشعارات الهاتف غير مفعلة لهذا التطبيق.',
                           style: TextStyle(
                             fontSize: 12,
@@ -317,7 +318,7 @@ class _NotificationSettingsScreenState
                     onPressed: () async {
                       await openAppSettings();
                     },
-                    child: const Text('تفعيل', style: TextStyle(fontSize: 12.5)),
+                    child: const AppText('تفعيل', style: TextStyle(fontSize: 12.5)),
                   ),
                 ],
               ),
@@ -379,7 +380,7 @@ class _NotificationSettingsScreenState
                         children: [
                           Row(
                             children: [
-                              Text(
+                              AppText(
                                 preferences.notificationsEnabled
                                     ? 'الإشعارات مفعلة'
                                     : 'الإشعارات معطلة',
@@ -402,7 +403,7 @@ class _NotificationSettingsScreenState
                             ],
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             preferences.notificationsEnabled
                                 ? 'يتم استقبال التنبيهات وتجميعها حسب المحادثة'
                                 : 'تم كتم جميع التنبيهات الواردة بالكامل',
@@ -430,7 +431,7 @@ class _NotificationSettingsScreenState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    AppText(
                       'اختبار عرض الإشعارات',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -454,7 +455,7 @@ class _NotificationSettingsScreenState
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.send_rounded, size: 14, color: Color(0xFF007AFF)),
-                      label: Text(
+                      label: AppText(
                         _isSendingTest ? 'جاري الإرسال...' : 'إرسال إشعار تجريبي',
                         style: const TextStyle(
                           fontSize: 12,
@@ -736,7 +737,7 @@ class _AppleSectionHeader extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: isDark ? Colors.white54 : const Color(0xFF64748B)),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 12.5,
@@ -804,12 +805,12 @@ class _AppleSwitchTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 11.5,
@@ -872,7 +873,7 @@ class _AppleTonePickerTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(
                     fontSize: 14,
@@ -880,7 +881,7 @@ class _AppleTonePickerTile extends StatelessWidget {
                   ),
                 ),
                 if (selectedToneId == NotificationTone.systemTone.id)
-                  Text(
+                  AppText(
                     Platform.isIOS
                         ? 'صوت iOS الافتراضي'
                         : (systemSoundTitle ?? 'اختر نغمة'),
@@ -914,7 +915,7 @@ class _AppleTonePickerTile extends StatelessWidget {
                             selectedToneId == tone.id
                         ? () => onToneChanged(tone.id)
                         : null,
-                    child: Text(
+                    child: AppText(
                       tone.isSystem && Platform.isIOS
                           ? 'صوت النظام'
                           : tone.label,
@@ -975,7 +976,7 @@ class _AppleNavTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: TextStyle(
                         fontSize: 14,
@@ -986,7 +987,7 @@ class _AppleNavTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       subtitle,
                       style: TextStyle(
                         fontSize: 11.5,

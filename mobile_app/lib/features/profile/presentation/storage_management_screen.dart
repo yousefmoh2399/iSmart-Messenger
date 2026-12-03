@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/storage_cleaner_service.dart';
@@ -60,7 +61,7 @@ class _StorageManagementScreenState
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم تنظيف الذاكرة المؤقتة بنجاح وتسريع التطبيق!'),
+          content: AppText('تم تنظيف الذاكرة المؤقتة بنجاح وتسريع التطبيق!'),
           backgroundColor: Color(0xFF34C759),
         ),
       );
@@ -87,7 +88,7 @@ class _StorageManagementScreenState
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('تم مسح $name بنجاح!'),
+          content: AppText('تم مسح $name بنجاح!'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -127,7 +128,7 @@ class _StorageManagementScreenState
               ),
             ),
             const SizedBox(height: 16),
-            Text(
+            AppText(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -137,7 +138,7 @@ class _StorageManagementScreenState
               ),
             ),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -157,7 +158,7 @@ class _StorageManagementScreenState
                 ),
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(
+              child: AppText(
                 confirmLabel,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
@@ -168,7 +169,7 @@ class _StorageManagementScreenState
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(
+              child: AppText(
                 'إلغاء',
                 style: TextStyle(
                   fontSize: 15,
@@ -200,7 +201,7 @@ class _StorageManagementScreenState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            AppText(
               'فترة الاحتفاظ بالملفات المؤقتة',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -229,7 +230,7 @@ class _StorageManagementScreenState
                       ? const Color(0xFF007AFF)
                       : (isDark ? Colors.white30 : Colors.black26),
                 ),
-                title: Text(
+                title: AppText(
                   item.$2,
                   style: TextStyle(
                     fontSize: 14.5,
@@ -258,7 +259,7 @@ class _StorageManagementScreenState
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7),
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'إدارة مساحة التخزين',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
@@ -317,7 +318,7 @@ class _StorageManagementScreenState
                             children: [
                               CircularProgressIndicator.adaptive(),
                               SizedBox(height: 16),
-                              Text('جارٍ تنظيف الذاكرة المؤقتة وتسريع التطبيق...'),
+                              AppText('جارٍ تنظيف الذاكرة المؤقتة وتسريع التطبيق...'),
                             ],
                           ),
                         ),
@@ -332,7 +333,7 @@ class _StorageManagementScreenState
   Widget _buildSectionHeader(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
+      child: AppText(
         title,
         style: TextStyle(
           fontSize: 13,
@@ -364,7 +365,7 @@ class _StorageManagementScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     'المساحة المستهلكة مؤقتاً',
                     style: TextStyle(
                       fontSize: 13,
@@ -373,7 +374,7 @@ class _StorageManagementScreenState
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     breakdown.formattedTotal,
                     style: TextStyle(
                       fontSize: 28,
@@ -395,7 +396,7 @@ class _StorageManagementScreenState
                   children: [
                     Icon(Icons.speed_rounded, size: 14, color: Color(0xFF007AFF)),
                     SizedBox(width: 4),
-                    Text(
+                    AppText(
                       'قابل للتحرير',
                       style: TextStyle(
                         fontSize: 11,
@@ -508,7 +509,7 @@ class _StorageManagementScreenState
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(
+        AppText(
           '$label ($size)',
           style: TextStyle(
             fontSize: 11.5,
@@ -555,7 +556,7 @@ class _StorageManagementScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'تسريع التطبيق وتحرير الذاكرة',
                       style: TextStyle(
                         fontSize: 15,
@@ -564,7 +565,7 @@ class _StorageManagementScreenState
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       hasSpace
                           ? 'يمكن تحرير ${breakdown.formattedTotal} بأمان تام'
                           : 'الذاكرة المؤقتة نظيفة والجهاز يعمل بأفضل كفاءة',
@@ -590,7 +591,7 @@ class _StorageManagementScreenState
             ),
             onPressed: hasSpace && !_isCleaning ? _handleCleanAll : null,
             icon: const Icon(Icons.bolt_rounded, size: 20),
-            label: Text(
+            label: AppText(
               hasSpace
                   ? 'تنظيف شامل بنقرة واحدة (${breakdown.formattedTotal})'
                   : 'الذاكرة المؤقتة فارغة',
@@ -715,7 +716,7 @@ class _StorageManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -724,7 +725,7 @@ class _StorageManagementScreenState
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 11.5,
@@ -735,7 +736,7 @@ class _StorageManagementScreenState
             ),
           ),
           const SizedBox(width: 8),
-          Text(
+          AppText(
             sizeText,
             style: TextStyle(
               fontSize: 12.5,
@@ -754,7 +755,7 @@ class _StorageManagementScreenState
               ),
             ),
             onPressed: hasFiles && !_isCleaning ? onClear : null,
-            child: const Text('مسح', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+            child: const AppText('مسح', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -784,11 +785,11 @@ class _StorageManagementScreenState
               ),
               child: const Icon(Icons.timer_outlined, color: Color(0xFF007AFF), size: 18),
             ),
-            title: const Text('الاحتفاظ بالملفات المؤقتة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+            title: const AppText('الاحتفاظ بالملفات المؤقتة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   _retentionDays == 0 ? 'دائم' : '$_retentionDays يوماً',
                   style: const TextStyle(fontSize: 13, color: Color(0xFF007AFF), fontWeight: FontWeight.w600),
                 ),
@@ -819,8 +820,8 @@ class _StorageManagementScreenState
               ),
               child: const Icon(Icons.logout_rounded, color: Color(0xFFFF9500), size: 18),
             ),
-            title: const Text('مسح الكاش عند تسجيل الخروج', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-            subtitle: const Text('تفريغ الذاكرة المؤقتة تلقائياً عند قفل الجلسة', style: TextStyle(fontSize: 11)),
+            title: const AppText('مسح الكاش عند تسجيل الخروج', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+            subtitle: const AppText('تفريغ الذاكرة المؤقتة تلقائياً عند قفل الجلسة', style: TextStyle(fontSize: 11)),
           ),
         ],
       ),
@@ -851,7 +852,7 @@ class _StorageManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'محادثاتك ورسائلك في أمان تام',
                   style: TextStyle(
                     fontSize: 13,
@@ -860,7 +861,7 @@ class _StorageManagementScreenState
                   ),
                 ),
                 SizedBox(height: 3),
-                Text(
+                AppText(
                   'عملية تنظيف الذاكرة المؤقتة تمسح الملفات غير الضرورية على الهاتف فقط لتسريعه، ولا تؤثر مطلقاً على نصوص الرسائل أو جهات الاتصال أو تاريخ المحادثات.',
                   style: TextStyle(
                     fontSize: 11.5,

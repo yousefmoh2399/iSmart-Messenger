@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -141,7 +142,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         _statusText = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خطأ أثناء تجهيز المعاينة: $e')),
+        SnackBar(content: AppText('خطأ أثناء تجهيز المعاينة: $e')),
       );
     }
   }
@@ -195,7 +196,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         _statusText = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خطأ أثناء تطبيق الفلتر: $e')),
+        SnackBar(content: AppText('خطأ أثناء تطبيق الفلتر: $e')),
       );
     }
   }
@@ -281,7 +282,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         _statusText = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خطأ أثناء حفظ الصفحة: $e')),
+        SnackBar(content: AppText('خطأ أثناء حفظ الصفحة: $e')),
       );
     }
   }
@@ -295,7 +296,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF16181F),
         elevation: 0,
-        title: Text(
+        title: AppText(
           _isEditingCrop ? 'تحديد حدود المستند' : 'مراجعة وتحسين المسح',
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
         ),
@@ -307,7 +308,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           if (!_isEditingCrop)
             TextButton.icon(
               icon: const Icon(Icons.crop_rounded, size: 18),
-              label: const Text('تعديل الحواف'),
+              label: const AppText('تعديل الحواف'),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white70,
                 textStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -333,7 +334,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               foregroundColor: const Color(0xFF00E676),
               textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
-            child: Text(_isEditingCrop ? 'معاينة' : 'حفظ'),
+            child: AppText(_isEditingCrop ? 'معاينة' : 'حفظ'),
           ),
         ],
       ),
@@ -391,7 +392,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                       ),
                       if (_statusText != null) ...[
                         const SizedBox(height: 14),
-                        Text(
+                        AppText(
                           _statusText!,
                           style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                         ),
@@ -441,7 +442,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             children: [
               OutlinedButton.icon(
                 icon: const Icon(Icons.restore_rounded, size: 18),
-                label: const Text('الحدود المكتشفة'),
+                label: const AppText('الحدود المكتشفة'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white70,
                   side: const BorderSide(color: Colors.white24),
@@ -458,7 +459,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 icon: const Icon(Icons.fullscreen_rounded, size: 18),
-                label: const Text('كامل الصورة'),
+                label: const AppText('كامل الصورة'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white70,
                   side: const BorderSide(color: Colors.white24),
@@ -473,7 +474,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               const SizedBox(width: 12),
               ElevatedButton.icon(
                 icon: const Icon(Icons.check_rounded, size: 20),
-                label: const Text('تطبيق القص'),
+                label: const AppText('تطبيق القص'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF00E676),
                   foregroundColor: Colors.black,
@@ -537,7 +538,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                             color: isSelected ? Colors.black : Colors.white70,
                           ),
                           const SizedBox(width: 6),
-                          Text(
+                          AppText(
                             filter.label,
                             style: TextStyle(
                               color: isSelected ? Colors.black : Colors.white,
@@ -574,7 +575,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                     const SizedBox(width: 10),
                     TextButton.icon(
                       icon: const Icon(Icons.crop_free_rounded, size: 20),
-                      label: const Text('إعادة ضبط حدود القص'),
+                      label: const AppText('إعادة ضبط حدود القص'),
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white70,
                         backgroundColor: const Color(0xFF222631),
@@ -590,7 +591,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
                       icon: const Icon(Icons.done_all_rounded, size: 20),
-                      label: const Text('حفظ الصفحة'),
+                      label: const AppText('حفظ الصفحة'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF00E676),
                         foregroundColor: Colors.black,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -66,21 +67,21 @@ class _DesktopActiveSessionsDialogState
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('إنهاء جلسة الجهاز؟'),
-          content: Text(
+          title: const AppText('إنهاء جلسة الجهاز؟'),
+          content: AppText(
             'سيتم تسجيل الخروج فوراً من «${session.deviceName}» وإبطال صلاحية وصوله إلى حسابك.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),
               ),
-              child: const Text('إنهاء الجلسة'),
+              child: const AppText('إنهاء الجلسة'),
             ),
           ],
         ),
@@ -99,13 +100,13 @@ class _DesktopActiveSessionsDialogState
       if (!mounted) return;
       messenger?.showSnackBar(
         SnackBar(
-          content: Text('تم تسجيل الخروج من «${session.deviceName}» بنجاح'),
+          content: AppText('تم تسجيل الخروج من «${session.deviceName}» بنجاح'),
         ),
       );
       await _loadSessions(silent: true);
     } catch (e) {
       if (!mounted) return;
-      messenger?.showSnackBar(SnackBar(content: Text('تعذر إنهاء الجلسة: $e')));
+      messenger?.showSnackBar(SnackBar(content: AppText('تعذر إنهاء الجلسة: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -121,21 +122,21 @@ class _DesktopActiveSessionsDialogState
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('تسجيل الخروج من جميع الأجهزة الأخرى؟'),
-          content: Text(
+          title: const AppText('تسجيل الخروج من جميع الأجهزة الأخرى؟'),
+          content: AppText(
             'سيتم إنهاء جميع الجلسات النشطة الأخرى ($otherCount ${otherCount == 1 ? 'جهاز' : 'أجهزة'}) فوراً، وسيبقى حسابك مفتوحاً على هذا الكمبيوتر فقط.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),
               ),
-              child: const Text('تسجيل الخروج من الباقي'),
+              child: const AppText('تسجيل الخروج من الباقي'),
             ),
           ],
         ),
@@ -156,7 +157,7 @@ class _DesktopActiveSessionsDialogState
       if (!mounted) return;
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             revokedCount > 0
                 ? 'تم تسجيل الخروج من $revokedCount ${revokedCount == 1 ? 'جهاز آخر' : 'أجهزة أخرى'} بنجاح'
                 : 'تم إنهاء جميع الجلسات الأخرى بنجاح',
@@ -167,7 +168,7 @@ class _DesktopActiveSessionsDialogState
     } catch (e) {
       if (!mounted) return;
       messenger?.showSnackBar(
-        SnackBar(content: Text('تعذر إنهاء الجلسات الأخرى: $e')),
+        SnackBar(content: AppText('تعذر إنهاء الجلسات الأخرى: $e')),
       );
     } finally {
       if (mounted) {
@@ -241,7 +242,7 @@ class _DesktopActiveSessionsDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'الأجهزة المتصلة والجلسات النشطة',
                             style: TextStyle(
                               fontSize: 16.5,
@@ -249,7 +250,7 @@ class _DesktopActiveSessionsDialogState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'إدارة الأجهزة المسجل الدخول منها حالياً وإنهاء أي جلسة أخرى فوراً',
                             style: TextStyle(fontSize: 12, color: subColor),
                           ),
@@ -286,12 +287,12 @@ class _DesktopActiveSessionsDialogState
                           size: 40,
                         ),
                         const SizedBox(height: 10),
-                        Text(_errorMessage!, textAlign: TextAlign.center),
+                        AppText(_errorMessage!, textAlign: TextAlign.center),
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           onPressed: _loadSessions,
                           icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: const Text('إعادة المحاولة'),
+                          label: const AppText('إعادة المحاولة'),
                         ),
                       ],
                     ),
@@ -301,7 +302,7 @@ class _DesktopActiveSessionsDialogState
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        Text(
+                        AppText(
                           'هذا الجهاز (الجلسة الحالية)',
                           style: TextStyle(
                             fontSize: 12.5,
@@ -342,7 +343,7 @@ class _DesktopActiveSessionsDialogState
                                     ),
                                   )
                                 : const Icon(Icons.logout_rounded, size: 18),
-                            label: Text(
+                            label: AppText(
                               'تسجيل الخروج من جميع الأجهزة الأخرى (${otherSessions.length})',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
@@ -352,7 +353,7 @@ class _DesktopActiveSessionsDialogState
                           ),
                         ],
                         const SizedBox(height: 18),
-                        Text(
+                        AppText(
                           otherSessions.isEmpty
                               ? 'الأجهزة النشطة الأخرى'
                               : 'الأجهزة النشطة الأخرى (${otherSessions.length})',
@@ -379,7 +380,7 @@ class _DesktopActiveSessionsDialogState
                                   color: subColor,
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
+                                const AppText(
                                   'لا توجد أي أجهزة أخرى متصلة بحسابك حالياً',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
@@ -387,7 +388,7 @@ class _DesktopActiveSessionsDialogState
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                AppText(
                                   'عند تسجيل الدخول من الهاتف أو أي جهاز آخر سيظهر هنا فوراً.',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -470,7 +471,7 @@ class _DesktopActiveSessionsDialogState
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         session.deviceName,
                         style: const TextStyle(
                           fontSize: 14,
@@ -489,7 +490,7 @@ class _DesktopActiveSessionsDialogState
                           color: const Color(0xFF22C55E).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           'هذا الجهاز',
                           style: TextStyle(
                             fontSize: 11,
@@ -502,7 +503,7 @@ class _DesktopActiveSessionsDialogState
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   metaParts.join(' • '),
                   style: TextStyle(
                     fontSize: 12,
@@ -524,7 +525,7 @@ class _DesktopActiveSessionsDialogState
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
+                    AppText(
                       session.isCurrent
                           ? 'نشط الآن • الجلسة الحالية'
                           : (session.isOnline
@@ -559,7 +560,7 @@ class _DesktopActiveSessionsDialogState
                       foregroundColor: const Color(0xFFEF4444),
                     ),
                     icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-                    label: const Text(
+                    label: const AppText(
                       'إنهاء الجلسة',
                       style: TextStyle(
                         fontSize: 12,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -417,7 +418,7 @@ class _WhatsAppMediaEditorDialogState
                       tooltip: 'إلغاء',
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    const AppText(
                       'معاينة وتعديل الصورة',
                       style: TextStyle(
                         color: Colors.white,
@@ -445,7 +446,7 @@ class _WhatsAppMediaEditorDialogState
                           children: const [
                             Icon(Icons.bolt_rounded, color: Color(0xFFF59E0B), size: 18),
                             SizedBox(width: 4),
-                            Text(
+                            AppText(
                               'إرسال سريع',
                               style: TextStyle(
                                 color: Color(0xFFFBBF24),
@@ -516,14 +517,14 @@ class _WhatsAppMediaEditorDialogState
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('قلم', style: TextStyle(fontSize: 12)),
+                        label: const AppText('قلم', style: TextStyle(fontSize: 12)),
                         selected: _tool == _MarkupTool.pen,
                         selectedColor: const Color(0xFF25D366),
                         onSelected: (_) => setState(() => _tool = _MarkupTool.pen),
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('دائرة', style: TextStyle(fontSize: 12)),
+                        label: const AppText('دائرة', style: TextStyle(fontSize: 12)),
                         selected: _tool == _MarkupTool.circle,
                         selectedColor: const Color(0xFF25D366),
                         onSelected: (_) => setState(() => _tool = _MarkupTool.circle),
@@ -720,7 +721,7 @@ class _WhatsAppMediaEditorDialogState
                                 : Colors.white70,
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             _restrictForwardAndDownload
                                 ? '🔒 محتوى محمي: منع إعادة التوجيه والتحميل (لهذه الرسالة فقط)'
                                 : '🔓 مسموح بإعادة التوجيه · اضغط للقفل (لهذه الرسالة فقط)',
@@ -944,12 +945,12 @@ class _DocumentAttachmentSendDialogState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'إرسال مرفق',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
                 ),
                 if (_fileBytes > 0)
-                  Text(
+                  AppText(
                     _formatFileSize(_fileBytes),
                     style: TextStyle(
                       fontSize: 12,
@@ -1040,7 +1041,7 @@ class _DocumentAttachmentSendDialogState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               _restrictForwardAndDownload
                                   ? '🔒 محتوى محمي (لهذه الرسالة فقط)'
                                   : '🔓 مسموح بإعادة التوجيه (لهذه الرسالة فقط)',
@@ -1053,7 +1054,7 @@ class _DocumentAttachmentSendDialogState
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               _restrictForwardAndDownload
                                   ? 'منع التحميل وإعادة التوجيه لهذا الملف فقط'
                                   : 'اضغط للقفل ومنع التحميل أو إعادة التوجيه',
@@ -1076,17 +1077,17 @@ class _DocumentAttachmentSendDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         OutlinedButton.icon(
           onPressed: _quickSend,
           icon: const Icon(Icons.bolt_rounded, size: 18),
-          label: const Text('إرسال سريع'),
+          label: const AppText('إرسال سريع'),
         ),
         FilledButton.icon(
           onPressed: _submit,
           icon: const Icon(Icons.send_rounded, size: 18),
-          label: const Text('إرسال'),
+          label: const AppText('إرسال'),
         ),
       ],
     );

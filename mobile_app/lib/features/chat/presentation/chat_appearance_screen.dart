@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,14 +42,14 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('استعادة المظهر الافتراضي'),
-        content: const Text(
+        title: const AppText('استعادة المظهر الافتراضي'),
+        content: const AppText(
           'هل تريد إعادة ضبط المظهر والخلفية إلى المظهر الافتراضي القياسي؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () {
@@ -56,13 +57,13 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
               _save(ChatPreferences.defaults);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('تم استعادة المظهر الافتراضي بنجاح'),
+                  content: AppText('تم استعادة المظهر الافتراضي بنجاح'),
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 2),
                 ),
               );
             },
-            child: const Text('استعادة'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -88,7 +89,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'مظهر المحادثات',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
@@ -264,7 +265,7 @@ class _LiveChatPreview extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Center(
-                        child: Text(
+                        child: AppText(
                           'أ',
                           style: TextStyle(
                             color: Colors.white,
@@ -281,7 +282,7 @@ class _LiveChatPreview extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          const AppText(
                             'أحمد محمود (المدير الإداري)',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
@@ -301,7 +302,7 @@ class _LiveChatPreview extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              Text(
+                              AppText(
                                 'متصل الآن',
                                 style: TextStyle(
                                   fontSize: 10.5,
@@ -385,7 +386,7 @@ class _LiveChatPreview extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              AppText(
                                 'السلام عليكم، هل اطلعت على تقرير المشروع؟ 📊',
                                 style: TextStyle(
                                   color: resolved.incomingTextColor,
@@ -397,7 +398,7 @@ class _LiveChatPreview extends StatelessWidget {
                               const SizedBox(height: 3),
                               Align(
                                 alignment: AlignmentDirectional.bottomEnd,
-                                child: Text(
+                                child: AppText(
                                   '10:30 ص',
                                   style: TextStyle(
                                     color: resolved.incomingTextColor
@@ -454,7 +455,7 @@ class _LiveChatPreview extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              AppText(
                                 'وعليكم السلام، نعم واعتمدته بالكامل! رائع جداً 👍',
                                 style: TextStyle(
                                   color: resolved.outgoingTextColor,
@@ -468,7 +469,7 @@ class _LiveChatPreview extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  Text(
+                                  AppText(
                                     '10:31 ص',
                                     style: TextStyle(
                                       color: resolved.outgoingTextColor
@@ -573,7 +574,7 @@ class _SegmentedSwitcher extends StatelessWidget {
                             : (isDark ? Colors.white54 : Colors.black54),
                       ),
                       const SizedBox(width: 6),
-                      Text(
+                      AppText(
                         item.label,
                         style: TextStyle(
                           fontSize: 13,
@@ -665,7 +666,7 @@ class _WallpapersView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'رسومات وزخارف واتساب (Doodles)',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
@@ -673,7 +674,7 @@ class _WallpapersView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       'إظهار الرموز والزخارف الكلاسيكية الشفافة فوق الخلفية',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -978,7 +979,7 @@ class _WallpaperCard extends StatelessWidget {
                     color: Colors.black.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
+                  child: AppText(
                     wallpaper.title,
                     textAlign: TextAlign.center,
                     maxLines: 1,
@@ -1153,7 +1154,7 @@ class _ThemeCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
+                AppText(
                   theme.title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
@@ -1171,7 +1172,7 @@ class _ThemeCard extends StatelessWidget {
                       color: theme.color.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(
+                    child: AppText(
                       theme.badge!,
                       style: TextStyle(
                         color: theme.color,
@@ -1200,7 +1201,7 @@ class _ThemeCard extends StatelessWidget {
             const SizedBox(height: 6),
 
             // Description
-            Text(
+            AppText(
               theme.description,
               style: TextStyle(
                 fontSize: 12,
@@ -1235,7 +1236,7 @@ class _ThemeCard extends StatelessWidget {
                         width: 0.5,
                       ),
                     ),
-                    child: Text(
+                    child: AppText(
                       'رسالة واردة',
                       style: TextStyle(
                         fontSize: 10.5,
@@ -1264,7 +1265,7 @@ class _ThemeCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Text(
+                    child: AppText(
                       'رسالة مرسلة',
                       style: TextStyle(
                         fontSize: 10.5,
@@ -1451,7 +1452,7 @@ class _CustomizerView extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.check_rounded, size: 18),
-                label: const Text('تطبيق التخصيص الآن'),
+                label: const AppText('تطبيق التخصيص الآن'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF00A884),
                   foregroundColor: Colors.white,
@@ -1470,7 +1471,7 @@ class _CustomizerView extends StatelessWidget {
                   wallpaperId: 'custom',
                 ),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('إعادة ضبط الألوان'),
+                label: const AppText('إعادة ضبط الألوان'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -1509,7 +1510,7 @@ class _ColorPickerRow extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
+          child: AppText(
             title,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
           ),
@@ -1590,7 +1591,7 @@ class _WallpaperPaletteRow extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
+          child: AppText(
             title,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
           ),
@@ -1688,7 +1689,7 @@ class _SectionHeader extends StatelessWidget {
                 color: const Color(0xFF00A884),
               ),
               const SizedBox(width: 6),
-              Text(
+              AppText(
                 title,
                 style: TextStyle(
                   fontSize: 14.5,
@@ -1699,7 +1700,7 @@ class _SectionHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 3),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 12,

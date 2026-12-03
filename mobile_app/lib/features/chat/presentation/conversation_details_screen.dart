@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart' hide RefreshCallback;
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -159,7 +160,7 @@ class _ConversationDetailsScreenState
           setState(() => _conversation = updated);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('تم إلغاء كتم الإشعارات'),
+              content: AppText('تم إلغاء كتم الإشعارات'),
               duration: Duration(seconds: 2),
             ),
           );
@@ -198,7 +199,7 @@ class _ConversationDetailsScreenState
           setState(() => _conversation = updated);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('تم كتم إشعارات المحادثة'),
+              content: AppText('تم كتم إشعارات المحادثة'),
               duration: Duration(seconds: 2),
             ),
           );
@@ -233,7 +234,7 @@ class _ConversationDetailsScreenState
               icon: const Icon(CupertinoIcons.xmark, color: Colors.white),
               onPressed: () => Navigator.pop(context),
             ),
-            title: Text(
+            title: AppText(
               title,
               style: const TextStyle(color: Colors.white, fontSize: 17),
             ),
@@ -286,7 +287,7 @@ class _ConversationDetailsScreenState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      const AppText(
                         'إدارة المجلدات',
                         style: TextStyle(
                           fontSize: 18,
@@ -305,7 +306,7 @@ class _ConversationDetailsScreenState
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                     child: Center(
-                      child: Text(
+                      child: AppText(
                         'لا توجد مجلدات حالياً.\nيمكنك إنشاء مجلد جديد من الصفحة الرئيسية.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey),
@@ -329,7 +330,7 @@ class _ConversationDetailsScreenState
                           color: Color(0xFF007AFF),
                         ),
                       ),
-                      title: Text(
+                      title: AppText(
                         folder.name,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
@@ -470,7 +471,7 @@ class _ConversationDetailsScreenState
                             radius: 48,
                             avatarUrl: avatarUrl,
                             backgroundColor: isDark ? Colors.white12 : const Color(0xFFE5E5EA),
-                            fallback: Text(
+                            fallback: AppText(
                               title.isNotEmpty ? title[0].toUpperCase() : '?',
                               style: const TextStyle(
                                 fontSize: 34,
@@ -486,7 +487,7 @@ class _ConversationDetailsScreenState
                     // Name
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
+                      child: AppText(
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -500,7 +501,7 @@ class _ConversationDetailsScreenState
                     ),
                     const SizedBox(height: 4),
                     // Subtitle / Status
-                    Text(
+                    AppText(
                       subtitleText,
                       style: TextStyle(
                         fontSize: 14,
@@ -529,7 +530,7 @@ class _ConversationDetailsScreenState
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('المكالمات الصوتية المباشرة قادمة قريباً'),
+                          content: AppText('المكالمات الصوتية المباشرة قادمة قريباً'),
                           duration: Duration(seconds: 1),
                         ),
                       );
@@ -542,7 +543,7 @@ class _ConversationDetailsScreenState
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('مكالمات الفيديو قادمة قريباً'),
+                          content: AppText('مكالمات الفيديو قادمة قريباً'),
                           duration: Duration(seconds: 1),
                         ),
                       );
@@ -598,7 +599,7 @@ class _ConversationDetailsScreenState
                             ),
                             const SizedBox(width: 12),
                             const Expanded(
-                              child: Text(
+                              child: AppText(
                                 'الوسائط والروابط والمستندات',
                                 style: TextStyle(
                                   fontSize: 16,
@@ -606,7 +607,7 @@ class _ConversationDetailsScreenState
                                 ),
                               ),
                             ),
-                            Text(
+                            AppText(
                               '${_sharedImages.length + _sharedFiles.length + _sharedLinks.length}',
                               style: TextStyle(
                                 color: isDark ? Colors.white54 : Colors.black45,
@@ -780,7 +781,7 @@ class _ConversationDetailsScreenState
                           ),
                           const SizedBox(width: 14),
                           const Expanded(
-                            child: Text(
+                            child: AppText(
                               'كتم الإشعارات',
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                             ),
@@ -797,7 +798,7 @@ class _ConversationDetailsScreenState
                     // Starred Messages Tile
                     ListTile(
                       leading: const Icon(CupertinoIcons.star_fill, color: Color(0xFFFFB020), size: 22),
-                      title: const Text('الرسائل المميزة بنجمة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      title: const AppText('الرسائل المميزة بنجمة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                       trailing: Icon(CupertinoIcons.chevron_forward, size: 16, color: isDark ? Colors.white38 : Colors.black26),
                       onTap: () {
                         Navigator.of(context).push(
@@ -811,7 +812,7 @@ class _ConversationDetailsScreenState
                     // Chat Appearance Wallpaper Tile
                     ListTile(
                       leading: const Icon(CupertinoIcons.paintbrush_fill, color: Color(0xFF5856D6), size: 22),
-                      title: const Text('خلفية ومظهر الدردشة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      title: const AppText('خلفية ومظهر الدردشة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                       trailing: Icon(CupertinoIcons.chevron_forward, size: 16, color: isDark ? Colors.white38 : Colors.black26),
                       onTap: () {
                         Navigator.of(context).push(
@@ -823,9 +824,9 @@ class _ConversationDetailsScreenState
                     // Folders Tile
                     ListTile(
                       leading: const Icon(CupertinoIcons.folder_fill, color: Color(0xFF007AFF), size: 22),
-                      title: const Text('المجلدات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      title: const AppText('المجلدات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                       subtitle: currentFolders.isNotEmpty
-                          ? Text(
+                          ? AppText(
                               currentFolders.map((f) => f.name).join('، '),
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
                             )
@@ -834,7 +835,7 @@ class _ConversationDetailsScreenState
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (currentFolders.isEmpty)
-                            Text('لا يوجد', style: TextStyle(fontSize: 14, color: isDark ? Colors.white38 : Colors.black38)),
+                            AppText('لا يوجد', style: TextStyle(fontSize: 14, color: isDark ? Colors.white38 : Colors.black38)),
                           const SizedBox(width: 4),
                           Icon(CupertinoIcons.chevron_forward, size: 16, color: isDark ? Colors.white38 : Colors.black26),
                         ],
@@ -858,7 +859,7 @@ class _ConversationDetailsScreenState
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(right: 8, bottom: 8),
-                      child: Text(
+                      child: AppText(
                         _isBroadcast
                             ? 'المستلمون والمشرفون (${_conversation.members.length})'
                             : 'المشاركون (${_conversation.members.length})',
@@ -886,7 +887,7 @@ class _ConversationDetailsScreenState
                                 ),
                                 child: const Icon(CupertinoIcons.person_add_solid, color: Color(0xFF34C759), size: 18),
                               ),
-                              title: Text(
+                              title: AppText(
                                 _isBroadcast ? 'إدارة المستلمين والمشرفين...' : 'إضافة مشاركين...',
                                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF007AFF)),
                               ),
@@ -917,7 +918,7 @@ class _ConversationDetailsScreenState
                                     radius: 20,
                                     avatarUrl: member.avatarUrl,
                                     backgroundColor: isDark ? Colors.white12 : const Color(0xFFE5E5EA),
-                                    fallback: Text(
+                                    fallback: AppText(
                                       member.displayName.isNotEmpty ? member.displayName[0].toUpperCase() : '?',
                                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                     ),
@@ -925,7 +926,7 @@ class _ConversationDetailsScreenState
                                   title: Row(
                                     children: [
                                       Expanded(
-                                        child: Text(
+                                        child: AppText(
                                           isMe ? 'أنت' : member.displayName,
                                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                                         ),
@@ -937,7 +938,7 @@ class _ConversationDetailsScreenState
                                             color: const Color(0xFF007AFF).withValues(alpha: 0.15),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
-                                          child: const Text(
+                                          child: const AppText(
                                             'المالك',
                                             style: TextStyle(
                                               fontSize: 11,
@@ -953,7 +954,7 @@ class _ConversationDetailsScreenState
                                             color: const Color(0xFF34C759).withValues(alpha: 0.15),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
-                                          child: Text(
+                                          child: AppText(
                                             _isBroadcast ? 'ناشر / مشرف' : 'مشرف',
                                             style: const TextStyle(
                                               fontSize: 11,
@@ -965,7 +966,7 @@ class _ConversationDetailsScreenState
                                     ],
                                   ),
                                   subtitle: member.jobTitle.isNotEmpty
-                                      ? Text(member.jobTitle, style: const TextStyle(fontSize: 12))
+                                      ? AppText(member.jobTitle, style: const TextStyle(fontSize: 12))
                                       : null,
                                 ),
                               ],
@@ -995,7 +996,7 @@ class _ConversationDetailsScreenState
                     if (_isGroup) ...[
                       ListTile(
                         leading: const Icon(CupertinoIcons.square_arrow_right, color: CupertinoColors.systemRed),
-                        title: const Text(
+                        title: const AppText(
                           'مغادرة المجموعة',
                           style: TextStyle(color: CupertinoColors.systemRed, fontSize: 16, fontWeight: FontWeight.w600),
                         ),
@@ -1004,14 +1005,14 @@ class _ConversationDetailsScreenState
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: const Text('مغادرة المجموعة'),
-                              content: const Text('هل أنت متأكد من مغادرة هذه المجموعة؟'),
+                              title: const AppText('مغادرة المجموعة'),
+                              content: const AppText('هل أنت متأكد من مغادرة هذه المجموعة؟'),
                               actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const AppText('إلغاء')),
                                 FilledButton(
                                   onPressed: () => Navigator.pop(ctx, true),
                                   style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                                  child: const Text('مغادرة'),
+                                  child: const AppText('مغادرة'),
                                 ),
                               ],
                             ),
@@ -1028,24 +1029,24 @@ class _ConversationDetailsScreenState
                       if (_conversation.createdBy == currentUserId || authUser?.role == 'admin')
                         ListTile(
                           leading: const Icon(CupertinoIcons.delete_solid, color: CupertinoColors.systemRed),
-                          title: const Text(
+                          title: const AppText(
                             'حذف قناة البث نهائياً',
                             style: TextStyle(color: CupertinoColors.systemRed, fontSize: 16, fontWeight: FontWeight.w600),
                           ),
-                          subtitle: const Text('حذف القناة وجميع رسائلها لكافة المستلمين نهائياً'),
+                          subtitle: const AppText('حذف القناة وجميع رسائلها لكافة المستلمين نهائياً'),
                           onTap: () async {
                             final nav = Navigator.of(context);
                             final confirm = await showDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                title: const Text('حذف قناة البث'),
-                                content: const Text('هل أنت متأكد من حذف هذه القناة نهائياً لجميع المشتركين؟ لا يمكن التراجع عن هذا الإجراء.'),
+                                title: const AppText('حذف قناة البث'),
+                                content: const AppText('هل أنت متأكد من حذف هذه القناة نهائياً لجميع المشتركين؟ لا يمكن التراجع عن هذا الإجراء.'),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const AppText('إلغاء')),
                                   FilledButton(
                                     onPressed: () => Navigator.pop(ctx, true),
                                     style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                                    child: const Text('حذف نهائي'),
+                                    child: const AppText('حذف نهائي'),
                                   ),
                                 ],
                               ),
@@ -1061,7 +1062,7 @@ class _ConversationDetailsScreenState
                     ] else ...[
                       ListTile(
                         leading: const Icon(CupertinoIcons.trash, color: CupertinoColors.systemRed),
-                        title: const Text(
+                        title: const AppText(
                           'حذف المحادثة من قائمتي',
                           style: TextStyle(color: CupertinoColors.systemRed, fontSize: 16, fontWeight: FontWeight.w600),
                         ),
@@ -1070,14 +1071,14 @@ class _ConversationDetailsScreenState
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: const Text('حذف المحادثة'),
-                              content: const Text('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟'),
+                              title: const AppText('حذف المحادثة'),
+                              content: const AppText('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟'),
                               actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const AppText('إلغاء')),
                                 FilledButton(
                                   onPressed: () => Navigator.pop(ctx, true),
                                   style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                                  child: const Text('حذف'),
+                                  child: const AppText('حذف'),
                                 ),
                               ],
                             ),
@@ -1132,7 +1133,7 @@ class _ConversationDetailsScreenState
               size: 22,
             ),
             const SizedBox(height: 5),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontSize: 12,
@@ -1165,7 +1166,7 @@ class _ConversationDetailsScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -1173,7 +1174,7 @@ class _ConversationDetailsScreenState
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   value,
                   style: const TextStyle(
                     fontSize: 15,
@@ -1220,7 +1221,7 @@ class _MediaGalleryScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: isDark ? Colors.black : const Color(0xFFF2F2F7),
         appBar: AppBar(
-          title: const Text('الوسائط والمستندات والروابط'),
+          title: const AppText('الوسائط والمستندات والروابط'),
           elevation: 0.5,
           bottom: const TabBar(
             indicatorColor: Color(0xFF007AFF),
@@ -1236,7 +1237,7 @@ class _MediaGalleryScreen extends StatelessWidget {
           children: [
             // 1. Media Grid (Photos & Videos)
             images.isEmpty
-                ? const Center(child: Text('لا توجد وسائط بعد', style: TextStyle(color: Colors.grey)))
+                ? const Center(child: AppText('لا توجد وسائط بعد', style: TextStyle(color: Colors.grey)))
                 : GridView.builder(
                     padding: const EdgeInsets.all(4),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1292,7 +1293,7 @@ class _MediaGalleryScreen extends StatelessWidget {
 
             // 2. Docs List (PDFs & Documents)
             files.isEmpty
-                ? const Center(child: Text('لا توجد مستندات بعد', style: TextStyle(color: Colors.grey)))
+                ? const Center(child: AppText('لا توجد مستندات بعد', style: TextStyle(color: Colors.grey)))
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: files.length,
@@ -1319,13 +1320,13 @@ class _MediaGalleryScreen extends StatelessWidget {
                               color: isPdf ? const Color(0xFFFF2D55) : const Color(0xFF007AFF),
                             ),
                           ),
-                          title: Text(
+                          title: AppText(
                             file.fileName ?? 'مستند',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text(
+                          subtitle: AppText(
                             '${_formatFileSize(file.fileSize)} • ${DateFormat('yyyy/MM/dd').format(file.createdAt.toLocal())}',
                             style: const TextStyle(fontSize: 12),
                           ),
@@ -1337,7 +1338,7 @@ class _MediaGalleryScreen extends StatelessWidget {
 
             // 3. Links List
             links.isEmpty
-                ? const Center(child: Text('لا توجد روابط بعد', style: TextStyle(color: Colors.grey)))
+                ? const Center(child: AppText('لا توجد روابط بعد', style: TextStyle(color: Colors.grey)))
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: links.length,
@@ -1357,7 +1358,7 @@ class _MediaGalleryScreen extends StatelessWidget {
                             ),
                             child: const Icon(CupertinoIcons.link, color: Color(0xFF34C759)),
                           ),
-                          title: Text(
+                          title: AppText(
                             url,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,

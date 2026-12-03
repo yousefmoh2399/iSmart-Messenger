@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -126,7 +127,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
       setState(() => _isLoadingScanner = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
       return;
     } finally {
       if (mounted) {
@@ -183,7 +184,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
             size: 40,
           ),
         ),
-        title: const Text(
+        title: const AppText(
           'الصلاحية مطلوبة للمسح',
           textAlign: TextAlign.center,
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -191,7 +192,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            AppText(
               isPermanent
                   ? 'المسح الضوئي يحتاج إذن الوصول إلى الكاميرا (${error.permission}).\n\nتم رفض الإذن سابقاً من إعدادات النظام، يرجى فتح الإعدادات وتفعيله يدوياً.'
                   : 'يحتاج التطبيق إلى إذن الوصول إلى الكاميرا (${error.permission}) لتتمكن من مسح الصفحات والمستندات واستيرادها بنجاح.',
@@ -210,7 +211,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           if (isPermanent)
             FilledButton(
@@ -224,7 +225,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('فتح الإعدادات'),
+              child: const AppText('فتح الإعدادات'),
             )
           else
             FilledButton(
@@ -235,7 +236,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('موافق'),
+              child: const AppText('موافق'),
             ),
         ],
       ),
@@ -286,7 +287,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -294,7 +295,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       subtitle,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.textTheme.bodySmall?.color?.withValues(
@@ -348,7 +349,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   ),
                 ),
               ),
-              Text(
+              AppText(
                 'ما الخطوة التالية للمستند؟',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -462,7 +463,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
+                AppText(
                   'حفظ وإنهاء المستند',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -481,7 +482,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                       color: palette.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(
+                    child: AppText(
                       pageCount == 1
                           ? 'سيتم تصدير صفحة واحدة كملف PDF'
                           : 'سيتم دمج $pageCount صفحات في ملف PDF واحد',
@@ -562,7 +563,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           'إلغاء',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -592,7 +593,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: const Text(
+                        label: const AppText(
                           'حفظ وتصدير PDF',
                           style: TextStyle(fontWeight: FontWeight.w800),
                         ),
@@ -658,7 +659,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_scannerFriendlyErrorMessage(error))),
+          SnackBar(content: AppText(_scannerFriendlyErrorMessage(error))),
         );
       }
     } finally {
@@ -712,7 +713,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('تم حفظ الملف مباشرة على الكمبيوتر وبدأ ملف جديد'),
+              content: AppText('تم حفظ الملف مباشرة على الكمبيوتر وبدأ ملف جديد'),
             ),
           );
           await _startScan();
@@ -723,13 +724,13 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
       await sessionController.startNewEmptySession();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ الملف الحالي وبدء ملف جديد')),
+        const SnackBar(content: AppText('تم حفظ الملف الحالي وبدء ملف جديد')),
       );
       await _startScan();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_scannerFriendlyErrorMessage(error))),
+          SnackBar(content: AppText(_scannerFriendlyErrorMessage(error))),
         );
       }
     } finally {
@@ -795,7 +796,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ تم تطبيق التوقيع على الصفحة بنجاح'),
+            content: AppText('✅ تم تطبيق التوقيع على الصفحة بنجاح'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -803,7 +804,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر حفظ التوقيع: $e')),
+          SnackBar(content: AppText('تعذر حفظ التوقيع: $e')),
         );
       }
     }
@@ -842,7 +843,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
     if (mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     }
 
     if (!result.success) {
@@ -864,7 +865,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('مسح مستند جديد'),
+        title: const AppText('مسح مستند جديد'),
         actions: [
           if (pages.isNotEmpty)
             Padding(
@@ -875,7 +876,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                   foregroundColor: palette.accent,
                   textStyle: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-                child: const Text('حفظ وإنهاء'),
+                child: const AppText('حفظ وإنهاء'),
               ),
             ),
         ],
@@ -887,7 +888,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         icon: const Icon(Icons.camera_alt_rounded),
-        label: Text(
+        label: AppText(
           pages.isEmpty ? 'التقاط الصفحة الأولى' : 'إضافة صفحة',
           style: const TextStyle(
             fontWeight: FontWeight.bold,
@@ -929,7 +930,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                 ShimmerSkeleton(height: 130, borderRadius: 16),
               ],
             ),
-            error: (error, stackTrace) => Center(child: Text(error.toString())),
+            error: (error, stackTrace) => Center(child: AppText(error.toString())),
             data: (_) {
               if (pages.isEmpty) {
                 return Center(
@@ -984,7 +985,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                           ),
                         ),
                         const SizedBox(height: 32),
-                        Text(
+                        AppText(
                           'جاهز للمسح الضوئي',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
@@ -995,7 +996,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                         const SizedBox(height: 12),
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 300),
-                          child: Text(
+                          child: AppText(
                             'ابدأ بمسح أول صفحة. بعد التقاط كل صفحة، يمكنك تدويرها أو إعادة مسحها أو ترتيب الصفحات كما يحلو لك.',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyMedium
@@ -1065,7 +1066,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Center(
-                              child: Text(
+                              child: AppText(
                                 '${pages.length}',
                                 style: TextStyle(
                                   fontSize: 18,
@@ -1080,7 +1081,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   pages.length == 1
                                       ? 'صفحة واحدة جاهزة للتصدير'
                                       : '${pages.length} صفحات جاهزة للتصدير',
@@ -1091,7 +1092,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                       ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                AppText(
                                   'اسحب لترتيب الصفحات • اضغط على الصورة للتعديل',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
@@ -1123,7 +1124,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                               Icons.picture_as_pdf_rounded,
                               size: 18,
                             ),
-                            label: const Text(
+                            label: const AppText(
                               'حفظ PDF',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
@@ -1233,7 +1234,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                               8,
                                             ),
                                           ),
-                                          child: Text(
+                                          child: AppText(
                                             '${index + 1}',
                                             style: const TextStyle(
                                               color: Colors.white,
@@ -1276,7 +1277,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                       Row(
                                         children: [
                                           Expanded(
-                                            child: Text(
+                                            child: AppText(
                                               'الصفحة ${index + 1}',
                                               maxLines: 1,
                                               softWrap: false,
@@ -1314,7 +1315,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                           ),
                                           const SizedBox(width: 4),
                                           Expanded(
-                                            child: Text(
+                                            child: AppText(
                                               formatDate(page.createdAt),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -1367,7 +1368,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                                             const SizedBox(
                                                               width: 8,
                                                             ),
-                                                            Text(s.label),
+                                                            AppText(s.label),
                                                           ],
                                                         ),
                                                       ),
@@ -1398,7 +1399,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                                     color: palette.accent,
                                                   ),
                                                   const SizedBox(width: 4),
-                                                  Text(
+                                                  AppText(
                                                     page.paperSize.shortLabel,
                                                     style: TextStyle(
                                                       fontSize: 11,
@@ -1563,7 +1564,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                 ],
                               ),
                               const SizedBox(height: 20),
-                              Text(
+                              AppText(
                                 'جارٍ حفظ ملف الـ PDF',
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(
@@ -1580,7 +1581,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                   );
                                   return AnimatedSwitcher(
                                     duration: const Duration(milliseconds: 220),
-                                    child: Text(
+                                    child: AppText(
                                       key: ValueKey(progress),
                                       progress.isNotEmpty
                                           ? progress
@@ -1652,7 +1653,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                           children: [
                             CircularProgressIndicator(color: palette.accent),
                             const SizedBox(height: 14),
-                            const Text(
+                            const AppText(
                               'جارٍ فتح الكاميرا الذكية...',
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
@@ -1697,7 +1698,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
             children: [
               Icon(icon, size: 14, color: color),
               const SizedBox(width: 4),
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: 11.5,

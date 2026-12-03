@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,7 +66,7 @@ class _GroupManagementDialogState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -114,7 +115,7 @@ class _GroupManagementDialogState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_conversation.type == 'broadcast'
+          content: AppText(_conversation.type == 'broadcast'
               ? 'تم تحديث صورة قناة البث بنجاح'
               : 'تم تحديث صورة المجموعة بنجاح'),
           behavior: SnackBarBehavior.floating,
@@ -125,7 +126,7 @@ class _GroupManagementDialogState
       setState(() => _uploadingAvatar = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('فشل رفع الصورة: $error'),
+          content: AppText('فشل رفع الصورة: $error'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -136,21 +137,21 @@ class _GroupManagementDialogState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_conversation.type == 'broadcast'
+        title: AppText(_conversation.type == 'broadcast'
             ? 'إزالة صورة قناة البث'
             : 'إزالة صورة المجموعة'),
-        content: Text(_conversation.type == 'broadcast'
+        content: AppText(_conversation.type == 'broadcast'
             ? 'هل أنت متأكد من حذف صورة قناة البث؟'
             : 'هل أنت متأكد من حذف صورة المجموعة؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف الصورة'),
+            child: const AppText('حذف الصورة'),
           ),
         ],
       ),
@@ -173,7 +174,7 @@ class _GroupManagementDialogState
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_conversation.type == 'broadcast'
+        title: AppText(_conversation.type == 'broadcast'
             ? 'تعديل معلومات قناة البث'
             : 'تعديل معلومات المجموعة'),
         content: SizedBox(
@@ -211,11 +212,11 @@ class _GroupManagementDialogState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حفظ التعديلات'),
+            child: const AppText('حفظ التعديلات'),
           ),
         ],
       ),
@@ -227,7 +228,7 @@ class _GroupManagementDialogState
     if (newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_conversation.type == 'broadcast'
+          content: AppText(_conversation.type == 'broadcast'
               ? 'اسم قناة البث لا يمكن أن يكون فارغاً'
               : 'اسم المجموعة لا يمكن أن يكون فارغاً'),
           behavior: SnackBarBehavior.floating,
@@ -254,7 +255,7 @@ class _GroupManagementDialogState
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(edit ? 'تعديل الرسالة المثبتة' : 'إضافة رسالة مثبتة'),
+        title: AppText(edit ? 'تعديل الرسالة المثبتة' : 'إضافة رسالة مثبتة'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -267,11 +268,11 @@ class _GroupManagementDialogState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -294,17 +295,17 @@ class _GroupManagementDialogState
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('حذف الرسالة المثبتة'),
-        content: const Text('هل تريد حذف الرسالة المثبتة الحالية؟'),
+        title: const AppText('حذف الرسالة المثبتة'),
+        content: const AppText('هل تريد حذف الرسالة المثبتة الحالية؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -373,7 +374,7 @@ class _GroupManagementDialogState
             ? const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
-                  child: Text(
+                  child: AppText(
                     'غير مصرح لك بإدارة هذه المجموعة.\nيمكن فقط لمالك المجموعة ومشرفيها إدارتها.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16),
@@ -416,7 +417,7 @@ class _GroupManagementDialogState
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   _conversation.type == 'broadcast'
                                       ? 'إدارة قناة البث'
                                       : 'إدارة المجموعة',
@@ -428,7 +429,7 @@ class _GroupManagementDialogState
                                         : const Color(0xFF0F172A),
                                   ),
                                 ),
-                                Text(
+                                AppText(
                                   '${_conversation.members.length} أعضاء',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -532,7 +533,7 @@ class _GroupManagementDialogState
                                   Row(
                                     children: [
                                       Expanded(
-                                        child: Text(
+                                        child: AppText(
                                           _conversation.name.isNotEmpty
                                               ? _conversation.name
                                               : 'مجموعة بدون اسم',
@@ -570,7 +571,7 @@ class _GroupManagementDialogState
                                   if (_conversation
                                       .description.isNotEmpty) ...[
                                     const SizedBox(height: 4),
-                                    Text(
+                                    AppText(
                                       _conversation.description,
                                       style: TextStyle(
                                         fontSize: 13,
@@ -736,7 +737,7 @@ class _GroupManagementDialogState
         color: color.withValues(alpha: isDark ? 0.2 : 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
+      child: AppText(
         text,
         style: TextStyle(
           fontSize: 11,
@@ -777,7 +778,7 @@ class _GroupManagementDialogState
         Expanded(
           child: members.isEmpty
               ? Center(
-                  child: Text(
+                  child: AppText(
                     'لا يوجد أعضاء مطابقين للبحث',
                     style: TextStyle(
                       color: isDark ? Colors.white54 : Colors.black45,
@@ -817,7 +818,7 @@ class _GroupManagementDialogState
                         ),
                         title: Row(
                           children: [
-                            Text(
+                            AppText(
                               member.displayName,
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -830,7 +831,7 @@ class _GroupManagementDialogState
                             if (isMe)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
-                                child: Text(
+                                child: AppText(
                                   '(أنت)',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -864,7 +865,7 @@ class _GroupManagementDialogState
                               ),
                           ],
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           member.jobTitle.isNotEmpty
                               ? '${member.jobTitle} • @${member.username}'
                               : '@${member.username}',
@@ -942,7 +943,7 @@ class _GroupManagementDialogState
                                           color: primaryColor,
                                         ),
                                         const SizedBox(width: 8),
-                                        Text(
+                                        AppText(
                                           isMemberAdmin
                                               ? (_conversation.type == 'broadcast'
                                                   ? 'إلغاء صفة الناشر والمشرف'
@@ -965,7 +966,7 @@ class _GroupManagementDialogState
                                           color: Colors.redAccent,
                                         ),
                                         const SizedBox(width: 8),
-                                        Text(
+                                        AppText(
                                           _conversation.type == 'broadcast'
                                               ? 'إزالة من القناة'
                                               : 'إزالة من المجموعة',
@@ -983,7 +984,7 @@ class _GroupManagementDialogState
                                           color: Colors.red,
                                         ),
                                         const SizedBox(width: 8),
-                                        Text(
+                                        AppText(
                                           _conversation.type == 'broadcast'
                                               ? 'حظر من القناة'
                                               : 'حظر العضو',
@@ -1030,7 +1031,7 @@ class _GroupManagementDialogState
         Expanded(
           child: addableUsers.isEmpty
               ? Center(
-                  child: Text(
+                  child: AppText(
                     'لا يوجد جهات اتصال متاحة للإضافة',
                     style: TextStyle(
                       color: isDark ? Colors.white54 : Colors.black45,
@@ -1071,7 +1072,7 @@ class _GroupManagementDialogState
                               ? user.displayName.substring(0, 1)
                               : '?',
                         ),
-                        title: Text(
+                        title: AppText(
                           user.displayName,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
@@ -1081,7 +1082,7 @@ class _GroupManagementDialogState
                                 : const Color(0xFF0F172A),
                           ),
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           user.jobTitle.isNotEmpty
                               ? '${user.jobTitle} • @${user.username}'
                               : '@${user.username}',
@@ -1110,7 +1111,7 @@ class _GroupManagementDialogState
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Row(
             children: [
-              Text(
+              AppText(
                 'تم تحديد ${_selectedToAdd.length} من جهات الاتصال',
                 style: TextStyle(
                   fontSize: 13,
@@ -1146,7 +1147,7 @@ class _GroupManagementDialogState
                         }
                       },
                 icon: const Icon(CupertinoIcons.person_badge_plus, size: 18),
-                label: Text(
+                label: AppText(
                   _conversation.type == 'broadcast'
                       ? 'إضافة للقناة (${_selectedToAdd.length})'
                       : 'إضافة المحددين (${_selectedToAdd.length})',
@@ -1200,7 +1201,7 @@ class _GroupManagementDialogState
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Text(
+                    AppText(
                       'الرسالة المثبتة للمجموعة',
                       style: TextStyle(
                         fontSize: 16,
@@ -1213,7 +1214,7 @@ class _GroupManagementDialogState
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(
+                AppText(
                   hasPinned
                       ? pinned.content
                       : 'لا توجد رسالة مثبتة حالياً. يمكنك تثبيت رسالة هامة لتظهر في أعلى المحادثة لجميع الأعضاء.',
@@ -1227,7 +1228,7 @@ class _GroupManagementDialogState
                 ),
                 if (hasPinned && pinned.setByName.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text(
+                  AppText(
                     'تم التثبيت بواسطة: ${pinned.setByName}',
                     style: TextStyle(
                       fontSize: 12,
@@ -1256,7 +1257,7 @@ class _GroupManagementDialogState
                       : CupertinoIcons.pin_fill,
                   size: 18,
                 ),
-                label: Text(hasPinned ? 'تعديل الرسالة' : 'تثبيت رسالة جديدة'),
+                label: AppText(hasPinned ? 'تعديل الرسالة' : 'تثبيت رسالة جديدة'),
               ),
               if (hasPinned) ...[
                 const SizedBox(width: 12),
@@ -1272,7 +1273,7 @@ class _GroupManagementDialogState
                   ),
                   onPressed: _clearPinnedMessage,
                   icon: const Icon(CupertinoIcons.trash, size: 18),
-                  label: const Text('إلغاء التثبيت'),
+                  label: const AppText('إلغاء التثبيت'),
                 ),
               ],
             ],
@@ -1300,7 +1301,7 @@ class _GroupManagementDialogState
               color: isDark ? Colors.white24 : Colors.black12,
             ),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               'لا يوجد أعضاء محظورون في هذه المجموعة',
               style: TextStyle(
                 fontSize: 14,
@@ -1339,7 +1340,7 @@ class _GroupManagementDialogState
                   ? user.displayName.substring(0, 1)
                   : '?',
             ),
-            title: Text(
+            title: AppText(
               user.displayName,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
@@ -1349,7 +1350,7 @@ class _GroupManagementDialogState
                     : const Color(0xFF0F172A),
               ),
             ),
-            subtitle: Text(
+            subtitle: AppText(
               '@${user.username}',
               style: TextStyle(
                 fontSize: 12,
@@ -1370,7 +1371,7 @@ class _GroupManagementDialogState
                       userId: user.id,
                     ),
               ),
-              child: const Text('إلغاء الحظر'),
+              child: const AppText('إلغاء الحظر'),
             ),
           );
         },

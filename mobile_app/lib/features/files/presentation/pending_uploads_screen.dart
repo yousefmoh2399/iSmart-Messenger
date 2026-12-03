@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
@@ -60,13 +61,13 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('تم استيراد "${imported.fileName}" إلى الملفات المحلية'),
+          content: AppText('تم استيراد "${imported.fileName}" إلى الملفات المحلية'),
         ),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر استيراد الملف: $error')),
+        SnackBar(content: AppText('تعذر استيراد الملف: $error')),
       );
     } finally {
       if (mounted) {
@@ -87,21 +88,21 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
             Icon(Icons.delete_outline_rounded, color: Color(0xFFFF3B30)),
             SizedBox(width: 8),
             Expanded(
-              child: Text(
+              child: AppText(
                 'حذف الملف المحلي',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
               ),
             ),
           ],
         ),
-        content: Text(
+        content: AppText(
           'هل أنت متأكد من حذف "${item.fileName}" من ذاكرة الهاتف المحلية؟',
           style: const TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -112,7 +113,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
               ),
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('حذف الملف'),
+            child: const AppText('حذف الملف'),
           ),
         ],
       ),
@@ -123,7 +124,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
         .removeById(item.id, filePath: item.filePath);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم حذف الملف المحلي بنجاح')),
+      const SnackBar(content: AppText('تم حذف الملف المحلي بنجاح')),
     );
   }
 
@@ -135,7 +136,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('الملف غير موجود على مساحة التخزين المحلية.'),
+            content: AppText('الملف غير موجود على مساحة التخزين المحلية.'),
           ),
         );
         return;
@@ -145,7 +146,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('تعذر فتح الملف، تأكد من تثبيت تطبيق يدعم هذا الملف على هاتفك.'),
+            content: AppText('تعذر فتح الملف، تأكد من تثبيت تطبيق يدعم هذا الملف على هاتفك.'),
           ),
         );
       }
@@ -154,7 +155,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('حدث خطأ أثناء فتح الملف: $e'),
+          content: AppText('حدث خطأ أثناء فتح الملف: $e'),
         ),
       );
     }
@@ -197,14 +198,14 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                   color: Color(0xFFFF3B30),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                AppText(
                   'حدث خطأ أثناء تحميل الملفات المحلية',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   error.toString(),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 12.5, color: Colors.grey),
@@ -215,7 +216,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                       .read(pendingUploadsControllerProvider.notifier)
                       .refresh(),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('إعادة المحاولة'),
+                  label: const AppText('إعادة المحاولة'),
                 ),
               ],
             ),
@@ -271,7 +272,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                const AppText(
                                   'خزنة الملفات المحلية',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
@@ -279,7 +280,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
+                                AppText(
                                   'جميع ملفات PDF الممسوحة والمحفوظة على هاتفك جاهزة للفتح أو الإرسال',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -352,7 +353,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                                 Icons.document_scanner_rounded,
                                 size: 18,
                               ),
-                              label: const Text(
+                              label: const AppText(
                                 'مسح مستند جديد',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
@@ -381,7 +382,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                                 Icons.file_upload_outlined,
                                 size: 18,
                               ),
-                              label: Text(
+                              label: AppText(
                                 _isImporting
                                     ? 'جاري الاستيراد...'
                                     : 'استيراد PDF',
@@ -461,7 +462,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        Text(
+                        AppText(
                           allFiles.isEmpty
                               ? 'لا توجد ملفات محلية محفوظة حالياً'
                               : 'لا توجد ملفات مطابقة للبحث',
@@ -471,7 +472,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
+                        AppText(
                           allFiles.isEmpty
                               ? 'ابدأ بمسح مستند جديد بالكاميرا أو استورد ملف PDF من جهازك ليظهر هنا فوراً.'
                               : 'جرب البحث بكلمة أخرى أو امسح نص البحث.',
@@ -531,7 +532,7 @@ class _PendingUploadsScreenState extends ConsumerState<PendingUploadsScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'ملفاتي المحلية',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -587,7 +588,7 @@ class _LocalStatTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -597,7 +598,7 @@ class _LocalStatTile extends StatelessWidget {
                     color: color,
                   ),
                 ),
-                Text(
+                AppText(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -671,7 +672,7 @@ class _LocalDocumentBentoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         pendingUpload.fileName,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
@@ -725,7 +726,7 @@ class _LocalDocumentBentoCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.cloud_upload_rounded, size: 16),
-                  label: const Text(
+                  label: const AppText(
                     'رفع / طباعة / إرسال',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
@@ -741,7 +742,7 @@ class _LocalDocumentBentoCard extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.visibility_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   'فتح',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
@@ -804,7 +805,7 @@ class _MetaBadge extends StatelessWidget {
             color: isDark ? Colors.white60 : Colors.black54,
           ),
           const SizedBox(width: 4),
-          Text(
+          AppText(
             text,
             style: TextStyle(
               fontSize: 11,

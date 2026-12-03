@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:open_filex/open_filex.dart';
@@ -191,7 +192,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.campaign_outlined),
             selectedIcon: Icon(Icons.campaign),
-            label: Text('الإعلانات'),
+            label: AppText('الإعلانات'),
           ),
           mobileTab: const Tab(text: 'الإعلانات'),
           child: _AnnouncementsAdminTab(announcementsState: announcementsState),
@@ -202,7 +203,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Iconsax.people),
             selectedIcon: Icon(Iconsax.people5),
-            label: Text('المستخدمون'),
+            label: AppText('المستخدمون'),
           ),
           mobileTab: const Tab(text: 'المستخدمون'),
           child: _UsersAdminTab(
@@ -217,7 +218,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Iconsax.folder),
             selectedIcon: Icon(Iconsax.folder5),
-            label: Text('الملفات'),
+            label: AppText('الملفات'),
           ),
           mobileTab: const Tab(text: 'الملفات'),
           child: _AdminDocumentsTab(documentsState: documentsState),
@@ -228,7 +229,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.domain_add),
             selectedIcon: Icon(Icons.domain_add_outlined),
-            label: Text('الأقسام'),
+            label: AppText('الأقسام'),
           ),
           mobileTab: const Tab(text: 'الأقسام'),
           child: _DepartmentsAdminTab(
@@ -242,7 +243,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.account_tree_outlined),
             selectedIcon: Icon(Icons.account_tree),
-            label: Text('الفروع'),
+            label: AppText('الفروع'),
           ),
           mobileTab: const Tab(text: 'الفروع'),
           child: _BranchesAdminTab(branches: widget.branches),
@@ -253,7 +254,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Iconsax.message),
             selectedIcon: Icon(Iconsax.message5),
-            label: Text('الغرف'),
+            label: AppText('الغرف'),
           ),
           mobileTab: const Tab(text: 'الغرف'),
           child: _RoomsAdminTab(
@@ -268,7 +269,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.admin_panel_settings_outlined),
             selectedIcon: Icon(Icons.admin_panel_settings),
-            label: Text('الصلاحيات'),
+            label: AppText('الصلاحيات'),
           ),
           mobileTab: const Tab(text: 'الصلاحيات'),
           child: _RolesAdminTab(roles: widget.roles),
@@ -279,7 +280,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.poll_outlined),
             selectedIcon: Icon(Icons.poll_rounded),
-            label: Text('استطلاعات الرأي'),
+            label: AppText('استطلاعات الرأي'),
           ),
           mobileTab: const Tab(text: 'استطلاعات الرأي'),
           child: _AdminPollsTab(currentUser: widget.currentUser),
@@ -290,7 +291,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.history_outlined),
             selectedIcon: Icon(Icons.history),
-            label: Text('السجل'),
+            label: AppText('السجل'),
           ),
           mobileTab: const Tab(text: 'السجل'),
           child: _AuditLogsTab(logsFuture: _auditLogsFuture),
@@ -301,7 +302,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.error_outline),
             selectedIcon: Icon(Icons.error),
-            label: Text('الأخطاء'),
+            label: AppText('الأخطاء'),
           ),
           mobileTab: const Tab(text: 'الأخطاء'),
           child: _SystemErrorsTab(errorsFuture: _systemErrorsFuture),
@@ -312,7 +313,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.settings_ethernet_outlined),
             selectedIcon: Icon(Icons.settings_ethernet),
-            label: Text('الخادم'),
+            label: AppText('الخادم'),
           ),
           mobileTab: const Tab(text: 'الخادم'),
           child: const ServerSettingsScreen(),
@@ -323,7 +324,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.update_outlined),
             selectedIcon: Icon(Icons.update),
-            label: Text('التحديث'),
+            label: AppText('التحديث'),
           ),
           mobileTab: const Tab(text: 'التحديث'),
           child: const UpdateManagementScreen(),
@@ -334,7 +335,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.backup_outlined),
             selectedIcon: Icon(Icons.backup),
-            label: Text('النسخ الاحتياطي'),
+            label: AppText('النسخ الاحتياطي'),
           ),
           mobileTab: const Tab(text: 'نسخ احتياطي'),
           child: const BackupScreen(),
@@ -345,7 +346,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           destination: const NavigationRailDestination(
             icon: Icon(Icons.table_view_outlined),
             selectedIcon: Icon(Icons.table_view),
-            label: Text('قوالب التقارير'),
+            label: AppText('قوالب التقارير'),
           ),
           mobileTab: const Tab(text: 'قوالب التقارير'),
           child: const ReportTemplatesScreen(),
@@ -362,7 +363,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
         destination: NavigationRailDestination(
           icon: Icon(Icons.block_outlined),
           selectedIcon: Icon(Icons.block),
-          label: Text('غير متاح'),
+          label: AppText('غير متاح'),
         ),
         mobileTab: Tab(text: 'غير متاح'),
         child: _PermissionDeniedTab(),
@@ -472,7 +473,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
                         )
                       else
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             (navDestinations[_tabController.index].label
                                         as Text)
                                     .data ??
@@ -486,7 +487,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
                       FilledButton.tonalIcon(
                         onPressed: _refreshAll,
                         icon: const Icon(Iconsax.refresh),
-                        label: const Text('تحديث'),
+                        label: const AppText('تحديث'),
                       ),
                     ],
                   ),
@@ -542,7 +543,7 @@ class _PermissionDeniedTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: Text('ليس لديك صلاحية لفتح هذه الصفحة'));
+    return const Center(child: AppText('ليس لديك صلاحية لفتح هذه الصفحة'));
   }
 }
 
@@ -621,7 +622,7 @@ class _AppleAdminDialog extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           title,
                           style: TextStyle(
                             fontSize: 18,
@@ -633,7 +634,7 @@ class _AppleAdminDialog extends StatelessWidget {
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             subtitle!,
                             style: TextStyle(
                               fontSize: 12.5,
@@ -746,7 +747,7 @@ class _AppleDangerDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -758,7 +759,7 @@ class _AppleDangerDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 subtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -780,7 +781,7 @@ class _AppleDangerDialog extends StatelessWidget {
                     width: 0.8,
                   ),
                 ),
-                child: Text(
+                child: AppText(
                   message,
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -807,7 +808,7 @@ class _AppleDangerDialog extends StatelessWidget {
                               : const Color(0xFFCBD5E1),
                         ),
                       ),
-                      child: Text(
+                      child: AppText(
                         'إلغاء',
                         style: TextStyle(
                           color: isDark
@@ -823,7 +824,7 @@ class _AppleDangerDialog extends StatelessWidget {
                     child: FilledButton.icon(
                       onPressed: onConfirm,
                       icon: const Icon(Icons.delete_forever_rounded, size: 18),
-                      label: Text(
+                      label: AppText(
                         confirmLabel,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -883,7 +884,7 @@ class _AppleTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: TextStyle(
             fontSize: 12.5,
@@ -974,7 +975,7 @@ class _AppleDropdown<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: TextStyle(
             fontSize: 12.5,
@@ -1063,7 +1064,7 @@ class _AppleErrorBanner extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               error,
               style: TextStyle(
                 fontSize: 12.5,
@@ -1122,7 +1123,7 @@ class _PermissionToggleCard extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -1204,7 +1205,7 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -1231,13 +1232,13 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             ),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             icon: const Icon(Icons.check_rounded, size: 18),
-            label: const Text('حفظ التعديل'),
+            label: const AppText('حفظ التعديل'),
             style: FilledButton.styleFrom(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1258,12 +1259,12 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('تم تحديث اسم الملف')));
+      ).showSnackBar(const SnackBar(content: AppText('تم تحديث اسم الملف')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -1293,12 +1294,12 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('تم حذف الملف')));
+      ).showSnackBar(const SnackBar(content: AppText('تم حذف الملف')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -1349,7 +1350,7 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
             child: docsState.when(
               loading: () => const _AdminTableLoadingShimmer(),
               error: (error, stackTrace) =>
-                  Center(child: Text(error.toString())),
+                  Center(child: AppText(error.toString())),
               data: (documents) {
                 final filtered = _filter(documents);
                 if (filtered.isEmpty) {
@@ -1363,7 +1364,7 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
                           color: Theme.of(context).disabledColor,
                         ),
                         const SizedBox(height: 12),
-                        Text(
+                        AppText(
                           _searchController.text.isNotEmpty
                               ? 'لا توجد ملفات تطابق بحثك'
                               : 'لا توجد ملفات حالياً',
@@ -1411,7 +1412,7 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
                                       )
                                       .loadMore(),
                                   icon: const Icon(Icons.expand_more_rounded),
-                                  label: const Text('تحميل المزيد'),
+                                  label: const AppText('تحميل المزيد'),
                                 ),
                         );
                       }
@@ -1426,12 +1427,12 @@ class _AdminDocumentsTabState extends ConsumerState<_AdminDocumentsTab> {
                           horizontal: 16,
                           vertical: 8,
                         ),
-                        title: Text(
+                        title: AppText(
                           document.fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           '$owner • ${document.pageCount} صفحة • ${formatFileSize(document.fileSize)} • ${formatDate(document.createdAt)}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -1619,12 +1620,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
       if (!context.mounted) return;
       ScaffoldMessenger.maybeOf(
         context,
-      )?.showSnackBar(const SnackBar(content: Text('تم حذف المستخدم بنجاح')));
+      )?.showSnackBar(const SnackBar(content: AppText('تم حذف المستخدم بنجاح')));
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -1650,14 +1651,14 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
       if (!context.mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(
-          content: Text('تم تسجيل خروج المستخدم من جميع الأجهزة بنجاح'),
+          content: AppText('تم تسجيل خروج المستخدم من جميع الأجهزة بنجاح'),
         ),
       );
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -1725,7 +1726,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
+                AppText(
                   'سيتم إلزام المستخدم باستخدام كلمة المرور الجديدة لتسجيل الدخول التالي.',
                   style: TextStyle(
                     fontSize: 12,
@@ -1745,7 +1746,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -1773,7 +1774,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('تمت إعادة تعيين كلمة المرور بنجاح'),
+                              content: AppText('تمت إعادة تعيين كلمة المرور بنجاح'),
                             ),
                           );
                         } catch (error) {
@@ -1790,7 +1791,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                         height: 18,
                         child: ButtonLoadingIndicator(),
                       )
-                    : const Text('تعيين كلمة المرور'),
+                    : const AppText('تعيين كلمة المرور'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFF59E0B),
                   foregroundColor: Colors.white,
@@ -1972,9 +1973,9 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                             prefixIcon: Icons.shield_outlined,
                             enabled: !isSaving,
                             items: const [
-                              DropdownMenuItem(value: 'user', child: Text('مستخدم عادي (User)')),
-                              DropdownMenuItem(value: 'manager', child: Text('مدير قسم (Manager)')),
-                              DropdownMenuItem(value: 'admin', child: Text('مسؤول نظام (Admin)')),
+                              DropdownMenuItem(value: 'user', child: AppText('مستخدم عادي (User)')),
+                              DropdownMenuItem(value: 'manager', child: AppText('مدير قسم (Manager)')),
+                              DropdownMenuItem(value: 'admin', child: AppText('مسؤول نظام (Admin)')),
                             ],
                             onChanged: (val) => setLocalState(() {
                               role = val ?? role;
@@ -2029,14 +2030,14 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Text(
+                                            const AppText(
                                               'أقسام الموظف',
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
-                                            Text(
+                                            AppText(
                                               'يمكن تحديد عدة أقسام وتعيين قسم أساسي',
                                               style: TextStyle(
                                                 fontSize: 11,
@@ -2053,7 +2054,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                             color: const Color(0xFF007AFF).withValues(alpha: 0.12),
                                             borderRadius: BorderRadius.circular(12),
                                           ),
-                                          child: Text(
+                                          child: AppText(
                                             '${selectedDepartmentIds.length} محدد',
                                             style: const TextStyle(
                                               fontSize: 11.5,
@@ -2074,7 +2075,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                   Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: Center(
-                                      child: Text(
+                                      child: AppText(
                                         'لا توجد أقسام مسجلة في النظام',
                                         style: TextStyle(
                                           fontSize: 12.5,
@@ -2153,7 +2154,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                                   ),
                                                   const SizedBox(width: 12),
                                                   Expanded(
-                                                    child: Text(
+                                                    child: AppText(
                                                       dept.name,
                                                       style: TextStyle(
                                                         fontSize: 13,
@@ -2178,7 +2179,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                                           children: [
                                                             Icon(Icons.star_rounded, size: 13, color: Colors.white),
                                                             SizedBox(width: 3),
-                                                            Text(
+                                                            AppText(
                                                               'الأساسي',
                                                               style: TextStyle(
                                                                 fontSize: 11,
@@ -2220,7 +2221,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                                                 color: isDark ? Colors.white60 : Colors.black54,
                                                               ),
                                                               const SizedBox(width: 3),
-                                                              Text(
+                                                              AppText(
                                                                 'جعله أساسي',
                                                                 style: TextStyle(
                                                                   fontSize: 11,
@@ -2253,12 +2254,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                             items: [
                               const DropdownMenuItem<String?>(
                                 value: null,
-                                child: Text('بدون فرع'),
+                                child: AppText('بدون فرع'),
                               ),
                               ...widget.branches.map(
                                 (br) => DropdownMenuItem<String?>(
                                   value: br.id,
-                                  child: Text(br.name),
+                                  child: AppText(br.name),
                                 ),
                               ),
                             ],
@@ -2300,7 +2301,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   children: [
                     const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF007AFF)),
                     const SizedBox(width: 8),
-                    const Text(
+                    const AppText(
                       'صلاحيات المستخدم المخصصة في النظام',
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                     ),
@@ -2312,7 +2313,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           color: const Color(0xFFEA580C).withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           'مسؤول النظام يمتلك كافة الصلاحيات تلقائياً',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFEA580C)),
                         ),
@@ -2341,7 +2342,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           children: [
                             Icon(category.icon, size: 16, color: category.color),
                             const SizedBox(width: 8),
-                            Text(
+                            AppText(
                               category.title,
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -2396,7 +2397,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -2474,7 +2475,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                         height: 18,
                         child: ButtonLoadingIndicator(),
                       )
-                    : Text(user == null ? 'إنشاء المستخدم' : 'حفظ التعديلات'),
+                    : AppText(user == null ? 'إنشاء المستخدم' : 'حفظ التعديلات'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF007AFF),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2495,7 +2496,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
           : 'تم تحديث المستخدم بنجاح.';
       ScaffoldMessenger.maybeOf(
         context,
-      )?.showSnackBar(SnackBar(content: Text(actionLabel)));
+      )?.showSnackBar(SnackBar(content: AppText(actionLabel)));
     }
   }
 
@@ -2525,7 +2526,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                const AppText(
                   'صيغة الملف:',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
@@ -2586,14 +2587,14 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    AppText(
                                       'Excel (.xlsx)',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    Text(
+                                    AppText(
                                       'جدول بيانات منسق RTL',
                                       style: TextStyle(
                                         fontSize: 10.5,
@@ -2669,14 +2670,14 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    AppText(
                                       'PDF (.pdf)',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    Text(
+                                    AppText(
                                       'مستند جاهز للطباعة',
                                       style: TextStyle(
                                         fontSize: 10.5,
@@ -2708,12 +2709,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('كافة الفروع والمواقع'),
+                      child: AppText('كافة الفروع والمواقع'),
                     ),
                     ...widget.branches.map(
                       (branch) => DropdownMenuItem<String?>(
                         value: branch.id,
-                        child: Text(branch.name),
+                        child: AppText(branch.name),
                       ),
                     ),
                   ],
@@ -2729,12 +2730,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('كافة الأقسام والإدارات'),
+                      child: AppText('كافة الأقسام والإدارات'),
                     ),
                     ...widget.departments.map(
                       (dept) => DropdownMenuItem<String?>(
                         value: dept.id,
-                        child: Text(dept.name),
+                        child: AppText(dept.name),
                       ),
                     ),
                   ],
@@ -2750,15 +2751,15 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   items: const [
                     DropdownMenuItem(
                       value: 'all',
-                      child: Text('كافة الحسابات (نشط ومعطل)'),
+                      child: AppText('كافة الحسابات (نشط ومعطل)'),
                     ),
                     DropdownMenuItem(
                       value: 'active',
-                      child: Text('الحسابات النشطة فقط'),
+                      child: AppText('الحسابات النشطة فقط'),
                     ),
                     DropdownMenuItem(
                       value: 'inactive',
-                      child: Text('الحسابات المعطلة فقط'),
+                      child: AppText('الحسابات المعطلة فقط'),
                     ),
                   ],
                   onChanged: (val) =>
@@ -2773,7 +2774,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
             actions: [
               TextButton(
                 onPressed: isExporting ? null : () => Navigator.pop(dialogCtx),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -2805,7 +2806,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
+                                content: AppText(
                                   'تم تصدير كشف المستخدمين بصيغة ${selectedFormat.toUpperCase()} بنجاح.',
                                 ),
                                 backgroundColor: const Color(0xFF10B981),
@@ -2826,7 +2827,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.file_download_rounded, size: 18),
-                label: Text(isExporting ? 'جارٍ التصدير...' : 'تصدير وتحميل'),
+                label: AppText(isExporting ? 'جارٍ التصدير...' : 'تصدير وتحميل'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF10B981),
                   shape: RoundedRectangleBorder(
@@ -3165,7 +3166,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                         color: const Color(0xFFEF4444).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(
+                      child: AppText(
                         customError!,
                         style: const TextStyle(color: Color(0xFFEF4444), fontSize: 12),
                       ),
@@ -3199,12 +3200,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     items: [
                       const DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('— بدون قسم —'),
+                        child: AppText('— بدون قسم —'),
                       ),
                       ...widget.departments.map(
                         (d) => DropdownMenuItem<String?>(
                           value: d.id,
-                          child: Text(d.name),
+                          child: AppText(d.name),
                         ),
                       ),
                     ],
@@ -3215,7 +3216,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(addCtx),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 FilledButton.icon(
                   onPressed: () {
@@ -3259,7 +3260,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     Navigator.pop(addCtx);
                   },
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('إضافة للجدول'),
+                  label: const AppText('إضافة للجدول'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
                   ),
@@ -3313,7 +3314,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                 .map(
                                   (b) => DropdownMenuItem<String?>(
                                     value: b.id,
-                                    child: Text('${b.name} (${b.code})'),
+                                    child: AppText('${b.name} (${b.code})'),
                                   ),
                                 )
                                 .toList(),
@@ -3359,7 +3360,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     // Quick Actions
                     Row(
                       children: [
-                        const Text(
+                        const AppText(
                           'المسميات الوظيفية والأعداد المطلوبة:',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
@@ -3372,7 +3373,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                               ? null
                               : () => showAddCustomJobDialog(setLocalState),
                           icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                          label: const Text('إضافة مسمى وظيفي', style: TextStyle(fontSize: 12)),
+                          label: const AppText('إضافة مسمى وظيفي', style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
                             foregroundColor: const Color(0xFF10B981),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -3389,7 +3390,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                     }
                                   }),
                           icon: const Icon(Icons.playlist_add_check_rounded, size: 16),
-                          label: const Text('القالب القياسي', style: TextStyle(fontSize: 12)),
+                          label: const AppText('القالب القياسي', style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           ),
@@ -3405,7 +3406,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                     }
                                   }),
                           icon: const Icon(Icons.clear_all_rounded, size: 16),
-                          label: const Text('تفريغ الكل (0)', style: TextStyle(fontSize: 12)),
+                          label: const AppText('تفريغ الكل (0)', style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
                             foregroundColor: theme.colorScheme.error,
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -3468,7 +3469,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
+                                        AppText(
                                           item.title,
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
@@ -3490,7 +3491,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                                 : const Color(0xFFE2E8F0),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
-                                          child: Text(
+                                          child: AppText(
                                             formatPreview,
                                             style: TextStyle(
                                               fontSize: 11,
@@ -3522,7 +3523,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                         child: DropdownButton<String?>(
                                           value: item.departmentId,
                                           isExpanded: true,
-                                          hint: const Text('اختر القسم', style: TextStyle(fontSize: 12)),
+                                          hint: const AppText('اختر القسم', style: TextStyle(fontSize: 12)),
                                           icon: const Icon(Icons.arrow_drop_down, size: 18),
                                           style: TextStyle(
                                             fontSize: 12,
@@ -3531,12 +3532,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                           items: [
                                              DropdownMenuItem<String?>(
                                               value: null,
-                                               child: Text('— بدون قسم —', style: TextStyle(fontSize: 11.5, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706), fontWeight: FontWeight.w600)),
+                                               child: AppText('— بدون قسم —', style: TextStyle(fontSize: 11.5, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706), fontWeight: FontWeight.w600)),
                                             ),
                                             ...widget.departments.map(
                                               (d) => DropdownMenuItem<String?>(
                                                 value: d.id,
-                                                child: Text(
+                                                child: AppText(
                                                   d.name,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
@@ -3588,7 +3589,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                                 : Colors.transparent,
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           '${item.count}',
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
@@ -3635,7 +3636,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           const Icon(Icons.info_outline_rounded, size: 20, color: Color(0xFF8B5CF6)),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               'إجمالي الحسابات: $totalCount مستخدم  |  الفرع: ${selectedBranch?.name ?? "-"}  |  الصلاحية: مستخدم عادي (User)',
                               style: const TextStyle(
                                 fontSize: 12,
@@ -3659,7 +3660,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
             actions: [
               TextButton(
                 onPressed: isGenerating ? null : () => Navigator.pop(dialogCtx),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -3713,7 +3714,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.bolt_rounded, size: 18),
-                label: Text(
+                label: AppText(
                   isGenerating ? 'جارٍ التوليد...' : 'توليد $totalCount حساب الآن',
                 ),
                 style: FilledButton.styleFrom(
@@ -3770,7 +3771,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     children: [
                       const Icon(Icons.storefront_rounded, size: 18, color: Color(0xFF10B981)),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         'الفرع: ${result.branchName} (${result.branchCode})',
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                       ),
@@ -3781,7 +3782,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     children: [
                       const Icon(Icons.people_outline_rounded, size: 18, color: Color(0xFF10B981)),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         'إجمالي الحسابات التي أُنشئت: ${result.totalCreated} مستخدم',
                         style: const TextStyle(fontSize: 12),
                       ),
@@ -3792,7 +3793,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     children: [
                       Icon(Icons.shield_outlined, size: 18, color: Color(0xFF10B981)),
                       SizedBox(width: 8),
-                      Text(
+                      AppText(
                         'الصلاحية: مستخدم عادي (بدون صلاحيات إدارية)',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -3802,7 +3803,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            const AppText(
               'يمكنك الآن تحميل كشف الحسابات لتوزيعه على موظفي الفرع:',
               style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
             ),
@@ -3820,7 +3821,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           );
                     },
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 18, color: Color(0xFFEF4444)),
-                    label: const Text('كشف PDF'),
+                    label: const AppText('كشف PDF'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -3839,7 +3840,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           );
                     },
                     icon: const Icon(Icons.table_chart_rounded, size: 18, color: Color(0xFF10B981)),
-                    label: const Text('كشف Excel'),
+                    label: const AppText('كشف Excel'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -3856,7 +3857,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
             style: FilledButton.styleFrom(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('إغلاق'),
+            child: const AppText('إغلاق'),
           ),
         ],
       ),
@@ -3901,7 +3902,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           'إدارة المستخدمين وحسابات الموظفين',
                           style: TextStyle(
                             fontSize: constraints.maxWidth < 600 ? 17 : 20,
@@ -3911,7 +3912,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        AppText(
                           'إنشاء الحسابات وتخصيص صلاحيات المنظومة وتصدير كشوف المستخدمين لكل فرع',
                           style: TextStyle(
                             fontSize: constraints.maxWidth < 600 ? 11.5 : 12.5,
@@ -3956,7 +3957,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   OutlinedButton.icon(
                     onPressed: () => _showExportUsersDialog(context),
                     icon: const Icon(Icons.file_download_outlined, size: 18),
-                    label: const Text('تصدير كشف المستخدمين'),
+                    label: const AppText('تصدير كشف المستخدمين'),
                     style: OutlinedButton.styleFrom(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -3970,7 +3971,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   FilledButton.tonalIcon(
                     onPressed: () => _showBatchGenerateUsersDialog(context, ref),
                     icon: const Icon(Icons.bolt_rounded, size: 18),
-                    label: const Text('توليد حسابات فرع'),
+                    label: const AppText('توليد حسابات فرع'),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -3984,7 +3985,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   FilledButton.icon(
                     onPressed: () => _showUserDialog(context, ref),
                     icon: const Icon(Icons.person_add_rounded, size: 18),
-                    label: const Text('إضافة مستخدم'),
+                    label: const AppText('إضافة مستخدم'),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -4054,12 +4055,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('كل الأقسام'),
+                      child: AppText('كل الأقسام'),
                     ),
                     ...widget.departments.map(
                       (department) => DropdownMenuItem<String?>(
                         value: department.id,
-                        child: Text(department.name),
+                        child: AppText(department.name),
                       ),
                     ),
                   ],
@@ -4078,12 +4079,12 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('كل الفروع'),
+                      child: AppText('كل الفروع'),
                     ),
                     ...widget.branches.map(
                       (branch) => DropdownMenuItem<String?>(
                         value: branch.id,
-                        child: Text(branch.name),
+                        child: AppText(branch.name),
                       ),
                     ),
                   ],
@@ -4100,10 +4101,10 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   initialValue: _roleFilter,
                   decoration: _dialogInputDecoration('الدور'),
                   items: const [
-                    DropdownMenuItem<String?>(value: null, child: Text('الكل')),
-                    DropdownMenuItem(value: 'admin', child: Text('admin')),
-                    DropdownMenuItem(value: 'manager', child: Text('manager')),
-                    DropdownMenuItem(value: 'user', child: Text('user')),
+                    DropdownMenuItem<String?>(value: null, child: AppText('الكل')),
+                    DropdownMenuItem(value: 'admin', child: AppText('admin')),
+                    DropdownMenuItem(value: 'manager', child: AppText('manager')),
+                    DropdownMenuItem(value: 'user', child: AppText('user')),
                   ],
                   onChanged: (value) {
                     setState(() => _roleFilter = value);
@@ -4118,9 +4119,9 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                   initialValue: _statusFilter,
                   decoration: _dialogInputDecoration('الحالة'),
                   items: const [
-                    DropdownMenuItem(value: 'all', child: Text('الكل')),
-                    DropdownMenuItem(value: 'active', child: Text('نشط')),
-                    DropdownMenuItem(value: 'inactive', child: Text('موقوف')),
+                    DropdownMenuItem(value: 'all', child: AppText('الكل')),
+                    DropdownMenuItem(value: 'active', child: AppText('نشط')),
+                    DropdownMenuItem(value: 'inactive', child: AppText('موقوف')),
                   ],
                   onChanged: (value) {
                     setState(() => _statusFilter = value ?? 'all');
@@ -4135,7 +4136,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
             child: usersState.when(
               loading: () => const _AdminTableLoadingShimmer(),
               error: (error, stackTrace) =>
-                  Center(child: Text(error.toString())),
+                  Center(child: AppText(error.toString())),
               data: (users) {
                 final filteredUsers = _filterUsers(users);
                 if (filteredUsers.isEmpty) {
@@ -4149,7 +4150,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           color: Theme.of(context).disabledColor,
                         ),
                         const SizedBox(height: 12),
-                        Text(
+                        AppText(
                           _searchController.text.isNotEmpty ||
                                   _departmentFilter != null ||
                                   _branchFilter != null ||
@@ -4198,7 +4199,7 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                                       .read(usersControllerProvider.notifier)
                                       .loadMore(),
                                   icon: const Icon(Icons.expand_more_rounded),
-                                  label: const Text('تحميل المزيد'),
+                                  label: const AppText('تحميل المزيد'),
                                 ),
                         );
                       }
@@ -4208,18 +4209,18 @@ class _UsersAdminTabState extends ConsumerState<_UsersAdminTab> {
                           horizontal: 16,
                           vertical: 8,
                         ),
-                        title: Text(
+                        title: AppText(
                           user.fullName.isEmpty ? user.username : user.fullName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           '${user.username} • ${user.role} • ${_managedUserDepartmentNames(widget.departments, user)} • ${_branchName(widget.branches, user.branchId)}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         leading: Chip(
-                          label: Text(user.isActive ? 'نشط' : 'موقوف'),
+                          label: AppText(user.isActive ? 'نشط' : 'موقوف'),
                           backgroundColor: user.isActive
                               ? Colors.green.withOpacity(0.1)
                               : Theme.of(
@@ -4326,7 +4327,7 @@ class _ManagedUserStatusSwitchState
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             value ? 'تم تفعيل المستخدم بنجاح.' : 'تم إيقاف المستخدم بنجاح.',
           ),
         ),
@@ -4336,7 +4337,7 @@ class _ManagedUserStatusSwitchState
       setState(() => _isActive = previousValue);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -4466,7 +4467,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               previewName,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
@@ -4476,7 +4477,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               descriptionController.text.trim().isEmpty
                                   ? 'معاينة بطاقة الفرع في النظام'
                                   : descriptionController.text.trim(),
@@ -4499,7 +4500,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                           color: const Color(0xFF0EA5E9).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
+                        child: AppText(
                           previewCode,
                           style: const TextStyle(
                             fontSize: 11.5,
@@ -4570,7 +4571,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -4634,7 +4635,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.check_rounded, size: 18),
-                label: Text(
+                label: AppText(
                   branch == null ? 'إنشاء الفرع' : 'حفظ التعديلات',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -4653,7 +4654,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
       await overviewController.refresh();
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             branch == null ? 'تم إنشاء الفرع بنجاح.' : 'تم تحديث الفرع بنجاح.',
           ),
         ),
@@ -4714,7 +4715,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'إدارة الفروع والمواقع الجغرافية',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
@@ -4722,7 +4723,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'تنظيم فروع المؤسسة وأكوادها التعريفية وتوزيع الموظفين والطابعات عليها',
                             style: TextStyle(
                               fontSize: isCompact ? 11.5 : 12.5,
@@ -4769,7 +4770,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                         ),
                       ),
                       icon: const Icon(Iconsax.add, size: 18),
-                      label: const Text(
+                      label: const AppText(
                         'إضافة فرع جديد',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -4887,7 +4888,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      AppText(
                                         branch.name,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -4908,7 +4909,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                             6,
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           branch.code,
                                           style: const TextStyle(
                                             fontSize: 11,
@@ -4970,7 +4971,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         const SnackBar(
-                                          content: Text('تم حذف الفرع بنجاح'),
+                                          content: AppText('تم حذف الفرع بنجاح'),
                                         ),
                                       );
                                     } catch (error) {
@@ -4979,7 +4980,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         SnackBar(
-                                          content: Text(error.toString()),
+                                          content: AppText(error.toString()),
                                         ),
                                       );
                                     }
@@ -4999,7 +5000,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                             ),
                             const SizedBox(height: 12),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 branch.description.trim().isEmpty
                                     ? 'لا يوجد وصف إضافي مسجل لهذا الفرع.'
                                     : branch.description,
@@ -5024,7 +5025,7 @@ class _BranchesAdminTabState extends ConsumerState<_BranchesAdminTab> {
                                       : Colors.black54,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                AppText(
                                   '${branch.membersCount} موظف مسجل في هذا الفرع',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -5178,7 +5179,7 @@ class _AnnouncementsAdminTabState
                         size: 20,
                       ),
                       const SizedBox(height: 5),
-                      Text(
+                      AppText(
                         label,
                         style: TextStyle(
                           fontSize: 12,
@@ -5246,7 +5247,7 @@ class _AnnouncementsAdminTabState
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     previewTitle,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
@@ -5267,7 +5268,7 @@ class _AnnouncementsAdminTabState
                                     ),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     _toneLabel(tone),
                                     style: TextStyle(
                                       fontSize: 10.5,
@@ -5279,7 +5280,7 @@ class _AnnouncementsAdminTabState
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               previewMsg,
                               style: TextStyle(
                                 fontSize: 12,
@@ -5314,7 +5315,7 @@ class _AnnouncementsAdminTabState
                   enabled: !isSaving,
                 ),
                 const SizedBox(height: 16),
-                Text(
+                AppText(
                   'مستوى ونوع الإعلان',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -5398,7 +5399,7 @@ class _AnnouncementsAdminTabState
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -5470,7 +5471,7 @@ class _AnnouncementsAdminTabState
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.send_rounded, size: 17),
-                label: Text(
+                label: AppText(
                   announcement == null ? 'نشر الإعلان' : 'حفظ التعديلات',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -5540,7 +5541,7 @@ class _AnnouncementsAdminTabState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'الإعلانات والتنبيهات العامة',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
@@ -5548,7 +5549,7 @@ class _AnnouncementsAdminTabState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'بث التنبيهات العاجلة والتعاميم الإدارية في أعلى شاشة المحادثات لجميع الموظفين',
                             style: TextStyle(
                               fontSize: isCompact ? 11.5 : 12.5,
@@ -5617,7 +5618,7 @@ class _AnnouncementsAdminTabState
                         ),
                       ),
                       icon: const Icon(Iconsax.add_circle, size: 18),
-                      label: const Text(
+                      label: const AppText(
                         'نشر إعلان جديد',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -5673,7 +5674,7 @@ class _AnnouncementsAdminTabState
                       ('critical', 'عاجل'),
                     ])
                       ChoiceChip(
-                        label: Text(item.$2),
+                        label: AppText(item.$2),
                         selected: _selectedToneFilter == item.$1,
                         onSelected: (_) =>
                             setState(() => _selectedToneFilter = item.$1),
@@ -5750,7 +5751,7 @@ class _AnnouncementsAdminTabState
             child: widget.announcementsState.when(
               loading: () => const _AdminTableLoadingShimmer(),
               error: (error, stackTrace) =>
-                  Center(child: Text(error.toString())),
+                  Center(child: AppText(error.toString())),
               data: (announcements) {
                 final query = _searchController.text.trim().toLowerCase();
                 final filtered = announcements.where((a) {
@@ -5818,7 +5819,7 @@ class _AnnouncementsAdminTabState
                                     Row(
                                       children: [
                                         Flexible(
-                                          child: Text(
+                                          child: AppText(
                                             announcement.title,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w800,
@@ -5840,7 +5841,7 @@ class _AnnouncementsAdminTabState
                                               999,
                                             ),
                                           ),
-                                          child: Text(
+                                          child: AppText(
                                             _toneLabel(announcement.tone),
                                             style: TextStyle(
                                               fontSize: 11,
@@ -5872,7 +5873,7 @@ class _AnnouncementsAdminTabState
                                                   color: Color(0xFFF59E0B),
                                                 ),
                                                 SizedBox(width: 3),
-                                                Text(
+                                                AppText(
                                                   'مثبت',
                                                   style: TextStyle(
                                                     fontSize: 11,
@@ -5887,7 +5888,7 @@ class _AnnouncementsAdminTabState
                                       ],
                                     ),
                                     const SizedBox(height: 3),
-                                    Text(
+                                    AppText(
                                       'آخر تحديث: ${formatEgyptDateTime(announcement.updatedAt, separator: ' • ')}',
                                       style: TextStyle(
                                         fontSize: 11.5,
@@ -5911,7 +5912,7 @@ class _AnnouncementsAdminTabState
                                       .withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   announcement.isActive ? 'نشط' : 'متوقف',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -5960,7 +5961,7 @@ class _AnnouncementsAdminTabState
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: borderCol),
                             ),
-                            child: Text(
+                            child: AppText(
                               announcement.message,
                               style: TextStyle(
                                 fontSize: 13.5,
@@ -5988,7 +5989,7 @@ class _AnnouncementsAdminTabState
                                   ),
                                 ),
                                 icon: const Icon(Iconsax.edit_2, size: 16),
-                                label: const Text('تعديل الإعلان'),
+                                label: const AppText('تعديل الإعلان'),
                               ),
                               const SizedBox(width: 8),
                               TextButton.icon(
@@ -6033,7 +6034,7 @@ class _AnnouncementsAdminTabState
                                   await announcementsController.refresh();
                                 },
                                 icon: const Icon(Iconsax.trash, size: 16),
-                                label: const Text('حذف'),
+                                label: const AppText('حذف'),
                               ),
                             ],
                           ),
@@ -6185,7 +6186,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                     ),
                     const SizedBox(width: 8),
                     const Expanded(
-                      child: Text(
+                      child: AppText(
                         'مديرو ومشرفو القسم',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
@@ -6202,7 +6203,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                         color: const Color(0xFF6366F1).withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(
+                      child: AppText(
                         'تم اختيار ${selectedManagers.length}',
                         style: const TextStyle(
                           fontSize: 11,
@@ -6264,7 +6265,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                       ? const Padding(
                           padding: EdgeInsets.all(20),
                           child: Center(
-                            child: Text(
+                            child: AppText(
                               'لا يوجد مديرون مطابقون للبحث',
                               style: TextStyle(fontSize: 12.5),
                             ),
@@ -6314,7 +6315,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                       backgroundColor: const Color(
                                         0xFF6366F1,
                                       ).withValues(alpha: 0.18),
-                                      child: Text(
+                                      child: AppText(
                                         manager.displayName.isNotEmpty
                                             ? manager.displayName[0]
                                                   .toUpperCase()
@@ -6332,14 +6333,14 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          AppText(
                                             manager.displayName,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w700,
                                               fontSize: 13,
                                             ),
                                           ),
-                                          Text(
+                                          AppText(
                                             '@${manager.username} • ${manager.role == 'admin' ? 'مسؤول نظام' : 'مدير'}',
                                             style: TextStyle(
                                               fontSize: 11,
@@ -6385,7 +6386,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -6449,7 +6450,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.check_rounded, size: 18),
-                label: Text(
+                label: AppText(
                   department == null ? 'إنشاء القسم' : 'حفظ التعديلات',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -6467,7 +6468,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
       await overviewController.refresh();
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             department == null
                 ? 'تم إنشاء القسم بنجاح.'
                 : 'تم تحديث القسم بنجاح.',
@@ -6532,7 +6533,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'إدارة الأقسام والهيكل الإداري',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
@@ -6540,7 +6541,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'إدارة أقسام المؤسسة وتعيين مديري الأقسام ومتابعة توزيع الأعضاء',
                             style: TextStyle(
                               fontSize: isCompact ? 11.5 : 12.5,
@@ -6587,7 +6588,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                         ),
                       ),
                       icon: const Icon(Icons.add_business_rounded, size: 18),
-                      label: const Text(
+                      label: const AppText(
                         'إضافة قسم جديد',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -6710,7 +6711,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      AppText(
                                         department.name,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -6731,7 +6732,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                             6,
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           department.code,
                                           style: const TextStyle(
                                             fontSize: 11,
@@ -6794,7 +6795,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         const SnackBar(
-                                          content: Text('تم حذف القسم بنجاح'),
+                                          content: AppText('تم حذف القسم بنجاح'),
                                         ),
                                       );
                                     } catch (error) {
@@ -6803,7 +6804,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         SnackBar(
-                                          content: Text(error.toString()),
+                                          content: AppText(error.toString()),
                                         ),
                                       );
                                     }
@@ -6823,7 +6824,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                             ),
                             const SizedBox(height: 10),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 department.description.trim().isEmpty
                                     ? 'لا يوجد وصف مسجل لهذا القسم.'
                                     : department.description,
@@ -6860,7 +6861,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                         color: Color(0xFF10B981),
                                       ),
                                       const SizedBox(width: 5),
-                                      Text(
+                                      AppText(
                                         '${department.membersCount} عضو',
                                         style: const TextStyle(
                                           fontSize: 11.5,
@@ -6873,7 +6874,7 @@ class _DepartmentsAdminTabState extends ConsumerState<_DepartmentsAdminTab> {
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     managerNames.isEmpty
                                         ? 'بدون مدير معين'
                                         : 'المدير: ${managerNames.join('، ')}',
@@ -6933,7 +6934,7 @@ class _AdminStatPill extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: color),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             '$label: ',
             style: TextStyle(
               fontSize: 11.5,
@@ -6941,7 +6942,7 @@ class _AdminStatPill extends StatelessWidget {
               color: isDark ? Colors.white70 : Colors.black54,
             ),
           ),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 12.5,
@@ -6996,13 +6997,13 @@ class _AdminEmptyBentoState extends StatelessWidget {
               child: Icon(icon, size: 28, color: const Color(0xFF007AFF)),
             ),
             const SizedBox(height: 14),
-            Text(
+            AppText(
               title,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               subtitle,
               style: TextStyle(
                 fontSize: 12.5,
@@ -7301,7 +7302,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                         size: 20,
                       ),
                       const SizedBox(height: 5),
-                      Text(
+                      AppText(
                         title,
                         style: TextStyle(
                           fontSize: 12,
@@ -7336,7 +7337,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                AppText(
                   'نوع الغرفة أو القناة',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -7394,7 +7395,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                         .map(
                           (d) => DropdownMenuItem<String>(
                             value: d.id,
-                            child: Text('${d.name} (${d.code})'),
+                            child: AppText('${d.name} (${d.code})'),
                           ),
                         )
                         .toList(),
@@ -7418,7 +7419,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                     Icon(Iconsax.people, size: 17, color: accentColor),
                     const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         isBroadcast
                             ? 'المخولون بالإرسال في القناة (المرسلون)'
                             : 'أعضاء الغرفة',
@@ -7444,7 +7445,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                 }
                               });
                             },
-                      child: Text(
+                      child: AppText(
                         selectedMembers.length == widget.users.length
                             ? 'إلغاء تحديد الكل'
                             : 'تحديد الكل (${widget.users.length})',
@@ -7499,7 +7500,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                   child: visibleUsers.isEmpty
                       ? const Padding(
                           padding: EdgeInsets.all(18),
-                          child: Center(child: Text('لا توجد نتائج مطابقة')),
+                          child: Center(child: AppText('لا توجد نتائج مطابقة')),
                         )
                       : ListView.builder(
                           shrinkWrap: true,
@@ -7561,14 +7562,14 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          AppText(
                                             user.displayName,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w700,
                                               fontSize: 13,
                                             ),
                                           ),
-                                          Text(
+                                          AppText(
                                             '@${user.username}',
                                             style: TextStyle(
                                               fontSize: 11,
@@ -7584,7 +7585,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                   if (isMember)
                                     FilterChip(
                                       selected: isAdmin,
-                                      label: const Text('مشرف'),
+                                      label: const AppText('مشرف'),
                                       selectedColor: const Color(
                                         0xFF10B981,
                                       ).withValues(alpha: 0.2),
@@ -7635,7 +7636,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -7690,7 +7691,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.add_task_rounded, size: 18),
-                label: Text(
+                label: AppText(
                   isBroadcast ? 'إنشاء قناة البث' : 'إنشاء الغرفة الآن',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -7706,7 +7707,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
       await _reloadRooms();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إنشاء الغرفة بنجاح.')),
+          const SnackBar(content: AppText('تم إنشاء الغرفة بنجاح.')),
         );
       }
     }
@@ -7809,7 +7810,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                     Icon(Iconsax.people, size: 17, color: accentColor),
                     const SizedBox(width: 7),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         isBroadcast
                             ? 'المرسلون (${selectedMembers.length}) ومشرفو البث (${selectedAdmins.length})'
                             : 'الأعضاء (${selectedMembers.length}) والمشرفون (${selectedAdmins.length})',
@@ -7863,7 +7864,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                   child: visibleUsers.isEmpty
                       ? const Padding(
                           padding: EdgeInsets.all(18),
-                          child: Center(child: Text('لا توجد نتائج مطابقة')),
+                          child: Center(child: AppText('لا توجد نتائج مطابقة')),
                         )
                       : ListView.builder(
                           shrinkWrap: true,
@@ -7925,14 +7926,14 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
+                                          AppText(
                                             user.displayName,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w700,
                                               fontSize: 13,
                                             ),
                                           ),
-                                          Text(
+                                          AppText(
                                             '@${user.username}',
                                             style: TextStyle(
                                               fontSize: 11,
@@ -7948,7 +7949,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                   if (isMember)
                                     FilterChip(
                                       selected: isAdmin,
-                                      label: Text(
+                                      label: AppText(
                                         isBroadcast ? 'مشرف بث' : 'مشرف',
                                       ),
                                       selectedColor: const Color(
@@ -8001,7 +8002,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -8052,7 +8053,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Icons.check_rounded, size: 18),
-                label: const Text(
+                label: const AppText(
                   'حفظ التعديلات',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -8142,7 +8143,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'إدارة الغرف والقنوات ومجموعات العمل',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
@@ -8150,7 +8151,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'إنشاء وإدارة المجموعات وغرف الأقسام وقنوات البث وتحديد المشرفين والأعضاء',
                             style: TextStyle(
                               fontSize: isCompact ? 11.5 : 12.5,
@@ -8236,7 +8237,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                           ),
                         ),
                         icon: const Icon(Iconsax.add_circle, size: 18),
-                        label: const Text(
+                        label: const AppText(
                           'إنشاء غرفة / مجموعة',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -8262,7 +8263,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                           ),
                         ),
                         icon: const Icon(Icons.campaign_rounded, size: 18),
-                        label: const Text(
+                        label: const AppText(
                           'إنشاء قناة بث',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -8318,7 +8319,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                       ('archived', 'المؤرشفة 📦'),
                     ])
                       ChoiceChip(
-                        label: Text(item.$2),
+                        label: AppText(item.$2),
                         selected: _typeFilter == item.$1,
                         onSelected: (_) =>
                             setState(() => _typeFilter = item.$1),
@@ -8449,7 +8450,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
+                                      AppText(
                                         title,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -8475,7 +8476,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
-                                            child: Text(
+                                            child: AppText(
                                               _roomTypeLabel(room.type),
                                               style: TextStyle(
                                                 fontSize: 10.5,
@@ -8497,7 +8498,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
-                                            child: Text(
+                                            child: AppText(
                                               room.isActive ? 'نشطة' : 'معطلة',
                                               style: TextStyle(
                                                 fontSize: 10.5,
@@ -8522,7 +8523,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
-                                              child: const Text(
+                                              child: const AppText(
                                                 'مؤرشفة',
                                                 style: TextStyle(
                                                   fontSize: 10.5,
@@ -8540,7 +8541,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                             ),
                             const SizedBox(height: 10),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 room.description.trim().isEmpty
                                     ? 'لا يوجد وصف مسجل لهذه الغرفة.'
                                     : room.description,
@@ -8565,7 +8566,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                       : Colors.black54,
                                 ),
                                 const SizedBox(width: 5),
-                                Text(
+                                AppText(
                                   '${room.members.length} عضو',
                                   style: const TextStyle(
                                     fontSize: 12,
@@ -8581,7 +8582,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                       : Colors.black54,
                                 ),
                                 const SizedBox(width: 5),
-                                Text(
+                                AppText(
                                   '${room.admins.length} مشرف',
                                   style: const TextStyle(
                                     fontSize: 12,
@@ -8606,7 +8607,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                     ),
                                   ),
                                   icon: const Icon(Iconsax.setting_2, size: 15),
-                                  label: const Text(
+                                  label: const AppText(
                                     'إدارة',
                                     style: TextStyle(
                                       fontSize: 12,
@@ -8655,7 +8656,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         const SnackBar(
-                                          content: Text(
+                                          content: AppText(
                                             'تم حذف الغرفة بنجاح.',
                                           ),
                                         ),
@@ -8666,7 +8667,7 @@ class _RoomsAdminTabState extends ConsumerState<_RoomsAdminTab> {
                                         context,
                                       ).showSnackBar(
                                         SnackBar(
-                                          content: Text(error.toString()),
+                                          content: AppText(error.toString()),
                                         ),
                                       );
                                     }
@@ -8976,14 +8977,14 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14.5,
                       ),
                     ),
-                    Text(
+                    AppText(
                       subtitle,
                       style: TextStyle(
                         fontSize: 11.5,
@@ -9002,7 +9003,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
+                child: AppText(
                   '$activeInGroup / ${items.length} مفعلة',
                   style: TextStyle(
                     fontSize: 11,
@@ -9146,7 +9147,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                                 Row(
                                   children: [
                                     Flexible(
-                                      child: Text(
+                                      child: AppText(
                                         _roleArabicTitle(role.roleName),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -9169,7 +9170,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                                   ],
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
+                                AppText(
                                   '$count من 22 صلاحية مفعلة',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -9223,7 +9224,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                             runSpacing: 4,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Text(
+                              AppText(
                                 'تخصيص صلاحيات: ${_roleArabicTitle(selectedRole.roleName)}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
@@ -9242,7 +9243,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                                     ).withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: const Text(
+                                  child: const AppText(
                                     'تعديلات غير محفوظة',
                                     style: TextStyle(
                                       fontSize: 11,
@@ -9254,7 +9255,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             _roleArabicSubtitle(selectedRole.roleName),
                             style: TextStyle(
                               fontSize: isCompact ? 11.5 : 12,
@@ -9282,7 +9283,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                               });
                             },
                       icon: const Icon(Icons.done_all_rounded, size: 17),
-                      label: const Text('تفعيل الكل'),
+                      label: const AppText('تفعيل الكل'),
                     ),
                     const SizedBox(width: 4),
                     TextButton.icon(
@@ -9295,7 +9296,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                               });
                             },
                       icon: const Icon(Icons.deselect_rounded, size: 17),
-                      label: const Text('إلغاء الكل'),
+                      label: const AppText('إلغاء الكل'),
                     ),
                     const SizedBox(width: 6),
                     FilledButton.icon(
@@ -9315,7 +9316,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(
+                                    content: AppText(
                                       'تم حفظ صلاحيات "${_roleArabicTitle(selectedRole.roleName)}" بنجاح.',
                                     ),
                                   ),
@@ -9323,7 +9324,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                               } catch (error) {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(error.toString())),
+                                  SnackBar(content: AppText(error.toString())),
                                 );
                               } finally {
                                 if (mounted) {
@@ -9349,7 +9350,7 @@ class _RolesAdminTabState extends ConsumerState<_RolesAdminTab> {
                               child: ButtonLoadingIndicator(),
                             )
                           : const Icon(Iconsax.tick_circle, size: 18),
-                      label: Text(
+                      label: AppText(
                         _savingRole ? 'جارٍ الحفظ...' : 'حفظ صلاحيات الدور',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -9581,7 +9582,7 @@ class _AuditLogsTab extends StatelessWidget {
         }
         final result = snapshot.data;
         if (result == null) {
-          return const Center(child: Text('تعذر تحميل السجل الآن'));
+          return const Center(child: AppText('تعذر تحميل السجل الآن'));
         }
         if (result.hasError) {
           return _AdminLoadErrorState(
@@ -9590,7 +9591,7 @@ class _AuditLogsTab extends StatelessWidget {
           );
         }
         final logs = result.items;
-        if (logs.isEmpty) return Center(child: Text(result.emptyMessage));
+        if (logs.isEmpty) return Center(child: AppText(result.emptyMessage));
 
         return ListView.separated(
           padding: const EdgeInsets.all(16),
@@ -9607,12 +9608,12 @@ class _AuditLogsTab extends StatelessWidget {
                 ),
               ),
               child: ListTile(
-                title: Text(
+                title: AppText(
                   log.action,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: Text('${log.entityType} • ${log.entityId}'),
-                trailing: Text(formatEgyptDateTime(log.createdAt)),
+                subtitle: AppText('${log.entityType} • ${log.entityId}'),
+                trailing: AppText(formatEgyptDateTime(log.createdAt)),
               ),
             );
           },
@@ -9639,7 +9640,7 @@ class _SystemErrorsTab extends StatelessWidget {
         }
         final result = snapshot.data;
         if (result == null) {
-          return const Center(child: Text('تعذر تحميل الأخطاء الآن'));
+          return const Center(child: AppText('تعذر تحميل الأخطاء الآن'));
         }
         if (result.hasError) {
           return _AdminLoadErrorState(
@@ -9648,7 +9649,7 @@ class _SystemErrorsTab extends StatelessWidget {
           );
         }
         final errors = result.items;
-        if (errors.isEmpty) return Center(child: Text(result.emptyMessage));
+        if (errors.isEmpty) return Center(child: AppText(result.emptyMessage));
 
         return ListView.separated(
           padding: const EdgeInsets.all(16),
@@ -9665,24 +9666,24 @@ class _SystemErrorsTab extends StatelessWidget {
                 ),
               ),
               child: ExpansionTile(
-                title: Text(
+                title: AppText(
                   '${error.statusCode} • ${error.errorName}',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.error,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(error.path),
+                subtitle: AppText(error.path),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(error.message),
+                    child: AppText(error.message),
                   ),
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
+                    child: AppText(
                       '${error.method} • ${formatEgyptDateTime(error.createdAt)}',
                       style: const TextStyle(color: Colors.grey),
                     ),
@@ -9737,7 +9738,7 @@ class _AdminLoadErrorState extends StatelessWidget {
               children: [
                 Icon(Icons.error_outline, color: scheme.error, size: 36),
                 const SizedBox(height: 12),
-                Text(
+                AppText(
                   message,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -9746,7 +9747,7 @@ class _AdminLoadErrorState extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   hint,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
@@ -9852,7 +9853,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                   child: const Icon(Icons.poll_rounded, color: Color(0xFF6366F1), size: 20),
                 ),
                 const SizedBox(width: 10),
-                const Text('إنشاء استطلاع رأي جديد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const AppText('إنشاء استطلاع رأي جديد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ],
             ),
             content: SizedBox(
@@ -9873,7 +9874,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                       maxLines: 2,
                     ),
                     const SizedBox(height: 16),
-                    Text(
+                    AppText(
                       'خيارات التصويت (2 كحد أدنى):',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -9920,20 +9921,20 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                           });
                         },
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('إضافة خيار إضافي'),
+                        label: const AppText('إضافة خيار إضافي'),
                       ),
                     const Divider(height: 24),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('تصويت مجهول الهوية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('إخفاء أسماء الموظفين المصوتين في النتائج', style: TextStyle(fontSize: 11)),
+                      title: const AppText('تصويت مجهول الهوية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      subtitle: const AppText('إخفاء أسماء الموظفين المصوتين في النتائج', style: TextStyle(fontSize: 11)),
                       value: isAnonymous,
                       onChanged: (val) => setDialogState(() => isAnonymous = val),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('السماح باختيارات متعددة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('يمكن للموظف اختيار أكثر من خيار واحد', style: TextStyle(fontSize: 11)),
+                      title: const AppText('السماح باختيارات متعددة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      subtitle: const AppText('يمكن للموظف اختيار أكثر من خيار واحد', style: TextStyle(fontSize: 11)),
                       value: isMultipleChoice,
                       onChanged: (val) => setDialogState(() => isMultipleChoice = val),
                     ),
@@ -9944,7 +9945,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
@@ -9953,14 +9954,14 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                   final validOptions = optionCtrls.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
                   if (q.isEmpty || validOptions.length < 2) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('برجاء كتابة السؤال وتوفير خيارين على الأقل')),
+                      const SnackBar(content: AppText('برجاء كتابة السؤال وتوفير خيارين على الأقل')),
                     );
                     return;
                   }
                   Navigator.of(dialogCtx).pop(true);
                 },
                 icon: const Icon(Icons.send_rounded, size: 16),
-                label: const Text('نشر الاستطلاع'),
+                label: const AppText('نشر الاستطلاع'),
               ),
             ],
           );
@@ -9980,13 +9981,13 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم إنشاء ونشر استطلاع الرأي بنجاح')),
+            const SnackBar(content: AppText('تم إنشاء ونشر استطلاع الرأي بنجاح')),
           );
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('حدث خطأ أثناء إنشاء الاستطلاع: $e')),
+            SnackBar(content: AppText('حدث خطأ أثناء إنشاء الاستطلاع: $e')),
           );
         }
       }
@@ -10041,7 +10042,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                     children: [
                       Row(
                         children: [
-                          Text(
+                          AppText(
                             'استطلاعات الرأي والتصويت الحي',
                             style: TextStyle(
                               fontSize: 16.5,
@@ -10061,7 +10062,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                               children: [
                                 Icon(Icons.circle, color: Color(0xFF10B981), size: 6),
                                 SizedBox(width: 4),
-                                Text(
+                                AppText(
                                   'تحديث فوري',
                                   style: TextStyle(
                                     fontSize: 10,
@@ -10075,7 +10076,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      Text(
+                      AppText(
                         'متابعة شاملة لجميع استطلاعات الرأي بالفروع، وتتبع نسب المشاركة، وإمكانية التصدير المباشر لملفات Excel و PDF الرسمية.',
                         style: TextStyle(
                           fontSize: 11.5,
@@ -10094,7 +10095,7 @@ class _AdminPollsTabState extends ConsumerState<_AdminPollsTab> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                   ),
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text(
+                  label: const AppText(
                     'استطلاع جديد',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),

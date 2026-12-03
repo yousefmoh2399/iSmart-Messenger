@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,7 +72,7 @@ class _ChatLinkTextState extends State<ChatLinkText> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.open_in_browser_rounded),
-            title: Text('فتح الرابط'),
+            title: AppText('فتح الرابط'),
           ),
         ),
         PopupMenuItem(
@@ -79,7 +80,7 @@ class _ChatLinkTextState extends State<ChatLinkText> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.content_copy_rounded),
-            title: Text('نسخ الرابط'),
+            title: AppText('نسخ الرابط'),
           ),
         ),
       ],
@@ -100,7 +101,7 @@ class _ChatLinkTextState extends State<ChatLinkText> {
 
     final matches = _linkPattern.allMatches(widget.text).toList();
     if (matches.isEmpty) {
-      return Text(
+      return AppText(
         widget.text,
         style: widget.style,
         textAlign: widget.textAlign,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -84,7 +85,7 @@ class _FavoriteMessagesScreenState
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('فشل تحميل الرسائل المفضلة: $error')));
+      ).showSnackBar(SnackBar(content: AppText('فشل تحميل الرسائل المفضلة: $error')));
     }
   }
 
@@ -114,7 +115,7 @@ class _FavoriteMessagesScreenState
       setState(() => _isLoadingMore = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('فشل تحميل المزيد: $error')));
+      ).showSnackBar(SnackBar(content: AppText('فشل تحميل المزيد: $error')));
     }
   }
 
@@ -135,7 +136,7 @@ class _FavoriteMessagesScreenState
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -326,7 +327,7 @@ class _FavoriteMessagesScreenState
                         children: [
                           Row(
                             children: [
-                              Text(
+                              AppText(
                                 'الرسائل المفضلة',
                                 style: TextStyle(
                                   fontSize: 18,
@@ -341,7 +342,7 @@ class _FavoriteMessagesScreenState
                                   color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   '${_items.length} رسالة',
                                   style: const TextStyle(
                                     fontSize: 11.5,
@@ -353,7 +354,7 @@ class _FavoriteMessagesScreenState
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'انقر على أي رسالة للانتقال إليها مباشرة داخل المحادثة',
                             style: TextStyle(
                               fontSize: 12,
@@ -484,7 +485,7 @@ class _FavoriteMessagesScreenState
                                 : OutlinedButton.icon(
                                     onPressed: _loadMore,
                                     icon: const Icon(Icons.expand_more_rounded, size: 18),
-                                    label: const Text('تحميل المزيد من الرسائل المفضلة'),
+                                    label: const AppText('تحميل المزيد من الرسائل المفضلة'),
                                   ),
                           ),
                         );
@@ -531,7 +532,7 @@ class _FavoriteMessagesScreenState
             width: 1,
           ),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 12,
@@ -569,7 +570,7 @@ class _FavoriteMessagesScreenState
             ),
           ),
           const SizedBox(height: 16),
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 16.5,
@@ -580,7 +581,7 @@ class _FavoriteMessagesScreenState
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Text(
+            child: AppText(
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -705,7 +706,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                             const SizedBox(width: 6),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 260),
-                              child: Text(
+                              child: AppText(
                                 conv.displayTitle(widget.currentUserId),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -722,7 +723,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                       const Spacer(),
 
                       // Timestamp
-                      Text(
+                      AppText(
                         formatEgyptDateTime(message.createdAt.toLocal()),
                         style: TextStyle(
                           fontSize: 11.5,
@@ -772,7 +773,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               senderName,
                               style: TextStyle(
                                 fontSize: 13,
@@ -781,7 +782,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               widget.preview,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
@@ -803,7 +804,7 @@ class _FavoriteMessageCardState extends State<_FavoriteMessageCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text(
+                        AppText(
                           'الانتقال إلى الرسالة في المحادثة',
                           style: TextStyle(
                             fontSize: 11.5,

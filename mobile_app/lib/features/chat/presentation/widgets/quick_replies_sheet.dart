@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -559,7 +560,7 @@ class _UpsertQuickReplySheetState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             isEditing
                                 ? 'تعديل الرد السريع'
                                 : 'إضافة رد سريع جديد',
@@ -570,7 +571,7 @@ class _UpsertQuickReplySheetState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اكتب / في أي محادثة لإدراج هذا الرد فوراً',
                             style: TextStyle(
                               fontSize: 12,
@@ -585,7 +586,7 @@ class _UpsertQuickReplySheetState
                 const SizedBox(height: 16),
 
                 // Shortcut field
-                Text(
+                AppText(
                   'أمر الاختصار (بعد علامة /)',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -611,7 +612,7 @@ class _UpsertQuickReplySheetState
                           color: const Color(0xFF007AFF).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           '/',
                           style: TextStyle(
                             fontSize: 16,
@@ -650,7 +651,7 @@ class _UpsertQuickReplySheetState
                 const SizedBox(height: 14),
 
                 // Content field
-                Text(
+                AppText(
                   'نص الرسالة الجاهزة',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -692,7 +693,7 @@ class _UpsertQuickReplySheetState
 
                 if (_errorText != null) ...[
                   const SizedBox(height: 10),
-                  Text(
+                  AppText(
                     _errorText!,
                     style: const TextStyle(
                       fontSize: 12.5,
@@ -714,7 +715,7 @@ class _UpsertQuickReplySheetState
                             borderRadius: BorderRadius.circular(13),
                           ),
                         ),
-                        child: const Text(
+                        child: const AppText(
                           'إلغاء',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -739,7 +740,7 @@ class _UpsertQuickReplySheetState
                               : CupertinoIcons.add_circled_solid,
                           size: 18,
                         ),
-                        label: Text(
+                        label: AppText(
                           isEditing ? 'حفظ التعديلات' : 'إضافة للردود السريعة',
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
@@ -784,7 +785,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: Text(
+        title: AppText(
           'الردود السريعة والقوالب (/)',
           style: TextStyle(
             fontSize: 17,
@@ -803,7 +804,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('تمت استعادة القوالب الافتراضية بنجاح'),
+                      content: AppText('تمت استعادة القوالب الافتراضية بنجاح'),
                       duration: Duration(seconds: 2),
                     ),
                   );
@@ -817,7 +818,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                   children: [
                     Icon(CupertinoIcons.arrow_counterclockwise, size: 18),
                     SizedBox(width: 10),
-                    Text('استعادة القوالب الافتراضية للعمل'),
+                    AppText('استعادة القوالب الافتراضية للعمل'),
                   ],
                 ),
               ),
@@ -836,14 +837,14 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
           if (added != null && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('تمت إضافة الرد السريع (${added.triggerCommand})'),
+                content: AppText('تمت إضافة الرد السريع (${added.triggerCommand})'),
                 duration: const Duration(seconds: 2),
               ),
             );
           }
         },
         icon: const Icon(CupertinoIcons.add, size: 20),
-        label: const Text(
+        label: const AppText(
           'إضافة رد جديد',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -889,7 +890,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'كيف تعمل الردود السريعة؟',
                         style: TextStyle(
                           fontSize: 14,
@@ -898,7 +899,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'بمجرد كتابة علامة ( / ) في صندوق الرسائل داخل أي محادثة، ستظهر لك كل ردودك الجاهزة هنا لتختار منها بضغطة واحدة أو تفلترها بكتابة الاختصار.',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -938,7 +939,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          Text(
+                          AppText(
                             'لا توجد ردود سريعة مضافة حالياً',
                             style: TextStyle(
                               fontSize: 16,
@@ -947,7 +948,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
+                          AppText(
                             'أضف ردودك المتكررة في العمل لتوفير وقت الكتابة والرد بضغطة واحدة عبر الرمز /',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -967,7 +968,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                               CupertinoIcons.sparkles,
                               size: 17,
                             ),
-                            label: const Text('إضافة قوالب العمل المقترحة'),
+                            label: const AppText('إضافة قوالب العمل المقترحة'),
                           ),
                         ],
                       ),
@@ -1013,7 +1014,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                                   .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Text(
+                            child: AppText(
                               item.triggerCommand,
                               textDirection: TextDirection.rtl,
                               style: const TextStyle(
@@ -1023,7 +1024,7 @@ class QuickRepliesManagementScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          title: Text(
+                          title: AppText(
                             item.content,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
@@ -1156,7 +1157,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: const Center(
-                    child: Text(
+                    child: AppText(
                       '/',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -1168,7 +1169,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     query.trim().isEmpty
                         ? 'الردود السريعة والقوالب الجاهزة'
                         : 'نتائج البحث عن "/${query.trim()}"',
@@ -1198,7 +1199,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                           color: Color(0xFF007AFF),
                         ),
                         const SizedBox(width: 3),
-                        const Text(
+                        const AppText(
                           'إضافة',
                           style: TextStyle(
                             fontSize: 12,
@@ -1228,7 +1229,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                           color: subColor,
                         ),
                         const SizedBox(width: 3),
-                        Text(
+                        AppText(
                           'إدارة',
                           style: TextStyle(
                             fontSize: 12,
@@ -1250,7 +1251,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'لا يوجد رد مطابق لـ "/$query" — يمكنك إضافته فوراً',
                       style: TextStyle(fontSize: 12.5, color: subColor),
                     ),
@@ -1258,7 +1259,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onAddQuickTemplate,
                     icon: const Icon(CupertinoIcons.add, size: 15),
-                    label: const Text('إضافة كرد سريع'),
+                    label: const AppText('إضافة كرد سريع'),
                   ),
                 ],
               ),
@@ -1300,7 +1301,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                                   .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
+                            child: AppText(
                               item.triggerCommand,
                               textDirection: TextDirection.rtl,
                               style: const TextStyle(
@@ -1312,7 +1313,7 @@ class QuickRepliesSlashPopup extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               item.content,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

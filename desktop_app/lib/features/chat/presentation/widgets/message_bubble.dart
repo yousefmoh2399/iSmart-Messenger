@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/providers/providers.dart';
 import 'package:flutter/services.dart';
@@ -519,7 +520,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                   if (widget.showSenderName)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
+                      child: AppText(
                         widget.senderName,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: resolved.accent,
@@ -541,7 +542,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           ),
                           const SizedBox(width: 6),
                           Flexible(
-                            child: Text(
+                            child: AppText(
                               'معاد توجيهها من ${widget.forwardedFrom!}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -569,7 +570,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                         color: const Color(0xFFE67E22).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
+                      child: AppText(
                         widget.message.sentToAllDepartments
                             ? 'إرسال إلى: كل الأقسام والموظفين'
                             : (widget.message.broadcastTargetDepartmentNames.isNotEmpty &&
@@ -613,7 +614,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                               widget.replyPreviewSender!.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 3),
-                              child: Text(
+                              child: AppText(
                                 widget.replyPreviewSender!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -624,7 +625,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                                 ),
                               ),
                             ),
-                          Text(
+                          AppText(
                             widget.replyPreview!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -649,7 +650,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ),
                     ),
                     child: widget.message.isDeleted
-                        ? Text(
+                        ? AppText(
                             'تم حذف هذه الرسالة',
                             key: ValueKey(
                               'deleted_${widget.message.metadata?['clientMessageId']?.toString() ?? widget.message.id}',
@@ -773,7 +774,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                         ),
                         const SizedBox(width: 4),
                       ],
-                      Text(
+                      AppText(
                         formatEgyptTime(widget.message.createdAt),
                         style: TextStyle(
                           color: subColor,
@@ -783,7 +784,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ),
                       if (widget.message.isEdited) ...[
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           'معدلة',
                           style: TextStyle(
                             color: subColor,
@@ -806,7 +807,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                       if (status != null) ...[
                         const SizedBox(width: 6),
                         if (widget.message.isPending)
-                          const Text('في انتظار الإرسال', style: TextStyle(fontSize: 11)),
+                          const AppText('في انتظار الإرسال', style: TextStyle(fontSize: 11)),
                         if (widget.message.metadata?['status'] == 'failed')
                           Tooltip(
                             message: 'خيارات الرسالة (إعادة المحاولة / حذف)',
@@ -1136,7 +1137,7 @@ class _AttachmentPreview extends StatelessWidget {
                           color: Color(0xFF007AFF),
                         ),
                         const SizedBox(width: 4),
-                        Text(
+                        AppText(
                           'حفظ كملصق',
                           style: TextStyle(
                             fontSize: 10,
@@ -1208,7 +1209,7 @@ class _AttachmentPreview extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             progressVal > 0 ? '$progressPct%' : 'بانتظار الاتصال...',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1263,7 +1264,7 @@ class _AttachmentPreview extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             downloadProgress > 0
                                 ? '${(downloadProgress * 100).toInt().clamp(0, 100)}%'
                                 : 'جاري التحميل...',
@@ -1307,7 +1308,7 @@ class _AttachmentPreview extends StatelessWidget {
                           children: const [
                             Icon(Icons.replay_rounded, size: 14, color: Colors.white),
                             SizedBox(width: 4),
-                            Text(
+                            AppText(
                               'إعادة المحاولة',
                               style: TextStyle(
                                 color: Colors.white,
@@ -1389,7 +1390,7 @@ class _AttachmentPreview extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1409,7 +1410,7 @@ class _AttachmentPreview extends StatelessWidget {
                                 color: fileStyle.primaryColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: Text(
+                              child: AppText(
                                 fileStyle.typeLabel,
                                 style: TextStyle(
                                   fontSize: 9.5,
@@ -1421,7 +1422,7 @@ class _AttachmentPreview extends StatelessWidget {
                             ),
                             if (message.fileSize != null && message.fileSize! > 0) ...[
                               const SizedBox(width: 6),
-                              Text(
+                              AppText(
                                 formatFileSize(message.fileSize!),
                                 style: TextStyle(
                                   fontSize: 11,
@@ -1486,7 +1487,7 @@ class _AttachmentPreview extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
+                          AppText(
                             progressVal > 0 ? 'جاري الرفع...' : 'بانتظار الاتصال...',
                             style: TextStyle(
                               fontSize: 11,
@@ -1500,7 +1501,7 @@ class _AttachmentPreview extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (progressVal > 0)
-                            Text(
+                            AppText(
                               '$progressPct%',
                               style: TextStyle(
                                 fontSize: 11,
@@ -1575,7 +1576,7 @@ class _AttachmentPreview extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
+                          AppText(
                             downloadProgress > 0 ? 'جاري التحميل...' : 'بدء التحميل...',
                             style: TextStyle(
                               fontSize: 11,
@@ -1588,7 +1589,7 @@ class _AttachmentPreview extends StatelessWidget {
                       Row(
                         children: [
                           if (downloadProgress > 0)
-                            Text(
+                            AppText(
                               '${(downloadProgress * 100).toInt().clamp(0, 100)}%',
                               style: TextStyle(
                                 fontSize: 11,
@@ -1647,7 +1648,7 @@ class _AttachmentPreview extends StatelessWidget {
                   children: const [
                     Icon(Icons.replay_rounded, size: 15, color: Color(0xFFEF4444)),
                     SizedBox(width: 6),
-                    Text(
+                    AppText(
                       'فشل الرفع - انقر لإعادة المحاولة',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -1676,7 +1677,7 @@ class _AttachmentPreview extends StatelessWidget {
                     color: textColor.withValues(alpha: 0.6),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     'محتوى محمي: العرض فقط داخل التطبيق',
                     style: TextStyle(
                       fontSize: 11.5,
@@ -1788,7 +1789,7 @@ class _AttachmentActionButton extends StatelessWidget {
               children: [
                 Icon(icon, size: 14.5, color: fg),
                 const SizedBox(width: 5),
-                Text(
+                AppText(
                   label,
                   style: TextStyle(
                     fontSize: 12,
@@ -1991,7 +1992,7 @@ class _DesktopMediaAlbum extends StatelessWidget {
             ColoredBox(
               color: Colors.black54,
               child: Center(
-                child: Text(
+                child: AppText(
                   '+$overflowCount',
                   style: const TextStyle(
                     color: Colors.white,
@@ -2136,19 +2137,19 @@ class _ReactionBar extends StatelessWidget {
                 showDialog<void>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: Text('تفاعل ${entry.key}'),
+                    title: AppText('تفاعل ${entry.key}'),
                     content: SizedBox(width: 300, child: ListView.builder(
                       shrinkWrap: true, itemCount: entry.value.length,
                       itemBuilder: (_, index) => ListTile(
-                        title: Text(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
+                        title: AppText(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
                       ),
                     )),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إغلاق')),
                       TextButton(onPressed: () {
                         Navigator.pop(ctx);
                         onReact(entry.key);
-                      }, child: Text(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
+                      }, child: AppText(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
                     ],
                   ),
                 );
@@ -2206,7 +2207,7 @@ class _PopupActionRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Flexible(
-          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          child: AppText(label, style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -2324,7 +2325,7 @@ class _AnimatedReactionChipState extends State<_AnimatedReactionChip>
                   scale: anim,
                   child: FadeTransition(opacity: anim, child: child),
                 ),
-                child: Text(
+                child: AppText(
                   '${widget.count}',
                   key: ValueKey(widget.count),
                   style: TextStyle(

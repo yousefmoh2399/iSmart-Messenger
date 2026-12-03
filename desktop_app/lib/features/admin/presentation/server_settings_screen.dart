@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,7 +148,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: AppText(message),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -231,7 +232,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                 runSpacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Text(
+                                  AppText(
                                     'إعدادات الخادم والاتصال المركزي',
                                     style: Theme.of(context).textTheme.titleMedium
                                         ?.copyWith(
@@ -259,7 +260,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                           color: Color(0xFF34C759),
                                         ),
                                         SizedBox(width: 5),
-                                        Text(
+                                        AppText(
                                           'مزامنة فورية',
                                           style: TextStyle(
                                             fontSize: 11,
@@ -273,7 +274,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              AppText(
                                 'تحكم في روابط الـ API الافتراضية لنسخ الديسكتوب والموبايل ونظام الأصول وقائمة السيرفرات والبورتات دون الحاجة لإعادة تثبيت التطبيق.',
                                 style: TextStyle(
                                   fontSize: isCompact ? 11.5 : 12.5,
@@ -326,7 +327,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                   child: ButtonLoadingIndicator(),
                                 )
                               : const Icon(Iconsax.tick_circle, size: 18),
-                          label: Text(
+                          label: AppText(
                             _saving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
@@ -415,7 +416,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       _error!,
                       style: const TextStyle(
                         color: Color(0xFFFF3B30),
@@ -466,14 +467,14 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                             const Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   'روابط الاتصال الأساسية (Core Endpoints)',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
                                   ),
                                 ),
-                                Text(
+                                AppText(
                                   'العناوين الافتراضية لتطبيقات سطح المكتب والموبايل ونظام إدارة الأصول',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -634,14 +635,14 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    const AppText(
                                       'إظهار أيقونة السيرفرات في الشريط الجانبي',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13.5,
                                       ),
                                     ),
-                                    Text(
+                                    AppText(
                                       'عند إيقاف هذا الخيار تختفي أيقونة السيرفرات السريعة من الشريط الجانبي لنسخة الديسكتوب.',
                                       style: TextStyle(
                                         fontSize: 12,
@@ -707,7 +708,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Text(
+                                      const AppText(
                                         'قائمة السيرفرات والبورتات (Server Targets)',
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -728,7 +729,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                             999,
                                           ),
                                         ),
-                                        child: Text(
+                                        child: AppText(
                                           '${_targets.length} سيرفر',
                                           style: const TextStyle(
                                             fontSize: 11,
@@ -739,7 +740,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                       ),
                                     ],
                                   ),
-                                  const Text(
+                                  const AppText(
                                     'السيرفرات والأنظمة الداخلية التي تظهر للمستخدمين في شاشة السيرفرات مع البورتات المتاحة لكل سيرفر',
                                     style: TextStyle(
                                       fontSize: 11.5,
@@ -765,7 +766,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                 ),
                               ),
                               icon: const Icon(Iconsax.add_circle, size: 18),
-                              label: const Text(
+                              label: const AppText(
                                 'إضافة سيرفر جديد',
                                 style: TextStyle(fontWeight: FontWeight.w700),
                               ),
@@ -799,7 +800,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                       : Colors.black26,
                                 ),
                                 const SizedBox(height: 10),
-                                const Text(
+                                const AppText(
                                   'لا توجد سيرفرات مضافة حالياً',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
@@ -807,7 +808,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                AppText(
                                   'اضغط على "إضافة سيرفر جديد" لإضافة عنوان سيرفر وبورتات الخدمة الخاصة به.',
                                   style: TextStyle(
                                     fontSize: 12,
@@ -876,7 +877,7 @@ class _ServerMetricChip extends StatelessWidget {
         children: [
           Icon(icon, size: 17, color: color),
           const SizedBox(width: 8),
-          Text(
+          AppText(
             '$label: ',
             style: TextStyle(
               fontSize: 12,
@@ -884,7 +885,7 @@ class _ServerMetricChip extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 13,
@@ -945,7 +946,7 @@ class _AppleEndpointField extends StatelessWidget {
               Icon(icon, size: 16, color: accentColor),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: AppText(
                   label,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
@@ -960,7 +961,7 @@ class _AppleEndpointField extends StatelessWidget {
                   color: accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   badge,
                   style: TextStyle(
                     fontSize: 10,
@@ -1055,7 +1056,7 @@ class _ServerTargetCard extends StatelessWidget {
                   color: const Color(0xFF5856D6).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Text(
+                child: AppText(
                   '#$index',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
@@ -1066,7 +1067,7 @@ class _ServerTargetCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   titleText.isEmpty ? 'سيرفر جديد #$index' : titleText,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
@@ -1091,7 +1092,7 @@ class _ServerTargetCard extends StatelessWidget {
                             ).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text(
+                          child: AppText(
                             ':$port',
                             style: const TextStyle(
                               fontSize: 11,

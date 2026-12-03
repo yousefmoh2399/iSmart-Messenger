@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -537,7 +538,7 @@ class _DesktopWorkspaceIconButtonState
                           minHeight: 16,
                         ),
                         child: Center(
-                          child: Text(
+                          child: AppText(
                             widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
                             style: const TextStyle(
                               color: Colors.white,

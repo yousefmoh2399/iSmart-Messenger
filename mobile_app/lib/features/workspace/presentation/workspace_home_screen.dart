@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,13 +67,13 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
     showCupertinoDialog(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('حذف الصفحة'),
-        content: Text('هل أنت متأكد من حذف "${doc.title}"؟ لا يمكن التراجع عن هذا الإجراء.'),
+        title: const AppText('حذف الصفحة'),
+        content: AppText('هل أنت متأكد من حذف "${doc.title}"؟ لا يمكن التراجع عن هذا الإجراء.'),
         actions: [
           CupertinoDialogAction(
             isDefaultAction: true,
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           CupertinoDialogAction(
             isDestructiveAction: true,
@@ -82,12 +83,12 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
               ref.read(workspaceDocsProvider.notifier).deleteDoc(doc.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('تم حذف "${doc.title}"'),
+                  content: AppText('تم حذف "${doc.title}"'),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -140,10 +141,10 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
-              child: const Text('📝', style: TextStyle(fontSize: 15)),
+              child: const AppText('📝', style: TextStyle(fontSize: 15)),
             ),
             const SizedBox(width: 10),
-            const Text(
+            const AppText(
               'مساحة العمل والملاحظات',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17.5, letterSpacing: -0.3),
             ),
@@ -174,7 +175,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
             child: CircularProgressIndicator(color: Color(0xFF007AFF)),
           ),
           error: (err, _) => Center(
-            child: Text('خطأ في تحميل الصفحات: $err'),
+            child: AppText('خطأ في تحميل الصفحات: $err'),
           ),
           data: (docs) {
             final filtered = _filterDocs(docs);
@@ -291,7 +292,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                           children: [
                             const Icon(CupertinoIcons.sparkles, size: 15, color: Color(0xFF007AFF)),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'القوالب الجاهزة السريعة',
                               style: TextStyle(
                                 fontSize: 13,
@@ -300,7 +301,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                               ),
                             ),
                             const Spacer(),
-                            Text(
+                            AppText(
                               'تحتوي على جداول وقوائم جاهزة',
                               style: TextStyle(
                                 fontSize: 11,
@@ -337,7 +338,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: ChoiceChip(
-                            label: Text(filter),
+                            label: AppText(filter),
                             selected: isSelected,
                             onSelected: (_) {
                               HapticFeedback.selectionClick();
@@ -379,7 +380,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                             color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                           ),
                           const SizedBox(height: 12),
-                          Text(
+                          AppText(
                             docs.isEmpty ? 'لا توجد صفحات بعد' : 'لا توجد نتائج مطابقة للبحث',
                             style: TextStyle(
                               fontSize: 16,
@@ -388,7 +389,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
+                          AppText(
                             docs.isEmpty
                                 ? 'اختر أحد القوالب في الأعلى أو أنشئ صفحة جديدة'
                                 : 'جرب البحث بكلمات أخرى',
@@ -462,7 +463,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
         foregroundColor: Colors.white,
         elevation: 2,
         icon: const Icon(CupertinoIcons.pencil_outline, size: 20),
-        label: const Text('صفحة جديدة', style: TextStyle(fontWeight: FontWeight.w700)),
+        label: const AppText('صفحة جديدة', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
     );
   }
@@ -500,7 +501,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -510,7 +511,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                   ),
                 ),
-                Text(
+                AppText(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -560,7 +561,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       alignment: Alignment.center,
-                      child: Text(template.icon, style: const TextStyle(fontSize: 15)),
+                      child: AppText(template.icon, style: const TextStyle(fontSize: 15)),
                     ),
                     const Spacer(),
                     Container(
@@ -569,7 +570,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         color: template.accentColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
+                      child: AppText(
                         '+ استخدام',
                         style: TextStyle(
                           fontSize: 9.5,
@@ -581,7 +582,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   template.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -592,7 +593,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   template.category,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

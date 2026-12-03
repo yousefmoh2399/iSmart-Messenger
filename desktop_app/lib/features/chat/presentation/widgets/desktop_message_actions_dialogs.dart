@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -390,7 +391,7 @@ class DesktopDueReminderBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       '⏰ تذكير برسالة من ${reminder.senderName} (${reminder.conversationTitle})',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -403,7 +404,7 @@ class DesktopDueReminderBanner extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       reminder.note.trim().isNotEmpty
                           ? '${reminder.note.trim()} — "${reminder.messagePreview}"'
                           : reminder.messagePreview,
@@ -429,7 +430,7 @@ class DesktopDueReminderBanner extends StatelessWidget {
                   dueDesktopReminderAlertNotifier.value = null;
                 },
                 icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                label: const Text(
+                label: const AppText(
                   'الانتقال للرسالة',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
@@ -544,7 +545,7 @@ class _DesktopScheduleReminderDialogState
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           '⏰ تم ضبط التذكير في ${formatEgyptDateTime(_selectedTime)}',
         ),
       ),
@@ -589,7 +590,7 @@ class _DesktopScheduleReminderDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'تذكيرني بهذه الرسالة',
                             style: TextStyle(
                               fontSize: 16,
@@ -597,7 +598,7 @@ class _DesktopScheduleReminderDialogState
                             ),
                           ),
                           SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'سيصلك إشعار على سطح المكتب في الموعد المحدد',
                             style: TextStyle(
                               fontSize: 12,
@@ -623,7 +624,7 @@ class _DesktopScheduleReminderDialogState
                         : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
+                  child: AppText(
                     widget.message.content.trim().isNotEmpty
                         ? widget.message.content.trim()
                         : '📎 مرفق من ${widget.message.sender?.displayName ?? 'عضو'}',
@@ -638,7 +639,7 @@ class _DesktopScheduleReminderDialogState
                   runSpacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('بعد 30 دقيقة'),
+                      label: const AppText('بعد 30 دقيقة'),
                       selected: _selectedPreset == '30m',
                       onSelected: (_) => _selectPreset(
                         '30m',
@@ -646,7 +647,7 @@ class _DesktopScheduleReminderDialogState
                       ),
                     ),
                     ChoiceChip(
-                      label: const Text('بعد ساعة'),
+                      label: const AppText('بعد ساعة'),
                       selected: _selectedPreset == '1h',
                       onSelected: (_) => _selectPreset(
                         '1h',
@@ -654,7 +655,7 @@ class _DesktopScheduleReminderDialogState
                       ),
                     ),
                     ChoiceChip(
-                      label: const Text('بعد 3 ساعات'),
+                      label: const AppText('بعد 3 ساعات'),
                       selected: _selectedPreset == '3h',
                       onSelected: (_) => _selectPreset(
                         '3h',
@@ -662,14 +663,14 @@ class _DesktopScheduleReminderDialogState
                       ),
                     ),
                     ChoiceChip(
-                      label: const Text('غداً 9:00 صباحاً'),
+                      label: const AppText('غداً 9:00 صباحاً'),
                       selected: _selectedPreset == 'tomorrow9',
                       onSelected: (_) =>
                           _selectPreset('tomorrow9', tomorrow9am),
                     ),
                     ActionChip(
                       avatar: const Icon(Icons.calendar_month_rounded, size: 16),
-                      label: Text(
+                      label: AppText(
                         _selectedPreset == 'custom'
                             ? formatEgyptDateTime(_selectedTime)
                             : 'وقت مخصص...',
@@ -696,13 +697,13 @@ class _DesktopScheduleReminderDialogState
                   children: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
                       onPressed: _save,
                       icon: const Icon(Icons.alarm_on_rounded, size: 18),
-                      label: const Text('حفظ التذكير'),
+                      label: const AppText('حفظ التذكير'),
                     ),
                   ],
                 ),
@@ -770,7 +771,7 @@ class _DesktopRemindersListDialog extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'تذكيرات الرسائل المجدولة',
                             style: TextStyle(
                               fontSize: 16,
@@ -778,7 +779,7 @@ class _DesktopRemindersListDialog extends ConsumerWidget {
                             ),
                           ),
                           SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اضغط كليك يمين على أي رسالة في المحادثة لإضافة تذكير جديد',
                             style: TextStyle(
                               fontSize: 12,
@@ -798,7 +799,7 @@ class _DesktopRemindersListDialog extends ConsumerWidget {
                 Expanded(
                   child: reminders.isEmpty
                       ? const Center(
-                          child: Text(
+                          child: AppText(
                             'لا توجد تذكيرات رسائل مجدولة حالياً.',
                             style: TextStyle(color: AppColors.textMuted),
                           ),
@@ -832,7 +833,7 @@ class _DesktopRemindersListDialog extends ConsumerWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
+                                        AppText(
                                           '${item.senderName} • ${item.conversationTitle}',
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w800,
@@ -840,14 +841,14 @@ class _DesktopRemindersListDialog extends ConsumerWidget {
                                           ),
                                         ),
                                         const SizedBox(height: 3),
-                                        Text(
+                                        AppText(
                                           item.messagePreview,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(fontSize: 12),
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(
+                                        AppText(
                                           'الموعد: ${formatEgyptDateTime(item.remindAt)}',
                                           style: const TextStyle(
                                             fontSize: 11,
@@ -977,7 +978,7 @@ class _DesktopMessageToTicketDialogState
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ تم إنشاء تذكرة الدعم الفني بنجاح من الرسالة'),
+            content: AppText('✅ تم إنشاء تذكرة الدعم الفني بنجاح من الرسالة'),
           ),
         );
       } else {
@@ -1003,7 +1004,7 @@ class _DesktopMessageToTicketDialogState
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ تمت إضافة المهمة إلى مساحة العمل الخاصة بك'),
+            content: AppText('✅ تمت إضافة المهمة إلى مساحة العمل الخاصة بك'),
           ),
         );
       }
@@ -1011,7 +1012,7 @@ class _DesktopMessageToTicketDialogState
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر الحفظ: $e')),
+        SnackBar(content: AppText('تعذر الحفظ: $e')),
       );
     }
   }
@@ -1052,7 +1053,7 @@ class _DesktopMessageToTicketDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'تحويل الرسالة إلى تذكرة دعم أو مهمة',
                             style: TextStyle(
                               fontSize: 16,
@@ -1060,7 +1061,7 @@ class _DesktopMessageToTicketDialogState
                             ),
                           ),
                           SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'تم نسخ نص الرسالة ومعلومات المرسل والمرفقات تلقائياً',
                             style: TextStyle(
                               fontSize: 12,
@@ -1082,12 +1083,12 @@ class _DesktopMessageToTicketDialogState
                     ButtonSegment(
                       value: 'ticket',
                       icon: Icon(Icons.confirmation_number_outlined, size: 18),
-                      label: Text('تذكرة دعم فني IT'),
+                      label: AppText('تذكرة دعم فني IT'),
                     ),
                     ButtonSegment(
                       value: 'workspace',
                       icon: Icon(Icons.task_alt_rounded, size: 18),
-                      label: Text('مهمة في مساحة العمل'),
+                      label: AppText('مهمة في مساحة العمل'),
                     ),
                   ],
                   selected: {_mode},
@@ -1116,10 +1117,10 @@ class _DesktopMessageToTicketDialogState
                       ),
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'low', child: Text('منخفضة')),
-                      DropdownMenuItem(value: 'normal', child: Text('عادية')),
-                      DropdownMenuItem(value: 'high', child: Text('مرتفعة')),
-                      DropdownMenuItem(value: 'urgent', child: Text('عاجلة جداً')),
+                      DropdownMenuItem(value: 'low', child: AppText('منخفضة')),
+                      DropdownMenuItem(value: 'normal', child: AppText('عادية')),
+                      DropdownMenuItem(value: 'high', child: AppText('مرتفعة')),
+                      DropdownMenuItem(value: 'urgent', child: AppText('عاجلة جداً')),
                     ],
                     onChanged: (v) {
                       if (v != null) setState(() => _priority = v);
@@ -1146,7 +1147,7 @@ class _DesktopMessageToTicketDialogState
                       onPressed: _submitting
                           ? null
                           : () => Navigator.of(context).pop(),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -1161,7 +1162,7 @@ class _DesktopMessageToTicketDialogState
                               ),
                             )
                           : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(
+                      label: AppText(
                         _mode == 'ticket'
                             ? 'إنشاء تذكرة الدعم الآن'
                             : 'إضافة إلى مهامي',

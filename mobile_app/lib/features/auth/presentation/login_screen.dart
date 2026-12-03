@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -175,7 +176,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             dialogContext.tr('إعدادات الخادم'),
                             style: TextStyle(
                               fontSize: 18,
@@ -185,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   : const Color(0xFF0F172A),
                             ),
                           ),
-                          Text(
+                          AppText(
                             dialogContext.tr('تحديد عنوان خادم المؤسسة للربط'),
                             style: TextStyle(
                               fontSize: 12,
@@ -252,7 +253,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
+                AppText(
                   dialogContext.tr('استخدم الدومين أو العنوان الخاص بالسيرفر. إذا كتبت IP فقط سيتم استكمال http تلقائياً.'),
                   style: TextStyle(
                     fontSize: 11.5,
@@ -285,7 +286,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             dialogContext.tr(dialogError!),
                             style: const TextStyle(
                               fontSize: 12.5,
@@ -334,7 +335,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               }
                               Navigator.pop(dialogContext, '__reset__');
                             },
-                      child: Text(
+                      child: AppText(
                         dialogContext.tr('إعادة الافتراضي'),
                         style: TextStyle(
                           fontSize: 13,
@@ -356,7 +357,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: isChecking
                           ? null
                           : () => Navigator.pop(dialogContext),
-                      child: Text(dialogContext.tr('إلغاء')),
+                      child: AppText(dialogContext.tr('إلغاء')),
                     ),
                     const SizedBox(width: 6),
                     ElevatedButton(
@@ -407,7 +408,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               height: 18,
                               child: ButtonLoadingIndicator(),
                             )
-                          : Text(
+                          : AppText(
                               dialogContext.tr('حفظ وتطبيق'),
                               style: TextStyle(
                                 fontSize: 14,
@@ -516,7 +517,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: Text(
+                                  child: AppText(
                                     serverHostLabel,
                                     textDirection: TextDirection.ltr,
                                     overflow: TextOverflow.ellipsis,
@@ -570,7 +571,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 18),
 
                     // 3. Title & Subtitle (Apple Typography)
-                    Text(
+                    AppText(
                       'iSmart Messenger',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -581,7 +582,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    AppText(
                       context.tr('سجّل الدخول بحساب العمل'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -735,7 +736,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   context.tr('تذكر اسم المستخدم'),
                                   style: TextStyle(
                                     fontSize: 14,
@@ -743,7 +744,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     color: titleColor,
                                   ),
                                 ),
-                                Text(
+                                AppText(
                                   context.tr('لحفظ الحساب والدخول السريع مستقبلاً'),
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -797,7 +798,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 context.tr(_errorMessage!),
                                 style: const TextStyle(
                                   fontSize: 13.5,
@@ -835,7 +836,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(
+                                  AppText(
                                     context.tr('تسجيل الدخول'),
                                     style: TextStyle(
                                       fontSize: 17,
@@ -874,7 +875,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           size: 15,
                           color: subtitleColor,
                         ),
-                        label: Text(
+                        label: AppText(
                           context.tr('سياسة الخصوصية وأمان البيانات'),
                           style: TextStyle(
                             fontSize: 12.5,
@@ -885,7 +886,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    AppText(
                       context.tr('© 2026 iSmart Messenger • الإصدار المؤسسي الموحد'),
                       textAlign: TextAlign.center,
                       style: TextStyle(

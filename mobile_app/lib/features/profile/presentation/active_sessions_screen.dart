@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,22 +62,22 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: CupertinoAlertDialog(
-          title: const Text('إنهاء جلسة الجهاز؟'),
+          title: const AppText('إنهاء جلسة الجهاز؟'),
           content: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
+            child: AppText(
               'سيتم تسجيل الخروج فوراً من «${session.deviceName}» وإبطال صلاحية وصوله إلى حسابك.',
             ),
           ),
           actions: [
             CupertinoDialogAction(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             CupertinoDialogAction(
               isDestructiveAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('إنهاء الجلسة'),
+              child: const AppText('إنهاء الجلسة'),
             ),
           ],
         ),
@@ -98,14 +99,14 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
       HapticFeedback.lightImpact();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('تم تسجيل الخروج من «${session.deviceName}» بنجاح'),
+          content: AppText('تم تسجيل الخروج من «${session.deviceName}» بنجاح'),
         ),
       );
       await _loadSessions(silent: true);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر إنهاء الجلسة: $e')),
+        SnackBar(content: AppText('تعذر إنهاء الجلسة: $e')),
       );
     } finally {
       if (mounted) {
@@ -123,22 +124,22 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: CupertinoAlertDialog(
-          title: const Text('تسجيل الخروج من الأجهزة الأخرى؟'),
+          title: const AppText('تسجيل الخروج من الأجهزة الأخرى؟'),
           content: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
+            child: AppText(
               'سيتم إنهاء جميع الجلسات النشطة الأخرى ($otherCount ${otherCount == 1 ? 'جهاز' : 'أجهزة'}) فوراً، وسيبقى حسابك مفتوحاً على هذا الجهاز فقط.',
             ),
           ),
           actions: [
             CupertinoDialogAction(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             CupertinoDialogAction(
               isDestructiveAction: true,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('تسجيل الخروج من الباقي'),
+              child: const AppText('تسجيل الخروج من الباقي'),
             ),
           ],
         ),
@@ -160,7 +161,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
       HapticFeedback.lightImpact();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             revokedCount > 0
                 ? 'تم تسجيل الخروج من $revokedCount ${revokedCount == 1 ? 'جهاز آخر' : 'أجهزة أخرى'} بنجاح'
                 : 'تم إنهاء جميع الجلسات الأخرى بنجاح',
@@ -171,7 +172,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر إنهاء الجلسات الأخرى: $e')),
+        SnackBar(content: AppText('تعذر إنهاء الجلسات الأخرى: $e')),
       );
     } finally {
       if (mounted) {
@@ -218,7 +219,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                 child: _buildPlatformAvatar(session, size: 64, iconSize: 32),
               ),
               const SizedBox(height: 12),
-              Text(
+              AppText(
                 session.deviceName,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -241,7 +242,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     session.isCurrent
                         ? 'متصل الآن • هذا الجهاز'
                         : (session.isOnline
@@ -324,7 +325,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                     ),
                   ),
                   icon: const Icon(CupertinoIcons.power, size: 18),
-                  label: const Text(
+                  label: const AppText(
                     'تسجيل الخروج من هذا الجهاز فوراً',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
@@ -344,7 +345,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
   }) {
     return Row(
       children: [
-        Text(
+        AppText(
           label,
           style: TextStyle(
             fontSize: 13,
@@ -354,7 +355,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
         ),
         const Spacer(),
         Flexible(
-          child: Text(
+          child: AppText(
             value,
             textAlign: TextAlign.left,
             style: TextStyle(
@@ -486,7 +487,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
           backgroundColor: scaffoldBg,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          title: const Text(
+          title: const AppText(
             'الأجهزة المتصلة والجلسات',
             style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
           ),
@@ -518,7 +519,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                         color: Color(0xFFFF3B30),
                       ),
                       const SizedBox(height: 12),
-                      Text(
+                      AppText(
                         _errorMessage!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -530,7 +531,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                       FilledButton.icon(
                         onPressed: _loadSessions,
                         icon: const Icon(CupertinoIcons.refresh, size: 17),
-                        label: const Text('إعادة المحاولة'),
+                        label: const AppText('إعادة المحاولة'),
                       ),
                     ],
                   ),
@@ -573,7 +574,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          const AppText(
                             'إدارة الأجهزة المتصلة بحسابك',
                             style: TextStyle(
                               fontSize: 16.5,
@@ -582,7 +583,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 6),
-                          Text(
+                          AppText(
                             'يمكنك فتح حسابك على الهاتف وكمبيوتر المكتب في نفس الوقت، وإنهاء جلسة أي جهاز آخر فوراً بضغطة واحدة.',
                             style: TextStyle(
                               fontSize: 12.5,
@@ -664,7 +665,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
+                                            const AppText(
                                               'تسجيل الخروج من جميع الأجهزة الأخرى',
                                               style: TextStyle(
                                                 fontSize: 14,
@@ -673,7 +674,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                                               ),
                                             ),
                                             const SizedBox(height: 2),
-                                            Text(
+                                            AppText(
                                               'إنهاء جميع الجلسات المفتوحة ما عدا هذا الجهاز (${otherSessions.length})',
                                               style: TextStyle(
                                                 fontSize: 11.5,
@@ -703,7 +704,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
-                                    child: Text(
+                                    child: AppText(
                                       'لا توجد أي أجهزة أخرى متصلة بحسابك حالياً',
                                       style: TextStyle(
                                         fontSize: 12.5,
@@ -751,7 +752,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                                   : const Color(0xFF94A3B8),
                             ),
                             const SizedBox(height: 10),
-                            const Text(
+                            const AppText(
                               'حسابك مفتوح على هذا الجهاز فقط',
                               style: TextStyle(
                                 fontSize: 14.5,
@@ -759,7 +760,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               'عند تسجيل الدخول من كمبيوتر المكتب Windows أو أي هاتف آخر سيظهر هنا فوراً مع إمكانية التحكم به.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -811,7 +812,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                     const SizedBox(height: 16),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
+                      child: AppText(
                         'ملاحظة أمنية: إذا لاحظت وجود جهاز لا تتعرف عليه ضمن القائمة، اضغط على «إنهاء» بجانبه ثم قم بتغيير كلمة المرور من الملف الشخصي.',
                         style: TextStyle(
                           fontSize: 11.5,
@@ -830,7 +831,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
   Widget _buildSectionHeader(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-      child: Text(
+      child: AppText(
         title,
         style: TextStyle(
           fontSize: 12.5,
@@ -873,7 +874,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             session.deviceName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -896,7 +897,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                               ).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
+                            child: const AppText(
                               'هذا الجهاز',
                               style: TextStyle(
                                 fontSize: 10.5,
@@ -909,7 +910,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       metaParts.join(' • '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -936,7 +937,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                         ),
                         const SizedBox(width: 5),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             session.isCurrent
                                 ? 'نشط الآن • الجلسة الحالية'
                                 : (session.isOnline
@@ -985,7 +986,7 @@ class _ActiveSessionsScreenState extends ConsumerState<ActiveSessionsScreen> {
                           ),
                         ),
                         icon: const Icon(CupertinoIcons.power, size: 14),
-                        label: const Text(
+                        label: const AppText(
                           'إنهاء',
                           style: TextStyle(
                             fontSize: 12,

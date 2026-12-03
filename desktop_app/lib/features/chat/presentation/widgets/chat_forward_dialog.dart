@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/safe_network_avatar.dart';
@@ -294,7 +295,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             widget.selectedMessageCount > 1
                                 ? 'إعادة توجيه ${widget.selectedMessageCount} رسائل'
                                 : 'إعادة توجيه رسالة',
@@ -304,7 +305,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اختر شخصاً، قسماً بالكامل، أو مجموعة لإعادة التوجيه',
                             style: TextStyle(
                               fontSize: 12,
@@ -397,7 +398,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                         children: [
                           const Icon(Icons.chat_bubble_outline_rounded, size: 15),
                           const SizedBox(width: 5),
-                          Text('المحادثات (${recentConversations.length})'),
+                          AppText('المحادثات (${recentConversations.length})'),
                         ],
                       ),
                     ),
@@ -407,7 +408,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                         children: [
                           const Icon(Icons.person_outline_rounded, size: 16),
                           const SizedBox(width: 5),
-                          Text('الزملاء (${filteredUsers.length})'),
+                          AppText('الزملاء (${filteredUsers.length})'),
                         ],
                       ),
                     ),
@@ -417,7 +418,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                         children: [
                           const Icon(Icons.corporate_fare_rounded, size: 16),
                           const SizedBox(width: 5),
-                          Text('الأقسام (${filteredDepartments.length})'),
+                          AppText('الأقسام (${filteredDepartments.length})'),
                         ],
                       ),
                     ),
@@ -427,7 +428,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                         children: [
                           const Icon(Icons.groups_outlined, size: 16),
                           const SizedBox(width: 5),
-                          Text('المجموعات (${filteredGroups.length})'),
+                          AppText('المجموعات (${filteredGroups.length})'),
                         ],
                       ),
                     ),
@@ -609,7 +610,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
               color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(
+            child: AppText(
               '@${user.username}',
               style: TextStyle(
                 fontSize: 10.5,
@@ -724,7 +725,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(
+                                  child: AppText(
                                     dept.name,
                                     style: const TextStyle(
                                       fontSize: 13.5,
@@ -745,7 +746,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                                         : const Color(0xFFE5E5EA),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     dept.code,
                                     style: TextStyle(
                                       fontSize: 10,
@@ -757,7 +758,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                               ],
                             ),
                             const SizedBox(height: 3),
-                            Text(
+                            AppText(
                               roomConv != null
                                   ? '${deptUsers.length} أعضاء • غرفة القسم متوفرة'
                                   : '${deptUsers.length} أعضاء • إرسال لجميع الأعضاء',
@@ -863,7 +864,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
+                                child: AppText(
                                   member.displayName,
                                   style: const TextStyle(fontSize: 12.5),
                                 ),
@@ -993,7 +994,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
+                        child: AppText(
                           title,
                           style: const TextStyle(
                             fontSize: 13,
@@ -1009,7 +1010,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     subtitle,
                     style: TextStyle(
                       fontSize: 11.5,
@@ -1126,7 +1127,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
         color: color.withValues(alpha: isDark ? 0.2 : 0.1),
         borderRadius: BorderRadius.circular(5),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           fontSize: 10,
@@ -1160,12 +1161,12 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
           children: [
             Icon(icon, size: 44, color: Colors.grey.withValues(alpha: 0.5)),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               title,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               subtitle,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: Colors.grey),
@@ -1216,7 +1217,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           target.title,
                           style: const TextStyle(
                             fontSize: 11.5,
@@ -1246,7 +1247,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
           Row(
             children: [
               if (hasSelection) ...[
-                Text(
+                AppText(
                   'تم تحديد $count وجهة',
                   style: const TextStyle(
                     fontSize: 12.5,
@@ -1260,10 +1261,10 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     visualDensity: VisualDensity.compact,
                     foregroundColor: Colors.redAccent,
                   ),
-                  child: const Text('مسح الكل', style: TextStyle(fontSize: 11.5)),
+                  child: const AppText('مسح الكل', style: TextStyle(fontSize: 11.5)),
                 ),
               ] else
-                Text(
+                AppText(
                   'حدد جهة واحدة أو عدة جهات للمتابعة',
                   style: TextStyle(
                     fontSize: 12,
@@ -1283,7 +1284,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                   side: BorderSide(color: borderColor),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 ),
-                child: const Text('إلغاء', style: TextStyle(fontSize: 12.5)),
+                child: const AppText('إلغاء', style: TextStyle(fontSize: 12.5)),
               ),
               const SizedBox(width: 8),
 
@@ -1293,7 +1294,7 @@ class _ChatForwardDialogState extends ConsumerState<ChatForwardDialog>
                     ? () => Navigator.of(context).pop(_selectedTargets.toList())
                     : null,
                 icon: const Icon(Icons.send_rounded, size: 15),
-                label: Text(
+                label: AppText(
                   hasSelection ? 'إعادة توجيه ($count)' : 'إعادة توجيه',
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),

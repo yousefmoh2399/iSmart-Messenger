@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -166,7 +167,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               .clamp(320.0, 480.0)
               .toDouble();
           return AlertDialog(
-            title: Text(dialogContext.tr('إعدادات الخادم')),
+            title: AppText(dialogContext.tr('إعدادات الخادم')),
             content: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: dialogWidth),
               child: SizedBox(
@@ -189,10 +190,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    Text(dialogContext.tr('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.')),
+                    AppText(dialogContext.tr('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.')),
                     if (dialogError != null) ...[
                       const SizedBox(height: 12),
-                      Text(
+                      AppText(
                         dialogError!,
                         style: const TextStyle(
                           color: Color(0xFFB91C1C),
@@ -228,13 +229,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         }
                         Navigator.pop(dialogContext, '__reset__');
                       },
-                child: Text(dialogContext.tr('إعادة الافتراضي')),
+                child: AppText(dialogContext.tr('إعادة الافتراضي')),
               ),
               TextButton(
                 onPressed: isChecking
                     ? null
                     : () => Navigator.pop(dialogContext),
-                child: Text(dialogContext.tr('إلغاء')),
+                child: AppText(dialogContext.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: isChecking
@@ -272,7 +273,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         height: 18,
                         child: ButtonLoadingIndicator(),
                       )
-                    : Text(dialogContext.tr('حفظ')),
+                    : AppText(dialogContext.tr('حفظ')),
               ),
             ],
           );
@@ -341,7 +342,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           const SizedBox(height: 28),
-          Text(
+          AppText(
             'iSmart Messenger',
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
@@ -352,7 +353,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
+          AppText(
             context.tr('واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.'),
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
@@ -418,7 +419,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
+                    AppText(
                       context.tr('تسجيل الدخول'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
@@ -428,7 +429,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    AppText(
                       context.tr('استخدم حسابك للوصول إلى الملفات والمحادثات.'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -476,8 +477,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       value: _rememberUsername,
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(context.tr('تذكر اسم المستخدم')),
-                      subtitle: Text(
+                      title: AppText(context.tr('تذكر اسم المستخدم')),
+                      subtitle: AppText(
                         context.tr('سنملأه تلقائيًا عند فتح التطبيق مرة أخرى.'),
                       ),
                       onChanged: _isSubmitting
@@ -504,7 +505,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 context.tr(_errorMessage!),
                                 style: const TextStyle(
                                   color: Color(0xFFB91C1C),
@@ -524,7 +525,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               height: 20,
                               child: ButtonLoadingIndicator(radius: 10),
                             )
-                          : Text(context.tr('تسجيل الدخول')),
+                          : AppText(context.tr('تسجيل الدخول')),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -532,7 +533,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : () => _showApiBaseUrlDialog(currentBaseUrl),
                       icon: const Icon(Icons.settings_ethernet),
-                      label: Text(context.tr('إعدادات الخادم')),
+                      label: AppText(context.tr('إعدادات الخادم')),
                     ),
                     const SizedBox(height: 14),
                     SelectableText(
@@ -621,7 +622,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ],
                           ),
                         const SizedBox(height: 25),
-                        const Text(
+                        const AppText(
                           'Copyright © 2026 Yousef Mohamed. All rights reserved',
                         ),
                       ],
@@ -684,7 +685,7 @@ class _ServerConnectionIndicator extends StatelessWidget {
             Icon(icon, color: color, size: 20),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 text,
                 style: TextStyle(color: color, fontWeight: FontWeight.w700),
               ),
@@ -723,7 +724,7 @@ class _HeroPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: Colors.white),
           const SizedBox(width: 8),
-          Text(
+          AppText(
             label,
             style: const TextStyle(
               color: Colors.white,

@@ -8,6 +8,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,7 +150,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final limitMB = _maxChatAttachmentBytes() ~/ (1024 * 1024);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('الحد الأقصى لحجم مرفقات الشات هو $limitMB ميجا فقط.'),
+        content: AppText('الحد الأقصى لحجم مرفقات الشات هو $limitMB ميجا فقط.'),
       ),
     );
   }
@@ -575,7 +576,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(SnackBar(content: AppText(message)));
   }
 
   Future<bool> _isConversationActuallyVisible() async {
@@ -1077,7 +1078,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (error) {
       result = error.toString().replaceFirst('Exception: ', '');
     }
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: AppText(result)));
   }
 
   List<ChatMessage> _selectedFiles(List<ChatMessage> messages) {
@@ -1150,7 +1151,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted && skippedRestrictedCount > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               skippedRestrictedCount == 1
                   ? 'المرسل منع إعادة توجيه هذه الرسالة.'
                   : 'تم تخطي $skippedRestrictedCount رسائل لأن المرسل منع إعادة توجيهها.',
@@ -1177,7 +1178,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
             ),
             SizedBox(width: 12),
-            Text('جاري إعادة توجيه الرسائل...'),
+            AppText('جاري إعادة توجيه الرسائل...'),
           ],
         ),
         duration: Duration(seconds: 2),
@@ -1274,7 +1275,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     if (targetConversationIds.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر تحديد وجهة إعادة التوجيه')),
+          const SnackBar(content: AppText('تعذر تحديد وجهة إعادة التوجيه')),
         );
       }
       return;
@@ -1303,7 +1304,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تمت إعادة توجيه ${validMessages.length} رسالة إلى $destinationText بنجاح',
           ),
           backgroundColor: const Color(0xFF34C759),
@@ -1313,7 +1314,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       if (skippedRestrictedCount > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'تم تخطي $skippedRestrictedCount مرفق لأن المرسل منع إعادة توجيهه.',
             ),
           ),
@@ -1322,7 +1323,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('حدث خطأ أثناء إعادة التوجيه: $error')),
+        SnackBar(content: AppText('حدث خطأ أثناء إعادة التوجيه: $error')),
       );
     }
   }
@@ -1406,7 +1407,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     if (_isReadOnlyConversation(conversation)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_readOnlyBannerText(conversation))),
+          SnackBar(content: AppText(_readOnlyBannerText(conversation))),
         );
       }
       return;
@@ -1476,7 +1477,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('فشل الإرسال: لا يوجد اتصال بالسيرفر حالياً.'),
+            content: AppText('فشل الإرسال: لا يوجد اتصال بالسيرفر حالياً.'),
           ),
         );
       }
@@ -1528,9 +1529,9 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
               children: [
                 Icon(icon, color: iconColor, size: 18),
                 const SizedBox(width: 10),
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                AppText(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const Spacer(),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
@@ -1564,13 +1565,13 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             displayName,
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                           ),
                         ),
                         if (itemTime != null)
-                          Text(
+                          AppText(
                             _formatDesktopReceiptDateTime(itemTime),
                             style: TextStyle(fontSize: 11, color: isDark ? Colors.white38 : Colors.black38),
                           ),
@@ -1614,7 +1615,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
               size: 22,
             ),
             const SizedBox(width: 8),
-            const Text(
+            const AppText(
               'معلومات الرسالة',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
             ),
@@ -1636,7 +1637,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       previewText,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
@@ -1648,7 +1649,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     const SizedBox(height: 4),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
+                      child: AppText(
                         DateFormat('hh:mm a', 'ar').format(message.createdAt.toLocal()),
                         style: TextStyle(
                           fontSize: 11,
@@ -1676,7 +1677,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     if (snapshot.hasError) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Center(child: Text('خطأ: ${snapshot.error}')),
+                        child: Center(child: AppText('خطأ: ${snapshot.error}')),
                       );
                     }
 
@@ -1760,9 +1761,9 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                               children: [
                                 const Icon(Icons.done_rounded, color: Color(0xFF8E8E93), size: 18),
                                 const SizedBox(width: 10),
-                                const Text('أُرسِلت', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                                const AppText('أُرسِلت', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                                 const Spacer(),
-                                Text(
+                                AppText(
                                   _formatDesktopReceiptDateTime(message.createdAt),
                                   style: TextStyle(
                                     fontSize: 12,
@@ -1784,7 +1785,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إغلاق'),
+            child: const AppText('إغلاق'),
           ),
         ],
       ),
@@ -1808,7 +1809,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     if (!hasContent) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى كتابة نص الرسالة أولاً قبل جدولتها.'),
+          content: AppText('يرجى كتابة نص الرسالة أولاً قبل جدولتها.'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -1866,7 +1867,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
-                          child: Text(
+                          child: AppText(
                             'خيارات الإرسال المتقدمة',
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                           ),
@@ -1891,8 +1892,8 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                       child: const Icon(Icons.notifications_off_rounded, color: Colors.orange, size: 18),
                     ),
-                    title: const Text('إرسال بدون صوت', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                    subtitle: const Text('يصل إشعار صامت للمستلم دون إصدار نغمة', style: TextStyle(fontSize: 12)),
+                    title: const AppText('إرسال بدون صوت', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    subtitle: const AppText('يصل إشعار صامت للمستلم دون إصدار نغمة', style: TextStyle(fontSize: 12)),
                     onTap: () {
                       Navigator.pop(dialogContext);
                       _sendText(isSilent: true);
@@ -1906,7 +1907,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: Text(
+                      child: AppText(
                         'جدولة الرسالة',
                         style: TextStyle(
                           fontSize: 12,
@@ -1921,8 +1922,8 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.timer_outlined, size: 20, color: Color(0xFF007AFF)),
-                    title: const Text('بعد 30 دقيقة', style: TextStyle(fontSize: 13.5)),
-                    trailing: Text(
+                    title: const AppText('بعد 30 دقيقة', style: TextStyle(fontSize: 13.5)),
+                    trailing: AppText(
                       DateFormat('hh:mm a', 'ar').format(now.add(const Duration(minutes: 30))),
                       style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
                     ),
@@ -1936,8 +1937,8 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.timer_outlined, size: 20, color: Color(0xFF007AFF)),
-                    title: const Text('بعد ساعة واحدة', style: TextStyle(fontSize: 13.5)),
-                    trailing: Text(
+                    title: const AppText('بعد ساعة واحدة', style: TextStyle(fontSize: 13.5)),
+                    trailing: AppText(
                       DateFormat('hh:mm a', 'ar').format(now.add(const Duration(hours: 1))),
                       style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
                     ),
@@ -1952,7 +1953,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.nightlight_round, size: 20, color: Color(0xFF007AFF)),
-                      title: const Text('مساء اليوم (06:00 م)', style: TextStyle(fontSize: 13.5)),
+                      title: const AppText('مساء اليوم (06:00 م)', style: TextStyle(fontSize: 13.5)),
                       onTap: () {
                         Navigator.pop(dialogContext);
                         _sendText(scheduledFor: today6PM);
@@ -1963,7 +1964,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.wb_sunny_rounded, size: 20, color: Color(0xFF007AFF)),
-                    title: const Text('صباح الغد (09:00 ص)', style: TextStyle(fontSize: 13.5)),
+                    title: const AppText('صباح الغد (09:00 ص)', style: TextStyle(fontSize: 13.5)),
                     onTap: () {
                       Navigator.pop(dialogContext);
                       _sendText(scheduledFor: tomorrow9AM);
@@ -1974,7 +1975,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.edit_calendar_rounded, size: 20, color: Color(0xFF007AFF)),
-                    title: const Text('تحديد موعد مخصص...', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    title: const AppText('تحديد موعد مخصص...', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     onTap: () async {
                       Navigator.pop(dialogContext);
                       final selectedDate = await showDatePicker(
@@ -2001,7 +2002,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('يجب أن يكون الوقت في المستقبل.'),
+                                content: AppText('يجب أن يكون الوقت في المستقبل.'),
                               ),
                             );
                           }
@@ -2099,7 +2100,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         final err = clipRes['error']?.toString().trim() ?? '';
         if (err.isNotEmpty && clipRes['success'] == false && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(err)),
+            SnackBar(content: AppText(err)),
           );
           return true;
         }
@@ -2251,7 +2252,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             skippedCount == 0
                 ? 'تم إرسال $sentCount ملف.'
                 : 'تم إرسال $sentCount ملف وتخطي $skippedCount ملف بسبب الحجم.',
@@ -2272,7 +2273,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (_isReadOnlyConversation(conversation)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_readOnlyBannerText(conversation))),
+          SnackBar(content: AppText(_readOnlyBannerText(conversation))),
         );
       }
       return;
@@ -2394,7 +2395,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           skippedCount == 0
               ? 'تم إرسال $sentCount ملف.'
               : 'تم إرسال $sentCount ملف وتخطي $skippedCount ملف بسبب الحجم.',
@@ -2413,7 +2414,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (_isReadOnlyConversation(conversation)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_readOnlyBannerText(conversation))),
+          SnackBar(content: AppText(_readOnlyBannerText(conversation))),
         );
       }
       return;
@@ -2525,7 +2526,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           skippedCount == 0
               ? 'تم إرسال $sentCount صورة.'
               : 'تم إرسال $sentCount صورة وتخطي $skippedCount ملف بسبب الحجم.',
@@ -2576,7 +2577,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to create poll: $e')));
+        ).showSnackBar(SnackBar(content: AppText('Failed to create poll: $e')));
       }
     }
   }
@@ -2623,7 +2624,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to create checklist: $e')),
+          SnackBar(content: AppText('Failed to create checklist: $e')),
         );
       }
     }
@@ -2669,7 +2670,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('جاري $actionName... ⏳'),
+            content: AppText('جاري $actionName... ⏳'),
             duration: const Duration(seconds: 1),
           ),
         );
@@ -2682,7 +2683,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               isCurrentlyClosed
                   ? 'تمت إعادة فتح التصويت بنجاح 🔓'
                   : 'تم إغلاق التصويت بنجاح 🔒',
@@ -2694,7 +2695,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل $actionName: $e')),
+          SnackBar(content: AppText('فشل $actionName: $e')),
         );
       }
     }
@@ -2711,7 +2712,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to vote: $e')));
+        ).showSnackBar(SnackBar(content: AppText('Failed to vote: $e')));
       }
     }
   }
@@ -2721,7 +2722,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('جاري تصدير نتائج الاستطلاع... ⏳'),
+            content: AppText('جاري تصدير نتائج الاستطلاع... ⏳'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -2736,7 +2737,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: AppText(
                   opened
                       ? 'تم تصدير وفتح ملف النتائج بنجاح! 📊'
                       : 'تم حفظ ملف النتائج في مجلد التنزيلات: $filePathOrName',
@@ -2749,7 +2750,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('تم تنزيل ملف النتائج بنجاح! 📊'),
+                content: AppText('تم تنزيل ملف النتائج بنجاح! 📊'),
                 duration: Duration(seconds: 3),
               ),
             );
@@ -2763,7 +2764,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+              content: AppText(
                 'تم حفظ الملف بنجاح ولكن تعذر فتحه تلقائياً: ${result.message}',
               ),
             ),
@@ -2773,7 +2774,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('تم تصدير وفتح ملف النتائج بنجاح! 📊'),
+              content: AppText('تم تصدير وفتح ملف النتائج بنجاح! 📊'),
             ),
           );
         }
@@ -2782,7 +2783,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('فشل تصدير الاستطلاع: $e')));
+        ).showSnackBar(SnackBar(content: AppText('فشل تصدير الاستطلاع: $e')));
       }
     }
   }
@@ -2797,7 +2798,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (_isReadOnlyConversation(conversation)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_readOnlyBannerText(conversation))),
+          SnackBar(content: AppText(_readOnlyBannerText(conversation))),
         );
       }
       return;
@@ -2829,7 +2830,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (base64Png == null || base64Png.isEmpty) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تعذر التقاط لقطة الشاشة.')),
+              const SnackBar(content: AppText('تعذر التقاط لقطة الشاشة.')),
             );
           }
           return;
@@ -2860,7 +2861,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
+              content: AppText(
                 'تعذر التقاط لقطة الشاشة. أعد فتح التطبيق بالكامل لو كان محدثًا للتو.',
               ),
             ),
@@ -2909,7 +2910,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر التقاط لقطة الشاشة: $error')),
+        SnackBar(content: AppText('تعذر التقاط لقطة الشاشة: $error')),
       );
     }
   }
@@ -2938,7 +2939,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
+            content: AppText(
               'ميزة لقطة الشاشة تحتاج إعادة تشغيل كاملة للتطبيق بعد التحديث.',
             ),
           ),
@@ -3009,12 +3010,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  const AppText(
                     'اختَر البرنامج المطلوب تصويره',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  AppText(
                     'اضغط على البرنامج وسيتم إرسال لقطة الشاشة مباشرة.',
                     style: TextStyle(
                       fontSize: 12,
@@ -3053,7 +3054,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             return ListTile(
                               dense: true,
                               leading: _buildWindowIcon(window, isDark: isDark),
-                              title: Text(
+                              title: AppText(
                                 window.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3062,7 +3063,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              subtitle: Text(
+                              subtitle: AppText(
                                 subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3091,7 +3092,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                   ),
                 ],
@@ -3168,7 +3169,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('لا توجد رسالة متاحة لإضافة رياكت عليها.'),
+          content: AppText('لا توجد رسالة متاحة لإضافة رياكت عليها.'),
         ),
       );
       return;
@@ -3203,7 +3204,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (usableFiles.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر قراءة الملفات من المتصفح.')),
+          const SnackBar(content: AppText('تعذر قراءة الملفات من المتصفح.')),
         );
       }
       return;
@@ -3269,7 +3270,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           skippedCount == 0
               ? (isImageBatch
                     ? 'تم إرسال $sentCount صورة.'
@@ -3297,7 +3298,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (isChatAttachmentExtensionBlocked(sendPath)) {
       if (showFailureSnackbar && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(kChatBlockedAttachmentUserMessage)),
+          const SnackBar(content: AppText(kChatBlockedAttachmentUserMessage)),
         );
       }
       return false;
@@ -3361,7 +3362,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       onError: (errMsg) {
         if (showFailureSnackbar && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errMsg)),
+            SnackBar(content: AppText(errMsg)),
           );
         }
       },
@@ -3389,7 +3390,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('إرسال ${paths.length} ملفات'),
+          title: AppText('إرسال ${paths.length} ملفات'),
           content: SizedBox(
             width: 520,
             child: SingleChildScrollView(
@@ -3397,7 +3398,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (imagePaths.isNotEmpty) ...[
-                    const Text(
+                    const AppText(
                       'معاينة الصور',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
@@ -3421,7 +3422,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  const Text(
+                  const AppText(
                     'الملفات المحددة',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -3431,7 +3432,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                       .map(
                         (path) => Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
+                          child: AppText(
                             '• ${p.windows.basename(path)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -3439,12 +3440,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         ),
                       ),
                   if (paths.length > 10)
-                    Text('... و ${paths.length - 10} ملف إضافي'),
+                    AppText('... و ${paths.length - 10} ملف إضافي'),
                   const SizedBox(height: 12),
                   CheckboxListTile(
                     value: restrictForwardAndDownload,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('منع إعادة التوجيه والتحميل'),
+                    title: const AppText('منع إعادة التوجيه والتحميل'),
                     onChanged: (value) => setDialogState(() {
                       restrictForwardAndDownload = value == true;
                     }),
@@ -3456,12 +3457,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () =>
                   Navigator.of(context).pop(restrictForwardAndDownload),
-              child: const Text('إرسال'),
+              child: const AppText('إرسال'),
             ),
           ],
         ),
@@ -3479,7 +3480,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (!success && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             buildDownloadActionSnackBar(
-              content: const Text(
+              content: const AppText(
                 'تعذر فتح الملف مباشرة. يمكنك نقله أو حفظه في مجلد آخر.',
               ),
               actionLabel: 'نقل / حفظ في...',
@@ -3508,7 +3509,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (!openedByFallback && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           buildDownloadActionSnackBar(
-            content: Text(
+            content: AppText(
               openResult.type == ResultType.noAppToOpen
                   ? 'تم حفظ الملف، ولكن لا يوجد برنامج مثبت لفتحه (${p.extension(localPath)}).'
                   : 'تم حفظ الملف. تعذر فتحه تلقائيًا: ${openResult.message}',
@@ -3525,7 +3526,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (!message.attachmentDownloadAllowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('غير مسموح بحفظ هذا المرفق.')),
+          const SnackBar(content: AppText('غير مسموح بحفظ هذا المرفق.')),
         );
       }
       return;
@@ -3579,7 +3580,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         'تم نقل وحفظ $fileName بنجاح',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3595,7 +3596,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           onError: (errMsg) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(errMsg)),
+              SnackBar(content: AppText(errMsg)),
             );
           },
         ),
@@ -3604,7 +3605,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             error.toString().trim().isEmpty
                 ? 'تعذر حفظ الملف حاليًا'
                 : error.toString(),
@@ -3633,7 +3634,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
+          content: AppText('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
         ),
       );
       return;
@@ -3647,7 +3648,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           if (kIsWeb && !web_bridge.isElectron()) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: AppText(
                   'تم تنزيل ${message.fileName ?? 'المرفق'} من المتصفح.',
                 ),
               ),
@@ -3667,7 +3668,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'تم حفظ $fileName في مجلد الملفات بنجاح',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3683,7 +3684,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         onError: (errMsg) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errMsg)),
+            SnackBar(content: AppText(errMsg)),
           );
         },
       );
@@ -3692,7 +3693,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (!message.attachmentDownloadAllowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('غير مسموح بحفظ هذا المرفق.')),
+          const SnackBar(content: AppText('غير مسموح بحفظ هذا المرفق.')),
         );
       }
       return;
@@ -3730,7 +3731,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تمت إضافة الملصق إلى مكتبة ملصقاتك بنجاح! ⭐'),
+            content: AppText('تمت إضافة الملصق إلى مكتبة ملصقاتك بنجاح! ⭐'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -3738,7 +3739,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر حفظ الملصق حاليًا.')),
+          const SnackBar(content: AppText('تعذر حفظ الملصق حاليًا.')),
         );
       }
     }
@@ -3762,7 +3763,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (!message.attachmentDownloadAllowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('هذا الملف للعرض فقط داخل الشات.')),
+          const SnackBar(content: AppText('هذا الملف للعرض فقط داخل الشات.')),
         );
       }
       return;
@@ -3788,7 +3789,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'تم حفظ $fileName في مجلد الملفات وفتحه بنجاح',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3805,7 +3806,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('تعذر فتح الملف: $errMsg'),
+              content: AppText('تعذر فتح الملف: $errMsg'),
             ),
           );
         },
@@ -3817,7 +3818,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('هذا النوع من الملفات غير قابل للطباعة.'),
+            content: AppText('هذا النوع من الملفات غير قابل للطباعة.'),
           ),
         );
       }
@@ -3826,7 +3827,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     if (!message.attachmentDownloadAllowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('المرسل منع طباعة هذا المرفق.')),
+          const SnackBar(content: AppText('المرسل منع طباعة هذا المرفق.')),
         );
       }
       return;
@@ -3860,7 +3861,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 children: [
                   Icon(Icons.print_rounded, color: Color(0xFF007AFF), size: 24),
                   SizedBox(width: 10),
-                  Text('طباعة المرفق', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+                  AppText('طباعة المرفق', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                 ],
               ),
               content: SizedBox(
@@ -3890,14 +3891,14 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   message.fileName ?? 'مرفق',
                                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 if (message.fileSize != null && message.fileSize! > 0)
-                                  Text(
+                                  AppText(
                                     formatFileSize(message.fileSize!),
                                     style: TextStyle(
                                       fontSize: 11,
@@ -3911,7 +3912,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text('اختر الطابعة:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    const AppText('اختر الطابعة:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 8),
                     Container(
                       constraints: const BoxConstraints(maxHeight: 200),
@@ -3925,17 +3926,17 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                           RadioListTile<String?>(
                             value: null,
                             groupValue: selectedPrinter,
-                            title: const Text('طابعة النظام الافتراضية / نافذة الطباعة', style: TextStyle(fontSize: 13)),
-                            subtitle: const Text('فتح نافذة إعدادات الطابعة للطباعة', style: TextStyle(fontSize: 11)),
+                            title: const AppText('طابعة النظام الافتراضية / نافذة الطباعة', style: TextStyle(fontSize: 13)),
+                            subtitle: const AppText('فتح نافذة إعدادات الطابعة للطباعة', style: TextStyle(fontSize: 11)),
                             onChanged: (val) => setDialogState(() => selectedPrinter = val),
                           ),
                           ...catalog.printers.map(
                             (printer) => RadioListTile<String?>(
                               value: printer,
                               groupValue: selectedPrinter,
-                              title: Text(printer, style: const TextStyle(fontSize: 13)),
+                              title: AppText(printer, style: const TextStyle(fontSize: 13)),
                               subtitle: printer == catalog.defaultPrinter
-                                  ? const Text('طابعة النظام الافتراضية', style: TextStyle(fontSize: 11, color: Color(0xFF007AFF)))
+                                  ? const AppText('طابعة النظام الافتراضية', style: TextStyle(fontSize: 11, color: Color(0xFF007AFF)))
                                   : null,
                               onChanged: (val) => setDialogState(() => selectedPrinter = val),
                             ),
@@ -3949,12 +3950,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(false),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 FilledButton.icon(
                   onPressed: () => Navigator.of(dialogCtx).pop(true),
                   icon: const Icon(Icons.print_rounded, size: 18),
-                  label: const Text('طباعة'),
+                  label: const AppText('طباعة'),
                 ),
               ],
             );
@@ -3987,7 +3988,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(result.message)));
+    ).showSnackBar(SnackBar(content: AppText(result.message)));
   }
 
   Future<void> _showElectronAttachmentPrintDialog(ChatMessage message) async {
@@ -3997,7 +3998,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (!message.isPdfMessage && !message.isImageMessage) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('اختار الطابعة من قائمة الطباعة في البرنامج اللي هيفتح الملف.'),
+            content: AppText('اختار الطابعة من قائمة الطباعة في البرنامج اللي هيفتح الملف.'),
           ),
         );
         await _openAttachment(message);
@@ -4006,7 +4007,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
 
       final messenger = ScaffoldMessenger.of(context);
       messenger.showSnackBar(
-        const SnackBar(content: Text('جارٍ تجهيز المرفق للطباعة…')),
+        const SnackBar(content: AppText('جارٍ تجهيز المرفق للطباعة…')),
       );
       final bytes = await ref.read(chatRepositoryProvider).fetchAttachmentBytes(message);
       if (!mounted) return;
@@ -4026,7 +4027,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       };
       if (feedback != null) {
         messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(SnackBar(content: Text(feedback)));
+        messenger.showSnackBar(SnackBar(content: AppText(feedback)));
       }
     } catch (error) {
       if (!mounted) return;
@@ -4037,7 +4038,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       };
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('تعذّر طباعة المرفق. $reason')));
+        ..showSnackBar(SnackBar(content: AppText('تعذّر طباعة المرفق. $reason')));
     } finally {
       _printingAttachmentIds.remove(message.id);
     }
@@ -4056,23 +4057,23 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         : await showDialog<String>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('حذف الرسالة'),
-              content: Text(canDeleteForEveryone
+              title: const AppText('حذف الرسالة'),
+              content: AppText(canDeleteForEveryone
                   ? 'اختَر تحذف الرسالة من عندك فقط أو من عند الجميع.'
                   : 'هتتمسح الرسالة من عندك فقط، وهتفضل عند باقي المشاركين.'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 if (canDeleteForEveryone)
                   TextButton(
                     onPressed: () => Navigator.pop(dialogContext, 'global'),
-                    child: const Text('حذف للجميع'),
+                    child: const AppText('حذف للجميع'),
                   ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, 'self'),
-                  child: const Text('حذف عندي فقط'),
+                  child: const AppText('حذف عندي فقط'),
                 ),
               ],
             ),
@@ -4083,7 +4084,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
+        content: AppText('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
       ));
     }
   }
@@ -4297,13 +4298,13 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               'معرض المحادثة',
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               'استعراض الصور والملفات المشتركة في شاشة مستقلة.',
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
@@ -4354,7 +4355,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   child: TabBarView(
                     children: [
                       sharedImages.isEmpty
-                          ? const Center(child: Text('لا توجد صور مشتركة بعد'))
+                          ? const Center(child: AppText('لا توجد صور مشتركة بعد'))
                           : GridView.builder(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                               gridDelegate:
@@ -4485,7 +4486,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                 borderRadius:
                                                     BorderRadius.circular(999),
                                               ),
-                                              child: Text(
+                                              child: AppText(
                                                 DateFormat('dd/MM/yyyy').format(
                                                   message.createdAt.toLocal(),
                                                 ),
@@ -4506,7 +4507,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             ),
                       sharedFiles.isEmpty
                           ? const Center(
-                              child: Text('لا توجد ملفات مشتركة بعد'),
+                              child: AppText('لا توجد ملفات مشتركة بعد'),
                             )
                           : ListView.separated(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -4531,8 +4532,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                       color: const Color(0xFF19A974),
                                     ),
                                   ),
-                                  title: Text(message.fileName ?? 'مرفق'),
-                                  subtitle: Text(
+                                  title: AppText(message.fileName ?? 'مرفق'),
+                                  subtitle: AppText(
                                     DateFormat(
                                       'dd/MM/yyyy • HH:mm',
                                     ).format(message.createdAt.toLocal()),
@@ -4932,7 +4933,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              const AppText(
                                 'رسالة مثبتة',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -4941,7 +4942,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(liveConversation.pinnedMessage!.content),
+                              AppText(liveConversation.pinnedMessage!.content),
                             ],
                           ),
                         ),
@@ -4978,7 +4979,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                               ),
                         child: Row(
                           children: [
-                            Text(
+                            AppText(
                               'اختر محادثة الهدف لإعادة التوجيه أو ألغِ التحديد.',
                               style: TextStyle(
                                 color: isDark
@@ -5029,12 +5030,12 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   skipLoadingOnReload: true,
                   skipLoadingOnRefresh: true,
                   loading: () => const _DesktopChatMessagesLoadingSkeleton(),
-                  error: (error, _) => Center(child: Text(error.toString())),
+                  error: (error, _) => Center(child: AppText(error.toString())),
                   data: (state) {
                     if (filteredMessages.isEmpty &&
                         _searchController.text.isNotEmpty) {
                       return Center(
-                        child: Text(
+                        child: AppText(
                           'لا توجد رسائل مطابقة',
                           style: TextStyle(
                             color: isDark
@@ -5224,7 +5225,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                       : Colors.grey.shade300,
                                                 ),
                                               ),
-                                              child: Text(
+                                              child: AppText(
                                                 _formatDateDivider(
                                                   messageLocalDate,
                                                 ),
@@ -5349,7 +5350,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                           context,
                                         ).showSnackBar(
                                           const SnackBar(
-                                            content: Text('تم نسخ الرسالة'),
+                                            content: AppText('تم نسخ الرسالة'),
                                           ),
                                         );
                                       },
@@ -5481,7 +5482,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                                if (mounted) {
                                                  ScaffoldMessenger.of(context).showSnackBar(
                                                    const SnackBar(
-                                                     content: Text('تم إلغاء رفع الملف.'),
+                                                     content: AppText('تم إلغاء رفع الملف.'),
                                                      duration: Duration(seconds: 2),
                                                    ),
                                                  );
@@ -5514,7 +5515,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                                   ignoring: !showButton,
                                   child: Badge(
                                     isLabelVisible: _unreadBelowCount > 0,
-                                    label: Text('$_unreadBelowCount'),
+                                    label: AppText('$_unreadBelowCount'),
                                     child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
@@ -5579,7 +5580,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
-                            child: Text(
+                            child: AppText(
                               _typingUsers.length == 1
                                   ? '${_typingUsers.first} يكتب...'
                                   : '${_typingUsers.length} أعضاء يكتبون...',
@@ -5621,7 +5622,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           _readOnlyBannerText(liveConversation),
                           style: TextStyle(
                             fontSize: 13,
@@ -5724,7 +5725,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             context,
                           ).colorScheme.primaryContainer,
                         ),
-                        title: Text(
+                        title: AppText(
                           user.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -5733,7 +5734,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                             fontSize: 13,
                           ),
                         ),
-                        subtitle: Text(
+                        subtitle: AppText(
                           '@${user.username}',
                           maxLines: 1,
                           style: const TextStyle(fontSize: 11),
@@ -5802,7 +5803,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                           color: Color(0xFF3390EC),
                         ),
                         const SizedBox(height: 12),
-                        Text(
+                        AppText(
                           'أفلت الملفات هنا للإرسال',
                           style: TextStyle(
                             fontSize: 18,
@@ -5937,7 +5938,7 @@ class _ChatHeader extends StatelessWidget {
                     Tooltip(
                       message: headerTooltip,
                       waitDuration: const Duration(milliseconds: 250),
-                      child: Text(
+                      child: AppText(
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -5949,7 +5950,7 @@ class _ChatHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
+                    AppText(
                       (peer?.jobTitle.trim().isNotEmpty == true)
                           ? '${peer!.jobTitle.trim()} • $statusText'
                           : statusText,
@@ -6166,7 +6167,7 @@ class _SearchBar extends StatelessWidget {
                 color: appearance.accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
+              child: AppText(
                 totalMatches == 0
                     ? '0 نتيجة'
                     : '$activeMatchIndex / $totalMatches',
@@ -6254,7 +6255,7 @@ class _ComposerBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   isEditing ? 'تعديل الرسالة' : 'رد على',
                   style: TextStyle(
                     fontSize: 12,
@@ -6263,7 +6264,7 @@ class _ComposerBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -6307,7 +6308,7 @@ class _GalleryCountChip extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
@@ -6413,7 +6414,7 @@ class _TelegramEmptyMessages extends StatelessWidget {
               : Colors.black.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(18),
         ),
-        child: Text(
+        child: AppText(
           'لا توجد رسائل بعد.\nابدأ المحادثة الآن!',
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -6452,7 +6453,7 @@ class _TgOutlinedButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF3390EC).withValues(alpha: 0.08),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: const TextStyle(
             fontSize: 13,
@@ -6571,7 +6572,7 @@ class _FullscreenImageViewerState extends State<_FullscreenImageViewer> {
                        color: Colors.black54,
                        borderRadius: BorderRadius.circular(16)
                      ),
-                     child: Text(
+                     child: AppText(
                        '${_currentIndex + 1} / ${widget.images.length}',
                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)
                      ),

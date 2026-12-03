@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 
@@ -42,7 +43,7 @@ class _ServerSettingsDialogState extends ConsumerState<ServerSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('إعدادات السيرفر'),
+      title: const AppText('إعدادات السيرفر'),
       content: TextField(
         controller: _urlController,
         decoration: const InputDecoration(
@@ -54,11 +55,11 @@ class _ServerSettingsDialogState extends ConsumerState<ServerSettingsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         ElevatedButton(
           onPressed: _save,
-          child: const Text('حفظ'),
+          child: const AppText('حفظ'),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 class ChatPollBubble extends StatefulWidget {
   final Map<String, dynamic> poll;
@@ -144,7 +145,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                       size: 14,
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    AppText(
                       isChecklist
                           ? 'قائمة مهام'
                           : (isAnonymous ? 'استطلاع سري' : 'استطلاع رأي'),
@@ -169,7 +170,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                         : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
+                  child: AppText(
                     '$completedTasksCount من $totalTasksCount مكتملة',
                     style: TextStyle(
                       color: isAllTasksCompleted
@@ -187,7 +188,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                     color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
+                  child: AppText(
                     isMultipleChoice ? 'خيارات متعددة' : 'خيار واحد',
                     style: TextStyle(
                       color: subTextColor,
@@ -223,7 +224,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                         ),
                       ),
                       const SizedBox(width: 5),
-                      Text(
+                      AppText(
                         isClosed ? 'مغلق' : 'نشط',
                         style: TextStyle(
                           color: isClosed ? const Color(0xFFEA580C) : const Color(0xFF16A34A),
@@ -240,7 +241,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
           const SizedBox(height: 10),
 
           // Title / Question
-          Text(
+          AppText(
             question,
             style: TextStyle(
               color: textColor,
@@ -414,7 +415,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
+                                    AppText(
                                       optText,
                                       style: TextStyle(
                                         color: isTaskDone
@@ -442,7 +443,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                                             color: isDark ? const Color(0xFF34D399) : const Color(0xFF059669),
                                           ),
                                           const SizedBox(width: 4),
-                                          Text(
+                                          AppText(
                                             isMyVote
                                                 ? (voterIds.length > 1
                                                     ? 'أنجزتها أنت و${voterIds.length - 1} آخرين'
@@ -470,7 +471,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
+                                    AppText(
                                       '${(percentage * 100).toStringAsFixed(0)}%',
                                       style: TextStyle(
                                         color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
@@ -479,7 +480,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                                       ),
                                     ),
                                     if (!isAnonymous && count > 0)
-                                      Text(
+                                      AppText(
                                         '$count ${count == 1 ? "صوت" : "أصوات"}',
                                         style: TextStyle(
                                           color: subTextColor,
@@ -524,7 +525,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                     color: Color(0xFF10B981),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     'اكتملت جميع مهام القائمة بنجاح! 🎉',
                     style: TextStyle(
                       color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
@@ -539,7 +540,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                AppText(
                   isChecklist
                       ? (completedTasksCount == 0
                           ? 'اضغط على أي مهمة لتحديد إنجازها'
@@ -587,7 +588,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                                     ? const Color(0xFF10B981)
                                     : const Color(0xFFEA580C),
                               ),
-                        label: Text(
+                        label: AppText(
                           isClosed ? 'إعادة فتح التصويت' : 'إغلاق التصويت',
                           style: TextStyle(
                             color: isClosed
@@ -616,7 +617,7 @@ class _ChatPollBubbleState extends State<ChatPollBubble>
                           size: 15,
                           color: primaryAccent,
                         ),
-                        label: Text(
+                        label: AppText(
                           'تصدير النتائج',
                           style: TextStyle(
                             color: primaryAccent,

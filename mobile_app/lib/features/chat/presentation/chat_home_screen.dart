@@ -4,6 +4,7 @@ import '../../workspace/presentation/workspace_home_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../files/presentation/pending_uploads_screen.dart';
@@ -251,7 +252,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
           text.contains('غير موجود');
       if (notFound && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تنفيذ العملية بالفعل')),
+          const SnackBar(content: AppText('تم تنفيذ العملية بالفعل')),
         );
         return;
       }
@@ -260,7 +261,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -274,7 +275,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تم إلغاء كتم الإشعارات'),
+            content: AppText('تم إلغاء كتم الإشعارات'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -300,7 +301,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تم كتم إشعارات المحادثة'),
+            content: AppText('تم كتم إشعارات المحادثة'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -327,17 +328,17 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                 Icons.delete_outline_rounded,
                 color: Color(0xFFB91C1C),
               ),
-              title: Text(
+              title: AppText(
                 context.tr('حذف المحادثة من قائمتي'),
                 style: TextStyle(color: Color(0xFFB91C1C)),
               ),
-              subtitle: Text(context.tr('إزالة المحادثة ورسائلها من حسابك فقط')),
+              subtitle: AppText(context.tr('إزالة المحادثة ورسائلها من حسابك فقط')),
               onTap: () => Navigator.of(context).pop('self'),
             ),
             ListTile(
               leading: const Icon(Icons.layers_clear_outlined),
-              title: Text(context.tr('مسح الرسائل عندي فقط')),
-              subtitle: Text(
+              title: AppText(context.tr('مسح الرسائل عندي فقط')),
+              subtitle: AppText(
                 context.tr('تظل المحادثة في القائمة لكن بدون الرسائل القديمة'),
               ),
               onTap: () => Navigator.of(context).pop('clear'),
@@ -345,7 +346,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             if (conversation.type != 'direct')
               ListTile(
                 leading: const Icon(Icons.logout_rounded),
-                title: Text(context.tr('مغادرة المجموعة')),
+                title: AppText(context.tr('مغادرة المجموعة')),
                 onTap: () => Navigator.of(context).pop('leave'),
               ),
             if (canDeleteForEveryone)
@@ -354,11 +355,11 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                   Icons.delete_forever_rounded,
                   color: Color(0xFFB91C1C),
                 ),
-                title: Text(
+                title: AppText(
                   context.tr('حذف نهائي للجميع'),
                   style: TextStyle(color: Color(0xFFB91C1C)),
                 ),
-                subtitle: Text(
+                subtitle: AppText(
                   context.tr('سيتم حذف كل الرسائل والمحادثة نهائيًا من كل الأطراف'),
                 ),
                 onTap: () => Navigator.of(context).pop('global'),
@@ -377,19 +378,19 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         final confirm = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(context.tr('حذف المحادثة')),
-            content: Text(context.tr('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟')),
+            title: AppText(context.tr('حذف المحادثة')),
+            content: AppText(context.tr('هل أنت متأكد من حذف هذه المحادثة من قائمتك؟')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.tr('إلغاء')),
+                child: AppText(context.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFB91C1C),
                 ),
-                child: Text(context.tr('حذف')),
+                child: AppText(context.tr('حذف')),
               ),
             ],
           ),
@@ -400,7 +401,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             .deleteConversation(conversation.id);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.tr('تم حذف المحادثة من قائمتك'))),
+            SnackBar(content: AppText(context.tr('تم حذف المحادثة من قائمتك'))),
           );
         }
         return;
@@ -413,7 +414,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(
-            SnackBar(content: Text(context.tr('تم مسح الرسائل بنجاح'))),
+            SnackBar(content: AppText(context.tr('تم مسح الرسائل بنجاح'))),
           );
         }
         return;
@@ -426,7 +427,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(
-            SnackBar(content: Text(context.tr('تمت مغادرة المجموعة'))),
+            SnackBar(content: AppText(context.tr('تمت مغادرة المجموعة'))),
           );
         }
         return;
@@ -435,12 +436,12 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         final shouldDeleteGlobal = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(
+            title: AppText(
               conversation.type == 'direct'
                   ? context.tr('تأكيد الحذف النهائي للطرفين')
                   : context.tr('تأكيد الحذف النهائي للجميع'),
             ),
-            content: Text(
+            content: AppText(
               conversation.type == 'direct'
                   ? context.tr('سيتم حذف المحادثة ورسائلها نهائيًا عندك وعند الطرف الآخر.')
                   : context.tr('سيتم حذف المحادثة ورسائلها نهائيًا للجميع.'),
@@ -448,14 +449,14 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.tr('إلغاء')),
+                child: AppText(context.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFB91C1C),
                 ),
-                child: Text(context.tr('حذف نهائي')),
+                child: AppText(context.tr('حذف نهائي')),
               ),
             ],
           ),
@@ -468,7 +469,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             .deleteConversation(conversation.id, deleteForEveryone: true);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.tr('تم الحذف النهائي بنجاح'))),
+            SnackBar(content: AppText(context.tr('تم الحذف النهائي بنجاح'))),
           );
         }
       }
@@ -478,7 +479,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -544,7 +545,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح الرسائل المحفوظة: $e')),
+          SnackBar(content: AppText('تعذر فتح الرسائل المحفوظة: $e')),
         );
       }
     }
@@ -675,16 +676,16 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(context.tr('تسجيل الخروج')),
-            content: Text(context.tr('هل تريد تسجيل الخروج من التطبيق الآن؟')),
+            title: AppText(context.tr('تسجيل الخروج')),
+            content: AppText(context.tr('هل تريد تسجيل الخروج من التطبيق الآن؟')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.tr('إلغاء')),
+                child: AppText(context.tr('إلغاء')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(context.tr('تسجيل الخروج')),
+                child: AppText(context.tr('تسجيل الخروج')),
               ),
             ],
           ),
@@ -772,7 +773,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         switch (_selectedNavIndex) {
                           0 => 'المحادثات',
                           1 => 'دليل الموظفين',
@@ -784,7 +785,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                         ),
                       ),
                       if (statusText != null)
-                        Text(
+                        AppText(
                           statusText,
                           style: TextStyle(
                             fontSize: 11,
@@ -920,7 +921,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                     ).colorScheme.outline,
                                   ),
                                   const SizedBox(height: 12),
-                                  Text(
+                                  AppText(
                                     'تعذر تحميل المحادثات',
                                     style: Theme.of(
                                       context,
@@ -935,7 +936,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                         )
                                         .refresh(),
                                     icon: const Icon(Icons.refresh_rounded),
-                                    label: const Text('إعادة المحاولة'),
+                                    label: const AppText('إعادة المحاولة'),
                                   ),
                                 ],
                               ),
@@ -1300,7 +1301,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                                       .mark_chat_unread_outlined,
                                                   size: 16,
                                                 ),
-                                                label: Text(
+                                                label: AppText(
                                                   overview.totalUnread == 0
                                                       ? 'كل الرسائل مقروءة'
                                                       : '${overview.totalUnread} رسالة غير مقروءة',
@@ -1321,7 +1322,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                                 CheckedPopupMenuItem(
                                                   value: order,
                                                   checked: order == _inboxOrder,
-                                                  child: Text(order.label),
+                                                  child: AppText(order.label),
                                                 ),
                                             ],
                                             onSelected: (order) {
@@ -1735,7 +1736,7 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                                 children: [
                                   Badge(
                                     isLabelVisible: items[index].badgeCount > 0,
-                                    label: Text(items[index].badgeCount > 99 ? '99+' : '${items[index].badgeCount}'),
+                                    label: AppText(items[index].badgeCount > 99 ? '99+' : '${items[index].badgeCount}'),
                                     child: AnimatedSwitcher(
                                       duration: duration,
                                       transitionBuilder: (child, animation) => FadeTransition(
@@ -1754,7 +1755,7 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  AppText(
                                     context.tr(items[index].label),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -1817,7 +1818,7 @@ class _HomeSectionHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
@@ -1825,7 +1826,7 @@ class _HomeSectionHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             subtitle,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: isDark
@@ -1881,7 +1882,7 @@ class _InlineEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            AppText(
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -1960,13 +1961,13 @@ class _DepartmentDirectorySection extends StatelessWidget {
                 backgroundColor: accent.withValues(alpha: 0.12),
                 child: Icon(icon, color: accent),
               ),
-              title: Text(
+              title: AppText(
                 title,
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
-              subtitle: Text('$subtitle • ${users.length} شخص'),
+              subtitle: AppText('$subtitle • ${users.length} شخص'),
               children: [
                 for (final user in users)
                   Padding(
@@ -2042,7 +2043,7 @@ class _DirectoryUserTile extends StatelessWidget {
                       radius: 22,
                       backgroundColor: accent.withValues(alpha: 0.14),
                       avatarUrl: user.avatarUrl,
-                      fallback: Text(
+                      fallback: AppText(
                         _avatarLabel(user.displayName),
                         style: TextStyle(
                           color: accent,
@@ -2073,7 +2074,7 @@ class _DirectoryUserTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         user.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2082,7 +2083,7 @@ class _DirectoryUserTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         '@${user.username} • ${_presenceText(user)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2105,7 +2106,7 @@ class _DirectoryUserTile extends StatelessWidget {
                         : colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(
+                  child: AppText(
                     hasConversation ? 'فتح' : 'ابدأ شات',
                     style: TextStyle(
                       fontSize: 11,
@@ -2342,7 +2343,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                     ? Icons.push_pin_rounded
                     : Icons.push_pin_outlined,
               ),
-              title: Text(
+              title: AppText(
                 widget.conversation.isPinned ? 'إلغاء التثبيت' : 'تثبيت المحادثة',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
@@ -2366,7 +2367,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                     ? Icons.volume_off_rounded
                     : Icons.volume_up_outlined,
               ),
-              title: Text(
+              title: AppText(
                 widget.conversation.isEffectivelyMuted
                     ? 'إلغاء كتم الصوت'
                     : 'كتم المحادثة...',
@@ -2395,7 +2396,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                     ? const Color(0xFFFFB020)
                     : null,
               ),
-              title: Text(
+              title: AppText(
                 widget.conversation.isFavorite
                     ? 'إزالة من المفضلة'
                     : 'إضافة إلى المفضلة',
@@ -2420,12 +2421,12 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                 Icons.folder_outlined,
                 color: Color(0xFF007AFF),
               ),
-              title: Text(
+              title: AppText(
                 inFolders.isNotEmpty ? 'إدارة المجلدات' : 'نقل إلى مجلد...',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: inFolders.isNotEmpty
-                  ? Text(
+                  ? AppText(
                       'في: ${inFolders.map((f) => f.name).join('، ')}',
                       style: const TextStyle(fontSize: 12),
                     )
@@ -2446,7 +2447,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-              title: const Text(
+              title: const AppText(
                 'مسح/مغادرة',
                 style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
               ),
@@ -2487,7 +2488,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      const AppText(
                         'اختر مجلداً للمحادثة',
                         style: TextStyle(
                           fontSize: 18,
@@ -2506,7 +2507,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                     child: Center(
-                      child: Text(
+                      child: AppText(
                         'لا توجد مجلدات حالياً.\nيمكنك إنشاء مجلد جديد من القائمة أو زر (+).',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey),
@@ -2530,7 +2531,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                           color: Color(0xFF007AFF),
                         ),
                       ),
-                      title: Text(
+                      title: AppText(
                         folder.name,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
@@ -2643,7 +2644,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                   radius: 22,
                   backgroundColor: accent.withValues(alpha: 0.14),
                   avatarUrl: (widget.conversation.type == 'direct' ? peer?.avatarUrl : widget.conversation.avatarUrl) ?? widget.conversation.avatarUrl ?? peer?.avatarUrl,
-                  fallback: Text(
+                  fallback: AppText(
                     peer != null
                         ? _avatarLabel(peer.displayName)
                         : _avatarLabel(title),
@@ -2660,7 +2661,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
@@ -2669,7 +2670,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
+                    AppText(
                       preview,
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
@@ -2765,7 +2766,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                       radius: 26,
                       backgroundColor: accent.withValues(alpha: 0.14),
                       avatarUrl: (widget.conversation.type == 'direct' ? peer?.avatarUrl : widget.conversation.avatarUrl) ?? widget.conversation.avatarUrl ?? peer?.avatarUrl,
-                      fallback: Text(
+                      fallback: AppText(
                         peer != null
                             ? _avatarLabel(peer.displayName)
                             : _avatarLabel(title),
@@ -2805,7 +2806,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2842,7 +2843,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                           ),
                         ],
                         const SizedBox(width: 8),
-                        Text(
+                        AppText(
                           widget.conversation.lastMessage?.createdAt != null
                               ? formatEgyptTime(
                                   widget.conversation.lastMessage!.createdAt!,
@@ -2871,7 +2872,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                           const SizedBox(width: 4),
                         ],
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             preview,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -2905,7 +2906,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             alignment: Alignment.center,
-                            child: Text(
+                            child: AppText(
                               "${widget.conversation.unreadCount}",
                               style: const TextStyle(
                                 color: Colors.white,
@@ -3004,11 +3005,11 @@ class _HeaderMoreButton extends ConsumerWidget {
             Icon(icon, size: 20, color: color ?? colors.onSurfaceVariant),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(label, style: TextStyle(color: foreground)),
+              child: AppText(label, style: TextStyle(color: foreground)),
             ),
             if (count != null && count > 0) ...[
               const SizedBox(width: 8),
-              Text('$count', style: TextStyle(color: appearance.accent)),
+              AppText('$count', style: TextStyle(color: appearance.accent)),
             ],
           ],
         ),
@@ -3070,7 +3071,7 @@ class _HeaderMoreButton extends ConsumerWidget {
         child: Center(
           child: Badge(
             isLabelVisible: pendingDownloads > 0,
-            label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
+            label: AppText(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
             child: Icon(Icons.more_horiz_rounded, color: appearance.accent),
           ),
         ),
@@ -3136,7 +3137,7 @@ class _ChatWorkspaceDrawer extends StatelessWidget {
                       isDark ? 0.2 : 0.1,
                     ),
                     avatarUrl: user?.avatarUrl,
-                    fallback: Text(
+                    fallback: AppText(
                       _avatarLabel(displayName),
                       style: TextStyle(
                         color: appearance.accent,
@@ -3150,7 +3151,7 @@ class _ChatWorkspaceDrawer extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -3162,7 +3163,7 @@ class _ChatWorkspaceDrawer extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           'مساحة العمل',
                           style: TextStyle(
                             fontSize: 14,
@@ -3313,7 +3314,7 @@ class _ChatWorkspaceDrawer extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
+                      child: const AppText(
                         'تسجيل الخروج',
                         style: TextStyle(
                           color: Color(0xFFFF3B30),
@@ -3429,7 +3430,7 @@ class _DrawerTile extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
+              child: AppText(
                 context.tr(label),
                 style: TextStyle(
                   color: textColor,
@@ -3471,7 +3472,7 @@ class _MetaPill extends StatelessWidget {
         children: [
           Icon(icon, size: 13),
           const SizedBox(width: 4),
-          Text(
+          AppText(
             label,
             style: Theme.of(
               context,

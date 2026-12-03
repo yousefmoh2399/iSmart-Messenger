@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -47,7 +48,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -199,7 +200,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                             : (isDark ? Colors.white70 : const Color(0xFF6E6E73))),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     '${pill['label']}',
                     style: TextStyle(
                       fontSize: 12,
@@ -218,7 +219,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                           : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06)),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(
+                    child: AppText(
                       '${pill['count']}',
                       style: TextStyle(
                         fontSize: 10,
@@ -328,7 +329,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
       child: Row(
         children: [
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 13,
@@ -343,7 +344,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
               color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(
+            child: AppText(
               '$count',
               style: TextStyle(
                 fontSize: 10,
@@ -417,12 +418,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
               color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
             ),
             const SizedBox(height: 12),
-            const Text(
+            const AppText(
               'لا توجد نتائج بحث',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'لم يتم العثور على موظف يطابق "$query"',
               style: TextStyle(
                 color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
@@ -447,12 +448,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
               color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
             ),
             const SizedBox(height: 12),
-            const Text(
+            const AppText(
               'لا يوجد زملاء متصلون الآن',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'جميع الموظفين غير متصلين حالياً أو خاملين',
               style: TextStyle(
                 color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
@@ -477,12 +478,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
               color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
             ),
             const SizedBox(height: 14),
-            const Text(
+            const AppText(
               'دليل الموظفين فارغ',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
             ),
             const SizedBox(height: 6),
-            Text(
+            AppText(
               'حين يتم إنشاء وتفعيل حسابات الموظفين ستظهر هنا تلقائياً.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -530,7 +531,7 @@ class _AppleContactTile extends StatelessWidget {
                     radius: 22,
                     avatarUrl: user.avatarUrl,
                     backgroundColor: const Color(0xFF007AFF).withValues(alpha: isDark ? 0.2 : 0.12),
-                    fallback: Text(
+                    fallback: AppText(
                       _avatarLabel(user.displayName),
                       style: const TextStyle(
                         color: Color(0xFF007AFF),
@@ -566,7 +567,7 @@ class _AppleContactTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       user.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -580,7 +581,7 @@ class _AppleContactTile extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             user.jobTitle.isNotEmpty
                                 ? user.jobTitle
                                 : (departmentName ?? '@${user.username}'),
@@ -600,7 +601,7 @@ class _AppleContactTile extends StatelessWidget {
                               color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(
+                            child: AppText(
                               departmentName!,
                               style: TextStyle(
                                 fontSize: 10,
@@ -622,7 +623,7 @@ class _AppleContactTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     _presenceText(user),
                     style: TextStyle(
                       fontSize: 11,

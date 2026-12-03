@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -86,7 +87,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل اختيار الصورة: $e')),
+        SnackBar(content: AppText('فشل اختيار الصورة: $e')),
       );
     }
   }
@@ -163,7 +164,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل بدء المحادثة: $e'),
+            content: AppText('فشل بدء المحادثة: $e'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -186,7 +187,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل فتح الرسائل المحفوظة: $e'),
+            content: AppText('فشل فتح الرسائل المحفوظة: $e'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -199,7 +200,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى إدخال اسم المجموعة أولاً'),
+          content: AppText('يرجى إدخال اسم المجموعة أولاً'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -209,7 +210,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     if (_selectedMemberIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى تحديد عضو واحد على الأقل للمجموعة'),
+          content: AppText('يرجى تحديد عضو واحد على الأقل للمجموعة'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -250,7 +251,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل إنشاء المجموعة: $e'),
+            content: AppText('فشل إنشاء المجموعة: $e'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -262,7 +263,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     if (_departmentRoomDeptId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى اختيار القسم أولاً'),
+          content: AppText('يرجى اختيار القسم أولاً'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -297,7 +298,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل إنشاء غرفة القسم: $e'),
+            content: AppText('فشل إنشاء غرفة القسم: $e'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -310,7 +311,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى إدخال اسم قناة البث'),
+          content: AppText('يرجى إدخال اسم قناة البث'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -352,7 +353,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         setState(() => _isCreating = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل إنشاء قناة البث: $e'),
+            content: AppText('فشل إنشاء قناة البث: $e'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -531,7 +532,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           onPressed: _selectedMemberIds.isNotEmpty
               ? () => setState(() => _groupStep = 2)
               : null,
-          child: Text(
+          child: AppText(
             'التالي',
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -566,7 +567,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                     color: Colors.white,
                   ),
                 )
-              : const Text(
+              : const AppText(
                   'إنشاء',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -598,7 +599,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         );
         trailing = TextButton(
           onPressed: () => setState(() => _broadcastStep = 2),
-          child: const Text(
+          child: const AppText(
             'التالي',
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -631,7 +632,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                     color: Colors.white,
                   ),
                 )
-              : const Text(
+              : const AppText(
                   'إنشاء',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
@@ -650,7 +651,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(
                     fontSize: 17,
@@ -658,7 +659,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                 ),
                 if (subtitle.isNotEmpty)
-                  Text(
+                  AppText(
                     subtitle,
                     style: TextStyle(
                       fontSize: 12,
@@ -756,7 +757,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'المستلمون يستقبلون التوجيهات فقط ولا يمكنهم النشر. يمكنك تخطي التحديد والضغط على التالي.',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -779,7 +780,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
           child: Row(
             children: [
-              Text(
+              AppText(
                 _mode == _NewChatMode.broadcast
                     ? 'اختيار المستلمين (اختياري)'
                     : (_mode == _NewChatMode.group
@@ -798,7 +799,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
+                child: AppText(
                   '${filteredUsers.length}',
                   style: TextStyle(
                     fontSize: 11,
@@ -949,7 +950,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               allSelected
                   ? 'إلغاء تحديد كل أعضاء القسم المعروض (${deptUsers.length})'
                   : 'تحديد جميع أعضاء القسم المعروض بنقرة واحدة (${deptUsers.length})',
@@ -969,7 +970,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                 color: const Color(0xFF00A884),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
+              child: AppText(
                 allSelected ? 'إلغاء' : 'تحديد الكل',
                 style: const TextStyle(
                   color: Colors.white,
@@ -1017,7 +1018,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                       radius: 23,
                       backgroundColor: const Color(0xFF00A884),
                       avatarUrl: user.avatarUrl,
-                      fallback: Text(
+                      fallback: AppText(
                         user.displayName.isNotEmpty
                             ? user.displayName[0].toUpperCase()
                             : '?',
@@ -1051,7 +1052,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                 const SizedBox(height: 3),
                 SizedBox(
                   width: 54,
-                  child: Text(
+                  child: AppText(
                     firstName,
                     textAlign: TextAlign.center,
                     maxLines: 1,
@@ -1206,7 +1207,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         const SizedBox(height: 16),
 
         // Participants Summary
-        Text(
+        AppText(
           'الأعضاء المختارون (${selectedUsers.length})',
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
         ),
@@ -1221,12 +1222,12 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                 radius: 12,
                 backgroundColor: const Color(0xFF00A884),
                 avatarUrl: u.avatarUrl,
-                fallback: Text(
+                fallback: AppText(
                   u.displayName.isNotEmpty ? u.displayName[0] : '?',
                   style: const TextStyle(fontSize: 10, color: Colors.white),
                 ),
               ),
-              label: Text(u.displayName),
+              label: AppText(u.displayName),
               onDeleted: () => _toggleMember(u.id),
               deleteIconColor: Colors.red,
             );
@@ -1247,7 +1248,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                 )
               : const Icon(Icons.check_rounded),
-          label: const Text(
+          label: const AppText(
             'إنشاء المجموعة الآن',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
@@ -1288,7 +1289,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           items: departments.map((d) {
             return DropdownMenuItem<String>(
               value: d.id,
-              child: Text('${d.name} (${d.membersCount} موظف)'),
+              child: AppText('${d.name} (${d.membersCount} موظف)'),
             );
           }).toList(),
           onChanged: (val) => setState(() => _departmentRoomDeptId = val),
@@ -1340,7 +1341,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                 )
               : const Icon(Icons.add_rounded),
-          label: const Text(
+          label: const AppText(
             'إنشاء غرفة القسم',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
@@ -1392,7 +1393,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   count == 0
                       ? 'لم يتم تحديد أي عضو'
                       : '$count أعضاء تم اختيارهم',
@@ -1404,7 +1405,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                         : const Color(0xFF00A884),
                   ),
                 ),
-                Text(
+                AppText(
                   'انقر التالي لإكمال إنشاء المجموعة',
                   style: TextStyle(
                     fontSize: 11,
@@ -1417,7 +1418,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           FilledButton.icon(
             onPressed: count > 0 ? () => setState(() => _groupStep = 2) : null,
             icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-            label: const Text(
+            label: const AppText(
               'التالي',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
@@ -1458,7 +1459,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
       child: FilledButton.icon(
         onPressed: () => setState(() => _broadcastStep = 2),
         icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-        label: Text(
+        label: AppText(
           _selectedMemberIds.isEmpty
               ? 'التالي: بيانات القناة (بدون مستلمين)'
               : 'التالي: بيانات القناة (${_selectedMemberIds.length} مستلم)',
@@ -1505,7 +1506,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'تنبيه حول صلاحيات النشر والمشرفين:',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -1514,7 +1515,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                 ),
                 const SizedBox(height: 5),
-                Text(
+                AppText(
                   '• أنت (منشئ القناة) فقط من يملك صلاحية إرسال الرسائل والنشر لجميع الأعضاء.\n'
                   '• الزملاء المحددون في القائمة هم مستمعون ومستلمون فقط ولا يمكنهم إرسال أي رسائل داخل القناة.\n'
                   '• إذا رغبت مستقبلاً بالسماح لأي زميل بالنشر معك، يمكنك ترقيته كمشرف من إعدادات القناة.',
@@ -1678,7 +1679,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         const SizedBox(height: 16),
 
         // Recipients Summary
-        Text(
+        AppText(
           selectedUsers.isEmpty
               ? 'المستلمون: لم يتم تحديد مستلمين بعد (اختياري)'
               : 'المستلمون المحددون (${selectedUsers.length})',
@@ -1702,7 +1703,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'يمكنك إنشاء القناة الآن بمفردك وإضافة المستلمين لاحقاً في أي وقت.',
                     style: TextStyle(
                       fontSize: 12,
@@ -1723,12 +1724,12 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   radius: 12,
                   backgroundColor: const Color(0xFFF59E0B),
                   avatarUrl: u.avatarUrl,
-                  fallback: Text(
+                  fallback: AppText(
                     u.displayName.isNotEmpty ? u.displayName[0] : '?',
                     style: const TextStyle(fontSize: 10, color: Colors.white),
                   ),
                 ),
-                label: Text(u.displayName),
+                label: AppText(u.displayName),
                 onDeleted: () => _toggleMember(u.id),
                 deleteIconColor: Colors.red,
               );
@@ -1749,7 +1750,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
                   ),
                 )
               : const Icon(Icons.campaign_rounded),
-          label: Text(
+          label: AppText(
             selectedUsers.isEmpty
                 ? 'إنشاء قناة البث الآن'
                 : 'إنشاء قناة البث (${selectedUsers.length} مستلم)',
@@ -1781,7 +1782,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
             color: isDark ? Colors.white24 : Colors.black26,
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             'لا يوجد زملاء مطابقين للبحث',
             style: TextStyle(
               fontSize: 14,
@@ -1846,7 +1847,7 @@ class _ContactListItem extends StatelessWidget {
               radius: 22,
               backgroundColor: const Color(0xFF00A884),
               avatarUrl: user.avatarUrl,
-              fallback: Text(
+              fallback: AppText(
                 user.displayName.isNotEmpty
                     ? user.displayName[0].toUpperCase()
                     : '?',
@@ -1880,7 +1881,7 @@ class _ContactListItem extends StatelessWidget {
         title: Row(
           children: [
             Expanded(
-              child: Text(
+              child: AppText(
                 user.displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1900,7 +1901,7 @@ class _ContactListItem extends StatelessWidget {
                       : const Color(0xFF00A884).withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   departmentName,
                   style: const TextStyle(
                     fontSize: 10.5,
@@ -1915,7 +1916,7 @@ class _ContactListItem extends StatelessWidget {
         subtitle: Row(
           children: [
             if (user.jobTitle.isNotEmpty)
-              Text(
+              AppText(
                 user.jobTitle,
                 style: TextStyle(
                   fontSize: 12,
@@ -1923,7 +1924,7 @@ class _ContactListItem extends StatelessWidget {
                 ),
               ),
             if (user.jobTitle.isNotEmpty && user.branchCode.isNotEmpty)
-              Text(
+              AppText(
                 ' • ',
                 style: TextStyle(
                   fontSize: 12,
@@ -1931,7 +1932,7 @@ class _ContactListItem extends StatelessWidget {
                 ),
               ),
             if (user.branchCode.isNotEmpty)
-              Text(
+              AppText(
                 user.branchCode,
                 style: TextStyle(
                   fontSize: 11,
@@ -2013,11 +2014,11 @@ class _ActionTile extends StatelessWidget {
           ),
           child: Icon(icon, color: iconBg, size: 22),
         ),
-        title: Text(
+        title: AppText(
           title,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
         ),
-        subtitle: Text(
+        subtitle: AppText(
           subtitle,
           style: TextStyle(
             fontSize: 11.5,
@@ -2068,7 +2069,7 @@ class _DepartmentFilterPills extends StatelessWidget {
             child: FilterChip(
               selected: isSelected,
               showCheckmark: false,
-              label: Text(label),
+              label: AppText(label),
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,

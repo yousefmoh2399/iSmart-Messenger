@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../purchasing_providers.dart';
 
@@ -45,7 +46,7 @@ class _CreatePurchaseRequestScreenState
     if (!_formKey.currentState!.validate()) return;
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("يجب إضافة عنصر واحد على الأقل للطلب.")),
+        const SnackBar(content: AppText("يجب إضافة عنصر واحد على الأقل للطلب.")),
       );
       return;
     }
@@ -66,7 +67,7 @@ class _CreatePurchaseRequestScreenState
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("تم إنشاء طلب الشراء بنجاح!")),
+        const SnackBar(content: AppText("تم إنشاء طلب الشراء بنجاح!")),
       );
       ref.invalidate(purchaseRequestsProvider);
       Navigator.pop(context);
@@ -74,7 +75,7 @@ class _CreatePurchaseRequestScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("خطأ: $e")));
+      ).showSnackBar(SnackBar(content: AppText("خطأ: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -84,7 +85,7 @@ class _CreatePurchaseRequestScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("إنشاء طلب شراء جديد"),
+        title: const AppText("إنشاء طلب شراء جديد"),
         actions: [
           if (_isSubmitting)
             const Center(
@@ -97,7 +98,7 @@ class _CreatePurchaseRequestScreenState
             FilledButton.icon(
               onPressed: _submit,
               icon: const Icon(Icons.save),
-              label: const Text("حفظ كمسودة (Draft)"),
+              label: const AppText("حفظ كمسودة (Draft)"),
             ),
           const SizedBox(width: 16),
         ],
@@ -118,7 +119,7 @@ class _CreatePurchaseRequestScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       "المعلومات الأساسية",
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
@@ -135,45 +136,45 @@ class _CreatePurchaseRequestScreenState
                             items: const [
                               DropdownMenuItem(
                                 value: 'New Assets',
-                                child: Text('أجهزة جديدة (New Assets)'),
+                                child: AppText('أجهزة جديدة (New Assets)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Spare Parts',
-                                child: Text('قطع غيار (Spare Parts)'),
+                                child: AppText('قطع غيار (Spare Parts)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Consumables',
-                                child: Text('مستهلكات (Consumables)'),
+                                child: AppText('مستهلكات (Consumables)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Replacement Requirement',
-                                child: Text(
+                                child: AppText(
                                   'استبدال (Replacement Requirement)',
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'Maintenance Requirement',
-                                child: Text('صيانة (Maintenance Requirement)'),
+                                child: AppText('صيانة (Maintenance Requirement)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Stock Refill',
-                                child: Text(
+                                child: AppText(
                                   'إعادة تعبئة المخزون (Stock Refill)',
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'Branch Requirement',
-                                child: Text('احتياج فرع (Branch Requirement)'),
+                                child: AppText('احتياج فرع (Branch Requirement)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Project Requirement',
-                                child: Text(
+                                child: AppText(
                                   'احتياج مشروع (Project Requirement)',
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'Other',
-                                child: Text('أخرى (Other)'),
+                                child: AppText('أخرى (Other)'),
                               ),
                             ],
                             onChanged: (v) => setState(() => _requestType = v!),
@@ -190,27 +191,27 @@ class _CreatePurchaseRequestScreenState
                             items: const [
                               DropdownMenuItem(
                                 value: 'Main IT Store',
-                                child: Text('مخزن الـ IT الرئيسي'),
+                                child: AppText('مخزن الـ IT الرئيسي'),
                               ),
                               DropdownMenuItem(
                                 value: 'Branch',
-                                child: Text('فرع (Branch)'),
+                                child: AppText('فرع (Branch)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Employee',
-                                child: Text('موظف (Employee)'),
+                                child: AppText('موظف (Employee)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Maintenance',
-                                child: Text('صيانة (Maintenance)'),
+                                child: AppText('صيانة (Maintenance)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Project',
-                                child: Text('مشروع (Project)'),
+                                child: AppText('مشروع (Project)'),
                               ),
                               DropdownMenuItem(
                                 value: 'General Stock',
-                                child: Text('مخزون عام (General Stock)'),
+                                child: AppText('مخزون عام (General Stock)'),
                               ),
                             ],
                             onChanged: (v) =>
@@ -228,19 +229,19 @@ class _CreatePurchaseRequestScreenState
                             items: const [
                               DropdownMenuItem(
                                 value: 'Low',
-                                child: Text('منخفضة (Low)'),
+                                child: AppText('منخفضة (Low)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Medium',
-                                child: Text('متوسطة (Medium)'),
+                                child: AppText('متوسطة (Medium)'),
                               ),
                               DropdownMenuItem(
                                 value: 'High',
-                                child: Text('عالية (High)'),
+                                child: AppText('عالية (High)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Critical',
-                                child: Text('عاجلة جداً (Critical)'),
+                                child: AppText('عاجلة جداً (Critical)'),
                               ),
                             ],
                             onChanged: (v) => setState(() => _priority = v!),
@@ -277,14 +278,14 @@ class _CreatePurchaseRequestScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                AppText(
                   "عناصر الطلب (Items)",
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 ElevatedButton.icon(
                   onPressed: _addItem,
                   icon: const Icon(Icons.add),
-                  label: const Text("إضافة عنصر"),
+                  label: const AppText("إضافة عنصر"),
                 ),
               ],
             ),
@@ -294,7 +295,7 @@ class _CreatePurchaseRequestScreenState
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32.0),
-                  child: Text("اضغط على 'إضافة عنصر' للبدء في تعبئة الطلب."),
+                  child: AppText("اضغط على 'إضافة عنصر' للبدء في تعبئة الطلب."),
                 ),
               )
             else
@@ -323,23 +324,23 @@ class _CreatePurchaseRequestScreenState
                             items: const [
                               DropdownMenuItem(
                                 value: 'Asset',
-                                child: Text('أصل / جهاز (Asset)'),
+                                child: AppText('أصل / جهاز (Asset)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Spare Part',
-                                child: Text('قطعة غيار (Spare Part)'),
+                                child: AppText('قطعة غيار (Spare Part)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Consumable',
-                                child: Text('مستهلكات (Consumable)'),
+                                child: AppText('مستهلكات (Consumable)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Service',
-                                child: Text('خدمة (Service)'),
+                                child: AppText('خدمة (Service)'),
                               ),
                               DropdownMenuItem(
                                 value: 'Other',
-                                child: Text('أخرى (Other)'),
+                                child: AppText('أخرى (Other)'),
                               ),
                             ],
                             onChanged: (v) =>

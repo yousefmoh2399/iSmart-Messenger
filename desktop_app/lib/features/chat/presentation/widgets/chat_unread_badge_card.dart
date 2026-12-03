@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../chat_appearance.dart';
 
@@ -21,12 +22,12 @@ class ChatUnreadBadgeCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('اختيار لون مخصص للعداد'),
+        title: const AppText('اختيار لون مخصص للعداد'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            const AppText(
               'أدخل كود اللون بنظام Hex (مثال: #E53935 أو #E11D48):',
               style: TextStyle(fontSize: 13),
             ),
@@ -45,7 +46,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () {
@@ -59,7 +60,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                 }
               }
             },
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -117,7 +118,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Text(
+                    child: const AppText(
                       '3',
                       style: TextStyle(
                         color: Colors.white,
@@ -135,7 +136,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Text(
+                        const AppText(
                           'لون عداد وتنبيه الرسائل غير المقروءة',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
@@ -152,7 +153,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                             color: activeColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
+                          child: AppText(
                             'الافتراضي: أحمر',
                             style: TextStyle(
                               fontSize: 10,
@@ -164,7 +165,7 @@ class ChatUnreadBadgeCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       'تلوين فقاعة عدد الرسائل ومحتوى آخر رسالة تحت اسم الشخص لتمييز الرسائل الجديدة بوضوح',
                       style: TextStyle(
                         fontSize: 12,

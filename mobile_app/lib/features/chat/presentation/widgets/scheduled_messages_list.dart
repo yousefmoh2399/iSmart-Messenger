@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,7 +122,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
             children: [
               Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 20),
               SizedBox(width: 8),
-              Text('تم إرسال الرسالة بنجاح'),
+              AppText('تم إرسال الرسالة بنجاح'),
             ],
           ),
           backgroundColor: Color(0xFF34C759),
@@ -133,7 +134,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
       setState(() => _actionInProgressId = null);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('فشل الإرسال: $e'),
+          content: AppText('فشل الإرسال: $e'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -144,18 +145,18 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
     final confirmed = await showCupertinoDialog<bool>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('حذف الرسالة المجدولة'),
-        content: const Text('هل أنت متأكد من حذف هذه الرسالة؟ لن يتم إرسالها إلى المحادثة.'),
+        title: const AppText('حذف الرسالة المجدولة'),
+        content: const AppText('هل أنت متأكد من حذف هذه الرسالة؟ لن يتم إرسالها إلى المحادثة.'),
         actions: [
           CupertinoDialogAction(
             isDefaultAction: true,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           CupertinoDialogAction(
             isDestructiveAction: true,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -178,7 +179,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم حذف الرسالة المجدولة'),
+          content: AppText('تم حذف الرسالة المجدولة'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -187,7 +188,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
       setState(() => _actionInProgressId = null);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('فشل الحذف: $e'),
+          content: AppText('فشل الحذف: $e'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -274,7 +275,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'الرسائل المجدولة',
                           style: TextStyle(
                             fontSize: 18,
@@ -282,7 +283,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                             letterSpacing: -0.3,
                           ),
                         ),
-                        Text(
+                        AppText(
                           _isLoading
                               ? 'جارٍ التحميل...'
                               : '${_messages.length} رسالة مجدولة',
@@ -334,12 +335,12 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
             children: [
               const Icon(Icons.error_outline_rounded, size: 48, color: Colors.redAccent),
               const SizedBox(height: 12),
-              Text(
+              AppText(
                 'تعذر تحميل الرسائل المجدولة',
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 _errorMessage!,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: isDark ? Colors.white54 : Colors.black54, fontSize: 13),
@@ -348,7 +349,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
               FilledButton.tonalIcon(
                 onPressed: _loadMessages,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('إعادة المحاولة'),
+                label: const AppText('إعادة المحاولة'),
               ),
             ],
           ),
@@ -377,7 +378,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              const AppText(
                 'لا توجد رسائل مجدولة',
                 style: TextStyle(
                   fontSize: 18,
@@ -386,7 +387,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
+              AppText(
                 'يمكنك جدولة إرسال أي رسالة في وقت لاحق بالضغط المطول على زر الإرسال داخل المحادثة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -456,7 +457,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                               color: Color(0xFF007AFF),
                             ),
                             const SizedBox(width: 5),
-                            Text(
+                            AppText(
                               _formatScheduledTime(msg),
                               style: const TextStyle(
                                 fontSize: 12,
@@ -478,7 +479,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                             color: const Color(0xFF34C759).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: const AppText(
                             'جاهزة للإرسال',
                             style: TextStyle(
                               fontSize: 11,
@@ -497,7 +498,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                             color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
+                          child: AppText(
                             'قيد الانتظار',
                             style: TextStyle(
                               fontSize: 11,
@@ -514,7 +515,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                 if (msg.content.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    child: Text(
+                    child: AppText(
                       msg.content,
                       style: const TextStyle(
                         fontSize: 15,
@@ -547,7 +548,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               msg.fileName ?? 'مرفق',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -558,7 +559,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                             ),
                           ),
                           if (msg.fileSize != null)
-                            Text(
+                            AppText(
                               formatFileSize(msg.fileSize!),
                               style: TextStyle(
                                 fontSize: 11,
@@ -590,7 +591,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                        label: const Text(
+                        label: const AppText(
                           'حذف',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                         ),
@@ -617,7 +618,7 @@ class _ScheduledMessagesSheetState extends ConsumerState<ScheduledMessagesSheet>
                                 ),
                               )
                             : const Icon(Icons.send_rounded, size: 16),
-                        label: Text(
+                        label: AppText(
                           isOperating ? 'جارٍ الإرسال...' : 'إرسال الآن',
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                         ),

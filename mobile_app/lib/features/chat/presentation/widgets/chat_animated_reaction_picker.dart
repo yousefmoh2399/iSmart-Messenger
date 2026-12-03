@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:animated_emoji/animated_emoji.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../utils/chat_reaction_emoji_stats.dart';
 import 'bundled_quick_emoji.dart';
@@ -245,7 +246,7 @@ class ChatAnimatedReactionQuickChip extends StatelessWidget {
             repeat: false,
             animate: animateEmoji,
           )
-        : Text(emoji, style: TextStyle(fontSize: size * 0.72, height: 1.05));
+        : AppText(emoji, style: TextStyle(fontSize: size * 0.72, height: 1.05));
 
     return Material(
       color: Colors.transparent,
@@ -309,7 +310,7 @@ Future<void> showChatReactionPickerDialog({
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         'اختر تفاعلًا',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
@@ -327,7 +328,7 @@ Future<void> showChatReactionPickerDialog({
               if (sections.frequentTop.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                  child: Text('الأكثر استخدامًا', style: titleSmall),
+                  child: AppText('الأكثر استخدامًا', style: titleSmall),
                 ),
                 SizedBox(
                   height: 72,
@@ -355,7 +356,7 @@ Future<void> showChatReactionPickerDialog({
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-                  child: Text('باقي التفاعلات', style: titleSmall),
+                  child: AppText('باقي التفاعلات', style: titleSmall),
                 ),
               ],
               const Divider(height: 1),

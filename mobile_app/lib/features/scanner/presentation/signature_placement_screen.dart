@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../data/signature_composer_service.dart';
@@ -131,7 +132,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('تعذر تطبيق التوقيع: $e')));
+        ).showSnackBar(SnackBar(content: AppText('تعذر تطبيق التوقيع: $e')));
         setState(() => _applying = false);
       }
     }
@@ -148,7 +149,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
         backgroundColor: const Color(0xFF090D16),
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
+        title: const AppText(
           'تحديد موضع التوقيع',
           style: TextStyle(
             color: Colors.white,
@@ -171,7 +172,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                       ),
                     )
                   : const Icon(Icons.check_rounded, size: 18),
-              label: const Text(
+              label: const AppText(
                 'تأكيد',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
@@ -214,7 +215,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         'اسحب التوقيع للمكان المطلوب • تحكم في الحجم من الشريط بالأسفل',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -424,7 +425,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                         size: 18,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      const AppText(
                         'حجم التوقيع',
                         style: TextStyle(
                           color: Colors.white70,
@@ -455,7 +456,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                           ),
                         ),
                       ),
-                      Text(
+                      AppText(
                         '${(_relW * 100).round()}%',
                         style: const TextStyle(
                           color: Colors.white,
@@ -481,7 +482,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -499,7 +500,7 @@ class _SignaturePlacementScreenState extends State<SignaturePlacementScreen> {
                                   ),
                                 )
                               : const Icon(Icons.done_all_rounded),
-                          label: const Text(
+                          label: const AppText(
                             'اعتماد التوقيع على الورقة',
                             style: TextStyle(fontWeight: FontWeight.w800),
                           ),

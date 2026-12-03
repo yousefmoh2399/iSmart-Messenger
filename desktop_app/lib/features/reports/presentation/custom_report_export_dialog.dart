@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/providers/providers.dart';
@@ -78,7 +79,7 @@ class _CustomReportExportDialogState
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: AppText(
               widget.title,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
@@ -93,7 +94,7 @@ class _CustomReportExportDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            const AppText(
               'صيغة الملف:',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
@@ -103,29 +104,29 @@ class _CustomReportExportDialogState
                 ButtonSegment(
                   value: 'xlsx',
                   icon: Icon(Icons.table_chart_rounded, color: Colors.green),
-                  label: Text('Excel (.xlsx)'),
+                  label: AppText('Excel (.xlsx)'),
                 ),
                 ButtonSegment(
                   value: 'pdf',
                   icon: Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
-                  label: Text('PDF (.pdf)'),
+                  label: AppText('PDF (.pdf)'),
                 ),
               ],
               selected: {_format},
               onSelectionChanged: (val) => setState(() => _format = val.first),
             ),
             const SizedBox(height: 20),
-            const Text(
+            const AppText(
               'شكل وقالب التقرير:',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
             const SizedBox(height: 8),
             templatesAsync.when(
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('خطأ في جلب القوالب: $err'),
+              error: (err, _) => AppText('خطأ في جلب القوالب: $err'),
               data: (templates) {
                 if (templates.isEmpty) {
-                  return const Text('لا توجد قوالب متاحة، سيتم استخدام التنسيق الافتراضي.');
+                  return const AppText('لا توجد قوالب متاحة، سيتم استخدام التنسيق الافتراضي.');
                 }
 
                 if (_selectedTemplateId == null) {
@@ -149,7 +150,7 @@ class _CustomReportExportDialogState
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               t.name,
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -161,7 +162,7 @@ class _CustomReportExportDialogState
                                 color: const Color(0xFF10B981).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
+                              child: const AppText(
                                 'افتراضي',
                                 style: TextStyle(
                                   fontSize: 10.5,
@@ -196,7 +197,7 @@ class _CustomReportExportDialogState
                     );
                   },
                   icon: const Icon(Icons.settings_suggest_rounded, size: 18),
-                  label: const Text('تخصيص وتعديل الأعمدة والقوالب...'),
+                  label: const AppText('تخصيص وتعديل الأعمدة والقوالب...'),
                 ),
               ),
             ],
@@ -206,7 +207,7 @@ class _CustomReportExportDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, null),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         FilledButton.icon(
           style: FilledButton.styleFrom(
@@ -218,7 +219,7 @@ class _CustomReportExportDialogState
             Navigator.pop(context, (format: _format, templateId: _selectedTemplateId));
           },
           icon: const Icon(Icons.download_rounded, size: 18),
-          label: const Text('تصدير الآن', style: TextStyle(fontWeight: FontWeight.bold)),
+          label: const AppText('تصدير الآن', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

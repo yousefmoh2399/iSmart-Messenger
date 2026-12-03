@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -410,7 +411,7 @@ class _DesktopInstantClipboardSyncDialogState
       if (text.isEmpty) {
         messenger?.showSnackBar(
           const SnackBar(
-            content: Text('حافظة الكمبيوتر فارغة حالياً. انسخ أي نص أو اكتبه بالأسفل.'),
+            content: AppText('حافظة الكمبيوتر فارغة حالياً. انسخ أي نص أو اكتبه بالأسفل.'),
           ),
         );
         return;
@@ -424,7 +425,7 @@ class _DesktopInstantClipboardSyncDialogState
       });
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             res.deliveredToMobile
                 ? '⚡ تم نسخ النص فوراً في حافظة الموبايل!'
                 : 'تم حفظ ومزامنة النص في الحافظة المشتركة.',
@@ -433,7 +434,7 @@ class _DesktopInstantClipboardSyncDialogState
       );
     } catch (e) {
       if (!mounted) return;
-      messenger?.showSnackBar(SnackBar(content: Text('تعذر المزامنة: $e')));
+      messenger?.showSnackBar(SnackBar(content: AppText('تعذر المزامنة: $e')));
     }
   }
 
@@ -452,7 +453,7 @@ class _DesktopInstantClipboardSyncDialogState
       });
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             res.deliveredToMobile
                 ? '⚡ تم إرسال النص ونسخه تلقائياً في حافظة الموبايل!'
                 : 'تمت إضافة النص إلى الحافظة المشتركة ونسخه.',
@@ -461,7 +462,7 @@ class _DesktopInstantClipboardSyncDialogState
       );
     } catch (e) {
       if (!mounted) return;
-      messenger?.showSnackBar(SnackBar(content: Text('تعذر الإرسال: $e')));
+      messenger?.showSnackBar(SnackBar(content: AppText('تعذر الإرسال: $e')));
     }
   }
 
@@ -511,7 +512,7 @@ class _DesktopInstantClipboardSyncDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'الحافظة المشتركة الفورية (الكمبيوتر ⇄ الموبايل)',
                             style: TextStyle(
                               fontSize: 16,
@@ -533,7 +534,7 @@ class _DesktopInstantClipboardSyncDialogState
                               ),
                               const SizedBox(width: 6),
                               Expanded(
-                                child: Text(
+                                child: AppText(
                                   syncState.hasMobileConnected
                                       ? 'تطبيق الموبايل متصل الآن • أي نص ترسله يُنسخ فوراً في الهاتف'
                                       : 'انسخ أي نص أو رابط أو كود ليظهر فوراً في الموبايل بدون إرسال رسالة',
@@ -604,7 +605,7 @@ class _DesktopInstantClipboardSyncDialogState
                   label: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      const AppText(
                         'إرسال محتوى حافظة الكمبيوتر الحالية إلى الموبايل فوراً',
                         style: TextStyle(
                           fontSize: 14,
@@ -614,7 +615,7 @@ class _DesktopInstantClipboardSyncDialogState
                       if (_localClipboardPreview != null &&
                           _localClipboardPreview!.isNotEmpty) ...[
                         const SizedBox(height: 3),
-                        Text(
+                        AppText(
                           '«${_localClipboardPreview!.replaceAll('\n', ' ')}»',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -662,7 +663,7 @@ class _DesktopInstantClipboardSyncDialogState
                       FilledButton.tonalIcon(
                         onPressed: syncState.isSyncing ? null : _sendCustomText,
                         icon: const Icon(Icons.send_to_mobile_rounded, size: 17),
-                        label: const Text(
+                        label: const AppText(
                           'مزامنة للموبايل',
                           style: TextStyle(
                             fontSize: 12.5,
@@ -677,7 +678,7 @@ class _DesktopInstantClipboardSyncDialogState
 
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       'سجل الحافظة المشتركة (${syncState.items.length})',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -696,7 +697,7 @@ class _DesktopInstantClipboardSyncDialogState
                             .refreshFromServer();
                       },
                       icon: const Icon(Icons.refresh_rounded, size: 15),
-                      label: const Text(
+                      label: const AppText(
                         'تحديث',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -726,7 +727,7 @@ class _DesktopInstantClipboardSyncDialogState
                                 color: subColor,
                               ),
                               const SizedBox(height: 10),
-                              const Text(
+                              const AppText(
                                 'لا توجد نصوص في الحافظة المشتركة بعد',
                                 style: TextStyle(
                                   fontSize: 14,
@@ -734,7 +735,7 @@ class _DesktopInstantClipboardSyncDialogState
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              AppText(
                                 'انسخ أي نص من الموبايل أو الكمبيوتر واضغط زر الحافظة المشتركة ليتم نسخه فوراً على الجهاز الآخر.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
@@ -791,7 +792,7 @@ class _DesktopInstantClipboardSyncDialogState
                                               color: badgeColor,
                                             ),
                                             const SizedBox(width: 5),
-                                            Text(
+                                            AppText(
                                               item.isFromMobile
                                                   ? 'وارد من الموبايل'
                                                   : 'مرسل من الكمبيوتر',
@@ -806,7 +807,7 @@ class _DesktopInstantClipboardSyncDialogState
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
-                                        child: Text(
+                                        child: AppText(
                                           formatEgyptDateTime(item.createdAt),
                                           style: TextStyle(
                                             fontSize: 11,
@@ -833,7 +834,7 @@ class _DesktopInstantClipboardSyncDialogState
                                             Icons.open_in_new_rounded,
                                             size: 14,
                                           ),
-                                          label: const Text(
+                                          label: const AppText(
                                             'فتح الرابط',
                                             style: TextStyle(fontSize: 11.5),
                                           ),
@@ -848,7 +849,7 @@ class _DesktopInstantClipboardSyncDialogState
                                             context,
                                           )?.showSnackBar(
                                             const SnackBar(
-                                              content: Text(
+                                              content: AppText(
                                                 'تم نسخ النص إلى حافظة الكمبيوتر',
                                               ),
                                               duration: Duration(seconds: 2),
@@ -859,7 +860,7 @@ class _DesktopInstantClipboardSyncDialogState
                                           Icons.copy_rounded,
                                           size: 14,
                                         ),
-                                        label: const Text(
+                                        label: const AppText(
                                           'نسخ',
                                           style: TextStyle(fontSize: 11.5),
                                         ),
@@ -884,7 +885,7 @@ class _DesktopInstantClipboardSyncDialogState
                                                 .syncText(item.text);
                                             messenger?.showSnackBar(
                                               const SnackBar(
-                                                content: Text(
+                                                content: AppText(
                                                   '⚡ تم إرسال النص مجدداً إلى حافظة الموبايل',
                                                 ),
                                                 duration: Duration(seconds: 2),

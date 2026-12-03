@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 class ServerConnectionWorkspace extends StatelessWidget {
   const ServerConnectionWorkspace({
@@ -53,7 +54,7 @@ class ServerRecoveryBar extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: onToggleCollapsed,
                     icon: const Icon(Icons.cloud_off_outlined, size: 18),
-                    label: const Text('السيرفر غير متصل · خيارات الاتصال'),
+                    label: const AppText('السيرفر غير متصل · خيارات الاتصال'),
                     style: TextButton.styleFrom(
                       foregroundColor: colors.onErrorContainer,
                     ),
@@ -73,7 +74,7 @@ class ServerRecoveryBar extends StatelessWidget {
                           child: Tooltip(
                             message: message,
                             excludeFromSemantics: true,
-                            child: Text(
+                            child: AppText(
                               message,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -89,11 +90,11 @@ class ServerRecoveryBar extends StatelessWidget {
                       children: [
                         TextButton(
                           onPressed: onChangeServer,
-                          child: const Text('تغيير الرابط'),
+                          child: const AppText('تغيير الرابط'),
                         ),
                         FilledButton.tonal(
                           onPressed: onRetry,
-                          child: const Text('إعادة الاتصال'),
+                          child: const AppText('إعادة الاتصال'),
                         ),
                         IconButton(
                           tooltip: 'طي خيارات الاتصال',

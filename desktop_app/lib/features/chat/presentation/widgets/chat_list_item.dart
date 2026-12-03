@@ -1,5 +1,6 @@
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/providers/providers.dart';
@@ -187,7 +188,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       title,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
@@ -296,7 +297,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                         'Arial',
                                       ],
                                     ),
-                                    child: Text(
+                                    child: AppText(
                                       title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -347,7 +348,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                       color: inactiveColor,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
-                                    child: const Text(
+                                    child: const AppText(
                                       'معطلة',
                                       style: TextStyle(
                                         color: Color(0xFF64748B),
@@ -358,7 +359,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                   ),
                                 if (!isNarrow) ...[
                                   const SizedBox(width: 6),
-                                  Text(
+                                  AppText(
                                     formatConversationTime(widget.conversation),
                                     style: Theme.of(context)
                                         .textTheme
@@ -385,7 +386,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                   const SizedBox(width: 4),
                                 ],
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     preview,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -426,7 +427,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                         ),
                                       ],
                                     ),
-                                    child: Text(
+                                    child: AppText(
                                       '${widget.conversation.unreadCount}',
                                       style: Theme.of(context)
                                           .textTheme
@@ -441,7 +442,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                             ),
                             if (peer != null) ...[
                               const SizedBox(height: 3),
-                              Text(
+                              AppText(
                                 formatPresenceLabel(peer),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -484,7 +485,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                         itemBuilder: (context) => [
                           PopupMenuItem(
                             value: 'pin',
-                            child: Text(
+                            child: AppText(
                               widget.conversation.isPinned
                                   ? 'إزالة التثبيت'
                                   : 'تثبيت المحادثة',
@@ -492,7 +493,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                           ),
                           PopupMenuItem(
                             value: 'mute',
-                            child: Text(
+                            child: AppText(
                               widget.conversation.isCurrentlyMuted
                                   ? 'إلغاء الكتم'
                                   : 'كتم المحادثة',
@@ -500,7 +501,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                           ),
                           PopupMenuItem(
                             value: 'archive',
-                            child: Text(
+                            child: AppText(
                               widget.conversation.isArchived
                                   ? 'إلغاء الأرشفة'
                                   : 'أرشفة المحادثة',
@@ -508,7 +509,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                           ),
                           PopupMenuItem(
                             value: 'favorite',
-                            child: Text(
+                            child: AppText(
                               widget.conversation.isFavorite
                                   ? 'إزالة من المفضلة'
                                   : 'إضافة إلى المفضلة',
@@ -517,7 +518,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                           const PopupMenuDivider(),
                           const PopupMenuItem(
                             value: 'delete',
-                            child: Text('مسح/مغادرة/حذف'),
+                            child: AppText('مسح/مغادرة/حذف'),
                           ),
                         ],
                         icon: Icon(

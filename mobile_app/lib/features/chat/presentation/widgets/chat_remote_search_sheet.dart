@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
@@ -239,7 +240,7 @@ class _ChatRemoteSearchSheetState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           'البحث في كل رسائل المحادثة',
                           style: TextStyle(
                             color: textPrimary,
@@ -247,7 +248,7 @@ class _ChatRemoteSearchSheetState
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
+                        AppText(
                           'بحث سحابي شامل في الرسائل والمستندات',
                           style: TextStyle(
                             color: textSecondary,
@@ -366,7 +367,7 @@ class _ChatRemoteSearchSheetState
                                   color: Colors.white,
                                 ),
                                 const SizedBox(width: 3),
-                                const Text(
+                                const AppText(
                                   'بحث',
                                   style: TextStyle(
                                     color: Colors.white,
@@ -433,7 +434,7 @@ class _ChatRemoteSearchSheetState
                                       : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
+                                AppText(
                                   '${filter.label} ($count)',
                                   style: TextStyle(
                                     color: isSelected
@@ -465,7 +466,7 @@ class _ChatRemoteSearchSheetState
                         color: primaryAccent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
+                      child: AppText(
                         'تم العثور على ${filteredResults.length} نتيجة',
                         style: TextStyle(
                           color: primaryAccent,
@@ -475,7 +476,7 @@ class _ChatRemoteSearchSheetState
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    AppText(
                       'اضغط على الرسالة للانتقال إليها',
                       style: TextStyle(
                         color: textSecondary,
@@ -498,7 +499,7 @@ class _ChatRemoteSearchSheetState
                         children: [
                           AppLoadingIndicator(size: 28),
                           SizedBox(height: 10),
-                          Text(
+                          AppText(
                             'جارٍ البحث في السيرفر...',
                             style: TextStyle(fontSize: 12),
                           ),
@@ -518,7 +519,7 @@ class _ChatRemoteSearchSheetState
                               color: Color(0xFFEF4444),
                             ),
                             const SizedBox(height: 10),
-                            Text(
+                            AppText(
                               'حدث خطأ أثناء البحث',
                               style: TextStyle(
                                 color: textPrimary,
@@ -527,7 +528,7 @@ class _ChatRemoteSearchSheetState
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               _errorText!,
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -539,7 +540,7 @@ class _ChatRemoteSearchSheetState
                             OutlinedButton.icon(
                               onPressed: _runSearch,
                               icon: const Icon(Icons.refresh_rounded, size: 15),
-                              label: const Text('إعادة المحاولة'),
+                              label: const AppText('إعادة المحاولة'),
                             ),
                           ],
                         ),
@@ -568,7 +569,7 @@ class _ChatRemoteSearchSheetState
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
+                            AppText(
                               _lastSearchedQuery != null
                                   ? 'لا توجد نتائج مطابقة لـ «$_lastSearchedQuery»'
                                   : 'البحث الشامل في المحادثة',
@@ -579,7 +580,7 @@ class _ChatRemoteSearchSheetState
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               _lastSearchedQuery != null
                                   ? 'تأكد من كتابة الكلمة بشكل صحيح أو جرّب كلمات أخرى.'
                                   : 'اكتب كلمة للبحث في كل الرسائل والمستندات القديمة والجديدة.',
@@ -595,7 +596,7 @@ class _ChatRemoteSearchSheetState
                     )
                   : filteredResults.isEmpty
                   ? Center(
-                      child: Text(
+                      child: AppText(
                         'لا توجد نتائج في هذا القسم.',
                         style: TextStyle(
                           color: textSecondary,
@@ -652,7 +653,7 @@ class _ChatRemoteSearchSheetState
                                     backgroundColor: isDark
                                         ? const Color(0xFF383842)
                                         : const Color(0xFFE2E8F0),
-                                    fallback: Text(
+                                    fallback: AppText(
                                       senderName.isNotEmpty ? senderName[0] : '?',
                                       style: TextStyle(
                                         fontSize: 12,
@@ -669,7 +670,7 @@ class _ChatRemoteSearchSheetState
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: Text(
+                                              child: AppText(
                                                 senderName,
                                                 style: TextStyle(
                                                   color: textPrimary,
@@ -709,7 +710,7 @@ class _ChatRemoteSearchSheetState
                                               ),
                                               const SizedBox(width: 5),
                                             ],
-                                            Text(
+                                            AppText(
                                               formatEgyptDateTime(
                                                 message.createdAt,
                                                 datePattern: 'dd/MM',
@@ -724,7 +725,7 @@ class _ChatRemoteSearchSheetState
                                           ],
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(
+                                        AppText(
                                           preview,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -744,7 +745,7 @@ class _ChatRemoteSearchSheetState
                                                 color: textSecondary,
                                               ),
                                               const SizedBox(width: 3),
-                                              Text(
+                                              AppText(
                                                 formatFileSize(message.fileSize!),
                                                 style: TextStyle(
                                                   color: textSecondary,
@@ -791,7 +792,7 @@ class _ChatRemoteSearchSheetState
           width: 0.8,
         ),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,

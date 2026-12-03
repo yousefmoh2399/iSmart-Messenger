@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as path;
@@ -164,7 +165,7 @@ class ChatDownloadQueueButton extends ConsumerWidget {
       tooltip: 'تنزيلات الشات',
       icon: Badge(
         isLabelVisible: active > 0,
-        label: Text('$active'),
+        label: AppText('$active'),
         child: const Icon(Icons.download_outlined),
       ),
       onPressed: () => showChatDownloadQueue(context),
@@ -195,18 +196,18 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
             children: [
               ListTile(
                 leading: Icon(Icons.download_outlined, color: colors.primary),
-                title: Text('تنزيلات الشات', style: theme.textTheme.titleLarge),
+                title: AppText('تنزيلات الشات', style: theme.textTheme.titleLarge),
                 trailing: busy
                     ? TextButton(
                         onPressed: queue.stop,
-                        child: const Text('إيقاف الدفعة'),
+                        child: const AppText('إيقاف الدفعة'),
                       )
                     : null,
               ),
               if (entries.isEmpty)
                 Expanded(
                   child: Center(
-                    child: Text(
+                    child: AppText(
                       'لم تبدأ أي تنزيلات بعد.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -266,7 +267,7 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                           side: BorderSide(color: colors.outlineVariant),
                         ),
                         leading: Icon(icon, color: foreground, size: 22),
-                        title: Text(
+                        title: AppText(
                           entry.message.fileName ?? 'مرفق',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -275,7 +276,7 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               entry.status == _DownloadStatus.downloading &&
                                       percent != null
                                   ? '$status · $percent%'
@@ -286,7 +287,7 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                             ),
                             if (entry.status == _DownloadStatus.saved &&
                                 destination != null)
-                              Text(
+                              AppText(
                                 'مكان الحفظ: $destination',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -342,14 +343,14 @@ Future<void> showChatDownloadQueue(BuildContext context) async {
                     if (entries.any((file) => file.canRetry))
                       TextButton(
                         onPressed: queue.retryFailed,
-                        child: const Text('إعادة محاولة الملفات المتعثرة'),
+                        child: const AppText('إعادة محاولة الملفات المتعثرة'),
                       ),
                     if (entries.any(
                       (file) => file.status == _DownloadStatus.saved,
                     ))
                       TextButton(
                         onPressed: queue.clearCompleted,
-                        child: const Text('مسح المكتملة'),
+                        child: const AppText('مسح المكتملة'),
                       ),
                   ],
                 ),
@@ -369,7 +370,7 @@ Future<void> _openSavedFile(BuildContext context, String path) async {
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('تعذّر فتح الملف. تأكّد إنه موجود وفيه تطبيق يدعم نوعه.'),
+        content: AppText('تعذّر فتح الملف. تأكّد إنه موجود وفيه تطبيق يدعم نوعه.'),
       ),
     );
   }

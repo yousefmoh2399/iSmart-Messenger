@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
@@ -81,14 +82,14 @@ class DepartmentsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'الأقسام',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       '${departments.length} قسمًا • $totalUsers موظفًا.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
@@ -192,11 +193,11 @@ class _DepartmentGroupCardState extends State<_DepartmentGroupCard> {
               size: 22,
             ),
           ),
-          title: Text(
+          title: AppText(
             widget.department.name,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
-          subtitle: Text(
+          subtitle: AppText(
             widget.department.description.isEmpty
                 ? 'كود القسم: ${widget.department.code}'
                 : widget.department.description,
@@ -214,7 +215,7 @@ class _DepartmentGroupCardState extends State<_DepartmentGroupCard> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
+                  AppText(
                     '${widget.users.length} موظف',
                     style: const TextStyle(
                       color: Color(0xFF34C759),
@@ -222,7 +223,7 @@ class _DepartmentGroupCardState extends State<_DepartmentGroupCard> {
                       fontSize: 12,
                     ),
                   ),
-                  Text(
+                  AppText(
                     widget.conversation == null ? 'بدون غرفة' : 'غرفة متاحة',
                     style: TextStyle(
                       fontSize: 10.5,
@@ -256,7 +257,7 @@ class _DepartmentGroupCardState extends State<_DepartmentGroupCard> {
                   child: FilledButton.tonalIcon(
                     onPressed: widget.onOpenRoom,
                     icon: const Icon(Icons.forum_rounded, size: 18),
-                    label: Text(
+                    label: AppText(
                       widget.conversation!.unreadCount > 0
                           ? 'غرفة القسم (${widget.conversation!.unreadCount})'
                           : 'غرفة القسم',
@@ -285,7 +286,7 @@ class _DepartmentGroupCardState extends State<_DepartmentGroupCard> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         'لا يوجد موظفون ظاهرون داخل هذا القسم حاليًا.',
                         style: TextStyle(
                           fontSize: 13,
@@ -351,7 +352,7 @@ class _DepartmentUserTile extends StatelessWidget {
                       0xFF34C759,
                     ).withValues(alpha: 0.12),
                     avatarUrl: user.avatarUrl,
-                    fallback: Text(
+                    fallback: AppText(
                       _avatarLabel(user.displayName),
                       style: const TextStyle(
                         color: Color(0xFF34C759),
@@ -384,7 +385,7 @@ class _DepartmentUserTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    AppText(
                       user.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -394,7 +395,7 @@ class _DepartmentUserTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       user.jobTitle.isNotEmpty ? user.jobTitle : '@${user.username}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -411,7 +412,7 @@ class _DepartmentUserTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     _presenceText(user),
                     style: TextStyle(
                       fontSize: 11,
@@ -428,7 +429,7 @@ class _DepartmentUserTile extends StatelessWidget {
                       color: const Color(0xFF34C759).withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
+                    child: const AppText(
                       'محادثة',
                       style: TextStyle(
                         color: Color(0xFF34C759),
@@ -481,14 +482,14 @@ class _CategoryEmptyState extends StatelessWidget {
                 child: Icon(icon, size: 30, color: colorScheme.primary),
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 title,
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              Text(
+              AppText(
                 subtitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(

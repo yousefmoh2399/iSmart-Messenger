@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/chat_models.dart';
@@ -63,7 +64,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
             ),
             child: Icon(iconData, color: color, size: 22),
           ),
-          title: Text(
+          title: AppText(
             folder.name,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
@@ -80,7 +81,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
                     color: unreadBadgeColor ?? const Color(0xFFE53935),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
+                  child: AppText(
                     unreadCount.toString(),
                     style: const TextStyle(
                       color: Colors.white,
@@ -99,7 +100,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
                       children: [
                         Icon(Icons.edit_note_rounded, size: 18),
                         SizedBox(width: 8),
-                        Text('تعديل المجلد'),
+                        AppText('تعديل المجلد'),
                       ],
                     ),
                   ),
@@ -109,7 +110,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
                       children: [
                         Icon(Icons.delete_outline_rounded, color: Colors.red, size: 18),
                         SizedBox(width: 8),
-                        Text('حذف المجلد', style: TextStyle(color: Colors.red)),
+                        AppText('حذف المجلد', style: TextStyle(color: Colors.red)),
                       ],
                     ),
                   ),
@@ -169,7 +170,7 @@ class ChatFolderDropZone extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(
+              child: AppText(
                 'اسحب محادثة هنا لإخراجها من المجلد',
                 style: TextStyle(
                   color: theme.colorScheme.onSurfaceVariant,

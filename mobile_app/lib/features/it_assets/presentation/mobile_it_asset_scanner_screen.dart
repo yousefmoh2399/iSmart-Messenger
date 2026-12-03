@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -209,7 +210,7 @@ class _MobileItAssetScannerScreenState
     final user = ref.watch(authControllerProvider).valueOrNull;
     if (user == null || !user.canViewItAssets) {
       return const Scaffold(
-        body: Center(child: Text('ليس لديك صلاحية لاستخدام ماسح أصول IT.')),
+        body: Center(child: AppText('ليس لديك صلاحية لاستخدام ماسح أصول IT.')),
       );
     }
     final segments = <ButtonSegment<ItAssetScanMode>>[
@@ -217,24 +218,24 @@ class _MobileItAssetScannerScreenState
         const ButtonSegment(
           value: ItAssetScanMode.lookup,
           icon: Icon(Icons.computer_outlined),
-          label: Text('عرض جهاز'),
+          label: AppText('عرض جهاز'),
         ),
       if (user.canScanItSpareParts)
         const ButtonSegment(
           value: ItAssetScanMode.sparePart,
           icon: Icon(Icons.memory_outlined),
-          label: Text('قطعة غيار'),
+          label: AppText('قطعة غيار'),
         ),
       if (user.canScanItInventory)
         const ButtonSegment(
           value: ItAssetScanMode.inventory,
           icon: Icon(Icons.inventory_rounded),
-          label: Text('مسح جرد'),
+          label: AppText('مسح جرد'),
         ),
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ماسح أصول IT'),
+        title: const AppText('ماسح أصول IT'),
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
@@ -315,7 +316,7 @@ class _MobileItAssetScannerScreenState
                             .withValues(alpha: .1),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(
+                      child: AppText(
                         _message!,
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -348,7 +349,7 @@ class _MobileItAssetScannerScreenState
                             : () => _processCode(
                                 _manualCodeController.text.trim(),
                               ),
-                        child: const Text('تنفيذ'),
+                        child: const AppText('تنفيذ'),
                       ),
                     ],
                   ),
@@ -371,7 +372,7 @@ class _MobileItAssetScannerScreenState
               .map(
                 (session) => DropdownMenuItem(
                   value: session.id,
-                  child: Text(
+                  child: AppText(
                     '${session.recordNumber} (${session.scannedCount}/${session.expectedCount})',
                   ),
                 ),
@@ -413,7 +414,7 @@ class MobileItAssetDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(asset.assetCode)),
+    appBar: AppBar(title: AppText(asset.assetCode)),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -436,19 +437,19 @@ class MobileItAssetDetailsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const Text(
+        const AppText(
           'سجل الجهاز',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         if (asset.timeline.isEmpty)
-          const Text('لا توجد حركات مسجلة.')
+          const AppText('لا توجد حركات مسجلة.')
         else
           ...asset.timeline.reversed.map(
             (entry) => ListTile(
               leading: const Icon(Icons.timeline_rounded),
-              title: Text(entry.details),
-              subtitle: Text(
+              title: AppText(entry.details),
+              subtitle: AppText(
                 '${entry.performedByName}'
                 '${entry.documentNumber == null ? '' : ' • ${entry.documentNumber}'}',
               ),
@@ -465,12 +466,12 @@ class MobileItAssetDetailsScreen extends StatelessWidget {
       children: [
         SizedBox(
           width: 125,
-          child: Text(
+          child: AppText(
             label,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
-        Expanded(child: Text(value.isEmpty ? '-' : value)),
+        Expanded(child: AppText(value.isEmpty ? '-' : value)),
       ],
     ),
   );
@@ -483,7 +484,7 @@ class MobileSparePartDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(part.partCode)),
+    appBar: AppBar(title: AppText(part.partCode)),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -493,7 +494,7 @@ class MobileSparePartDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                AppText(
                   part.name,
                   style: const TextStyle(
                     fontSize: 22,
@@ -528,7 +529,7 @@ class MobileSparePartDetailsScreen extends StatelessWidget {
                     color: Color(0xFFFFE0B2),
                     child: Padding(
                       padding: EdgeInsets.all(12),
-                      child: Text(
+                      child: AppText(
                         'تنبيه: الرصيد المتاح وصل إلى حد إعادة الطلب أو أقل.',
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
@@ -556,14 +557,14 @@ class _PermissionDenied extends StatelessWidget {
         children: [
           const Icon(Icons.no_photography_outlined, size: 56),
           const SizedBox(height: 16),
-          const Text(
+          const AppText(
             'يجب السماح باستخدام الكاميرا لمسح QR وBarcode.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: onOpenSettings,
-            child: const Text('فتح إعدادات التطبيق'),
+            child: const AppText('فتح إعدادات التطبيق'),
           ),
         ],
       ),

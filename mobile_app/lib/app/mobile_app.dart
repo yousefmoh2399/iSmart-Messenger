@@ -7,6 +7,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -510,7 +511,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'تمت مشاركة المحتوى مع ${resolved.length} محادثات بنجاح',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
@@ -741,7 +742,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المحادثة: ${error.toString()}')),
+        SnackBar(content: AppText('تعذر فتح المحادثة: ${error.toString()}')),
       );
     } finally {
       _isHandlingNotificationNavigation = false;
@@ -768,7 +769,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('تم إرسال الرد: ${replyText.trim()}'),
+            content: AppText('تم إرسال الرد: ${replyText.trim()}'),
             duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),
@@ -779,7 +780,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('تعذر إرسال الرد: $e'),
+            content: AppText('تعذر إرسال الرد: $e'),
             duration: const Duration(seconds: 3),
             behavior: SnackBarBehavior.floating,
           ),
@@ -1178,7 +1179,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               useSystemSaveDialog
                   ? 'تم حفظ الملف في المكان الذي اخترته.'
                   : 'تم حفظ الملف في: ${p.dirname(savedPath)}',
@@ -1196,7 +1197,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               cancelled ? resultMessage : 'فشل استقبال الملف: $resultMessage',
             ),
           ),
@@ -1284,21 +1285,21 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     return showDialog<_IncomingFileSaveTarget>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('استلام ملف جديد'),
+        title: const AppText('استلام ملف جديد'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('اسم الملف: $fileName'),
+            AppText('اسم الملف: $fileName'),
             const SizedBox(height: 6),
-            Text('الحجم: ${formatFileSize(fileSizeBytes)}'),
+            AppText('الحجم: ${formatFileSize(fileSizeBytes)}'),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'المجلد الافتراضي:\n$defaultDirectoryPath',
               style: Theme.of(dialogContext).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'مهم: لو اخترت "اختيار المكان" فسيبدأ الاستلام أولًا، وبعد اكتمال التنزيل سيظهر لك حفظ النظام لاختيار المكان النهائي.',
               style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
                 color: Theme.of(dialogContext).colorScheme.primary,
@@ -1311,19 +1312,19 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           TextButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(_IncomingFileSaveTarget.cancel),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           OutlinedButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_IncomingFileSaveTarget.chooseLocation),
-            child: const Text('اختيار المكان'),
+            child: const AppText('اختيار المكان'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_IncomingFileSaveTarget.quickSaveDefault),
-            child: const Text('حفظ سريع'),
+            child: const AppText('حفظ سريع'),
           ),
         ],
       ),
@@ -1553,7 +1554,7 @@ class _ConnectionAlertBanner extends StatelessWidget {
             Icon(icon, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white,
@@ -1602,7 +1603,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                     const Icon(Icons.cloud_off_rounded, color: Colors.white),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         message,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1625,7 +1626,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                           side: const BorderSide(color: Colors.white54),
                         ),
                         icon: const Icon(Icons.settings_ethernet, size: 18),
-                        label: const Text('تغيير الرابط'),
+                        label: const AppText('تغيير الرابط'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1637,7 +1638,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                           foregroundColor: const Color(0xFF7F1D1D),
                         ),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('إعادة الاتصال'),
+                        label: const AppText('إعادة الاتصال'),
                       ),
                     ),
                   ],
@@ -1680,13 +1681,13 @@ class _ServerUnavailableDialog extends StatelessWidget {
                           size: 42,
                         ),
                         const SizedBox(height: 16),
-                        Text(
+                        AppText(
                           'الخادم غير متاح حاليا',
                           style: Theme.of(context).textTheme.titleLarge,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 10),
-                        Text(message, textAlign: TextAlign.center),
+                        AppText(message, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         const SizedBox(
                           width: 26,
@@ -1694,7 +1695,7 @@ class _ServerUnavailableDialog extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 3),
                         ),
                         const SizedBox(height: 10),
-                        Text(
+                        AppText(
                           'سيتم تحديث الصفحات عند استعادة الاتصال.',
                           style: Theme.of(context).textTheme.bodySmall,
                           textAlign: TextAlign.center,
@@ -1857,7 +1858,7 @@ class _GlobalAnnouncementOverlayState
                           minHeight: 16,
                         ),
                         child: Center(
-                          child: Text(
+                          child: AppText(
                             '${active.length}',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1910,7 +1911,7 @@ class _GlobalAnnouncementOverlayState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           announcement.title,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
@@ -1919,7 +1920,7 @@ class _GlobalAnnouncementOverlayState
                               ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        AppText(
                           announcement.message,
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
@@ -1946,7 +1947,7 @@ class _GlobalAnnouncementOverlayState
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8.0,
                                 ),
-                                child: Text(
+                                child: AppText(
                                   '${_currentIndex + 1} من ${active.length}',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
@@ -2026,7 +2027,7 @@ class _ChangeServerBaseUrlDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('تغيير رابط الخادم'),
+      title: const AppText('تغيير رابط الخادم'),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -2038,15 +2039,15 @@ class _ChangeServerBaseUrlDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop('__reset__'),
-          child: const Text('الافتراضي'),
+          child: const AppText('الافتراضي'),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: const Text('حفظ ومحاولة الاتصال'),
+          child: const AppText('حفظ ومحاولة الاتصال'),
         ),
       ],
     );
@@ -2115,7 +2116,7 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               '⏰ تذكير: ${reminder.senderName} (${reminder.conversationTitle})',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -2128,7 +2129,7 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               hasNote ? '$noteText — "$preview"' : preview,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -2169,7 +2170,7 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                                   .value =
                               null;
                         },
-                        child: const Text('إغلاق'),
+                        child: const AppText('إغلاق'),
                       ),
                       const SizedBox(width: 8),
                       FilledButton.icon(
@@ -2188,7 +2189,7 @@ class _MobileReminderAlertBanner extends StatelessWidget {
                           onOpenMessage(convId, msgId);
                         },
                         icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                        label: const Text(
+                        label: const AppText(
                           'الانتقال للرسالة',
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
@@ -78,12 +79,12 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
       });
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('تم الرفع بنجاح')));
+      ).showSnackBar(const SnackBar(content: AppText('تم الرفع بنجاح')));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -111,7 +112,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  const AppText(
                     'اختيار الطابعة',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
@@ -119,14 +120,14 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                   RadioListTile<String?>(
                     value: null,
                     groupValue: selected,
-                    title: const Text('الطابعة الافتراضية'),
+                    title: const AppText('الطابعة الافتراضية'),
                     onChanged: (value) => setModalState(() => selected = value),
                   ),
                   ...catalog.printers.map(
                     (printer) => RadioListTile<String?>(
                       value: printer,
                       groupValue: selected,
-                      title: Text(printer),
+                      title: AppText(printer),
                       onChanged: (value) =>
                           setModalState(() => selected = value),
                     ),
@@ -142,7 +143,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                               printerName: null,
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -154,7 +155,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                               printerName: selected,
                             ),
                           ),
-                          child: const Text('تأكيد'),
+                          child: const AppText('تأكيد'),
                         ),
                       ),
                     ],
@@ -198,7 +199,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -226,7 +227,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -251,7 +252,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -279,7 +280,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -307,7 +308,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
       if (!result.success) {
         return;
       }
@@ -359,7 +360,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
     final upload = widget.pendingUpload;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ملخص الملف')),
+      appBar: AppBar(title: const AppText('ملخص الملف')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -371,7 +372,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       upload.fileName,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
@@ -404,14 +405,14 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       _desktopSaveStageMessage ?? 'جاري الإرسال...',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(
+                  AppText(
                     '${(_desktopSaveProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                   ),
                 ],
@@ -423,7 +424,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                 value: _progress <= 0 ? null : _progress.clamp(0, 1),
               ),
               const SizedBox(height: 12),
-              Text(
+              AppText(
                 'جاري رفع الملف... ${(_progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                 style: TextStyle(color: Theme.of(context).colorScheme.primary),
                 textAlign: TextAlign.center,
@@ -444,19 +445,19 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                       ),
                     )
                   : const Icon(Icons.computer_rounded),
-              label: const Text('حفظ مباشر على الكمبيوتر'),
+              label: const AppText('حفظ مباشر على الكمبيوتر'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _uploadSucceeded ? null : _sharePendingFile,
               icon: const Icon(Icons.share_rounded),
-              label: const Text('مشاركة / حفظ في الهاتف'),
+              label: const AppText('مشاركة / حفظ في الهاتف'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _uploadSucceeded ? null : () => Navigator.pop(context),
               icon: const Icon(Icons.save_outlined),
-              label: const Text('الاحتفاظ به في الموبايل فقط'),
+              label: const AppText('الاحتفاظ به في الموبايل فقط'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -470,13 +471,13 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.print_rounded),
-              label: const Text('طباعة عبر الكمبيوتر'),
+              label: const AppText('طباعة عبر الكمبيوتر'),
             ),
             const SizedBox(height: 12),
             if (_uploadSucceeded)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Text(
+                child: AppText(
                   'تم الرفع بنجاح! تجد الملف الآن في الملفات السحابية ويمكنك إرساله للشات من هناك.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.green),
@@ -492,7 +493,7 @@ class _UploadSummaryScreenState extends ConsumerState<UploadSummaryScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.cloud_upload_rounded),
-                label: const Text('رفع وحفظ في السحابة'),
+                label: const AppText('رفع وحفظ في السحابة'),
               ),
             const Spacer(),
           ],
@@ -514,8 +515,8 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Expanded(child: Text(label)),
-          Text(value, style: Theme.of(context).textTheme.titleSmall),
+          Expanded(child: AppText(label)),
+          AppText(value, style: Theme.of(context).textTheme.titleSmall),
         ],
       ),
     );

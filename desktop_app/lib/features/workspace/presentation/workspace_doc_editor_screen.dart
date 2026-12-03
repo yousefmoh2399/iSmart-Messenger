@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,7 +190,7 @@ class _WorkspaceDocEditorScreenState
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text('اختر أيقونة الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          title: const AppText('اختر أيقونة الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 350,
             child: Wrap(
@@ -217,7 +218,7 @@ class _WorkspaceDocEditorScreenState
                           : null,
                     ),
                     alignment: Alignment.center,
-                    child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                    child: AppText(emoji, style: const TextStyle(fontSize: 24)),
                   ),
                 );
               }).toList(),
@@ -234,7 +235,7 @@ class _WorkspaceDocEditorScreenState
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text('اختر مظهر ترويسة الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          title: const AppText('اختر مظهر ترويسة الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 360,
             child: Wrap(
@@ -265,7 +266,7 @@ class _WorkspaceDocEditorScreenState
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: Text(
+                    child: AppText(
                       preset['name'] as String,
                       style: const TextStyle(
                         color: Colors.white,
@@ -289,7 +290,7 @@ class _WorkspaceDocEditorScreenState
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text('تصنيف الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          title: const AppText('تصنيف الصفحة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           content: SizedBox(
             width: 290,
             child: Column(
@@ -298,7 +299,7 @@ class _WorkspaceDocEditorScreenState
                 final isSelected = _doc.category == cat;
                 return ListTile(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  title: Text(
+                  title: AppText(
                     cat,
                     style: TextStyle(
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -324,7 +325,7 @@ class _WorkspaceDocEditorScreenState
     Clipboard.setData(ClipboardData(text: _doc.toMarkdown()));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('تم نسخ الصفحة بالكامل إلى الحافظة لمشاركتها ✓'),
+        content: AppText('تم نسخ الصفحة بالكامل إلى الحافظة لمشاركتها ✓'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -342,10 +343,10 @@ class _WorkspaceDocEditorScreenState
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           title: Row(
             children: [
-              Text(_doc.icon, style: const TextStyle(fontSize: 26)),
+              AppText(_doc.icon, style: const TextStyle(fontSize: 26)),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   _doc.title.trim().isNotEmpty ? _doc.title : 'بدون عنوان',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   overflow: TextOverflow.ellipsis,
@@ -381,7 +382,7 @@ class _WorkspaceDocEditorScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إغلاق'),
+              child: const AppText('إغلاق'),
             ),
           ],
         );
@@ -399,7 +400,7 @@ class _WorkspaceDocEditorScreenState
         ),
         child: Column(
           children: [
-            Text(
+            AppText(
               value,
               style: const TextStyle(
                 fontWeight: FontWeight.w900,
@@ -408,7 +409,7 @@ class _WorkspaceDocEditorScreenState
               ),
             ),
             const SizedBox(height: 2),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontSize: 11,
@@ -429,9 +430,9 @@ class _WorkspaceDocEditorScreenState
         children: [
           Icon(icon, size: 15, color: const Color(0xFF007AFF)),
           const SizedBox(width: 8),
-          Text(title, style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
+          AppText(title, style: const TextStyle(fontSize: 12.5, color: Colors.grey)),
           const Spacer(),
-          Text(val, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          AppText(val, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -498,7 +499,7 @@ class _WorkspaceDocEditorScreenState
                             color: isDark ? Colors.white70 : const Color(0xFF334155),
                           ),
                           const SizedBox(width: 4),
-                          Text(
+                          AppText(
                             'مساحة العمل والملاحظات',
                             style: TextStyle(
                               fontSize: 12,
@@ -512,7 +513,7 @@ class _WorkspaceDocEditorScreenState
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
+                    child: AppText(
                       '/',
                       style: TextStyle(
                         color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
@@ -521,10 +522,10 @@ class _WorkspaceDocEditorScreenState
                     ),
                   ),
                 ],
-                Text(_doc.icon, style: const TextStyle(fontSize: 18)),
+                AppText(_doc.icon, style: const TextStyle(fontSize: 18)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     _doc.title.trim().isNotEmpty ? _doc.title : 'صفحة بدون عنوان',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -554,7 +555,7 @@ class _WorkspaceDocEditorScreenState
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Text(
+                      const AppText(
                         'محفوظ تلقائياً',
                         style: TextStyle(
                           fontSize: 11,
@@ -692,7 +693,7 @@ class _WorkspaceDocEditorScreenState
                                               ],
                                             ),
                                             alignment: Alignment.center,
-                                            child: Text(_doc.icon, style: const TextStyle(fontSize: 36)),
+                                            child: AppText(_doc.icon, style: const TextStyle(fontSize: 36)),
                                           ),
                                           Positioned(
                                             bottom: -3,
@@ -744,7 +745,7 @@ class _WorkspaceDocEditorScreenState
                                                   children: [
                                                     Icon(CupertinoIcons.folder_fill, size: 13, color: primaryAccent),
                                                     const SizedBox(width: 6),
-                                                    Text(
+                                                    AppText(
                                                       _doc.category,
                                                       style: TextStyle(
                                                         fontSize: 12,
@@ -779,7 +780,7 @@ class _WorkspaceDocEditorScreenState
                                                       ),
                                                     ),
                                                     const SizedBox(width: 6),
-                                                    Text(
+                                                    AppText(
                                                       'تخصيص المظهر',
                                                       style: TextStyle(
                                                         fontSize: 11.5,
@@ -802,7 +803,7 @@ class _WorkspaceDocEditorScreenState
                                               color: isDark ? Colors.white38 : const Color(0xFF64748B),
                                             ),
                                             const SizedBox(width: 5),
-                                            Text(
+                                            AppText(
                                               'آخر تعديل: ${DateFormat('d MMM yyyy - hh:mm a', 'ar').format(_doc.updatedAt)}',
                                               style: TextStyle(
                                                 fontSize: 11.5,
@@ -867,7 +868,7 @@ class _WorkspaceDocEditorScreenState
                                       ),
                                       if (totalTodos > 0) ...[
                                         const Spacer(),
-                                        Text(
+                                        AppText(
                                           'إنجاز المهام ${(progressRatio * 100).round()}% ($completedTodos من $totalTodos مكتملة)',
                                           style: TextStyle(
                                             fontSize: 12,
@@ -941,7 +942,7 @@ class _WorkspaceDocEditorScreenState
                                       color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                                     ),
                                     const SizedBox(height: 12),
-                                    Text(
+                                    AppText(
                                       'الصفحة فارغة حالياً — ابدأ بالكتابة أو اختر عنصراً من الشريط السفلي',
                                       style: TextStyle(
                                         fontSize: 13.5,
@@ -1014,7 +1015,7 @@ class _WorkspaceDocEditorScreenState
                                       color: primaryAccent,
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
+                                    AppText(
                                       'اضغط هنا لإضافة سطر جديد أو اكتب / لإدراج الجداول والمهام والعناوين',
                                       style: TextStyle(
                                         color: isDark ? Colors.white54 : const Color(0xFF64748B),
@@ -1135,7 +1136,7 @@ class _WorkspaceDocEditorScreenState
             color: isDark ? Colors.white54 : const Color(0xFF64748B),
           ),
           const SizedBox(width: 5),
-          Text(
+          AppText(
             label,
             style: TextStyle(
               fontSize: 11.5,
@@ -1184,7 +1185,7 @@ class _WorkspaceDocEditorScreenState
                 child: Icon(icon, size: 13, color: color),
               ),
               const SizedBox(width: 6),
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: 12,

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -254,7 +255,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
           mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'تنبيه: السيرفر "${_targets[i].title}" أصبح غير متاح.',
             ),
           ),
@@ -367,7 +368,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('السيرفر غير متاح حاليًا على كل البورتات المحددة.'),
+          content: AppText('السيرفر غير متاح حاليًا على كل البورتات المحددة.'),
         ),
       );
       return;
@@ -417,7 +418,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     if (chosen == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('كل البورتات غير متاحة حاليًا لهذا السيرفر.'),
+          content: AppText('كل البورتات غير متاحة حاليًا لهذا السيرفر.'),
         ),
       );
       return;
@@ -489,7 +490,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعدادات إعادة المحاولة'),
+        title: const AppText('إعدادات إعادة المحاولة'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -519,11 +520,11 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -578,7 +579,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('تم تصدير الإعدادات: $outPath')));
+    ).showSnackBar(SnackBar(content: AppText('تم تصدير الإعدادات: $outPath')));
   }
 
   Future<void> _importServersSettings() async {
@@ -627,7 +628,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
     setState(() {});
     unawaited(_requestRefresh());
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم استيراد إعدادات السيرفرات بنجاح.')),
+      const SnackBar(content: AppText('تم استيراد إعدادات السيرفرات بنجاح.')),
     );
   }
 
@@ -639,13 +640,13 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح الرابط في المتصفح الخارجي.')),
+          const SnackBar(content: AppText('تعذر فتح الرابط في المتصفح الخارجي.')),
         );
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('خطأ أثناء فتح المتصفح: $e')),
+        SnackBar(content: AppText('خطأ أثناء فتح المتصفح: $e')),
       );
     }
   }
@@ -864,7 +865,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'خوادم النظام والخدمات',
                   style: TextStyle(
                     fontSize: 20,
@@ -874,7 +875,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   'متابعة الحالة التشغيلية والوصول المباشر للأنظمة والخدمات المركزية',
                   style: TextStyle(
                     fontSize: 12,
@@ -903,7 +904,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                     color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                   ),
                   const SizedBox(width: 5),
-                  Text(
+                  AppText(
                     'آخر فحص: ${_formatTime(_lastRefreshAt!)}',
                     style: TextStyle(
                       fontSize: 11,
@@ -931,7 +932,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.refresh_rounded, size: 18),
-            label: Text(_loading ? 'جاري الفحص...' : 'تحديث الحالة'),
+            label: AppText(_loading ? 'جاري الفحص...' : 'تحديث الحالة'),
           ),
           const SizedBox(width: 6),
           PopupMenuButton<String>(
@@ -969,7 +970,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   children: [
                     Icon(Icons.timer_outlined, size: 18),
                     SizedBox(width: 10),
-                    Text('مهلة الاتصال وإعادة المحاولة'),
+                    AppText('مهلة الاتصال وإعادة المحاولة'),
                   ],
                 ),
               ),
@@ -979,7 +980,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   children: [
                     Icon(Icons.download_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('تصدير إعدادات السيرفرات'),
+                    AppText('تصدير إعدادات السيرفرات'),
                   ],
                 ),
               ),
@@ -989,7 +990,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   children: [
                     Icon(Icons.upload_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('استيراد إعدادات السيرفرات'),
+                    AppText('استيراد إعدادات السيرفرات'),
                   ],
                 ),
               ),
@@ -1044,7 +1045,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     count,
                     style: TextStyle(
                       fontSize: 22,
@@ -1054,7 +1055,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     title,
                     style: TextStyle(
                       fontSize: 13,
@@ -1064,7 +1065,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                           : const Color(0xFF64748B),
                     ),
                   ),
-                  Text(
+                  AppText(
                     subtitle,
                     style: TextStyle(
                       fontSize: 11,
@@ -1185,7 +1186,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 12,
@@ -1284,7 +1285,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
+                            child: AppText(
                               target.title,
                               style: TextStyle(
                                 fontSize: 16,
@@ -1308,7 +1309,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                                 color: statusColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text(
+                              child: AppText(
                                 '${health.stabilityScore.toStringAsFixed(0)}% استقرار',
                                 style: TextStyle(
                                   fontSize: 10,
@@ -1344,7 +1345,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                                 );
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('تم نسخ رابط السيرفر'),
+                                    content: AppText('تم نسخ رابط السيرفر'),
                                     duration: Duration(seconds: 2),
                                   ),
                                 );
@@ -1396,7 +1397,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
+                          AppText(
                             statusText,
                             style: TextStyle(
                               fontSize: 11,
@@ -1429,7 +1430,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                               color: Color(0xFFF59E0B),
                             ),
                             const SizedBox(width: 3),
-                            Text(
+                            AppText(
                               '$latency ms',
                               style: TextStyle(
                                 fontSize: 11,
@@ -1466,7 +1467,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                   child: hasMultiplePorts
                       ? Row(
                           children: [
-                            Text(
+                            AppText(
                               'المنافذ المتاحة:',
                               style: TextStyle(
                                 fontSize: 12,
@@ -1488,7 +1489,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                             ],
                           ],
                         )
-                      : Text(
+                      : AppText(
                           health.activePort != null
                               ? 'المنفذ النشط: :${health.activePort}'
                               : 'المنفذ: :${target.fallbackPorts.firstOrNull ?? 80}',
@@ -1518,7 +1519,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                     ),
                   ),
                   icon: const Icon(Icons.launch_rounded, size: 15),
-                  label: const Text('متصفح خارجي', style: TextStyle(fontSize: 12)),
+                  label: const AppText('متصفح خارجي', style: TextStyle(fontSize: 12)),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
@@ -1533,7 +1534,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                     ),
                   ),
                   icon: const Icon(Icons.open_in_browser_rounded, size: 17),
-                  label: const Text(
+                  label: const AppText(
                     'دخول النظام',
                     style: TextStyle(
                       fontSize: 13,
@@ -1594,7 +1595,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                 ),
               ),
               const SizedBox(width: 4),
-              Text(
+              AppText(
                 ':$port',
                 style: TextStyle(
                   fontSize: 11,
@@ -1631,7 +1632,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
             ),
           ),
           const SizedBox(height: 16),
-          Text(
+          AppText(
             isSearching
                 ? 'لا توجد خوادم مطابقة للبحث'
                 : 'لا توجد خوادم متاحة حالياً',
@@ -1642,7 +1643,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             isSearching
                 ? 'جرّب البحث بكلمات أخرى أو مسح الفلتر'
                 : 'تأكد من إعدادات الاتصال أو قم بتحديث الصفحة',
@@ -1662,7 +1663,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen>
                 });
               },
               icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('إعادة ضبط البحث'),
+              label: const AppText('إعادة ضبط البحث'),
             ),
           ],
         ],
@@ -2648,7 +2649,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
+                      child: AppText(
                         'السجل محفوظ حتى 120 زيارة حديثة',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -2661,12 +2662,12 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                         final item = visible[index];
                         return ListTile(
                           leading: const Icon(Icons.history),
-                          title: Text(
+                          title: AppText(
                             item.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(
+                          subtitle: AppText(
                             item.url,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2720,13 +2721,13 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       setState(() => _bookmarks.removeAt(existingIndex));
       unawaited(_persistBookmarks());
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تمت إزالة الصفحة من المفضلة')),
+        const SnackBar(content: AppText('تمت إزالة الصفحة من المفضلة')),
       );
       return;
     }
     _addCurrentBookmark();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إضافة الصفحة إلى المفضلة')),
+      const SnackBar(content: AppText('تمت إضافة الصفحة إلى المفضلة')),
     );
   }
 
@@ -2751,7 +2752,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
   void _reopenClosedTab() {
     if (_closedTabs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا توجد تبويبات مغلقة مؤخرًا')),
+        const SnackBar(content: AppText('لا توجد تبويبات مغلقة مؤخرًا')),
       );
       return;
     }
@@ -2774,7 +2775,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('بحث داخل الصفحة'),
+        title: const AppText('بحث داخل الصفحة'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -2787,11 +2788,11 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إغلاق'),
+            child: const AppText('إغلاق'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('بحث'),
+            child: const AppText('بحث'),
           ),
         ],
       ),
@@ -2817,7 +2818,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
             children: [
               const ListTile(
                 leading: Icon(Icons.tab_outlined),
-                title: Text('كل التبويبات'),
+                title: AppText('كل التبويبات'),
               ),
               Expanded(
                 child: ReorderableListView.builder(
@@ -2858,12 +2859,12 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                             ? Icons.radio_button_checked
                             : Icons.radio_button_off,
                       ),
-                      title: Text(
+                      title: AppText(
                         tab.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(
+                      subtitle: AppText(
                         tab.url,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2900,7 +2901,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return AlertDialog(
-              title: const Text('إعدادات المتصفح'),
+              title: const AppText('إعدادات المتصفح'),
               content: SizedBox(
                 width: 420,
                 child: Column(
@@ -2923,7 +2924,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                           .map(
                             (entry) => DropdownMenuItem<String>(
                               value: entry.key,
-                              child: Text(entry.value),
+                              child: AppText(entry.value),
                             ),
                           )
                           .toList(),
@@ -2936,8 +2937,8 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: intranetOnly,
-                      title: const Text('وضع الشبكة الداخلية فقط'),
-                      subtitle: const Text(
+                      title: const AppText('وضع الشبكة الداخلية فقط'),
+                      subtitle: const AppText(
                         'منع الروابط الخارجية والاكتفاء بسيرفرات LAN',
                       ),
                       onChanged: (value) =>
@@ -2949,11 +2950,11 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
-                  child: const Text('حفظ'),
+                  child: const AppText('حفظ'),
                 ),
               ],
             );
@@ -2974,7 +2975,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات المتصفح')));
+    ).showSnackBar(const SnackBar(content: AppText('تم حفظ إعدادات المتصفح')));
   }
 
   Future<void> _clearBrowsingData() async {
@@ -2982,18 +2983,18 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('مسح بيانات التصفح'),
-        content: const Text(
+        title: const AppText('مسح بيانات التصفح'),
+        content: const AppText(
           'سيتم مسح السجل والمفضلة وكلمات المرور المحفوظة. هل تريد المتابعة؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('مسح'),
+            child: const AppText('مسح'),
           ),
         ],
       ),
@@ -3014,7 +3015,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('تم مسح بيانات التصفح بنجاح')));
+    ).showSnackBar(const SnackBar(content: AppText('تم مسح بيانات التصفح بنجاح')));
   }
 
   Future<void> _resetCurrentSitePermissions() async {
@@ -3023,16 +3024,16 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعادة ضبط صلاحيات الموقع'),
-        content: Text('سيتم حذف إعدادات الصلاحيات الخاصة بالموقع: $host'),
+        title: const AppText('إعادة ضبط صلاحيات الموقع'),
+        content: AppText('سيتم حذف إعدادات الصلاحيات الخاصة بالموقع: $host'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('إعادة ضبط'),
+            child: const AppText('إعادة ضبط'),
           ),
         ],
       ),
@@ -3043,7 +3044,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     await _applySitePermissionsForUrl(_currentUrlText);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إعادة ضبط صلاحيات هذا الموقع')),
+      const SnackBar(content: AppText('تمت إعادة ضبط صلاحيات هذا الموقع')),
     );
   }
 
@@ -3060,7 +3061,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('بيانات الموقع الحالية'),
+        title: const AppText('بيانات الموقع الحالية'),
         content: SizedBox(
           width: 520,
           child: Column(
@@ -3071,7 +3072,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                 'Host: ${uri.host}\nPort: ${uri.port}\nPath: ${uri.path}',
               ),
               const SizedBox(height: 12),
-              const Text('Cookies'),
+              const AppText('Cookies'),
               const SizedBox(height: 6),
               Container(
                 width: double.infinity,
@@ -3097,7 +3098,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إغلاق'),
+            child: const AppText('إغلاق'),
           ),
         ],
       ),
@@ -3158,7 +3159,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     await file.writeAsString(const JsonEncoder.withIndent('  ').convert(data));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تصدير Browser Profile بنجاح')),
+      const SnackBar(content: AppText('تم تصدير Browser Profile بنجاح')),
     );
   }
 
@@ -3281,7 +3282,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     ]);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم استيراد Browser Profile بنجاح')),
+      const SnackBar(content: AppText('تم استيراد Browser Profile بنجاح')),
     );
   }
 
@@ -3300,20 +3301,20 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   children: [
                     const ListTile(
                       leading: Icon(Icons.password_outlined),
-                      title: Text('مدير كلمات المرور'),
+                      title: AppText('مدير كلمات المرور'),
                     ),
                     Expanded(
                       child: _credentials.isEmpty
                           ? const Center(
-                              child: Text('لا توجد بيانات دخول محفوظة'),
+                              child: AppText('لا توجد بيانات دخول محفوظة'),
                             )
                           : ListView.builder(
                               itemCount: _credentials.length,
                               itemBuilder: (context, index) {
                                 final item = _credentials[index];
                                 return ListTile(
-                                  title: Text(item.host),
-                                  subtitle: Text(item.username),
+                                  title: AppText(item.host),
+                                  subtitle: AppText(item.username),
                                   trailing: IconButton(
                                     tooltip: 'حذف',
                                     onPressed: () async {
@@ -3370,7 +3371,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                     .map(
                       (item) => DropdownMenuItem<String>(
                         value: item.id,
-                        child: Text(item.text),
+                        child: AppText(item.text),
                       ),
                     )
                     .toList(),
@@ -3385,8 +3386,8 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   children: [
                     const ListTile(
                       leading: Icon(Icons.security_outlined),
-                      title: Text('Site Permissions'),
-                      subtitle: Text(
+                      title: AppText('Site Permissions'),
+                      subtitle: AppText(
                         'Notifications / Cookies / Popups لكل موقع',
                       ),
                     ),
@@ -3397,7 +3398,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                           children: [
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: Text(
+                              child: AppText(
                                 'الموقع الحالي: $currentHost',
                                 style: Theme.of(context).textTheme.labelLarge,
                               ),
@@ -3466,14 +3467,14 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                   if (!mounted) return;
                                   messenger.showSnackBar(
                                     const SnackBar(
-                                      content: Text(
+                                      content: AppText(
                                         'تم حفظ صلاحيات الموقع الحالي',
                                       ),
                                     ),
                                   );
                                 },
                                 icon: const Icon(Icons.save_outlined),
-                                label: const Text('حفظ للموقع الحالي'),
+                                label: const AppText('حفظ للموقع الحالي'),
                               ),
                             ),
                           ],
@@ -3482,20 +3483,20 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                     const Divider(height: 1),
                     const ListTile(
                       dense: true,
-                      title: Text('كل المواقع المحفوظة'),
+                      title: AppText('كل المواقع المحفوظة'),
                     ),
                     Expanded(
                       child: _sitePermissions.isEmpty
                           ? const Center(
-                              child: Text('لا توجد صلاحيات مواقع محفوظة'),
+                              child: AppText('لا توجد صلاحيات مواقع محفوظة'),
                             )
                           : ListView.builder(
                               itemCount: _sitePermissions.length,
                               itemBuilder: (context, index) {
                                 final item = _sitePermissions[index];
                                 return ListTile(
-                                  title: Text(item.host),
-                                  subtitle: Text(
+                                  title: AppText(item.host),
+                                  subtitle: AppText(
                                     'N:${item.notifications}  C:${item.cookies}  P:${item.popups}',
                                   ),
                                   trailing: IconButton(
@@ -3536,13 +3537,13 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.copy_outlined),
-                title: const Text('نسخ عنوان الصفحة'),
+                title: const AppText('نسخ عنوان الصفحة'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).pop('copy'),
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),
-                title: const Text('معلومات الصفحة الحالية'),
+                title: const AppText('معلومات الصفحة الحالية'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).pop('info'),
               ),
@@ -3556,7 +3557,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       await Clipboard.setData(ClipboardData(text: uri.toString()));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم نسخ رابط الصفحة الحالية')),
+        const SnackBar(content: AppText('تم نسخ رابط الصفحة الحالية')),
       );
       return;
     }
@@ -3564,14 +3565,14 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('معلومات الصفحة'),
+          title: const AppText('معلومات الصفحة'),
           content: SelectableText(
             'Host: ${uri.host}\nPort: ${uri.port}\nPath: ${uri.path.isEmpty ? '/' : uri.path}',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('إغلاق'),
+              child: const AppText('إغلاق'),
             ),
           ],
         ),
@@ -3588,19 +3589,19 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         return SafeArea(
           child: Column(
             children: [
-              const ListTile(title: Text('المفضلة')),
+              const ListTile(title: AppText('المفضلة')),
               Expanded(
                 child: ListView.builder(
                   itemCount: _bookmarks.length,
                   itemBuilder: (context, index) {
                     final item = _bookmarks[index];
                     return ListTile(
-                      title: Text(
+                      title: AppText(
                         item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(
+                      subtitle: AppText(
                         item.url,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3695,7 +3696,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           'تم فتح ${toOpen.length} سيرفرات الشركة في تبويبات مثبّتة.',
         ),
       ),
@@ -3847,7 +3848,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('أدخل بيانات الدخول في الصفحة أولًا ثم اضغط حفظ.'),
+          content: AppText('أدخل بيانات الدخول في الصفحة أولًا ثم اضغط حفظ.'),
         ),
       );
       return;
@@ -3861,7 +3862,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (showSnack) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم حفظ بيانات الدخول تلقائيًا لهذا الموقع'),
+          content: AppText('تم حفظ بيانات الدخول تلقائيًا لهذا الموقع'),
         ),
       );
     }
@@ -3987,7 +3988,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(
       SnackBar(
-        content: Text('هل تريد حفظ بيانات الدخول للموقع ${uri.host}؟'),
+        content: AppText('هل تريد حفظ بيانات الدخول للموقع ${uri.host}؟'),
         action: SnackBarAction(
           label: 'حفظ',
           onPressed: () => unawaited(_saveCredentialsFromCurrentPage()),
@@ -4043,7 +4044,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('الملف غير موجود على القرص المحلي.'),
+            content: AppText('الملف غير موجود على القرص المحلي.'),
           ),
         );
         return;
@@ -4053,7 +4054,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('تعذر فتح الملف، تأكد من تثبيت برنامج يدعم هذا الملف على جهازك.'),
+            content: AppText('تعذر فتح الملف، تأكد من تثبيت برنامج يدعم هذا الملف على جهازك.'),
           ),
         );
       }
@@ -4062,7 +4063,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('حدث خطأ أثناء فتح الملف: $e'),
+          content: AppText('حدث خطأ أثناء فتح الملف: $e'),
         ),
       );
     }
@@ -4082,7 +4083,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
               children: [
                 const ListTile(
                   leading: Icon(Icons.download_for_offline_outlined),
-                  title: Text('مدير التحميل'),
+                  title: AppText('مدير التحميل'),
                 ),
                 if (_downloadQueue.isNotEmpty)
                   Expanded(
@@ -4092,12 +4093,12 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                         final job = _downloadQueue[index];
                         return ListTile(
                           leading: const Icon(Icons.downloading_outlined),
-                          title: Text(
+                          title: AppText(
                             job.fileName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(switch (job.status) {
+                          subtitle: AppText(switch (job.status) {
                             _DownloadJobStatus.queued => 'في الانتظار',
                             _DownloadJobStatus.downloading =>
                               'جارٍ التحميل ${(job.progress * 100).toStringAsFixed(0)}%',
@@ -4126,17 +4127,17 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   )
                 else
                   const ListTile(
-                    title: Text('لا توجد مهام تحميل حالية'),
+                    title: AppText('لا توجد مهام تحميل حالية'),
                     dense: true,
                   ),
                 const Divider(height: 1),
                 const ListTile(
-                  title: Text('آخر الملفات المحمّلة'),
+                  title: AppText('آخر الملفات المحمّلة'),
                   dense: true,
                 ),
                 Expanded(
                   child: _downloadedFiles.isEmpty
-                      ? const Center(child: Text('لا توجد ملفات بعد'))
+                      ? const Center(child: AppText('لا توجد ملفات بعد'))
                       : ListView.builder(
                           itemCount: _downloadedFiles.length,
                           itemBuilder: (context, index) {
@@ -4146,7 +4147,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                               leading: const Icon(
                                 Icons.insert_drive_file_outlined,
                               ),
-                              title: Text(
+                              title: AppText(
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -4180,7 +4181,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
+        content: AppText(
           'فشل تحميل الصفحة الحالية. المتصفح لن يغيّر البورت تلقائيًا إلا إذا لم تحدد بورت من البداية.',
         ),
       ),
@@ -4205,7 +4206,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: AppText(
             'تعذر الاتصال بالسيرفر الآن. حاول مرة أخرى بعد التأكد من الشبكة أو حالة السيرفر.',
           ),
         ),
@@ -4235,7 +4236,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       unawaited(_persistSessionTabs());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تم تحويل الاتصال تلقائيًا من البورت ${current.port} إلى البورت ${alternative.port} لضمان استمرار العمل.',
           ),
         ),
@@ -4247,7 +4248,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: AppText(
             'فشل التحويل التلقائي للبورت البديل. حاول إعادة المحاولة.',
           ),
         ),
@@ -4293,7 +4294,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
+              content: AppText(
                 'وضع الشبكة الداخلية مفعّل. لا يمكن فتح روابط خارجية من هذا المتصفح.',
               ),
             ),
@@ -4398,7 +4399,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (_tabs[index].pinned) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('التبويب مثبت. أزل التثبيت أولًا ثم أغلقه.'),
+          content: AppText('التبويب مثبت. أزل التثبيت أولًا ثم أغلقه.'),
         ),
       );
       return;
@@ -4481,7 +4482,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     final selected = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعدادات التحميل'),
+        title: const AppText('إعدادات التحميل'),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(
@@ -4492,11 +4493,11 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -4520,7 +4521,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
     if (dirPath == null || dirPath.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('حدد مجلد التحميل أولًا من الإعدادات.')),
+        const SnackBar(content: AppText('حدد مجلد التحميل أولًا من الإعدادات.')),
       );
       return;
     }
@@ -4663,7 +4664,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
           titleSpacing: 12,
           title: Row(
             children: [
-              Text(widget.title),
+              AppText(widget.title),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -4671,7 +4672,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
+                child: AppText(
                   '${_activeTabIndex + 1}/${_tabs.length}',
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
@@ -4795,56 +4796,56 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                 }
               },
               itemBuilder: (context) => const [
-                PopupMenuItem(value: 'tabs', child: Text('إدارة كل التبويبات')),
+                PopupMenuItem(value: 'tabs', child: AppText('إدارة كل التبويبات')),
                 PopupMenuItem(
                   value: 'duplicate',
-                  child: Text('نسخ التبويب الحالي'),
+                  child: AppText('نسخ التبويب الحالي'),
                 ),
                 PopupMenuItem(
                   value: 'reopen',
-                  child: Text('إعادة فتح آخر تبويب مغلق'),
+                  child: AppText('إعادة فتح آخر تبويب مغلق'),
                 ),
-                PopupMenuItem(value: 'find', child: Text('بحث داخل الصفحة')),
+                PopupMenuItem(value: 'find', child: AppText('بحث داخل الصفحة')),
                 PopupMenuItem(
                   value: 'passwords',
-                  child: Text('مدير كلمات المرور'),
+                  child: AppText('مدير كلمات المرور'),
                 ),
                 PopupMenuItem(
                   value: 'permissions',
-                  child: Text('Site Permissions'),
+                  child: AppText('Site Permissions'),
                 ),
                 PopupMenuItem(
                   value: 'site-data',
-                  child: Text('بيانات الموقع الحالية'),
+                  child: AppText('بيانات الموقع الحالية'),
                 ),
                 PopupMenuItem(
                   value: 'reset-permissions',
-                  child: Text('إعادة ضبط صلاحيات الموقع الحالي'),
+                  child: AppText('إعادة ضبط صلاحيات الموقع الحالي'),
                 ),
                 PopupMenuItem(
                   value: 'page',
-                  child: Text('أدوات الصفحة الحالية'),
+                  child: AppText('أدوات الصفحة الحالية'),
                 ),
                 PopupMenuItem(
                   value: 'settings',
-                  child: Text('إعدادات المتصفح'),
+                  child: AppText('إعدادات المتصفح'),
                 ),
                 PopupMenuItem(
                   value: 'open-company',
-                  child: Text('فتح كل سيرفرات الشركة'),
+                  child: AppText('فتح كل سيرفرات الشركة'),
                 ),
                 PopupMenuItem(
                   value: 'export-profile',
-                  child: Text('تصدير Browser Profile'),
+                  child: AppText('تصدير Browser Profile'),
                 ),
                 PopupMenuItem(
                   value: 'import-profile',
-                  child: Text('استيراد Browser Profile'),
+                  child: AppText('استيراد Browser Profile'),
                 ),
-                PopupMenuItem(value: 'clear', child: Text('مسح بيانات التصفح')),
+                PopupMenuItem(value: 'clear', child: AppText('مسح بيانات التصفح')),
                 PopupMenuItem(
                   value: 'external',
-                  child: Text('فتح في نافذة خارجية'),
+                  child: AppText('فتح في نافذة خارجية'),
                 ),
               ],
             ),
@@ -4867,7 +4868,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _newTab,
                         icon: const Icon(Icons.add, size: 16),
-                        label: const Text('تبويب'),
+                        label: const AppText('تبويب'),
                       ),
                     );
                   }
@@ -4899,7 +4900,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                           mainAxisSize: MainAxisSize.max,
                           children: [
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 tab.isDashboard
                                     ? '🧩 Grid View'
                                     : (tab.pinned
@@ -4980,7 +4981,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                       }
                     },
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('فتح'),
+                    label: const AppText('فتح'),
                   ),
                   const SizedBox(width: 6),
                   IconButton(
@@ -4992,7 +4993,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                       await Clipboard.setData(ClipboardData(text: text));
                       if (!mounted) return;
                       messenger.showSnackBar(
-                        const SnackBar(content: Text('تم نسخ الرابط')),
+                        const SnackBar(content: AppText('تم نسخ الرابط')),
                       );
                     },
                     icon: const Icon(Icons.content_copy_outlined),
@@ -5027,7 +5028,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                           Icons.travel_explore_outlined,
                           size: 18,
                         ),
-                        title: Text(
+                        title: AppText(
                           suggestion,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -5040,7 +5041,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
             if (_loading) const LinearProgressIndicator(minHeight: 2),
             if (_error != null)
               MaterialBanner(
-                content: Text(_error!),
+                content: AppText(_error!),
                 actions: [
                   TextButton(
                     onPressed: () {
@@ -5054,7 +5055,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                         _controller.reload();
                       }
                     },
-                    child: const Text('إعادة المحاولة'),
+                    child: const AppText('إعادة المحاولة'),
                   ),
                 ],
               ),
@@ -5094,14 +5095,14 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              AppText(
                 'اختر سيرفر للفتح',
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 'سيتم الدخول تلقائيًا على أفضل بورت متاح',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -5161,7 +5162,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                   children: [
                                     Icon(Icons.circle, size: 12, color: color),
                                     const SizedBox(width: 6),
-                                    Text(
+                                    AppText(
                                       isUp ? 'متاح' : 'غير متاح',
                                       style: TextStyle(
                                         color: color,
@@ -5171,7 +5172,7 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
+                                AppText(
                                   name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -5179,14 +5180,14 @@ class _ServerWebViewScreenState extends State<_ServerWebViewScreen> {
                                       ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
+                                AppText(
                                   host,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 const Spacer(),
-                                Text(
+                                AppText(
                                   bestPort == null
                                       ? 'البورت: غير متاح'
                                       : 'أفضل بورت: $bestPort$latencyLabel',

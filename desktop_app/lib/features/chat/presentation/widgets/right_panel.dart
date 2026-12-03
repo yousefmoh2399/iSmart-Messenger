@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -89,7 +90,7 @@ class RightPanel extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'معلومات المحادثة',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -165,7 +166,7 @@ class RightPanel extends ConsumerWidget {
                 if (sharedImages.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
+                    child: AppText(
                       'لا توجد صور مشتركة بعد',
                       style: TextStyle(
                         fontSize: 13,
@@ -256,7 +257,7 @@ class RightPanel extends ConsumerWidget {
                 if (sharedFiles.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
+                    child: AppText(
                       'لا توجد ملفات مشتركة بعد',
                       style: TextStyle(
                         fontSize: 13,
@@ -276,7 +277,7 @@ class RightPanel extends ConsumerWidget {
                         if (!m.attachmentDownloadAllowed) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('هذا الملف للعرض فقط داخل الشات.'),
+                              content: AppText('هذا الملف للعرض فقط داخل الشات.'),
                             ),
                           );
                           return;
@@ -297,7 +298,7 @@ class RightPanel extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
+                      child: AppText(
                         'يعرض ${sharedFiles.length} من أصل ${allSharedFiles.length} ملفًا.',
                         style: TextStyle(
                           fontSize: 12,
@@ -430,7 +431,7 @@ Future<void> _downloadAttachmentFromPanel(
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
+        content: AppText('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
       ),
     );
     return;
@@ -456,7 +457,7 @@ Future<void> _downloadAttachmentFromPanel(
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'تم حفظ $fileName في مجلد الملفات وفتحه بنجاح',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -473,7 +474,7 @@ Future<void> _downloadAttachmentFromPanel(
         onError: (errMsg) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errMsg)),
+            SnackBar(content: AppText(errMsg)),
           );
         },
       ),
@@ -503,7 +504,7 @@ Future<void> _downloadAttachmentFromPanel(
     if (kIsWeb) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
+          SnackBar(content: AppText('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
         );
       }
       return;
@@ -516,7 +517,7 @@ Future<void> _downloadAttachmentFromPanel(
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
+      SnackBar(content: AppText('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
     );
   } catch (error) {
     if (!context.mounted) {
@@ -524,7 +525,7 @@ Future<void> _downloadAttachmentFromPanel(
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(error.toString())));
+    ).showSnackBar(SnackBar(content: AppText(error.toString())));
   }
 }
 
@@ -549,13 +550,13 @@ Future<void> _showSharedFilesGallery(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           'معرض الملفات المشتركة',
                           style: Theme.of(dialogContext).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           '${files.length} ملفًا داخل هذه المحادثة',
                           style: Theme.of(dialogContext).textTheme.bodySmall
                               ?.copyWith(
@@ -590,7 +591,7 @@ Future<void> _showSharedFilesGallery(
                       if (!message.attachmentDownloadAllowed) {
                         ScaffoldMessenger.of(dialogContext).showSnackBar(
                           const SnackBar(
-                            content: Text('هذا الملف للعرض فقط داخل الشات.'),
+                            content: AppText('هذا الملف للعرض فقط داخل الشات.'),
                           ),
                         );
                         return;
@@ -659,7 +660,7 @@ class _IdentityCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -670,7 +671,7 @@ class _IdentityCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -707,7 +708,7 @@ class _SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: AppText(
               label,
               style: const TextStyle(
                 fontSize: 12,
@@ -788,7 +789,7 @@ class _MemberTile extends StatelessWidget {
           title: Row(
             children: [
               Expanded(
-                child: Text(
+                child: AppText(
                   member.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -810,7 +811,7 @@ class _MemberTile extends StatelessWidget {
                     color: const Color(0xFF3390EC).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(
+                  child: AppText(
                     roleBadge!,
                     style: const TextStyle(
                       fontSize: 10,
@@ -821,7 +822,7 @@ class _MemberTile extends StatelessWidget {
                 ),
             ],
           ),
-          subtitle: Text(
+          subtitle: AppText(
             formatPresenceLabel(member),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -898,7 +899,7 @@ class _FileTile extends StatelessWidget {
                     size: 18,
                   ),
                 ),
-          title: Text(
+          title: AppText(
             message.fileName ?? 'مرفق',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -908,7 +909,7 @@ class _FileTile extends StatelessWidget {
               color: isDark ? Colors.white : const Color(0xFF1C2B3A),
             ),
           ),
-          subtitle: Text(
+          subtitle: AppText(
             DateFormat(
               'dd/MM/yyyy • HH:mm',
             ).format(message.createdAt.toLocal()),
@@ -972,7 +973,7 @@ class _ActionTile extends StatelessWidget {
           ),
           hoverColor: hoverBg,
           leading: Icon(icon, color: color, size: 20),
-          title: Text(
+          title: AppText(
             label,
             style: TextStyle(
               fontSize: 13,
@@ -1014,7 +1015,7 @@ class _TgTextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onPressed,
-      child: Text(
+      child: AppText(
         label,
         style: const TextStyle(
           fontSize: 13,

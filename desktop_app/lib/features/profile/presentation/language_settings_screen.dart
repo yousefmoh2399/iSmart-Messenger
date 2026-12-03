@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/settings/app_language_controller.dart';
@@ -11,7 +12,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
     final language =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     return Scaffold(
-      appBar: AppBar(title: const Text('اللغة / Language')),
+      appBar: AppBar(title: const AppText('اللغة / Language')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
@@ -19,12 +20,12 @@ class LanguageSettingsScreen extends ConsumerWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.all(24),
             children: [
-              const Text(
+              const AppText(
                 'اختر لغة التطبيق / Choose your app language',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              const Text(
+              const AppText(
                 'سيتم حفظ اختيارك وتطبيق اتجاه العرض المناسب. / Your choice is saved and the matching layout direction is applied.',
               ),
               const SizedBox(height: 20),
@@ -70,8 +71,8 @@ class _LanguageOption extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       onTap: onTap,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(subtitle),
+      title: AppText(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: AppText(subtitle),
       trailing: Icon(
         selected ? Icons.radio_button_checked : Icons.radio_button_off,
         color: selected ? Theme.of(context).colorScheme.primary : null,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 SnackBar buildDownloadActionSnackBar({
   required Widget content,
@@ -19,7 +20,7 @@ SnackBar buildDownloadActionSnackBar({
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           onPressed: onAction,
-          child: Text(actionLabel, maxLines: 1),
+          child: AppText(actionLabel, maxLines: 1),
         ),
       ],
     ),

@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
@@ -58,7 +59,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Backup created: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('Backup created: ${backup.name}')));
       await _refresh();
     } catch (error) {
       if (!mounted) {
@@ -66,7 +67,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _creating = false);
@@ -102,16 +103,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore backup'),
-        content: Text('This will restore from:\n${pickedFile.name}\nContinue?'),
+        title: const AppText('Restore backup'),
+        content: AppText('This will restore from:\n${pickedFile.name}\nContinue?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Restore'),
+            child: const AppText('Restore'),
           ),
         ],
       ),
@@ -145,7 +146,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored successfully.')),
+        const SnackBar(content: AppText('Backup restored successfully.')),
       );
       await _refresh();
     } catch (error) {
@@ -154,7 +155,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -202,14 +203,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('تم حفظ النسخة: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('تم حفظ النسخة: ${backup.name}')));
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -225,18 +226,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore backup'),
-        content: Text(
+        title: const AppText('Restore backup'),
+        content: AppText(
           'This will replace database and stored files with "${backup.name}". Continue?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Restore'),
+            child: const AppText('Restore'),
           ),
         ],
       ),
@@ -254,7 +255,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored successfully.')),
+        const SnackBar(content: AppText('Backup restored successfully.')),
       );
       await _refresh();
     } catch (error) {
@@ -263,7 +264,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _busyBackupName = null);
@@ -275,16 +276,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete backup'),
-        content: Text('Delete "${backup.name}"?'),
+        title: const AppText('Delete backup'),
+        content: AppText('Delete "${backup.name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: const AppText('Delete'),
           ),
         ],
       ),
@@ -301,7 +302,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Backup deleted: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('Backup deleted: ${backup.name}')));
       await _refresh();
     } catch (error) {
       if (!mounted) {
@@ -309,7 +310,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _busyBackupName = null);
@@ -338,7 +339,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Iconsax.document_upload5),
-                label: Text(_creating ? 'Creating backup...' : 'Create Backup'),
+                label: AppText(_creating ? 'Creating backup...' : 'Create Backup'),
               ),
               OutlinedButton.icon(
                 onPressed: _restoringUpload ? null : _restoreBackupFromFile,
@@ -349,14 +350,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Iconsax.import_1),
-                label: Text(
+                label: AppText(
                   _restoringUpload ? 'Restoring...' : 'Restore from File',
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: _refresh,
                 icon: const Icon(Iconsax.refresh),
-                label: const Text('Refresh'),
+                label: const AppText('Refresh'),
               ),
             ],
           ),
@@ -369,7 +370,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         _restoreFileName == null
                             ? 'Uploading backup...'
                             : 'Uploading ${_restoreFileName!}',
@@ -382,7 +383,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                             : null,
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         _restoreTotalBytes > 0
                             ? '${formatFileSize(_restoreUploadedBytes)} / ${formatFileSize(_restoreTotalBytes)} (${((_restoreUploadedBytes / _restoreTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
                             : 'Uploading...',
@@ -410,12 +411,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   );
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text(snapshot.error.toString()));
+                  return Center(child: AppText(snapshot.error.toString()));
                 }
 
                 final backups = snapshot.data ?? const <BackupArchive>[];
                 if (backups.isEmpty) {
-                  return const Center(child: Text('No backups found.'));
+                  return const Center(child: AppText('No backups found.'));
                 }
 
                 return ListView.separated(
@@ -428,12 +429,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       child: Column(
                         children: [
                           ListTile(
-                            title: Text(
+                            title: AppText(
                               backup.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            subtitle: Text(
+                            subtitle: AppText(
                               '${formatDate(backup.createdAt)} • ${formatFileSize(backup.size)}',
                             ),
                             trailing: Wrap(
@@ -444,21 +445,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                       ? null
                                       : () => _downloadBackup(backup),
                                   icon: const Icon(Iconsax.document_download5),
-                                  label: const Text('Download'),
+                                  label: const AppText('Download'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _restoreBackup(backup),
                                   icon: const Icon(Iconsax.refresh5),
-                                  label: const Text('Restore'),
+                                  label: const AppText('Restore'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _deleteBackup(backup),
                                   icon: const Icon(Iconsax.save_remove),
-                                  label: const Text('Delete'),
+                                  label: const AppText('Delete'),
                                 ),
                               ],
                             ),
@@ -475,7 +476,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                         : null,
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(
+                                  AppText(
                                     _downloadTotalBytes > 0
                                         ? '${formatFileSize(_downloadedBytes)} / ${formatFileSize(_downloadTotalBytes)} (${((_downloadedBytes / _downloadTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
                                         : 'Downloading...',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:lottie/lottie.dart';
 
 /// ويدجت لعرض الإيموجيات المدمجة محلياً مع التطبيق لضمان ظهور التفاعلات السريعة
@@ -105,7 +106,7 @@ class BundledQuickEmoji extends StatelessWidget {
       width: size,
       height: size,
       child: Center(
-        child: Text(
+        child: AppText(
           emoji,
           textAlign: TextAlign.center,
           style: fallbackStyle,

@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -511,7 +512,7 @@ class _WhatsAppReactionPickerSheetState
                                   color: isDark ? Colors.white24 : Colors.black26,
                                 ),
                                 const SizedBox(height: 8),
-                                Text(
+                                AppText(
                                   'لا توجد نتائج مطابقة',
                                   style: TextStyle(
                                     fontSize: 14,
@@ -567,7 +568,7 @@ class _WhatsAppReactionPickerSheetState
                 : null,
           ),
           child: Center(
-            child: Text(
+            child: AppText(
               label,
               style: TextStyle(
                 fontSize: 18,
@@ -606,7 +607,7 @@ class _WhatsAppReactionPickerSheetState
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
-            child: Text(
+            child: AppText(
               title,
               style: TextStyle(
                 fontSize: 13,
@@ -669,7 +670,7 @@ class _WhatsAppReactionPickerSheetState
         splashColor: const Color(0xFF007AFF).withValues(alpha: 0.15),
         highlightColor: const Color(0xFF007AFF).withValues(alpha: 0.08),
         child: Center(
-          child: Text(
+          child: AppText(
             emoji,
             style: const TextStyle(
               fontSize: 27,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../models/chat_models.dart';
 import 'chat_avatar.dart';
@@ -236,7 +237,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'تحديد وجهة رسالة البث',
                             style: TextStyle(
                               fontSize: 16,
@@ -244,7 +245,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اختر الأقسام أو الموظفين المستهدفين بالرسالة',
                             style: TextStyle(
                               fontSize: 12,
@@ -294,7 +295,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'إرسال إلى جميع الأقسام والموظفين',
                             style: TextStyle(
                               fontSize: 13,
@@ -305,7 +306,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             _sendToAll
                                 ? 'الرسالة ستصل لجميع أعضاء القناة بلا استثناء'
                                 : 'محدد: أقسام أو زملاء معينين فقط',
@@ -417,7 +418,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                         children: [
                           const Icon(Icons.apartment_rounded, size: 16),
                           const SizedBox(width: 6),
-                          const Text('الأقسام'),
+                          const AppText('الأقسام'),
                           if (!_sendToAll && _selectedDepartmentIds.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Container(
@@ -429,7 +430,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                                 color: const Color(0xFFFF9500),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(
+                              child: AppText(
                                 '${_selectedDepartmentIds.length}',
                                 style: const TextStyle(
                                   fontSize: 11,
@@ -448,7 +449,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                         children: [
                           const Icon(Icons.people_alt_rounded, size: 16),
                           const SizedBox(width: 6),
-                          const Text('الموظفين'),
+                          const AppText('الموظفين'),
                           if (!_sendToAll && _selectedUserIds.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Container(
@@ -460,7 +461,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                                 color: const Color(0xFFFF9500),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(
+                              child: AppText(
                                 '${_selectedUserIds.length}',
                                 style: const TextStyle(
                                   fontSize: 11,
@@ -516,7 +517,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             _sendToAll
                                 ? 'سيصل لجميع الأقسام والموظفين'
                                 : (_selectedDepartmentIds.isEmpty &&
@@ -549,7 +550,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                                   _selectedUserIds.clear();
                                 });
                               },
-                              child: const Text(
+                              child: const AppText(
                                 'مسح كل التحديدات',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -565,13 +566,13 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                     const SizedBox(width: 8),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(null),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                     const SizedBox(width: 6),
                     FilledButton.icon(
                       onPressed: canConfirm ? _confirmSelection : null,
                       icon: const Icon(Icons.send_rounded, size: 16),
-                      label: const Text(
+                      label: const AppText(
                         'تأكيد الوجهة',
                         style: TextStyle(
                           fontSize: 13,
@@ -616,7 +617,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
               color: isDark ? Colors.white30 : Colors.black26,
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               'لا توجد أقسام مطابقة للبحث',
               style: TextStyle(
                 fontSize: 13,
@@ -635,7 +636,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
             children: [
-              Text(
+              AppText(
                 'الأقسام المتاحة (${filteredDepartments.length})',
                 style: TextStyle(
                   fontSize: 12,
@@ -659,7 +660,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('تحديد الكل', style: TextStyle(fontSize: 11.5)),
+                child: const AppText('تحديد الكل', style: TextStyle(fontSize: 11.5)),
               ),
               const SizedBox(width: 8),
               TextButton(
@@ -677,7 +678,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('إلغاء التحديد', style: TextStyle(fontSize: 11.5)),
+                child: const AppText('إلغاء التحديد', style: TextStyle(fontSize: 11.5)),
               ),
             ],
           ),
@@ -738,7 +739,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
-                      child: Text(
+                      child: AppText(
                         dept.code.isNotEmpty ? dept.code : 'قسم',
                         style: const TextStyle(
                           fontSize: 11,
@@ -748,14 +749,14 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       ),
                     ),
                   ),
-                  title: Text(
+                  title: AppText(
                     dept.name,
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: AppText(
                     dept.description.isNotEmpty
                         ? dept.description
                         : 'قسم ${dept.code} • ${dept.membersCount} عضو',
@@ -791,7 +792,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
               color: isDark ? Colors.white30 : Colors.black26,
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               'لا يوجد موظفون مطابقون للبحث',
               style: TextStyle(
                 fontSize: 13,
@@ -810,7 +811,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
             children: [
-              Text(
+              AppText(
                 'الموظفين المتاحين (${filteredUsers.length})',
                 style: TextStyle(
                   fontSize: 12,
@@ -834,7 +835,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('تحديد الكل', style: TextStyle(fontSize: 11.5)),
+                child: const AppText('تحديد الكل', style: TextStyle(fontSize: 11.5)),
               ),
               const SizedBox(width: 8),
               TextButton(
@@ -852,7 +853,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('إلغاء التحديد', style: TextStyle(fontSize: 11.5)),
+                child: const AppText('إلغاء التحديد', style: TextStyle(fontSize: 11.5)),
               ),
             ],
           ),
@@ -914,7 +915,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                         backgroundColor: const Color(0xFFFF9500)
                             .withValues(alpha: 0.15),
                         avatarUrl: user.avatarUrl,
-                        fallback: Text(
+                        fallback: AppText(
                           user.displayName.isNotEmpty
                               ? user.displayName[0].toUpperCase()
                               : '?',
@@ -950,7 +951,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                   title: Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           user.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -973,7 +974,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                                 : const Color(0xFFE5E5EA),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
+                          child: AppText(
                             user.branchCode,
                             style: TextStyle(
                               fontSize: 10,
@@ -985,7 +986,7 @@ class _BroadcastTargetPickerSheetState extends State<BroadcastTargetPickerSheet>
                       ],
                     ],
                   ),
-                  subtitle: Text(
+                  subtitle: AppText(
                     [
                       if (user.jobTitle.isNotEmpty) user.jobTitle,
                       if (deptName.isNotEmpty) deptName,

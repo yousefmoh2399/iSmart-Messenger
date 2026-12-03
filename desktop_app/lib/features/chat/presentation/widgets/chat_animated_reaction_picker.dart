@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'bundled_quick_emoji.dart';
 import 'emoji_picker_panel.dart';
 
@@ -171,7 +172,7 @@ class _ChatReactionDialogState extends State<_ChatReactionDialog> {
                 ),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'اختر تفاعلًا',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,

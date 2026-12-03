@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/providers/providers.dart';
@@ -41,7 +42,7 @@ class ChatConnectionBanner extends ConsumerWidget {
               Expanded(
                 child: Semantics(
                   liveRegion: true,
-                  child: Text(
+                  child: AppText(
                     label,
                     style: Theme.of(
                       context,
@@ -53,7 +54,7 @@ class ChatConnectionBanner extends ConsumerWidget {
                 TextButton(
                   onPressed: () => ref.invalidate(chatSocketConnectionProvider),
                   style: TextButton.styleFrom(foregroundColor: ink),
-                  child: const Text('إعادة المحاولة'),
+                  child: const AppText('إعادة المحاولة'),
                 )
               else
                 const SizedBox(height: 40),

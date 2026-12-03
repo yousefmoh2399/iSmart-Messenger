@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -110,7 +111,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                 state.failedSections.contains('stats'))
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                child: Text('تعذّر تحديث بعض البيانات. استخدم تحديث القسم لإعادة المحاولة.',
+                child: AppText('تعذّر تحديث بعض البيانات. استخدم تحديث القسم لإعادة المحاولة.',
                   style: TextStyle(color: cs.error)),
               ),
 
@@ -191,23 +192,23 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               if (!widget.isWrapped)
                 IconButton(tooltip: 'رجوع', onPressed: () => Navigator.maybePop(context),
                   icon: const BackButtonIcon()),
-              Text('مراقبة وتشخيص النظام', style: Theme.of(context).textTheme.headlineSmall),
+              AppText('مراقبة وتشخيص النظام', style: Theme.of(context).textTheme.headlineSmall),
               FilledButton.tonalIcon(
                 onPressed: loading ? null : () => notifier.refreshSection(_currentTab),
                 icon: const Icon(Icons.refresh_rounded),
-                label: Text(loading ? 'جارٍ التحديث' : 'تحديث القسم'),
+                label: AppText(loading ? 'جارٍ التحديث' : 'تحديث القسم'),
               ),
               TextButton.icon(
                 onPressed: () => _openLiveTopologyScreen(context, notifier, isDark, cs),
                 icon: const Icon(Icons.hub_outlined),
-                label: const Text('خريطة الشبكة'),
+                label: const AppText('خريطة الشبكة'),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Wrap(spacing: 20, runSpacing: 6, children: [
-            Text(database, style: TextStyle(color: cs.onSurfaceVariant)),
-            if (latency != null) Text('متوسط زمن طلبات السيرفر ${latency.round()} ms',
+            AppText(database, style: TextStyle(color: cs.onSurfaceVariant)),
+            if (latency != null) AppText('متوسط زمن طلبات السيرفر ${latency.round()} ms',
               style: TextStyle(color: cs.onSurfaceVariant)),
           ]),
         ],
@@ -278,7 +279,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
+              AppText(
                 'Node.js Heap: $heapStr',
                 style: TextStyle(
                   fontSize: 10.5,
@@ -334,7 +335,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
+                AppText(
                   'MongoDB • $nodeVer',
                   style: TextStyle(
                     fontSize: 11,
@@ -369,7 +370,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     : const Color(0xFF10B981).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
+              child: AppText(
                 unresolved > 0
                     ? '⚠️ يُنصح بمراجعة سجل الأخطاء'
                     : '✅ النظام يعمل بأمان تام',
@@ -485,7 +486,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -500,7 +501,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             value,
             style: TextStyle(
               fontSize: 20,
@@ -510,7 +511,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             ),
           ),
           const SizedBox(height: 3),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 11,
@@ -542,7 +543,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               : const Color(0xFFE2E8F0),
         ),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           fontSize: 10.5,
@@ -571,7 +572,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
         children: [
           for (var i = 0; i < tabs.length; i++)
             ChoiceChip(
-              label: Text(tabs[i].$1),
+              label: AppText(tabs[i].$1),
               avatar: Icon(tabs[i].$2, size: 18),
               selected: i == _currentTab,
               onSelected: (selected) {
@@ -643,7 +644,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
+                    : const AppText(
                         'تحميل المزيد من الجلسات',
                         style: TextStyle(
                           fontSize: 12,
@@ -840,7 +841,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     : const Color(0xFFCBD5E1)),
           ),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -910,7 +911,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   CircleAvatar(
                     radius: 20,
                     backgroundColor: cs.primary.withValues(alpha: 0.12),
-                    child: Text(
+                    child: AppText(
                       session.fullName.isNotEmpty
                           ? session.fullName.substring(0, 1)
                           : 'U',
@@ -953,7 +954,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: AppText(
                             session.fullName,
                             style: TextStyle(
                               fontSize: 13.5,
@@ -967,7 +968,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           '@${session.username}',
                           style: TextStyle(
                             fontSize: 11,
@@ -982,7 +983,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     if (session.jobTitleBranch != null &&
                         session.jobTitleBranch!.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(
+                      AppText(
                         '💼 ${session.jobTitleBranch!}',
                         style: TextStyle(
                           fontSize: 11,
@@ -1018,7 +1019,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                         : const Color(0xFF64748B),
                   ),
                   const SizedBox(width: 5),
-                  Text(
+                  AppText(
                     '$clientLabel ($osName)',
                     style: TextStyle(
                       fontSize: 11,
@@ -1040,7 +1041,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                       : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   session.ipAddress ?? 'IP محلي',
                   style: TextStyle(
                     fontSize: 10.5,
@@ -1085,7 +1086,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    AppText(
                       isOnline
                           ? 'متصل الآن'
                           : _formatTimeAgo(session.lastSeenAt),
@@ -1163,7 +1164,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
+                  AppText(
                     'سجل المشاكل والأخطاء (${state.errors.length})',
                     style: TextStyle(
                       fontSize: 13.5,
@@ -1204,14 +1205,14 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                         showDialog<void>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('تأكيد مسح الأخطاء'),
-                            content: const Text(
+                            title: const AppText('تأكيد مسح الأخطاء'),
+                            content: const AppText(
                               'هل أنت متأكد من مسح جميع سجلات الأخطاء من قاعدة البيانات؟',
                             ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx),
-                                child: const Text('إلغاء'),
+                                child: const AppText('إلغاء'),
                               ),
                               FilledButton(
                                 style: FilledButton.styleFrom(
@@ -1221,7 +1222,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                                   Navigator.pop(ctx);
                                   notifier.deleteAllErrors();
                                 },
-                                child: const Text('مسح السجلات'),
+                                child: const AppText('مسح السجلات'),
                               ),
                             ],
                           ),
@@ -1239,7 +1240,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                         ),
                       ),
                       icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                      label: const Text('مسح السجلات',
+                      label: const AppText('مسح السجلات',
                           style: TextStyle(fontSize: 11.5)),
                     )
                   : const SizedBox.shrink();
@@ -1311,7 +1312,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
+                    : const AppText(
                         'تحميل المزيد من الأخطاء',
                         style: TextStyle(
                           fontSize: 12,
@@ -1354,7 +1355,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     : const Color(0xFFCBD5E1)),
           ),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -1418,7 +1419,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             size: 20,
           ),
         ),
-        title: Text(
+        title: AppText(
           error.errorMessage,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -1431,7 +1432,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(
+          child: AppText(
             '${error.fullName ?? error.username ?? 'مجهول'} • ${error.clientType} • ${_formatTimeAgo(error.createdAt)}',
             style: TextStyle(
               fontSize: 11,
@@ -1451,7 +1452,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   color: const Color(0xFF10B981).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
+                child: const AppText(
                   'تم الحل بنجاح',
                   style: TextStyle(
                     fontSize: 11,
@@ -1470,7 +1471,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: const Text(
+                child: const AppText(
                   'تحديد كمحلول',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                 ),
@@ -1488,7 +1489,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
           if (error.errorContext.isNotEmpty) ...[
             Align(
               alignment: Alignment.centerRight,
-              child: Text(
+              child: AppText(
                 'بيانات وسياق الخطأ (Context):',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1532,9 +1533,9 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             children: [
               Row(
                 children: [
-                  const Text('🔴 🟡 🟢', style: TextStyle(fontSize: 10)),
+                  const AppText('🔴 🟡 🟢', style: TextStyle(fontSize: 10)),
                   const SizedBox(width: 8),
-                  Text(
+                  AppText(
                     'تتبع الاستدعاء (Stack Trace):',
                     style: TextStyle(
                       fontSize: 11.5,
@@ -1551,12 +1552,12 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
                   );
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('تم نسخ تفاصيل الخطأ إلى الحافظة بنجاح'),
+                      content: AppText('تم نسخ تفاصيل الخطأ إلى الحافظة بنجاح'),
                     ),
                   );
                 },
                 icon: const Icon(Icons.copy_rounded, size: 14),
-                label: const Text('نسخ الخطأ', style: TextStyle(fontSize: 11)),
+                label: const AppText('نسخ الخطأ', style: TextStyle(fontSize: 11)),
               ),
             ],
           ),
@@ -1625,7 +1626,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             child: Icon(icon, size: 28, color: cs.primary),
           ),
           const SizedBox(height: 14),
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 15,
@@ -1634,7 +1635,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 12,

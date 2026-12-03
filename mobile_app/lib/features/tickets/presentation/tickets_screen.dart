@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -206,7 +207,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   titleLabel,
                                   style: const TextStyle(
                                     fontSize: 16,
@@ -215,7 +216,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                AppText(
                                   subtitleLabel,
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -269,7 +270,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
-                                      child: Text(
+                                      child: AppText(
                                         'مرفق مُضمّن من المحادثة: $attachmentInfo',
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -285,7 +286,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               ),
                             ],
                             // Title
-                            const Text('عنوان الطلب *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            const AppText('عنوان الطلب *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: titleController,
@@ -315,7 +316,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             const SizedBox(height: 14),
 
                             // Department
-                            const Text('القسم الموجه إليه *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            const AppText('القسم الموجه إليه *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               value: selectedDepartmentId,
@@ -342,7 +343,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               items: departments.map((dept) {
                                 final id = dept['id']?.toString() ?? dept['_id']?.toString() ?? '';
                                 final name = dept['name']?.toString() ?? 'قسم غير معروف';
-                                return DropdownMenuItem(value: id, child: Text(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)));
+                                return DropdownMenuItem(value: id, child: AppText(name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)));
                               }).toList(),
                               onChanged: isSaving
                                   ? null
@@ -352,7 +353,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             const SizedBox(height: 14),
 
                             // Priority chips
-                            const Text('مستوى الأولوية', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            const AppText('مستوى الأولوية', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
                             Row(
                               children: [
@@ -386,7 +387,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                           ),
                                         ),
                                         child: Center(
-                                          child: Text(
+                                          child: AppText(
                                             label,
                                             style: TextStyle(
                                               fontSize: 12,
@@ -407,7 +408,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             const SizedBox(height: 14),
 
                             // Description
-                            Text(
+                            AppText(
                               _activeTab == TicketTab.tickets ? 'وصف المشكلة بالتفصيل *' : 'التفاصيل والوصف *',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                             ),
@@ -456,7 +457,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                     const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
                                     const SizedBox(width: 8),
                                     Expanded(
-                                      child: Text(
+                                      child: AppText(
                                         errorText!,
                                         style: const TextStyle(
                                           color: Color(0xFFDC2626),
@@ -487,7 +488,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             style: TextButton.styleFrom(
                               foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                             ),
-                            child: const Text('إلغاء'),
+                            child: const AppText('إلغاء'),
                           ),
                           const SizedBox(width: 8),
                           FilledButton.icon(
@@ -546,7 +547,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             icon: isSaving
                                 ? const ButtonLoadingIndicator(radius: 8)
                                 : const Icon(Icons.send_rounded, size: 16),
-                            label: Text(
+                            label: AppText(
                               isSaving ? 'جارٍ الإنشاء...' : 'إنشاء الآن',
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -642,7 +643,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  const AppText(
                                     'إعداد فريق الدعم والصلاحيات',
                                     style: TextStyle(
                                       fontSize: 16,
@@ -651,7 +652,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
+                                  AppText(
                                     'عيّن موظفي الدعم وحدّد صلاحيات التصدير',
                                     style: TextStyle(
                                       fontSize: 11.5,
@@ -710,13 +711,13 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                     color: brandColor.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     'تم تحديد ${selectedIds.length} كأعضاء دعم',
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brandColor),
                                   ),
                                 ),
                                 const Spacer(),
-                                Text(
+                                AppText(
                                   '${filteredUsers.length} مستخدم',
                                   style: TextStyle(
                                     fontSize: 11.5,
@@ -735,7 +736,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       Expanded(
                         child: filteredUsers.isEmpty
                             ? Center(
-                                child: Text(
+                                child: AppText(
                                   data.users.isEmpty ? 'لا يوجد مستخدمون بالنظام.' : 'لا توجد نتائج مطابقة لبحثك.',
                                   style: TextStyle(
                                     color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -803,7 +804,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                                   CircleAvatar(
                                                     radius: 16,
                                                     backgroundColor: brandColor.withValues(alpha: 0.15),
-                                                    child: Text(
+                                                    child: AppText(
                                                       user.displayName.isNotEmpty
                                                           ? user.displayName[0].toUpperCase()
                                                           : '?',
@@ -819,11 +820,11 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                                     child: Column(
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        Text(
+                                                        AppText(
                                                           user.displayName,
                                                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                                                         ),
-                                                        Text(
+                                                        AppText(
                                                           '@${user.username} • ${user.role}',
                                                           style: TextStyle(
                                                             fontSize: 11.5,
@@ -847,7 +848,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                               ),
                                               child: Row(
                                                 children: [
-                                                  Text(
+                                                  AppText(
                                                     'تصدير:',
                                                     style: TextStyle(
                                                       fontSize: 11,
@@ -891,7 +892,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                                                               color: hasPerm ? color : color.withValues(alpha: 0.3),
                                                             ),
                                                           ),
-                                                          child: Text(
+                                                          child: AppText(
                                                             label,
                                                             style: TextStyle(
                                                               fontSize: 10.5,
@@ -918,7 +919,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       if (errorText != null) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          child: Text(
+                          child: AppText(
                             errorText!,
                             style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12, fontWeight: FontWeight.w600),
                           ),
@@ -938,7 +939,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               style: TextButton.styleFrom(
                                 foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                               ),
-                              child: const Text('إلغاء'),
+                              child: const AppText('إلغاء'),
                             ),
                             const SizedBox(width: 8),
                             FilledButton.icon(
@@ -976,7 +977,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                               icon: isSaving
                                   ? const ButtonLoadingIndicator(radius: 8)
                                   : const Icon(Icons.check_rounded, size: 16),
-                              label: Text(
+                              label: AppText(
                                 isSaving ? 'جارٍ الحفظ...' : 'حفظ التغييرات',
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
@@ -996,7 +997,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
   String _departmentHandlerTypeForTab() => switch (_activeTab) {
@@ -1059,7 +1060,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       onPressed: () => Navigator.of(context).pop(),
                     )
                   : null,
-              title: const Text('جاري التحميل...'),
+              title: const AppText('جاري التحميل...'),
               backgroundColor: isDark ? Colors.black : const Color(0xFFF2F2F7),
               surfaceTintColor: Colors.transparent,
             ),
@@ -1081,7 +1082,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           ),
         ],
       ),
-      error: (error, _) => Center(child: Text(error.toString())),
+      error: (error, _) => Center(child: AppText(error.toString())),
       data: (data) {
         final tabTickets = data.tickets.where((ticket) {
           final type = ticket.ticketType;
@@ -1124,7 +1125,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                           onPressed: () => Navigator.of(context).pop(),
                         )
                       : null,
-                  title: Text(switch (_activeTab) {
+                  title: AppText(switch (_activeTab) {
                     TicketTab.tickets => 'تذاكر الدعم',
                     TicketTab.complaints => 'الشكاوى',
                     TicketTab.suggestions => 'المقترحات',
@@ -1350,7 +1351,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           children: statuses
               .map(
                 (status) => ListTile(
-                  title: Text(_statusLabel(status)),
+                  title: AppText(_statusLabel(status)),
                   trailing: details.ticket.status == status
                       ? const Icon(Icons.check)
                       : null,
@@ -1373,7 +1374,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ: $e'), backgroundColor: Colors.red),
+          SnackBar(content: AppText('خطأ: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -1412,7 +1413,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطأ في جلب المستخدمين: $e'),
+            content: AppText('خطأ في جلب المستخدمين: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -1441,12 +1442,12 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.person_off_outlined),
-              title: const Text('بدون إسناد'),
+              title: const AppText('بدون إسناد'),
               onTap: () => Navigator.pop(context, null),
             ),
             if (departmentHandlers.isNotEmpty)
               const ListTile(
-                title: Text(
+                title: AppText(
                   'مسؤولو القسم:',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
@@ -1463,8 +1464,8 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       ? Icons.admin_panel_settings_outlined
                       : Icons.person_outline,
                 ),
-                title: Text(user.displayName),
-                subtitle: Text(user.username),
+                title: AppText(user.displayName),
+                subtitle: AppText(user.username),
                 trailing: details.ticket.assignedTo?.id == user.id
                     ? const Icon(Icons.check)
                     : null,
@@ -1490,7 +1491,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطأ في الإسناد: $e'),
+            content: AppText('خطأ في الإسناد: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -1518,7 +1519,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ: $e'), backgroundColor: Colors.red),
+          SnackBar(content: AppText('خطأ: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -1537,7 +1538,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text('تفاصيل التذكرة'),
+        title: const AppText('تفاصيل التذكرة'),
         backgroundColor: scaffoldBg,
         surfaceTintColor: Colors.transparent,
         actions: [
@@ -1567,7 +1568,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           }
           return const Center(child: CircularProgressIndicator());
         },
-        error: (error, _) => Center(child: Text(error.toString())),
+        error: (error, _) => Center(child: AppText(error.toString())),
         data: (details) {
           final displayTicket = widget.initialTicket != null
               ? widget.initialTicket!.mergeWith(details.ticket)
@@ -1598,7 +1599,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           : null,
                     ),
                     const SizedBox(height: 12),
-                    Text(
+                    AppText(
                       'سجل التذكرة',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -1656,7 +1657,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Row(
                             children: [
-                              Text(
+                              AppText(
                                 'ملاحظة داخلية (فريق الدعم فقط)',
                                 style: TextStyle(
                                   fontSize: 13,
@@ -1775,14 +1776,14 @@ class _TicketsEmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
+          AppText(
             title,
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          Text(
+          AppText(
             query.isEmpty ? subtitle : 'لا توجد نتائج مطابقة لعبارة "$query".',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -1826,21 +1827,21 @@ class _TicketDetailsHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             ticket.title,
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             ticket.ticketNumber,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             ticket.description,
             style: Theme.of(
               context,
@@ -1874,7 +1875,7 @@ class _TicketDetailsHeaderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             'آخر تحديث: ${ticket.lastUpdateAt != null ? dateFormat(ticket.lastUpdateAt!) : '-'}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -1889,12 +1890,12 @@ class _TicketDetailsHeaderCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onChangeStatus,
                   icon: const Icon(Icons.flag_outlined),
-                  label: const Text('تغيير الحالة'),
+                  label: const AppText('تغيير الحالة'),
                 ),
                 OutlinedButton.icon(
                   onPressed: onAssign,
                   icon: const Icon(Icons.person_add_alt_1_outlined),
-                  label: const Text('إسناد التذكرة'),
+                  label: const AppText('إسناد التذكرة'),
                 ),
               ],
             ),
@@ -1950,7 +1951,7 @@ class _TicketUpdateCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
+              AppText(
                 update.createdAt != null ? dateFormat(update.createdAt!) : '',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -1959,14 +1960,14 @@ class _TicketUpdateCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             update.createdBy.displayName,
             style: Theme.of(
               context,
             ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          Text(
+          AppText(
             displayMessage,
             style: Theme.of(
               context,
@@ -1993,7 +1994,7 @@ class _TicketTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
@@ -2313,7 +2314,7 @@ class _DepartmentHandlersDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             widget.dialogTitle,
                             style: const TextStyle(
                               fontSize: 16,
@@ -2322,7 +2323,7 @@ class _DepartmentHandlersDialogState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             widget.dialogSubtitle,
                             style: TextStyle(
                               fontSize: 11.5,
@@ -2364,7 +2365,7 @@ class _DepartmentHandlersDialogState
                             children: [
                               Icon(Icons.apartment_rounded, size: 16, color: widget.typeColor),
                               const SizedBox(width: 6),
-                              const Text('القسم المستهدف:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              const AppText('القسم المستهدف:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
@@ -2372,7 +2373,7 @@ class _DepartmentHandlersDialogState
                                   color: widget.typeColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   'تعيين ${_selectedHandlerIds.length} مسؤول',
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: widget.typeColor),
                                 ),
@@ -2405,7 +2406,7 @@ class _DepartmentHandlersDialogState
                             items: _departments.map((dept) {
                               final id = dept['id']?.toString() ?? dept['_id']?.toString() ?? '';
                               final name = dept['name']?.toString() ?? 'قسم غير معروف';
-                              return DropdownMenuItem(value: id, child: Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)));
+                              return DropdownMenuItem(value: id, child: AppText(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)));
                             }).toList(),
                             onChanged: _isSaving
                                 ? null
@@ -2457,7 +2458,7 @@ class _DepartmentHandlersDialogState
                     ? const Center(child: CircularProgressIndicator())
                     : filteredUsers.isEmpty
                     ? Center(
-                        child: Text(
+                        child: AppText(
                           _supportUsers.isEmpty ? 'لا يوجد مستخدمون متاحون.' : 'لا توجد نتائج مطابقة لبحثك.',
                           style: TextStyle(
                             color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -2522,7 +2523,7 @@ class _DepartmentHandlersDialogState
                                       CircleAvatar(
                                         radius: 16,
                                         backgroundColor: widget.typeColor.withValues(alpha: 0.15),
-                                        child: Text(
+                                        child: AppText(
                                           user.displayName.isNotEmpty
                                               ? user.displayName[0].toUpperCase()
                                               : '?',
@@ -2538,11 +2539,11 @@ class _DepartmentHandlersDialogState
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
+                                            AppText(
                                               user.displayName,
                                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                                             ),
-                                            Text(
+                                            AppText(
                                               '@${user.username} • ${user.role}',
                                               style: TextStyle(
                                                 fontSize: 11.5,
@@ -2565,7 +2566,7 @@ class _DepartmentHandlersDialogState
               if (_errorText != null) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: Text(
+                  child: AppText(
                     _errorText!,
                     style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12, fontWeight: FontWeight.w600),
                   ),
@@ -2585,7 +2586,7 @@ class _DepartmentHandlersDialogState
                       style: TextButton.styleFrom(
                         foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                       ),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -2598,7 +2599,7 @@ class _DepartmentHandlersDialogState
                       icon: _isSaving
                           ? const ButtonLoadingIndicator(radius: 8)
                           : const Icon(Icons.check_rounded, size: 16),
-                      label: Text(
+                      label: AppText(
                         _isSaving ? 'جارٍ الحفظ...' : 'حفظ التعيينات',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),

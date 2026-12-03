@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -135,7 +136,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('خطأ أثناء معالجة التوقيع: $e')));
+        ).showSnackBar(SnackBar(content: AppText('خطأ أثناء معالجة التوقيع: $e')));
         setState(() => _saving = false);
       }
     }
@@ -152,7 +153,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر تحميل التوقيع المحفوظ.')),
+          const SnackBar(content: AppText('تعذر تحميل التوقيع المحفوظ.')),
         );
       }
     }
@@ -208,14 +209,14 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'التوقيع الإلكتروني',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
                         ),
                       ),
-                      Text(
+                      AppText(
                         'وقّع بإصبعك مباشرة داخل المربع بالأسفل',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -249,7 +250,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     'توقيعاتك المحفوظة (اضغط للاختيار فوراً)',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -274,21 +275,21 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (_) => AlertDialog(
-                          title: const Text('حذف التوقيع'),
-                          content: const Text(
+                          title: const AppText('حذف التوقيع'),
+                          content: const AppText(
                             'هل تريد حذف هذا التوقيع المحفوظ؟',
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context, false),
-                              child: const Text('إلغاء'),
+                              child: const AppText('إلغاء'),
                             ),
                             FilledButton(
                               onPressed: () => Navigator.pop(context, true),
                               style: FilledButton.styleFrom(
                                 backgroundColor: palette.danger,
                               ),
-                              child: const Text('حذف'),
+                              child: const AppText('حذف'),
                             ),
                           ],
                         ),
@@ -351,7 +352,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Row(
               children: [
-                Text(
+                AppText(
                   'لون الحبر:',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -406,7 +407,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                   TextButton.icon(
                     onPressed: _undoStroke,
                     icon: const Icon(Icons.undo_rounded, size: 16),
-                    label: const Text('تراجع'),
+                    label: const AppText('تراجع'),
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -415,7 +416,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                   TextButton.icon(
                     onPressed: _clearCanvas,
                     icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                    label: const Text('مسح'),
+                    label: const AppText('مسح'),
                     style: TextButton.styleFrom(
                       foregroundColor: palette.danger,
                       visualDensity: VisualDensity.compact,
@@ -503,7 +504,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                         ? null
                         : () => _confirmNewSignature(save: false),
                     icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('استخدام الآن'),
+                    label: const AppText('استخدام الآن'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 50),
                       shape: RoundedRectangleBorder(
@@ -535,7 +536,7 @@ class _SignatureBottomSheetState extends State<_SignatureBottomSheet> {
                             ),
                           )
                         : const Icon(Icons.done_all_rounded, size: 18),
-                    label: const Text(
+                    label: const AppText(
                       'اعتماد وحفظ التوقيع',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
@@ -745,7 +746,7 @@ class _SignaturePadWidgetState extends State<_SignaturePadWidget> {
                           color: Colors.grey.withValues(alpha: 0.38),
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        AppText(
                           'اكتب توقيعك هنا مباشرة',
                           style: TextStyle(
                             fontSize: 14,

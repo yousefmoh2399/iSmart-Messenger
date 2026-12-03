@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -490,7 +491,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
       if (additions.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('تم استيراد ${additions.length} ملصق بنجاح! 🎉'),
+            content: AppText('تم استيراد ${additions.length} ملصق بنجاح! 🎉'),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -506,19 +507,19 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           backgroundColor: isDark ? const Color(0xFF1E1E22) : Colors.white,
-          title: const Text('حذف الملصق'),
-          content: Text('هل تريد حذف الملصق «${sticker.name}» من مكتبتك؟'),
+          title: const AppText('حذف الملصق'),
+          content: AppText('هل تريد حذف الملصق «${sticker.name}» من مكتبتك؟'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),
               ),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف'),
+              child: const AppText('حذف'),
             ),
           ],
         );
@@ -585,7 +586,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           backgroundColor: isDark ? const Color(0xFF1E1E22) : Colors.white,
-          title: const Text('إنشاء حزمة ملصقات جديدة'),
+          title: const AppText('إنشاء حزمة ملصقات جديدة'),
           content: TextField(
             controller: controller,
             autofocus: true,
@@ -596,11 +597,11 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('إنشاء'),
+              child: const AppText('إنشاء'),
             ),
           ],
         );
@@ -693,7 +694,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                       children: [
                         Row(
                           children: [
-                            Text(
+                            AppText(
                               'مكتبة الملصقات',
                               style: TextStyle(
                                 color: textPrimary,
@@ -708,7 +709,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                                 color: surfaceVariant,
                                 borderRadius: BorderRadius.circular(5),
                               ),
-                              child: Text(
+                              child: AppText(
                                 '${_stickers.length}',
                                 style: TextStyle(
                                   color: textSecondary,
@@ -719,7 +720,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                             ),
                           ],
                         ),
-                        Text(
+                        AppText(
                           'ملصقاتك الخاصة والمحفوظة وتعمل بدون إنترنت',
                           style: TextStyle(
                             color: textSecondary,
@@ -758,7 +759,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                             ),
                           )
                         : const Icon(Icons.add_photo_alternate_rounded, size: 15),
-                    label: const Text(
+                    label: const AppText(
                       'استيراد',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
@@ -891,7 +892,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                                 color: isSelected ? Colors.white : textSecondary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
+                              AppText(
                                 '${pack.name} ($count)',
                                 style: TextStyle(
                                   color: isSelected
@@ -942,7 +943,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
+                            AppText(
                               _searchController.text.isNotEmpty
                                   ? 'لا توجد ملصقات مطابقة للبحث'
                                   : 'لا توجد ملصقات بعد في هذه القائمة',
@@ -953,7 +954,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               _searchController.text.isNotEmpty
                                   ? 'جرب البحث بكلمة أخرى أو تصفح الباقات الأخرى.'
                                   : 'يمكنك استيراد صور أو GIFs أو حفظ الملصقات التي تصلك في المحادثات بنقرة واحدة.',
@@ -968,7 +969,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                               OutlinedButton.icon(
                                 onPressed: _import,
                                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 15),
-                                label: const Text('استيراد ملصقات من جهازك'),
+                                label: const AppText('استيراد ملصقات من جهازك'),
                               ),
                             ],
                           ],
@@ -1026,7 +1027,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
                   Icon(Icons.touch_app_outlined, size: 13, color: textSecondary),
                   const SizedBox(width: 5),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'المس الملصق لإرساله فورًا. اضغط مطولاً للخيارات أو الحذف.',
                       style: TextStyle(
                         color: textSecondary,
@@ -1069,7 +1070,7 @@ class _GifPickerPanelState extends ConsumerState<GifPickerPanel> {
             width: 0.8,
           ),
         ),
-        child: Text(
+        child: AppText(
           '$label ($count)',
           style: TextStyle(
             color: isSelected
@@ -1118,7 +1119,7 @@ class _MobileStickerCard extends StatelessWidget {
                   sticker.favorite ? Icons.star_rounded : Icons.star_border_rounded,
                   color: const Color(0xFFF59E0B),
                 ),
-                title: Text(sticker.favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'),
+                title: AppText(sticker.favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'),
                 onTap: () {
                   Navigator.pop(ctx);
                   onToggleFavorite();
@@ -1129,7 +1130,7 @@ class _MobileStickerCard extends StatelessWidget {
                   Icons.delete_outline_rounded,
                   color: Color(0xFFEF4444),
                 ),
-                title: const Text(
+                title: const AppText(
                   'حذف الملصق',
                   style: TextStyle(color: Color(0xFFEF4444)),
                 ),

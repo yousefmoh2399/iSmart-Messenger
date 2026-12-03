@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/workspace_doc.dart';
@@ -68,12 +69,12 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('حذف الصفحة', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: Text('هل أنت متأكد من حذف "${doc.title}"؟ لا يمكن التراجع عن هذا الإجراء.'),
+        title: const AppText('حذف الصفحة', style: TextStyle(fontWeight: FontWeight.w800)),
+        content: AppText('هل أنت متأكد من حذف "${doc.title}"؟ لا يمكن التراجع عن هذا الإجراء.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
@@ -86,12 +87,12 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
               ref.read(workspaceDocsProvider.notifier).deleteDoc(doc.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('تم حذف "${doc.title}"'),
+                  content: AppText('تم حذف "${doc.title}"'),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -137,7 +138,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
           child: CircularProgressIndicator(color: Color(0xFF007AFF)),
         ),
         error: (err, _) => Center(
-          child: Text('خطأ في تحميل مساحة العمل: $err'),
+          child: AppText('خطأ في تحميل مساحة العمل: $err'),
         ),
         data: (docs) {
           final filtered = _filterDocs(docs);
@@ -227,7 +228,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'مساحة العمل والملاحظات',
                         style: TextStyle(
                           fontSize: 14,
@@ -235,7 +236,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                           color: isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                       ),
-                      Text(
+                      AppText(
                         'الملاحظات والمهام الذكية',
                         style: TextStyle(
                           fontSize: 10.5,
@@ -323,7 +324,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                             : (isDark ? Colors.white54 : const Color(0xFF64748B)),
                       ),
                       const SizedBox(width: 8),
-                      Text(
+                      AppText(
                         'الرئيسية والقوالب الجاهزة',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -351,7 +352,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 if (pinnedDocs.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-                    child: Text(
+                    child: AppText(
                       'المثبتة 📌',
                       style: TextStyle(
                         fontSize: 11,
@@ -367,7 +368,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
                   child: Row(
                     children: [
-                      Text(
+                      AppText(
                         'صفحاتي (${allDocs.length})',
                         style: TextStyle(
                           fontSize: 11,
@@ -399,7 +400,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(CupertinoIcons.add, size: 16),
-              label: const Text('صفحة فارغة جديدة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              label: const AppText('صفحة فارغة جديدة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
               onPressed: _createBlankDoc,
             ),
           ),
@@ -426,10 +427,10 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             child: Row(
               children: [
-                Text(doc.icon, style: const TextStyle(fontSize: 16)),
+                AppText(doc.icon, style: const TextStyle(fontSize: 16)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     doc.title.trim().isNotEmpty ? doc.title : 'بدون عنوان',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -451,7 +452,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                           : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
                       borderRadius: BorderRadius.circular(5),
                     ),
-                    child: Text(
+                    child: AppText(
                       '$done/$todos',
                       style: TextStyle(
                         fontSize: 9.5,
@@ -508,7 +509,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'مساحة العمل والملاحظات الذكية',
                       style: TextStyle(
                         fontSize: 20,
@@ -516,7 +517,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
                     ),
-                    Text(
+                    AppText(
                       'نظم مهامك اليومية، الجداول، ومحاضر تسليم الشفت في مساحة عمل ذكية ومتكاملة',
                       style: TextStyle(
                         fontSize: 12,
@@ -543,7 +544,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   icon: const Icon(CupertinoIcons.add, size: 17),
-                  label: const Text('صفحة جديدة', style: TextStyle(fontWeight: FontWeight.w700)),
+                  label: const AppText('صفحة جديدة', style: TextStyle(fontWeight: FontWeight.w700)),
                   onPressed: _createBlankDoc,
                 ),
               ],
@@ -596,7 +597,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   children: [
                     const Icon(CupertinoIcons.sparkles, size: 16, color: Color(0xFF007AFF)),
                     const SizedBox(width: 6),
-                    Text(
+                    AppText(
                       'قوالب جاهزة بضغطة واحدة (تحتوي على جداول ومهام جاهزة)',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -634,7 +635,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: ChoiceChip(
-                    label: Text(filter),
+                    label: AppText(filter),
                     selected: isSelected,
                     onSelected: (_) => setState(() => _selectedCategory = filter),
                     labelStyle: TextStyle(
@@ -673,7 +674,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                     color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
                   ),
                   const SizedBox(height: 12),
-                  Text(
+                  AppText(
                     docs.isEmpty ? 'مساحة عملك جاهزة للبدء' : 'لا توجد صفحات مطابقة للفلتر',
                     style: TextStyle(
                       fontSize: 16,
@@ -771,7 +772,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   value,
                   style: TextStyle(
                     fontSize: 16,
@@ -779,7 +780,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                     color: isDark ? Colors.white : const Color(0xFF0F172A),
                   ),
                 ),
-                Text(
+                AppText(
                   label,
                   style: TextStyle(
                     fontSize: 11.5,
@@ -823,7 +824,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         color: template.accentColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(template.icon, style: const TextStyle(fontSize: 18)),
+                      child: AppText(template.icon, style: const TextStyle(fontSize: 18)),
                     ),
                     const Spacer(),
                     Container(
@@ -832,7 +833,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                         color: template.accentColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(
+                      child: AppText(
                         '+ استخدام',
                         style: TextStyle(
                           fontSize: 10.5,
@@ -844,7 +845,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   ],
                 ),
                 const Spacer(),
-                Text(
+                AppText(
                   template.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -855,7 +856,7 @@ class _WorkspaceHomeScreenState extends ConsumerState<WorkspaceHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   template.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -123,7 +124,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم تحديث الملف الشخصي بنجاح'),
+          content: AppText('تم تحديث الملف الشخصي بنجاح'),
         ),
       );
     } catch (error) {
@@ -131,7 +132,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
         ),
       );
     } finally {
@@ -192,7 +193,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم تحديث الصورة الشخصية بنجاح'),
+          content: AppText('تم تحديث الصورة الشخصية بنجاح'),
         ),
       );
     } catch (error) {
@@ -200,7 +201,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
         ),
       );
     } finally {
@@ -229,7 +230,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم تحديث مسار حفظ ملفات المسح'),
+          content: AppText('تم تحديث مسار حفظ ملفات المسح'),
         ),
       );
     } catch (error) {
@@ -237,7 +238,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
         ),
       );
     }
@@ -268,14 +269,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('إعادة تشغيل التطبيق'),
-          content: const Text(
+          title: const AppText('إعادة تشغيل التطبيق'),
+          content: const AppText(
             'تم تحديث مجلد التخزين. أعد تشغيل التطبيق الآن حتى تقرأ كل نوافذ الشات من المسار الجديد.',
           ),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('تمام'),
+              child: const AppText('تمام'),
             ),
           ],
         ),
@@ -284,7 +285,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('تم تحديث مجلد تخزين ملفات التطبيق'),
+          content: AppText('تم تحديث مجلد تخزين ملفات التطبيق'),
         ),
       );
     } catch (error) {
@@ -292,7 +293,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text(error.toString()),
+          content: AppText(error.toString()),
         ),
       );
     }
@@ -352,11 +353,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                   ),
-                  error: (error, _) => Center(child: Text(error.toString())),
+                  error: (error, _) => Center(child: AppText(error.toString())),
                   data: (user) {
                     if (user == null) {
                       return const Center(
-                        child: Text('لا توجد بيانات للمستخدم'),
+                        child: AppText('لا توجد بيانات للمستخدم'),
                       );
                     }
 
@@ -512,21 +513,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 24),
               SizedBox(width: 10),
-              Text('تسجيل الخروج', style: TextStyle(fontWeight: FontWeight.w700)),
+              AppText('تسجيل الخروج', style: TextStyle(fontWeight: FontWeight.w700)),
             ],
           ),
-          content: const Text('هل أنت متأكد من رغبتك في تسجيل الخروج من هذا الحساب؟'),
+          content: const AppText('هل أنت متأكد من رغبتك في تسجيل الخروج من هذا الحساب؟'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFDC2626),
               ),
-              child: const Text('تسجيل الخروج'),
+              child: const AppText('تسجيل الخروج'),
             ),
           ],
         );
@@ -578,7 +579,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.language_rounded,
               iconColor: const Color(0xFF007AFF),
               title: 'لغة التطبيق / App language',
-              trailing: const Text('العربية · English'),
+              trailing: const AppText('العربية · English'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const LanguageSettingsScreen(),
@@ -596,7 +597,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.work_rounded,
               iconColor: const Color(0xFF007AFF),
               title: 'المسمى الوظيفي والفرع',
-              trailing: Text(
+              trailing: AppText(
                 context.tr(user.jobTitle.isNotEmpty ? user.jobTitle : 'غير محدد (يمكنك إضافته بالأسفل)'),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
@@ -612,7 +613,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.badge_rounded,
               iconColor: const Color(0xFF34C759),
               title: 'الدور والنظام',
-              trailing: Text(
+              trailing: AppText(
                 user.role,
                 style: TextStyle(
                   fontWeight: FontWeight.w500,
@@ -626,7 +627,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.alternate_email_rounded,
               iconColor: const Color(0xFFFF9500),
               title: 'اسم المستخدم',
-              trailing: Text(
+              trailing: AppText(
                 user.username,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
@@ -641,7 +642,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.admin_panel_settings_rounded,
               iconColor: const Color(0xFFAF52DE),
               title: 'مستوى الصلاحيات',
-              trailing: Text(
+              trailing: AppText(
                 context.tr(user.can('canCreateUsers') ? 'صلاحيات إدارية متقدمة' : 'صلاحيات مستخدم قياسي'),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
@@ -760,7 +761,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           )
                         : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                    label: Text(
+                    label: AppText(
                       context.tr(_saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
@@ -915,7 +916,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('تم تفعيل ${t.title} بنجاح!'),
+                                  content: AppText('تم تفعيل ${t.title} بنجاح!'),
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 2),
                                 ),
@@ -972,7 +973,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
+                                      AppText(
                                         t.title,
                                         style: TextStyle(
                                           fontWeight: isSelected
@@ -984,7 +985,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 2),
-                                      Text(
+                                      AppText(
                                         t.subtitle,
                                         style: TextStyle(
                                           fontSize: 11,
@@ -1036,7 +1037,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Center(
-                  child: Text('❄️', style: TextStyle(fontSize: 26)),
+                  child: AppText('❄️', style: TextStyle(fontSize: 26)),
                 ),
               ),
               const SizedBox(width: 18),
@@ -1044,7 +1045,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'استوديو مظهر وثيمات الشات المتكامل',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
@@ -1052,7 +1053,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       'استكشف ثيم رأس السنة والجليد ❄️ مع تأثير الثلج على حواف الرسائل، وأناقة تلجرام، وثيمات راحة العين Zero Blue Light.',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -1071,7 +1072,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   );
                 },
                 icon: const Icon(Icons.palette_rounded, size: 18),
-                label: const Text('فتح الاستوديو'),
+                label: const AppText('فتح الاستوديو'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF0284C7),
                   foregroundColor: Colors.white,
@@ -1095,11 +1096,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onChanged: (value) => ref
                   .read(userPreferencesControllerProvider.notifier)
                   .setEnterSendsMessage(value),
-              title: const Text(
+              title: const AppText(
                 'زر Enter يرسل الرسالة فوراً',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: const AppText(
                 'إذا تم التعطيل، زر Enter سينشئ سطرًا جديدًا والإرسال عبر زر السهم أو Ctrl+Enter.',
                 style: TextStyle(fontSize: 12),
               ),
@@ -1110,11 +1111,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onChanged: (value) => ref
                   .read(userPreferencesControllerProvider.notifier)
                   .setAutoSaveAfterScan(value),
-              title: const Text(
+              title: const AppText(
                 'حفظ تلقائي باسم افتراضي بعد المسح الضوئي',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
               ),
-              subtitle: const Text(
+              subtitle: const AppText(
                 'إذا تم التعطيل، سيُطلب اسم الملف يدويًا قبل حفظ مستند الـ PDF.',
                 style: TextStyle(fontSize: 12),
               ),
@@ -1137,11 +1138,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           title: 'نغمة الإشعارات والتنبيه الصوتي',
           children: [
             ListTile(
-              title: const Text('مستوى صوت التنبيه داخل التطبيق'),
+              title: const AppText('مستوى صوت التنبيه داخل التطبيق'),
               trailing: DropdownButton<double>(
                 value: preferences.notificationVolume,
                 items: [0.0, 0.25, 0.5, 0.75, 1.0].map((v) =>
-                  DropdownMenuItem(value: v, child: Text('${(v * 100).round()}%'))).toList(),
+                  DropdownMenuItem(value: v, child: AppText('${(v * 100).round()}%'))).toList(),
                 onChanged: (v) {
                   if (v != null) ref.read(userPreferencesControllerProvider.notifier).setNotificationVolume(v);
                 },
@@ -1167,7 +1168,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           .map(
                             (tone) => DropdownMenuItem(
                               value: tone.id,
-                              child: Text(tone.label),
+                              child: AppText(tone.label),
                             ),
                           )
                           .toList(),
@@ -1227,11 +1228,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            AppText(
                               mode.label,
                               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                             ),
-                            Text(
+                            AppText(
                               mode.description,
                               style: TextStyle(
                                 fontSize: 11,
@@ -1297,7 +1298,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'إدارة مساحة التخزين والذاكرة المؤقتة (Cache Cleaner)',
                       style: TextStyle(
                         fontSize: 15,
@@ -1305,7 +1306,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       'تفريغ كاش التطبيق، ومصغرات الصور، والملفات المؤقتة لتسريع الأداء وتوفير المساحة.',
                       style: TextStyle(
                         fontSize: 12,
@@ -1331,7 +1332,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('إدارة الكاش والذاكرة'),
+                child: const AppText('إدارة الكاش والذاكرة'),
               ),
             ],
           ),
@@ -1354,11 +1355,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'مجلد ملفات المسح الضوئي (PDF)',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 preferences.scanSaveDirectoryPath ?? 'المسار الافتراضي للمنظومة',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1368,7 +1369,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: _pickScanSaveDirectory,
-                child: const Text('تغيير المجلد'),
+                child: const AppText('تغيير المجلد'),
               ),
             ),
             const Divider(height: 0.5, indent: 52),
@@ -1385,11 +1386,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'مجلد تخزين الصور ومرفقات الشات',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 preferences.localStorageDirectoryPath ?? 'المسار الافتراضي للمنظومة',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1399,7 +1400,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: _pickLocalStorageDirectory,
-                child: const Text('تغيير المجلد'),
+                child: const AppText('تغيير المجلد'),
               ),
             ),
           ],
@@ -1430,11 +1431,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'الحافظة المشتركة الفورية (الكمبيوتر ⇄ الموبايل)',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 'مزامنة النصوص والأكواد والروابط المنسوخة لحظياً بين جميع أجهزتك',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1443,7 +1444,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: () => showDesktopInstantClipboardSyncDialog(context, ref),
-                child: const Text('فتح الحافظة'),
+                child: const AppText('فتح الحافظة'),
               ),
             ),
             const Divider(height: 0.5, indent: 52),
@@ -1461,11 +1462,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'الردود السريعة والقوالب الجاهزة (/)',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 'قوالب رسائل جاهزة تظهر تلقائياً بمجرد كتابة / في صندوق الرسائل',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1474,7 +1475,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: () => showDesktopQuickRepliesDialog(context),
-                child: const Text('تخصيص الردود'),
+                child: const AppText('تخصيص الردود'),
               ),
             ),
             const Divider(height: 0.5, indent: 52),
@@ -1492,11 +1493,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'تذكيرات الرسائل المجدولة',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 'استعراض وإدارة التنبيهات المجدولة للرسائل والمهام الهامة',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1505,7 +1506,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: () => showDesktopRemindersListDialog(context),
-                child: const Text('عرض التذكيرات'),
+                child: const AppText('عرض التذكيرات'),
               ),
             ),
           ],
@@ -1536,11 +1537,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              title: const Text(
+              title: const AppText(
                 'الأجهزة المتصلة والجلسات المفتوحة',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(
+              subtitle: AppText(
                 'عرض كافة الهواتف وأجهزة الكمبيوتر المسجلة حالياً وتسجيل الخروج منها عن بُعد',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -1549,7 +1550,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               trailing: FilledButton.tonal(
                 onPressed: () => showDesktopActiveSessionsDialog(context),
-                child: const Text('إدارة الأجهزة'),
+                child: const AppText('إدارة الأجهزة'),
               ),
             ),
           ],
@@ -1587,7 +1588,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'تسجيل الخروج من الحساب',
                       style: TextStyle(
                         fontSize: 15,
@@ -1596,7 +1597,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       'سيتم إنهاء جلستك الحالية والعودة إلى شاشة تسجيل الدخول.',
                       style: TextStyle(
                         fontSize: 12,
@@ -1616,7 +1617,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text('تسجيل الخروج'),
+                child: const AppText('تسجيل الخروج'),
               ),
             ],
           ),
@@ -1674,7 +1675,7 @@ class _SidebarUserHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     user.fullName.isNotEmpty ? user.fullName : user.username,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
@@ -1684,7 +1685,7 @@ class _SidebarUserHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     user.jobTitle.isNotEmpty ? user.jobTitle : '@${user.username}',
                     style: TextStyle(
                       fontSize: 11.5,
@@ -1750,7 +1751,7 @@ class _SidebarNavTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     context.tr(section.title),
                     style: TextStyle(
                       fontSize: 13,
@@ -1795,7 +1796,7 @@ class _SidebarFooter extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          AppText(
             'iSmart Messenger v1.0',
             style: TextStyle(
               fontSize: 11,
@@ -1863,7 +1864,7 @@ class _SectionTopHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   context.tr(section.title),
                   style: const TextStyle(
                     fontSize: 18,
@@ -1872,7 +1873,7 @@ class _SectionTopHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   context.tr(section.subtitle),
                   style: TextStyle(
                     fontSize: 12,
@@ -1928,7 +1929,7 @@ class _ThemeModeCard extends StatelessWidget {
           children: [
             Icon(icon, color: iconColor, size: 28),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               context.tr(title),
               style: TextStyle(
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -2045,7 +2046,7 @@ class _ProfileHero extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          Text(
+          AppText(
             user.fullName.isNotEmpty ? user.fullName : user.username,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
@@ -2066,7 +2067,7 @@ class _ProfileHero extends StatelessWidget {
                 children: [
                   const Icon(Icons.work_rounded, size: 14, color: Color(0xFF007AFF)),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     user.jobTitle,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
@@ -2092,7 +2093,7 @@ class _ProfileHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
+              AppText(
                 context.tr(subtitle),
                 style: TextStyle(
                   fontSize: 12,
@@ -2123,7 +2124,7 @@ class _InsetGroup extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(right: 12, bottom: 8),
-          child: Text(
+          child: AppText(
             context.tr(title),
             style: TextStyle(
               fontSize: 12,
@@ -2185,7 +2186,7 @@ class _InsetListTile extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: AppText(
                 context.tr(title),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
@@ -2270,7 +2271,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('حدث خطأ أثناء قص الصورة: $e'),
+          content: AppText('حدث خطأ أثناء قص الصورة: $e'),
         ),
       );
     } finally {
@@ -2298,7 +2299,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  AppText(
                     'تعديل وتحديد الصورة الشخصية',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
@@ -2375,13 +2376,13 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                   TextButton.icon(
                     onPressed: _rotate,
                     icon: const Icon(Icons.rotate_right_rounded, size: 18),
-                    label: const Text('تدوير 90°'),
+                    label: const AppText('تدوير 90°'),
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: _reset,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('إعادة ضبط'),
+                    label: const AppText('إعادة ضبط'),
                   ),
                 ],
               ),
@@ -2391,7 +2392,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2408,7 +2409,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                               ),
                             )
                           : const Icon(Icons.check_rounded, size: 18),
-                      label: Text(_isProcessing ? 'معالجة...' : 'اعتماد وحفظ'),
+                      label: AppText(_isProcessing ? 'معالجة...' : 'اعتماد وحفظ'),
                     ),
                   ),
                 ],

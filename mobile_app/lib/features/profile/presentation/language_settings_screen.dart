@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,16 +13,16 @@ class LanguageSettingsScreen extends ConsumerWidget {
     final language =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     return Scaffold(
-      appBar: AppBar(title: const Text('اللغة / Language')),
+      appBar: AppBar(title: const AppText('اللغة / Language')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          const AppText(
             'اختر لغة التطبيق\nChoose your app language',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          const Text(
+          const AppText(
             'سيتم تطبيق اللغة على التطبيق بالكامل وحفظ اختيارك على هذا الجهاز.\nThe app language will be applied throughout the app and saved on this device.',
           ),
           const SizedBox(height: 20),
@@ -65,8 +66,8 @@ class _LanguageOption extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       onTap: onTap,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(subtitle),
+      title: AppText(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: AppText(subtitle),
       trailing: selected
           ? const Icon(
               CupertinoIcons.checkmark_circle_fill,

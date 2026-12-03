@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/models/app_user.dart';
@@ -1143,7 +1144,7 @@ class _CompactChatSidebar extends StatelessWidget {
                       CircleAvatar(
                         radius: 24,
                         backgroundColor: appearance.accent,
-                        child: Text(
+                        child: AppText(
                           _firstCharacter(userLabel).toUpperCase(),
                           style: const TextStyle(
                             color: Colors.white,
@@ -1363,7 +1364,7 @@ class _CompactConversationAvatar extends StatelessWidget {
                       color: Theme.of(context).colorScheme.surface,
                     ),
                   ),
-                  child: Text(
+                  child: AppText(
                     '${conversation.unreadCount}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
@@ -1439,7 +1440,7 @@ class _SidebarHeader extends StatelessWidget {
                   CircleAvatar(
                     radius: isVeryNarrow ? 18 : (isNarrow ? 19 : 21),
                     backgroundColor: appearance.accent,
-                    child: Text(
+                    child: AppText(
                       _firstCharacter(userLabel).toUpperCase(),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
@@ -1476,7 +1477,7 @@ class _SidebarHeader extends StatelessWidget {
                     Tooltip(
                       message: userLabel,
                       excludeFromSemantics: true,
-                      child: Text(
+                      child: AppText(
                         userLabel,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1492,7 +1493,7 @@ class _SidebarHeader extends StatelessWidget {
                     const SizedBox(height: 1),
                     InkWell(
                       onTap: onShowUnread,
-                      child: Text(
+                      child: AppText(
                         unreadTotal > 0
                             ? '$unreadTotal غير مقروءة'
                             : 'لا رسائل غير مقروءة',
@@ -1576,7 +1577,7 @@ class _SidebarDownloadsButton extends ConsumerWidget {
       ),
       icon: Badge(
         isLabelVisible: pendingDownloads > 0,
-        label: Text(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
+        label: AppText(pendingDownloads > 99 ? '99+' : '$pendingDownloads'),
         child: const Icon(Icons.download_outlined, size: 21),
       ),
       onPressed: () => showChatTransfers(context),
@@ -1643,7 +1644,7 @@ class _SidebarActionsMenu extends ConsumerWidget {
               children: [
                 Icon(action.icon, color: colors.onSurfaceVariant, size: 19),
                 const SizedBox(width: 12),
-                Flexible(child: Text(action.label)),
+                Flexible(child: AppText(action.label)),
               ],
             ),
           ),
@@ -1691,7 +1692,7 @@ class _FilterChip extends StatelessWidget {
           color: selected ? selectedBg : unselectedBg,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 13,
@@ -1724,7 +1725,7 @@ class _SidebarSectionHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: TextStyle(
               fontSize: 14,
@@ -1742,7 +1743,7 @@ class _SidebarSectionHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 11.5,
@@ -1789,7 +1790,7 @@ class _SidebarInlineNotice extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: AppText(
               label,
               style: TextStyle(
                 fontSize: 12.5,
@@ -1853,7 +1854,7 @@ class _SidebarDepartmentBlock extends StatelessWidget {
             backgroundColor: accent.withValues(alpha: 0.14),
             child: Icon(Icons.apartment_rounded, color: accent, size: 18),
           ),
-          title: Text(
+          title: AppText(
             title,
             style: TextStyle(
               fontSize: 13.5,
@@ -1861,7 +1862,7 @@ class _SidebarDepartmentBlock extends StatelessWidget {
               color: isDark ? Colors.white : const Color(0xFF1C2B3A),
             ),
           ),
-          subtitle: Text(
+          subtitle: AppText(
             '$subtitle • $membersCount شخص',
             style: TextStyle(
               fontSize: 11.5,
@@ -1979,7 +1980,7 @@ class _SidebarUserTile extends StatelessWidget {
                           : (user.branchCode.isNotEmpty
                               ? '${user.displayName} • فرع ${user.branchCode}'
                               : user.displayName),
-                      child: Text(
+                      child: AppText(
                         user.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1991,7 +1992,7 @@ class _SidebarUserTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    AppText(
                       user.jobTitle.trim().isNotEmpty
                           ? '${user.jobTitle.trim()} • ${formatPresenceLabel(user)}'
                           : '@${user.username} • ${formatPresenceLabel(user)}',
@@ -2018,7 +2019,7 @@ class _SidebarUserTile extends StatelessWidget {
                             : const Color(0xFFEAF2FC)),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
+                child: AppText(
                   hasConversation ? 'فتح' : 'ابدأ شات',
                   style: TextStyle(
                     fontSize: 10.5,

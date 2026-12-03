@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -408,7 +409,7 @@ class _InstantClipboardSyncBottomSheetState
       if (text.isEmpty) {
         messenger.showSnackBar(
           const SnackBar(
-            content: Text('حافظة الهاتف فارغة حالياً. انسخ أي نص أو اكتبه بالأسفل.'),
+            content: AppText('حافظة الهاتف فارغة حالياً. انسخ أي نص أو اكتبه بالأسفل.'),
           ),
         );
         return;
@@ -422,7 +423,7 @@ class _InstantClipboardSyncBottomSheetState
       });
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             res.deliveredToDesktop
                 ? '⚡ تم نسخ النص فوراً في حافظة الكمبيوتر!'
                 : 'تم حفظ ومزامنة النص في الحافظة المشتركة.',
@@ -431,7 +432,7 @@ class _InstantClipboardSyncBottomSheetState
       );
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('تعذر المزامنة: $e')));
+      messenger.showSnackBar(SnackBar(content: AppText('تعذر المزامنة: $e')));
     }
   }
 
@@ -451,7 +452,7 @@ class _InstantClipboardSyncBottomSheetState
       });
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             res.deliveredToDesktop
                 ? '⚡ تم إرسال النص ونسخه تلقائياً في حافظة الكمبيوتر!'
                 : 'تمت إضافة النص إلى الحافظة المشتركة ونسخه.',
@@ -460,7 +461,7 @@ class _InstantClipboardSyncBottomSheetState
       );
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('تعذر الإرسال: $e')));
+      messenger.showSnackBar(SnackBar(content: AppText('تعذر الإرسال: $e')));
     }
   }
 
@@ -525,7 +526,7 @@ class _InstantClipboardSyncBottomSheetState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'الحافظة المشتركة الفورية',
                           style: TextStyle(
                             fontSize: 16.5,
@@ -547,7 +548,7 @@ class _InstantClipboardSyncBottomSheetState
                             ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 syncState.hasDesktopConnected
                                     ? 'كمبيوتر المكتب متصل الآن • نسخ فوري بضغطة واحدة'
                                     : 'انسخ أي نص أو رابط ليظهر في الكمبيوتر والموبايل معاً',
@@ -614,7 +615,7 @@ class _InstantClipboardSyncBottomSheetState
                 label: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    const AppText(
                       'إرسال حافظة الموبايل الحالية إلى الكمبيوتر فوراً',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -624,7 +625,7 @@ class _InstantClipboardSyncBottomSheetState
                     if (_localClipboardPreview != null &&
                         _localClipboardPreview!.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(
+                      AppText(
                         '«${_localClipboardPreview!.replaceAll('\n', ' ')}»',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -682,7 +683,7 @@ class _InstantClipboardSyncBottomSheetState
                         CupertinoIcons.arrow_up_right_square_fill,
                         size: 16,
                       ),
-                      label: const Text(
+                      label: const AppText(
                         'إرسال',
                         style: TextStyle(
                           fontSize: 12.5,
@@ -700,7 +701,7 @@ class _InstantClipboardSyncBottomSheetState
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   children: [
-                    Text(
+                    AppText(
                       'أحدث النصوص والروابط المتزامنة (${syncState.items.length})',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -709,7 +710,7 @@ class _InstantClipboardSyncBottomSheetState
                       ),
                     ),
                     const Spacer(),
-                    Text(
+                    AppText(
                       'الموبايل ⇄ الكمبيوتر',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -743,7 +744,7 @@ class _InstantClipboardSyncBottomSheetState
                               color: subColor,
                             ),
                             const SizedBox(height: 10),
-                            const Text(
+                            const AppText(
                               'لا توجد نصوص في الحافظة المشتركة بعد',
                               style: TextStyle(
                                 fontSize: 14,
@@ -751,7 +752,7 @@ class _InstantClipboardSyncBottomSheetState
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               'أي نص أو رابط تنسخه من الكمبيوتر عبر زر الحافظة المشتركة سيظهر هنا ويُنسخ تلقائياً في هاتفك بدون إرسال رسالة.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -826,7 +827,7 @@ class _InstantClipboardSyncBottomSheetState
                       color: badgeColor,
                     ),
                     const SizedBox(width: 5),
-                    Text(
+                    AppText(
                       item.isFromDesktop ? 'من الكمبيوتر' : 'من الموبايل',
                       style: TextStyle(
                         fontSize: 11,
@@ -839,7 +840,7 @@ class _InstantClipboardSyncBottomSheetState
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   formatEgyptDateTime(item.createdAt),
                   style: TextStyle(fontSize: 11, color: subColor),
                 ),
@@ -876,7 +877,7 @@ class _InstantClipboardSyncBottomSheetState
                             color: Color(0xFF34C759),
                           ),
                           SizedBox(width: 4),
-                          Text(
+                          AppText(
                             'فتح الرابط',
                             style: TextStyle(
                               fontSize: 11,
@@ -897,7 +898,7 @@ class _InstantClipboardSyncBottomSheetState
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('تم نسخ النص إلى حافظة الهاتف'),
+                      content: AppText('تم نسخ النص إلى حافظة الهاتف'),
                       duration: Duration(seconds: 2),
                     ),
                   );
@@ -920,7 +921,7 @@ class _InstantClipboardSyncBottomSheetState
                         color: Color(0xFF007AFF),
                       ),
                       SizedBox(width: 4),
-                      Text(
+                      AppText(
                         'نسخ',
                         style: TextStyle(
                           fontSize: 11.5,
@@ -945,7 +946,7 @@ class _InstantClipboardSyncBottomSheetState
                     if (!mounted) return;
                     messenger.showSnackBar(
                       const SnackBar(
-                        content: Text('⚡ تم إرسال النص مجدداً لحافظة الكمبيوتر'),
+                        content: AppText('⚡ تم إرسال النص مجدداً لحافظة الكمبيوتر'),
                         duration: Duration(seconds: 2),
                       ),
                     );

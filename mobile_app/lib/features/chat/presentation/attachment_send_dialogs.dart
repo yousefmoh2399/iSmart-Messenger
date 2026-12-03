@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -246,7 +247,7 @@ class _MarkupTextAnnotationDialogState
             size: 24,
           ),
           const SizedBox(width: 8),
-          Text(
+          AppText(
             widget.isEditing ? 'تعديل النص' : 'إضافة نص توضيحي',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
@@ -290,7 +291,7 @@ class _MarkupTextAnnotationDialogState
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            const AppText(
               'لون النص:',
               style: TextStyle(
                 fontSize: 12.5,
@@ -327,7 +328,7 @@ class _MarkupTextAnnotationDialogState
             const SizedBox(height: 12),
             Row(
               children: [
-                const Text(
+                const AppText(
                   'خلفية داكنة لسهولة القراءة:',
                   style: TextStyle(
                     fontSize: 13,
@@ -347,7 +348,7 @@ class _MarkupTextAnnotationDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         FilledButton(
           onPressed: () {
@@ -363,7 +364,7 @@ class _MarkupTextAnnotationDialogState
               );
             }
           },
-          child: const Text('حفظ'),
+          child: const AppText('حفظ'),
         ),
       ],
     );
@@ -1014,7 +1015,7 @@ class _WhatsAppMediaEditorDialogState
                             size: 18,
                           ),
                           SizedBox(width: 4),
-                          Text(
+                          AppText(
                             'إرسال سريع',
                             style: TextStyle(
                               color: Color(0xFFFBBF24),
@@ -1378,7 +1379,7 @@ class _WhatsAppMediaEditorDialogState
                                                       size: 11,
                                                     ),
                                                     const SizedBox(width: 3),
-                                                    Text(
+                                                    AppText(
                                                       blur.style ==
                                                               _BlurStyle.mosaic
                                                           ? 'بيكسل'
@@ -1483,7 +1484,7 @@ class _WhatsAppMediaEditorDialogState
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
+                                        AppText(
                                           ann.text,
                                           style: TextStyle(
                                             color: ann.color,
@@ -1589,7 +1590,7 @@ class _WhatsAppMediaEditorDialogState
                                 : Colors.white70,
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          AppText(
                             _restrictForwardAndDownload
                                 ? '🔒 محتوى محمي: منع إعادة التوجيه (لهذه الرسالة فقط)'
                                 : '🔓 مسموح بإعادة التوجيه · اضغط للقفل (لهذه الرسالة فقط)',
@@ -1715,7 +1716,7 @@ class _WhatsAppMediaEditorDialogState
                 color: isSelected ? Colors.white : Colors.white70,
               ),
               const SizedBox(width: 5),
-              Text(
+              AppText(
                 label,
                 style: TextStyle(
                   fontSize: 12,
@@ -1756,7 +1757,7 @@ class _WhatsAppMediaEditorDialogState
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            const AppText(
               'اسحب إصبعك فوق الأرقام أو البيانات الحساسة لطمسها',
               style: TextStyle(color: Colors.white60, fontSize: 11),
             ),
@@ -1770,7 +1771,7 @@ class _WhatsAppMediaEditorDialogState
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
         child: Row(
           children: [
-            const Text(
+            const AppText(
               'تظليل:',
               style: TextStyle(color: Colors.white70, fontSize: 12),
             ),
@@ -1819,7 +1820,7 @@ class _WhatsAppMediaEditorDialogState
                   color: Colors.white.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
+                child: AppText(
                   _activeHighlighterWidth == 24.0 ? 'عرض متوسط' : 'عرض عريض',
                   style: const TextStyle(color: Colors.white70, fontSize: 11),
                 ),
@@ -1850,7 +1851,7 @@ class _WhatsAppMediaEditorDialogState
                   children: const [
                     Icon(Icons.add, color: Colors.white, size: 16),
                     SizedBox(width: 4),
-                    Text(
+                    AppText(
                       'إضافة نص جديد',
                       style: TextStyle(
                         color: Colors.white,
@@ -1864,7 +1865,7 @@ class _WhatsAppMediaEditorDialogState
             ),
             const SizedBox(width: 12),
             const Expanded(
-              child: Text(
+              child: AppText(
                 'اضغط على أي نص لتحريكه أو تعديله',
                 style: TextStyle(color: Colors.white54, fontSize: 11.5),
               ),
@@ -1937,7 +1938,7 @@ class _WhatsAppMediaEditorDialogState
                 color: Colors.white.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
+              child: AppText(
                 _activeWidth == 3.0
                     ? 'خط رفيع'
                     : _activeWidth == 5.0
@@ -1971,7 +1972,7 @@ class _WhatsAppMediaEditorDialogState
               : Colors.white.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11.5,
@@ -2107,12 +2108,12 @@ class _DocumentAttachmentSendDialogState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'إرسال مرفق',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
                 ),
                 if (_fileBytes > 0)
-                  Text(
+                  AppText(
                     _formatFileSize(_fileBytes),
                     style: TextStyle(
                       fontSize: 12,
@@ -2174,7 +2175,7 @@ class _DocumentAttachmentSendDialogState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              AppText(
                                 'تعديل وتمويه المستند (تظليل، حجب، أسهم)',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
@@ -2183,7 +2184,7 @@ class _DocumentAttachmentSendDialogState
                                 ),
                               ),
                               SizedBox(height: 2),
-                              Text(
+                              AppText(
                                 'فتح أداة التحرير السريعة للتظليل أو طمس الأرقام السرية',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -2299,7 +2300,7 @@ class _DocumentAttachmentSendDialogState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               _restrictForwardAndDownload
                                   ? '🔒 محتوى محمي (لهذه الرسالة فقط)'
                                   : '🔓 مسموح بإعادة التوجيه (لهذه الرسالة فقط)',
@@ -2314,7 +2315,7 @@ class _DocumentAttachmentSendDialogState
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               _restrictForwardAndDownload
                                   ? 'منع التحميل وإعادة التوجيه لهذا الملف فقط'
                                   : 'اضغط للقفل ومنع التحميل أو إعادة التوجيه',
@@ -2338,17 +2339,17 @@ class _DocumentAttachmentSendDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: const AppText('إلغاء'),
         ),
         OutlinedButton.icon(
           onPressed: _quickSend,
           icon: const Icon(Icons.bolt_rounded, size: 18),
-          label: const Text('إرسال سريع'),
+          label: const AppText('إرسال سريع'),
         ),
         FilledButton.icon(
           onPressed: _submit,
           icon: const Icon(Icons.send_rounded, size: 18),
-          label: const Text('إرسال'),
+          label: const AppText('إرسال'),
         ),
       ],
     );

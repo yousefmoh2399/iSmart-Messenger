@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../../models/system_monitor_models.dart';
 
@@ -87,7 +88,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                           color: Color(0xFFFF6D5A),
                         ),
                         SizedBox(width: 6),
-                        Text(
+                        AppText(
                           'مخطط بنية النظام وربط الفروع (n8n System Architecture)',
                           style: TextStyle(
                             fontSize: 11.5,
@@ -120,7 +121,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           '$rps req/s • $latency ms استجابة • مستقر',
                           style: const TextStyle(
                             fontSize: 11,
@@ -145,7 +146,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.open_in_full_rounded, size: 15),
-                  label: const Text(
+                  label: const AppText(
                     'فتح شبكة n8n التفاعلية الكاملة',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                   ),
@@ -258,7 +259,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Text(
+            child: AppText(
               label,
               style: TextStyle(
                 fontSize: 8.5,
@@ -297,7 +298,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
         children: [
           Icon(Icons.arrow_downward_rounded, color: color, size: 16),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             label,
             style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color),
           ),
@@ -348,7 +349,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: TextStyle(
                         fontSize: 12.5,
@@ -358,7 +359,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
+                    AppText(
                       subtitle,
                       style: TextStyle(
                         fontSize: 10,
@@ -377,7 +378,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                   color: badgeColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
+                child: AppText(
                   badge,
                   style: TextStyle(
                     fontSize: 9.5,
@@ -409,7 +410,7 @@ class N8nWorkflowDiagramWidget extends StatelessWidget {
                   ),
                   const SizedBox(width: 7),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       m,
                       style: TextStyle(
                         fontSize: 10.5,

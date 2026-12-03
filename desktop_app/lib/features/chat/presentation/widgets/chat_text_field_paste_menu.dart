@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 
 class ChatTextFieldPasteMenu extends StatelessWidget {
@@ -65,7 +66,7 @@ class ChatTextFieldPasteMenu extends StatelessWidget {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.content_paste_rounded),
-            title: Text('لصق'),
+            title: AppText('لصق'),
           ),
         ),
       ],

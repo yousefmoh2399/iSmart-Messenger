@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -424,7 +425,7 @@ class GlobalMiniAudioPlayerBar extends ConsumerWidget {
                             ),
                             const SizedBox(width: 4),
                             Expanded(
-                              child: Text(
+                              child: AppText(
                                 session.conversationTitle.isNotEmpty &&
                                         session.conversationTitle !=
                                             session.senderName
@@ -455,7 +456,7 @@ class GlobalMiniAudioPlayerBar extends ConsumerWidget {
                                 final total = dur > Duration.zero
                                     ? dur
                                     : session.totalDuration;
-                                return Text(
+                                return AppText(
                                   total > Duration.zero
                                       ? '${_formatDuration(pos)} / ${_formatDuration(total)}'
                                       : _formatDuration(pos),
@@ -499,7 +500,7 @@ class GlobalMiniAudioPlayerBar extends ConsumerWidget {
                             color: accentColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Text(
+                          child: AppText(
                             label,
                             style: const TextStyle(
                               fontSize: 11.5,
@@ -805,7 +806,7 @@ class _ChatAudioAttachmentPlayerState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تعذر تحميل أو تشغيل التسجيل الصوتي حاليًا'),
+            content: AppText('تعذر تحميل أو تشغيل التسجيل الصوتي حاليًا'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -887,7 +888,7 @@ class _ChatAudioAttachmentPlayerState
           color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
+        child: const AppText(
           'تشغيل الصوت غير متاح حاليًا على هذا الجهاز.',
           style: TextStyle(fontSize: 12),
         ),
@@ -1028,7 +1029,7 @@ class _ChatAudioAttachmentPlayerState
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      AppText(
                                         _formatDuration(displayDuration),
                                         style: TextStyle(
                                           fontSize: 11.5,
@@ -1130,7 +1131,7 @@ class _ChatAudioAttachmentPlayerState
                 : Colors.black.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Text(
+          child: AppText(
             '${_playbackSpeed == 1.0 ? '1' : _playbackSpeed == 1.5 ? '1.5' : '2'}×',
             style: TextStyle(
               fontSize: 10.5,

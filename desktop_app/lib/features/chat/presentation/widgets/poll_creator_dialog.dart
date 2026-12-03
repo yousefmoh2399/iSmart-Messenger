@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 class PollCreatorDialog extends StatefulWidget {
   const PollCreatorDialog({super.key, this.isChecklistMode = false});
@@ -205,7 +206,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             isChecklist ? 'إنشاء قائمة مهام جديدة' : 'إنشاء استطلاع رأي جديد',
                             style: TextStyle(
                               fontSize: 17,
@@ -215,7 +216,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
+                          AppText(
                             isChecklist
                                 ? 'أنشئ قائمة مهام مشتركة يمكن للجميع تحديد إنجازها'
                                 : 'اطرح سؤالاً ودع أعضاء المحادثة يصوتون على الخيارات',
@@ -251,7 +252,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                       // Question / Task title label
                       Row(
                         children: [
-                          Text(
+                          AppText(
                             isChecklist ? 'عنوان قائمة المهام' : 'سؤال الاستطلاع',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
@@ -260,7 +261,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Text(
+                          const AppText(
                             '*',
                             style: TextStyle(
                               color: Colors.redAccent,
@@ -317,7 +318,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                         children: [
                           Row(
                             children: [
-                              Text(
+                              AppText(
                                 isChecklist ? 'بنود المهام' : 'خيارات الاستطلاع',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
@@ -326,7 +327,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Text(
+                              const AppText(
                                 '*',
                                 style: TextStyle(
                                   color: Colors.redAccent,
@@ -341,7 +342,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                               color: accentColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Text(
+                            child: AppText(
                               '${_optionControllers.length}/10',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -450,7 +451,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                           size: 15,
                                           color: accentColor,
                                         )
-                                      : Text(
+                                      : AppText(
                                           '${index + 1}',
                                           style: TextStyle(
                                             fontSize: 12,
@@ -531,7 +532,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                               children: [
                                 Icon(Icons.add_rounded, size: 18, color: accentColor),
                                 const SizedBox(width: 6),
-                                Text(
+                                AppText(
                                   isChecklist ? 'إضافة مهمة جديدة' : 'إضافة خيار آخر',
                                   style: TextStyle(
                                     color: accentColor,
@@ -576,7 +577,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                     color: Colors.deepPurpleAccent,
                                   ),
                                 ),
-                                title: Text(
+                                title: AppText(
                                   'تصويت مجهول',
                                   style: TextStyle(
                                     fontSize: 13.5,
@@ -584,7 +585,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                     color: textHeadingColor,
                                   ),
                                 ),
-                                subtitle: Text(
+                                subtitle: AppText(
                                   'إخفاء أسماء وهوية المصوتين عن بقية الأعضاء',
                                   style: TextStyle(fontSize: 11.5, color: textMutedColor),
                                 ),
@@ -615,7 +616,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                     color: Colors.blueAccent,
                                   ),
                                 ),
-                                title: Text(
+                                title: AppText(
                                   'السماح بعدة إجابات',
                                   style: TextStyle(
                                     fontSize: 13.5,
@@ -623,7 +624,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                     color: textHeadingColor,
                                   ),
                                 ),
-                                subtitle: Text(
+                                subtitle: AppText(
                                   'يستطيع العضو اختيار أكثر من خيار واحد',
                                   style: TextStyle(fontSize: 11.5, color: textMutedColor),
                                 ),
@@ -659,7 +660,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    AppText(
                                       'قائمة مهام تفاعلية لفريق العمل',
                                       style: TextStyle(
                                         fontSize: 13,
@@ -668,7 +669,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
+                                    AppText(
                                       'يستطيع جميع أعضاء المحادثة تحديد وإنجاز المهام مباشرة، وسيتم عرض نسبة الإنجاز وهوية من أنجز كل مهمة.',
                                       style: TextStyle(
                                         fontSize: 11.5,
@@ -713,7 +714,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
+                      child: const AppText(
                         'إلغاء',
                         style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                       ),
@@ -736,7 +737,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
                         isChecklist ? Icons.add_task_rounded : Icons.send_rounded,
                         size: 18,
                       ),
-                      label: Text(
+                      label: AppText(
                         isChecklist ? 'إنشاء قائمة المهام' : 'نشر الاستطلاع',
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                       ),
@@ -784,7 +785,7 @@ class _PollCreatorDialogState extends State<PollCreatorDialog> {
           children: [
             Icon(icon, size: 14, color: accentColor),
             const SizedBox(width: 6),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontSize: 11.5,

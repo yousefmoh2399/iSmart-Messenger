@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/providers/providers.dart';
@@ -26,11 +27,11 @@ class ChatConnectionBanner extends ConsumerWidget {
         child: Row(children: [
           Icon(offline ? Icons.cloud_off_outlined : Icons.sync, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.labelLarge)),
+          Expanded(child: AppText(label, style: Theme.of(context).textTheme.labelLarge)),
           if (offline || status == ChatConnectionStatus.reconnecting)
             TextButton(
               onPressed: () => ref.invalidate(chatSocketConnectionProvider),
-              child: const Text('إعادة الاتصال'),
+              child: const AppText('إعادة الاتصال'),
             )
           else
             const SizedBox(height: 40),

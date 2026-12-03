@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -68,7 +69,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'مساحة العمل',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -118,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
-                        child: Text(
+                        child: AppText(
                           avatarLetter,
                           style: TextStyle(
                             color: colors.onPrimaryContainer,
@@ -133,7 +134,7 @@ class HomeScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             'مرحباً، ${user?.fullName ?? user?.username ?? 'مستخدم النظام'}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
@@ -156,7 +157,7 @@ class HomeScreen extends ConsumerWidget {
                                   color: palette.accent.withValues(alpha: 0.13),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
+                                child: AppText(
                                   isAdmin ? 'مسؤول النظام' : 'حساب موظف',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -177,7 +178,7 @@ class HomeScreen extends ConsumerWidget {
                                         : const Color(0xFFF2F2F7),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     'فرع ${user!.branchCode}',
                                     style: TextStyle(
                                       fontSize: 11,
@@ -289,7 +290,7 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const AppText(
                           'استكمل مسودة المسح',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
@@ -298,7 +299,7 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           '$draftPagesCount صفحات محفوظة',
                           style: TextStyle(
                             fontSize: 12,
@@ -328,7 +329,7 @@ class HomeScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
+                    child: const AppText(
                       'استكمال',
                       style: TextStyle(
                         fontSize: 12,
@@ -345,7 +346,7 @@ class HomeScreen extends ConsumerWidget {
           // 5. Section Header: الماسح الضوئي والمستندات
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 10, right: 4),
-            child: Text(
+            child: AppText(
               'الماسح الضوئي والمستندات',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w900,
@@ -397,7 +398,7 @@ class HomeScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            const AppText(
                               'مسح مستند جديد بالكاميرا',
                               style: TextStyle(
                                 color: Colors.white,
@@ -406,7 +407,7 @@ class HomeScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            AppText(
                               'التقط الصفحات مع قص تلقائي للحواف وتحويل فوري إلى PDF عالي الدقة.',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.88),
@@ -433,7 +434,7 @@ class HomeScreen extends ConsumerWidget {
                                     color: Color(0xFF007AFF),
                                   ),
                                   SizedBox(width: 6),
-                                  Text(
+                                  AppText(
                                     'ابدأ المسح الضوئي الآن',
                                     style: TextStyle(
                                       color: Color(0xFF007AFF),
@@ -531,7 +532,7 @@ class HomeScreen extends ConsumerWidget {
           // 9. Section Header: العمليات والإدارة
           Padding(
             padding: const EdgeInsets.only(bottom: 10, right: 4),
-            child: Text(
+            child: AppText(
               'العمليات والإدارة',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w900,
@@ -658,7 +659,7 @@ class _BentoQuickStat extends StatelessWidget {
                     Icon(icon, size: 16, color: color),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         value,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -673,7 +674,7 @@ class _BentoQuickStat extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -753,7 +754,7 @@ class _BentoFeatureCard extends StatelessWidget {
                       color: accentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
+                    child: AppText(
                       badgeText,
                       style: TextStyle(
                         fontSize: 11,
@@ -765,7 +766,7 @@ class _BentoFeatureCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
@@ -775,7 +776,7 @@ class _BentoFeatureCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 subtitle,
                 style: TextStyle(
                   fontSize: 11.5,
@@ -845,7 +846,7 @@ class _ActionListTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           title,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontSize: 15,
@@ -854,7 +855,7 @@ class _ActionListTile extends StatelessWidget {
                         ),
                         if (subtitle.isNotEmpty) ...[
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             subtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
@@ -910,7 +911,7 @@ class _SyncStatusBanner extends StatelessWidget {
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: AppText(
               state.message,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: color,
@@ -1027,7 +1028,7 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   announcement.title,
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
@@ -1039,7 +1040,7 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
                                 ),
                                 const SizedBox(height: 4),
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     announcement.message,
                                     style: Theme.of(context)
                                         .textTheme

@@ -1,6 +1,7 @@
 import '../features/workspace/presentation/workspace_home_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/chat/models/chat_models.dart';
@@ -89,13 +90,13 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Text(
+              const AppText(
                 'اكتمل تنزيل التحديث',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ],
           ),
-          content: Text(
+          content: AppText(
             message.isNotEmpty
                 ? message
                 : 'تم تنزيل حزمة التحديث بنجاح وهي جاهزة للتثبيت.\nهل ترغب في تثبيت التحديث وإعادة تشغيل التطبيق الآن أم المتابعة لاحقاً؟',
@@ -104,12 +105,12 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop('later'),
-              child: const Text('لاحقاً (متابعة العمل)'),
+              child: const AppText('لاحقاً (متابعة العمل)'),
             ),
             FilledButton.icon(
               onPressed: () => Navigator.of(ctx).pop('now'),
               icon: const Icon(Icons.restart_alt_rounded, size: 18),
-              label: const Text('تثبيت الآن'),
+              label: const AppText('تثبيت الآن'),
             ),
           ],
         );
@@ -122,7 +123,7 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('فشل بدء التثبيت: $e'), backgroundColor: Colors.red),
+            SnackBar(content: AppText('فشل بدء التثبيت: $e'), backgroundColor: Colors.red),
           );
         }
       }
@@ -181,18 +182,18 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تأكيد تسجيل الخروج'),
-        content: const Text(
+        title: const AppText('تأكيد تسجيل الخروج'),
+        content: const AppText(
           'سيتم تسجيل خروجك من هذا الجهاز. هل تريد المتابعة؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('تسجيل الخروج'),
+            child: const AppText('تسجيل الخروج'),
           ),
         ],
       ),

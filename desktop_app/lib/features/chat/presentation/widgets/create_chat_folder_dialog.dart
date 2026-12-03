@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/chat_models.dart';
@@ -208,7 +209,7 @@ class _CreateChatFolderDialogState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حدث خطأ أثناء حفظ المجلد: $e')),
+          SnackBar(content: AppText('حدث خطأ أثناء حفظ المجلد: $e')),
         );
       }
     } finally {
@@ -277,7 +278,7 @@ class _CreateChatFolderDialogState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           isEdit ? 'تعديل مجلد المحادثات' : 'إنشاء مجلد محادثات جديد',
                           style: TextStyle(
                             fontSize: 16,
@@ -286,7 +287,7 @@ class _CreateChatFolderDialogState
                           ),
                         ),
                         const SizedBox(height: 1),
-                        Text(
+                        AppText(
                           'نظّم محادثاتك لسهولة الوصول والترتيب السريع',
                           style: TextStyle(
                             fontSize: 12,
@@ -349,7 +350,7 @@ class _CreateChatFolderDialogState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   folderName.isEmpty ? 'اسم المجلد' : folderName,
                                   style: TextStyle(
                                     fontSize: 15,
@@ -371,7 +372,7 @@ class _CreateChatFolderDialogState
                                         color: _selectedColor.withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: Text(
+                                      child: AppText(
                                         'مجلد محادثات',
                                         style: TextStyle(
                                           fontSize: 11,
@@ -381,7 +382,7 @@ class _CreateChatFolderDialogState
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
+                                    AppText(
                                       '${_selectedConversationIds.length} محادثة محددة',
                                       style: TextStyle(
                                         fontSize: 12,
@@ -485,7 +486,7 @@ class _CreateChatFolderDialogState
                                       : (isDark ? Colors.white70 : Colors.black54),
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                AppText(
                                   opt.label,
                                   style: TextStyle(
                                     fontSize: 12,
@@ -560,7 +561,7 @@ class _CreateChatFolderDialogState
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: const Text('إلغاء التحديد', style: TextStyle(fontSize: 12)),
+                              child: const AppText('إلغاء التحديد', style: TextStyle(fontSize: 12)),
                             ),
                         ],
                       ),
@@ -640,7 +641,7 @@ class _CreateChatFolderDialogState
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                      child: Text(
+                                      child: AppText(
                                         _conversationTitle(conv),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -678,7 +679,7 @@ class _CreateChatFolderDialogState
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: Text(
+                    child: AppText(
                       'إلغاء',
                       style: TextStyle(
                         fontSize: 14,
@@ -706,7 +707,7 @@ class _CreateChatFolderDialogState
                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                             ),
                           )
-                        : Text(
+                        : AppText(
                             isEdit ? 'حفظ التعديلات' : 'إنشاء المجلد',
                             style: const TextStyle(
                               fontSize: 14,
@@ -725,7 +726,7 @@ class _CreateChatFolderDialogState
   }
 
   Widget _buildSectionTitle(BuildContext context, String title, bool isDark) {
-    return Text(
+    return AppText(
       title,
       style: TextStyle(
         fontSize: 13,

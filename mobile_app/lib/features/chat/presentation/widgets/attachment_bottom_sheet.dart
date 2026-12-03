@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 enum AttachmentBottomSheetResult {
@@ -84,7 +85,7 @@ class _AttachmentBottomSheetState extends State<AttachmentBottomSheet> {
                 margin: const EdgeInsets.only(bottom: 16),
               ),
 
-              Text(
+              AppText(
                 'إضافة إلى المحادثة',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -97,7 +98,7 @@ class _AttachmentBottomSheetState extends State<AttachmentBottomSheet> {
                   child: _isLoadingPhotos
                       ? const Center(child: CircularProgressIndicator())
                       : _recentPhotos.isEmpty
-                      ? const Center(child: Text('لا توجد صور حديثة'))
+                      ? const Center(child: AppText('لا توجد صور حديثة'))
                       : ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -267,7 +268,7 @@ class _AttachmentIconBtn extends StatelessWidget {
               child: Icon(icon, color: color, size: 28),
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               label,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
             ),

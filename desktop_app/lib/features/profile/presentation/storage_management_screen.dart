@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/providers/providers.dart';
@@ -67,7 +68,7 @@ class _DesktopStorageManagementScreenState
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم تنظيف الذاكرة المؤقتة بنجاح وتسريع أداء التطبيق!'),
+          content: AppText('تم تنظيف الذاكرة المؤقتة بنجاح وتسريع أداء التطبيق!'),
           backgroundColor: Color(0xFF34C759),
         ),
       );
@@ -98,7 +99,7 @@ class _DesktopStorageManagementScreenState
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('تم مسح $name بنجاح!'),
+          content: AppText('تم مسح $name بنجاح!'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -138,7 +139,7 @@ class _DesktopStorageManagementScreenState
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       title,
                       style: TextStyle(
                         fontSize: 16,
@@ -150,7 +151,7 @@ class _DesktopStorageManagementScreenState
                 ],
               ),
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 message,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -164,7 +165,7 @@ class _DesktopStorageManagementScreenState
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(
+                    child: AppText(
                       'إلغاء',
                       style: TextStyle(
                         color: isDark ? Colors.white60 : Colors.black54,
@@ -179,7 +180,7 @@ class _DesktopStorageManagementScreenState
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () => Navigator.of(ctx).pop(true),
-                    child: Text(confirmLabel),
+                    child: AppText(confirmLabel),
                   ),
                 ],
               ),
@@ -205,7 +206,7 @@ class _DesktopStorageManagementScreenState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              AppText(
                 'فترة الاحتفاظ بالملفات المؤقتة',
                 style: TextStyle(
                   fontSize: 15.5,
@@ -227,7 +228,7 @@ class _DesktopStorageManagementScreenState
                     isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                     color: isSelected ? const Color(0xFF007AFF) : Colors.grey,
                   ),
-                  title: Text(item.$2, style: const TextStyle(fontSize: 13.5)),
+                  title: AppText(item.$2, style: const TextStyle(fontSize: 13.5)),
                   onTap: () async {
                     final service = ref.read(storageCleanerServiceProvider);
                     await service.setRetentionDays(item.$1);
@@ -251,7 +252,7 @@ class _DesktopStorageManagementScreenState
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF5F7FA),
       appBar: AppBar(
-        title: const Text(
+        title: const AppText(
           'إدارة مساحة التخزين والكاش',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
@@ -306,7 +307,7 @@ class _DesktopStorageManagementScreenState
   Widget _buildSectionHeader(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Text(
+      child: AppText(
         title,
         style: TextStyle(
           fontSize: 13,
@@ -338,7 +339,7 @@ class _DesktopStorageManagementScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  AppText(
                     'المساحة المستهلكة بالملفات المؤقتة والكاش',
                     style: TextStyle(
                       fontSize: 13,
@@ -347,7 +348,7 @@ class _DesktopStorageManagementScreenState
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     breakdown.formattedTotal,
                     style: TextStyle(
                       fontSize: 30,
@@ -369,7 +370,7 @@ class _DesktopStorageManagementScreenState
                   children: [
                     Icon(Icons.speed_rounded, size: 15, color: Color(0xFF007AFF)),
                     SizedBox(width: 5),
-                    Text(
+                    AppText(
                       'قابل للتحرير الفوري',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -482,7 +483,7 @@ class _DesktopStorageManagementScreenState
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
+        AppText(
           '$label ($size)',
           style: TextStyle(
             fontSize: 12,
@@ -522,7 +523,7 @@ class _DesktopStorageManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'تسريع البرنامج وتحرير مساحة القرص',
                   style: TextStyle(
                     fontSize: 15.5,
@@ -531,7 +532,7 @@ class _DesktopStorageManagementScreenState
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   hasSpace
                       ? 'يمكن تحرير ${breakdown.formattedTotal} فوراً دون أي مساس بنصوص الرسائل والمحادثات'
                       : 'الذاكرة المؤقتة نظيفة تماماً ولا توجد ملفات مهملة',
@@ -553,7 +554,7 @@ class _DesktopStorageManagementScreenState
             ),
             onPressed: hasSpace && !_isCleaning ? _handleCleanAll : null,
             icon: const Icon(Icons.bolt_rounded, size: 20),
-            label: Text(
+            label: AppText(
               hasSpace ? 'تنظيف شامل (${breakdown.formattedTotal})' : 'الذاكرة نظيفة',
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
             ),
@@ -652,7 +653,7 @@ class _DesktopStorageManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: TextStyle(
                     fontSize: 14,
@@ -661,7 +662,7 @@ class _DesktopStorageManagementScreenState
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
@@ -672,7 +673,7 @@ class _DesktopStorageManagementScreenState
             ),
           ),
           const SizedBox(width: 12),
-          Text(
+          AppText(
             sizeText,
             style: TextStyle(
               fontSize: 13,
@@ -688,7 +689,7 @@ class _DesktopStorageManagementScreenState
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: hasFiles && !_isCleaning ? onClear : null,
-            child: const Text('مسح', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            child: const AppText('مسح', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -718,11 +719,11 @@ class _DesktopStorageManagementScreenState
               ),
               child: const Icon(Icons.timer_outlined, color: Color(0xFF007AFF), size: 18),
             ),
-            title: const Text('الاحتفاظ بالملفات المؤقتة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            title: const AppText('الاحتفاظ بالملفات المؤقتة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   _retentionDays == 0 ? 'دائم' : '$_retentionDays يوماً',
                   style: const TextStyle(fontSize: 13, color: Color(0xFF007AFF), fontWeight: FontWeight.w600),
                 ),
@@ -749,8 +750,8 @@ class _DesktopStorageManagementScreenState
               ),
               child: const Icon(Icons.logout_rounded, color: Color(0xFFFF9500), size: 18),
             ),
-            title: const Text('مسح الكاش عند تسجيل الخروج', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            subtitle: const Text('تفريغ الكاش والذاكرة المؤقتة تلقائياً عند قفل الجلسة على جهاز الكمبيوتر', style: TextStyle(fontSize: 11.5)),
+            title: const AppText('مسح الكاش عند تسجيل الخروج', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            subtitle: const AppText('تفريغ الكاش والذاكرة المؤقتة تلقائياً عند قفل الجلسة على جهاز الكمبيوتر', style: TextStyle(fontSize: 11.5)),
           ),
         ],
       ),
@@ -777,12 +778,12 @@ class _DesktopStorageManagementScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'محادثاتك ورسائلك في أمان تام',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF34C759)),
                 ),
                 SizedBox(height: 4),
-                Text(
+                AppText(
                   'عملية تنظيف الذاكرة المؤقتة تمسح الملفات الزائدة وغير الضرورية على جهاز الكمبيوتر فقط لتسريعه، ولا تؤثر مطلقاً على نصوص الرسائل أو جهات الاتصال أو تاريخ المحادثات، ويمكن إعادة تحميل أي ملف تم مسح الكاش الخاص به في أي وقت.',
                   style: TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF2E7D32)),
                 ),

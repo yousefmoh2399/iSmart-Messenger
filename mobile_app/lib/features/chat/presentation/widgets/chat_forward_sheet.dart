@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -111,7 +112,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
         color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
+      child: AppText(
         '$count',
         style: TextStyle(
           fontSize: 10,
@@ -302,7 +303,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             widget.selectedMessageCount > 1
                                 ? 'إعادة توجيه ${widget.selectedMessageCount} رسائل'
                                 : 'إعادة توجيه رسالة',
@@ -312,7 +313,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اختر شخصاً، قسماً بالكامل، أو مجموعة لإعادة التوجيه',
                             style: TextStyle(
                               fontSize: 12,
@@ -403,7 +404,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                         children: [
                           const Icon(CupertinoIcons.chat_bubble_2_fill, size: 14),
                           const SizedBox(width: 6),
-                          const Text('المحادثات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          const AppText('المحادثات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 5),
                           _buildTabCountBadge(recentConversations.length, isDark),
                         ],
@@ -415,7 +416,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                         children: [
                           const Icon(CupertinoIcons.person_2_fill, size: 14),
                           const SizedBox(width: 6),
-                          const Text('الزملاء', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          const AppText('الزملاء', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 5),
                           _buildTabCountBadge(filteredUsers.length, isDark),
                         ],
@@ -427,7 +428,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                         children: [
                           const Icon(CupertinoIcons.building_2_fill, size: 14),
                           const SizedBox(width: 6),
-                          const Text('الأقسام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          const AppText('الأقسام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 5),
                           _buildTabCountBadge(filteredDepartments.length, isDark),
                         ],
@@ -439,7 +440,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                         children: [
                           const Icon(CupertinoIcons.person_3_fill, size: 14),
                           const SizedBox(width: 6),
-                          const Text('المجموعات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          const AppText('المجموعات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 5),
                           _buildTabCountBadge(filteredGroups.length, isDark),
                         ],
@@ -478,7 +479,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             _selectedTargets.isEmpty
                                 ? 'يرجى اختيار جهة واحدة على الأقل'
                                 : 'تم تحديد: ${_selectedTargets.length} وجهة',
@@ -494,7 +495,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                             const SizedBox(height: 2),
                             GestureDetector(
                               onTap: () => setState(() => _selectedTargets.clear()),
-                              child: const Text(
+                              child: const AppText(
                                 'مسح كل التحديدات',
                                 style: TextStyle(
                                   fontSize: 11,
@@ -510,7 +511,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                     const SizedBox(width: 8),
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(null),
-                      child: const Text('إلغاء'),
+                      child: const AppText('إلغاء'),
                     ),
                     const SizedBox(width: 6),
                     FilledButton.icon(
@@ -518,7 +519,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                           ? () => Navigator.of(context).pop(_selectedTargets.toList())
                           : null,
                       icon: const Icon(Icons.send_rounded, size: 16),
-                      label: Text(
+                      label: AppText(
                         _selectedTargets.length > 1
                             ? 'إرسال (${_selectedTargets.length})'
                             : 'إعادة التوجيه',
@@ -581,7 +582,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
             radius: 19,
             backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.15),
             avatarUrl: conv.members.where((m) => m.id != widget.currentUserId).firstOrNull?.avatarUrl,
-            fallback: Text(
+            fallback: AppText(
               conv.displayTitle(widget.currentUserId).isNotEmpty
                   ? conv.displayTitle(widget.currentUserId)[0].toUpperCase()
                   : '?',
@@ -648,7 +649,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                 radius: 19,
                 backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.15),
                 avatarUrl: user.avatarUrl,
-                fallback: Text(
+                fallback: AppText(
                   user.displayName.isNotEmpty
                       ? user.displayName[0].toUpperCase()
                       : '?',
@@ -686,7 +687,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
               color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(
+            child: AppText(
               '@' + user.username,
               style: TextStyle(
                 fontSize: 10,
@@ -797,7 +798,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                           children: [
                             Row(
                               children: [
-                                Text(
+                                AppText(
                                   dept.name,
                                   style: const TextStyle(
                                     fontSize: 14,
@@ -811,7 +812,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                                     color: const Color(0xFF34C759).withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     'كامل القسم',
                                     style: const TextStyle(
                                       fontSize: 10,
@@ -823,7 +824,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               dept.code + ' • ' + deptUsers.length.toString() + ' أعضاء بالقسم',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -897,7 +898,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                                 radius: 15,
                                 backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.12),
                                 avatarUrl: member.avatarUrl,
-                                fallback: Text(
+                                fallback: AppText(
                                   member.displayName.isNotEmpty
                                       ? member.displayName[0].toUpperCase()
                                       : '?',
@@ -910,12 +911,12 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
+                                child: AppText(
                                   member.displayName,
                                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
                                 ),
                               ),
-                              Text(
+                              AppText(
                                 member.branchCode,
                                 style: TextStyle(
                                   fontSize: 11,
@@ -1046,7 +1047,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
           title: Row(
             children: [
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1056,7 +1057,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
               if (trailingBadge != null) trailingBadge,
             ],
           ),
-          subtitle: Text(
+          subtitle: AppText(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1084,7 +1085,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
           children: [
             Icon(icon, size: 42, color: isDark ? Colors.white24 : Colors.black26),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               title,
               style: TextStyle(
                 fontSize: 14,
@@ -1093,7 +1094,7 @@ class _ChatForwardSheetState extends ConsumerState<ChatForwardSheet>
               ),
             ),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(

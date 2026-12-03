@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 import '../../../../shared/widgets/safe_network_avatar.dart';
 import '../../models/chat_models.dart';
@@ -172,7 +173,7 @@ class _BroadcastTargetPickerDialogState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          const AppText(
                             'تحديد وجهة رسالة البث',
                             style: TextStyle(
                               fontSize: 16,
@@ -180,7 +181,7 @@ class _BroadcastTargetPickerDialogState
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             'اختر الأقسام أو الموظفين المستهدفين باستلام هذه الرسالة',
                             style: TextStyle(
                               fontSize: 12,
@@ -223,14 +224,14 @@ class _BroadcastTargetPickerDialogState
                     });
                   },
                   activeColor: const Color(0xFFFF9500),
-                  title: const Text(
+                  title: const AppText(
                     'إرسال إلى الجميع (كافة الأقسام والموظفين)',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: AppText(
                     'عند تفعيل هذا الخيار تصل الرسالة للجميع. أغلقه لتحديد أقسام أو أشخاص بعينهم.',
                     style: TextStyle(
                       fontSize: 11.5,
@@ -321,7 +322,7 @@ class _BroadcastTargetPickerDialogState
                           children: [
                             const Icon(Icons.corporate_fare_rounded, size: 16),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'الأقسام (${_selectedDepartmentIds.isNotEmpty ? "${_selectedDepartmentIds.length}/" : ""}${filteredDepartments.length})',
                             ),
                           ],
@@ -333,7 +334,7 @@ class _BroadcastTargetPickerDialogState
                           children: [
                             const Icon(Icons.person_search_rounded, size: 16),
                             const SizedBox(width: 6),
-                            Text(
+                            AppText(
                               'الموظفين والزملاء (${_selectedUserIds.isNotEmpty ? "${_selectedUserIds.length}/" : ""}${filteredUsers.length})',
                             ),
                           ],
@@ -389,7 +390,7 @@ class _BroadcastTargetPickerDialogState
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          const AppText(
                             'الإرسال العام مفعل للجميع',
                             style: TextStyle(
                               fontSize: 15,
@@ -397,7 +398,7 @@ class _BroadcastTargetPickerDialogState
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
+                          AppText(
                             'هذه الرسالة ستصل إلى كافة منسوبي المؤسسة وجميع الأقسام دون حجب.\nيمكنك تعطيل الخيار بالأعلى لاختيار أقسام أو أشخاص محددين.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -430,7 +431,7 @@ class _BroadcastTargetPickerDialogState
   ) {
     if (departments.isEmpty) {
       return Center(
-        child: Text(
+        child: AppText(
           'لا توجد أقسام مطابقة للبحث',
           style: TextStyle(
             fontSize: 13,
@@ -451,7 +452,7 @@ class _BroadcastTargetPickerDialogState
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
             children: [
-              Text(
+              AppText(
                 'اختر قسماً أو أكثر لاستلام البث:',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -476,7 +477,7 @@ class _BroadcastTargetPickerDialogState
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                 ),
-                child: Text(
+                child: AppText(
                   allFilteredSelected ? 'إلغاء تحديد الأقسام' : 'تحديد كل الأقسام',
                   style: const TextStyle(fontSize: 11.5),
                 ),
@@ -547,7 +548,7 @@ class _BroadcastTargetPickerDialogState
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(
+                                  child: AppText(
                                     dept.name,
                                     style: const TextStyle(
                                       fontSize: 13,
@@ -568,7 +569,7 @@ class _BroadcastTargetPickerDialogState
                                         : const Color(0xFFE5E5EA),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     dept.code,
                                     style: TextStyle(
                                       fontSize: 10,
@@ -582,7 +583,7 @@ class _BroadcastTargetPickerDialogState
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               dept.description.isNotEmpty
                                   ? dept.description
                                   : 'كود: ${dept.code} • ${dept.membersCount} أعضاء',
@@ -624,7 +625,7 @@ class _BroadcastTargetPickerDialogState
   ) {
     if (users.isEmpty) {
       return Center(
-        child: Text(
+        child: AppText(
           'لا يوجد موظفون مطابقون للبحث',
           style: TextStyle(
             fontSize: 13,
@@ -644,7 +645,7 @@ class _BroadcastTargetPickerDialogState
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
             children: [
-              Text(
+              AppText(
                 'اختر موظفين محددين لاستلام البث:',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -669,7 +670,7 @@ class _BroadcastTargetPickerDialogState
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                 ),
-                child: Text(
+                child: AppText(
                   allFilteredSelected ? 'إلغاء تحديد الموظفين' : 'تحديد كل المعروضين',
                   style: const TextStyle(fontSize: 11.5),
                 ),
@@ -773,7 +774,7 @@ class _BroadcastTargetPickerDialogState
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(
+                                  child: AppText(
                                     user.displayName,
                                     style: const TextStyle(
                                       fontSize: 13,
@@ -794,7 +795,7 @@ class _BroadcastTargetPickerDialogState
                                         : const Color(0xFFF2F2F7),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     '@${user.username}',
                                     style: TextStyle(
                                       fontSize: 10,
@@ -807,7 +808,7 @@ class _BroadcastTargetPickerDialogState
                               ],
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               subtitle,
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -873,7 +874,7 @@ class _BroadcastTargetPickerDialogState
             child: Row(
               children: [
                 Flexible(
-                  child: Text(
+                  child: AppText(
                     summaryText,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -900,7 +901,7 @@ class _BroadcastTargetPickerDialogState
                       visualDensity: VisualDensity.compact,
                       foregroundColor: Colors.redAccent,
                     ),
-                    child: const Text('مسح', style: TextStyle(fontSize: 11.5)),
+                    child: const AppText('مسح', style: TextStyle(fontSize: 11.5)),
                   ),
                 ],
               ],
@@ -916,7 +917,7 @@ class _BroadcastTargetPickerDialogState
               side: BorderSide(color: borderColor),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             ),
-            child: const Text('إلغاء', style: TextStyle(fontSize: 12.5)),
+            child: const AppText('إلغاء', style: TextStyle(fontSize: 12.5)),
           ),
           const SizedBox(width: 8),
           FilledButton.icon(
@@ -976,7 +977,7 @@ class _BroadcastTargetPickerDialogState
                   }
                 : null,
             icon: const Icon(Icons.send_rounded, size: 15),
-            label: const Text(
+            label: const AppText(
               'تأكيد الإرسال',
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),

@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' hide RefreshCallback;
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -190,7 +191,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم إلغاء رفع الملف.'),
+          content: AppText('تم إلغاء رفع الملف.'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -213,7 +214,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم إلغاء رفع الملف.'),
+          content: AppText('تم إلغاء رفع الملف.'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -230,7 +231,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم إلغاء تنزيل المرفق.'),
+          content: AppText('تم إلغاء تنزيل المرفق.'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -370,7 +371,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(edit ? 'تعديل الرسالة المثبتة' : 'إضافة رسالة مثبتة'),
+        title: AppText(edit ? 'تعديل الرسالة المثبتة' : 'إضافة رسالة مثبتة'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -383,11 +384,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -410,16 +411,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الرسالة المثبتة'),
-            content: const Text('هل تريد حذف الرسالة المثبتة الحالية؟'),
+            title: const AppText('حذف الرسالة المثبتة'),
+            content: const AppText('هل تريد حذف الرسالة المثبتة الحالية؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -719,7 +720,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final limitMB = _maxChatAttachmentBytes() ~/ (1024 * 1024);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('الحد الأقصى لحجم مرفقات الشات هو $limitMB ميجا فقط.'),
+        content: AppText('الحد الأقصى لحجم مرفقات الشات هو $limitMB ميجا فقط.'),
       ),
     );
   }
@@ -813,7 +814,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
     final sendDraft = await showAttachmentSendDialog(context, path);
@@ -831,7 +832,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (!hasContent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('اكتب نص الرسالة أولاً لجدولة إرسالها.'),
+          content: const AppText('اكتب نص الرسالة أولاً لجدولة إرسالها.'),
           duration: const Duration(seconds: 3),
           action: SnackBarAction(
             label: 'عرض المجدولة',
@@ -904,7 +905,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       ),
                       const SizedBox(width: 10),
                       const Expanded(
-                        child: Text(
+                        child: AppText(
                           'خيارات الإرسال والجدولة',
                           style: TextStyle(
                             fontSize: 16,
@@ -918,7 +919,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           _showScheduledMessagesSheet();
                         },
                         icon: const Icon(Icons.schedule_send_rounded, size: 16),
-                        label: const Text(
+                        label: const AppText(
                           'الرسائل المجدولة',
                           style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
@@ -945,11 +946,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           size: 18,
                         ),
                       ),
-                      title: const Text(
+                      title: const AppText(
                         'إرسال الآن بدون صوت',
                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
                       ),
-                      subtitle: const Text(
+                      subtitle: const AppText(
                         'يصل إشعار صامت للمستلم دون إزعاج',
                         style: TextStyle(fontSize: 12),
                       ),
@@ -962,7 +963,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.only(right: 6, bottom: 6),
-                    child: Text(
+                    child: AppText(
                       'إرسال في وقت لاحق (أوقات العمل المقترحة)',
                       style: TextStyle(
                         fontSize: 12,
@@ -982,11 +983,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ListTile(
                           dense: true,
                           leading: const Icon(CupertinoIcons.sun_max_fill, size: 20, color: Color(0xFFFF9500)),
-                          title: const Text(
+                          title: const AppText(
                             'غداً في بداية الدوام (09:00 ص)',
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                           ),
-                          trailing: Text(
+                          trailing: AppText(
                             formatReminderDateTime(tomorrow9AM),
                             style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white54 : Colors.black45),
                           ),
@@ -999,8 +1000,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ListTile(
                           dense: true,
                           leading: const Icon(CupertinoIcons.timer, size: 20, color: Color(0xFF007AFF)),
-                          title: const Text('بعد 30 دقيقة', style: TextStyle(fontSize: 14)),
-                          trailing: Text(
+                          title: const AppText('بعد 30 دقيقة', style: TextStyle(fontSize: 14)),
+                          trailing: AppText(
                             DateFormat('hh:mm a', 'ar').format(now.add(const Duration(minutes: 30))),
                             style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : Colors.black45),
                           ),
@@ -1013,8 +1014,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ListTile(
                           dense: true,
                           leading: const Icon(CupertinoIcons.clock, size: 20, color: Color(0xFF007AFF)),
-                          title: const Text('بعد ساعة واحدة', style: TextStyle(fontSize: 14)),
-                          trailing: Text(
+                          title: const AppText('بعد ساعة واحدة', style: TextStyle(fontSize: 14)),
+                          trailing: AppText(
                             DateFormat('hh:mm a', 'ar').format(now.add(const Duration(hours: 1))),
                             style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : Colors.black45),
                           ),
@@ -1028,7 +1029,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           ListTile(
                             dense: true,
                             leading: const Icon(CupertinoIcons.moon_stars_fill, size: 20, color: Color(0xFF5856D6)),
-                            title: const Text('مساء اليوم (06:00 م)', style: TextStyle(fontSize: 14)),
+                            title: const AppText('مساء اليوم (06:00 م)', style: TextStyle(fontSize: 14)),
                             onTap: () {
                               Navigator.pop(sheetContext);
                               _sendText(scheduledFor: today6PM);
@@ -1039,7 +1040,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ListTile(
                           dense: true,
                           leading: const Icon(CupertinoIcons.briefcase_fill, size: 19, color: Color(0xFF34C759)),
-                          title: const Text('بداية الأسبوع القادم (الأحد 09:00 ص)', style: TextStyle(fontSize: 14)),
+                          title: const AppText('بداية الأسبوع القادم (الأحد 09:00 ص)', style: TextStyle(fontSize: 14)),
                           onTap: () {
                             Navigator.pop(sheetContext);
                             _sendText(scheduledFor: nextWorkWeek9AM);
@@ -1049,7 +1050,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ListTile(
                           dense: true,
                           leading: const Icon(CupertinoIcons.calendar_badge_plus, size: 20, color: Color(0xFF007AFF)),
-                          title: const Text(
+                          title: const AppText(
                             'تحديد تاريخ ووقت مخصص...',
                             style: TextStyle(
                               fontSize: 14,
@@ -1085,7 +1086,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('يجب اختيار وقت في المستقبل لجدولة الرسالة.'),
+                                      content: AppText('يجب اختيار وقت في المستقبل لجدولة الرسالة.'),
                                     ),
                                   );
                                 }
@@ -1237,7 +1238,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -1305,7 +1306,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         if (scheduledFor != null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+              content: AppText(
                 'تمت جدولة الرسالة للإرسال (${formatReminderDateTime(scheduledFor)})',
               ),
               duration: const Duration(seconds: 4),
@@ -1321,7 +1322,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (mounted && !_isNetworkError(e)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('فشل الإرسال: لا يوجد اتصال بالسيرفر حالياً.'),
+            content: AppText('فشل الإرسال: لا يوجد اتصال بالسيرفر حالياً.'),
           ),
         );
       }
@@ -1362,7 +1363,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -1448,7 +1449,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           skippedCount == 0
               ? 'تم إرسال $sentCount ملف.'
               : 'تم إرسال $sentCount ملف وتخطي $skippedCount ملف بسبب الحجم.',
@@ -1463,7 +1464,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -1535,7 +1536,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           skippedCount == 0
               ? 'تم إرسال $sentCount صورة.'
               : 'تم إرسال $sentCount صورة وتخطي $skippedCount ملف بسبب الحجم.',
@@ -1550,7 +1551,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
     if (_isUploadingAttachment) return;
@@ -1622,7 +1623,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (mounted && !_isNetworkError(e)) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to create poll: $e')));
+        ).showSnackBar(SnackBar(content: AppText('Failed to create poll: $e')));
       }
     }
   }
@@ -1668,7 +1669,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     } catch (e) {
       if (mounted && !_isNetworkError(e)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to create checklist: $e')),
+          SnackBar(content: AppText('Failed to create checklist: $e')),
         );
       }
     }
@@ -1729,7 +1730,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -1748,7 +1749,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: AppText(
             'تم تعطيل التقاط الشاشة داخل هذه المحادثة لوجود مرفقات محمية.',
           ),
         ),
@@ -1805,7 +1806,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('لا توجد رسالة متاحة لإضافة رياكت عليها.'),
+          content: AppText('لا توجد رسالة متاحة لإضافة رياكت عليها.'),
         ),
       );
       return;
@@ -1827,7 +1828,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(kChatBlockedAttachmentUserMessage)),
+        const SnackBar(content: AppText(kChatBlockedAttachmentUserMessage)),
       );
       return;
     }
@@ -1914,7 +1915,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           (e is DioException && e.type == DioExceptionType.cancel)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تم إلغاء رفع الملف.'),
+            content: AppText('تم إلغاء رفع الملف.'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -1923,7 +1924,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!_isNetworkError(e)) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(messageFromChatDioError(e))));
+        ).showSnackBar(SnackBar(content: AppText(messageFromChatDioError(e))));
       }
     } finally {
       _activeUploadCancelToken = null;
@@ -1962,7 +1963,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           final dialogHeight = MediaQuery.sizeOf(context).height * 0.76;
 
           return AlertDialog(
-            title: Text('إرسال ${paths.length} ملفات'),
+            title: AppText('إرسال ${paths.length} ملفات'),
             content: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: dialogWidth.toDouble(),
@@ -1975,7 +1976,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (imagePaths.isNotEmpty) ...[
-                        const Text(
+                        const AppText(
                           'معاينة الصور',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
@@ -1999,7 +2000,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      const Text(
+                      const AppText(
                         'الملفات المحددة',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
@@ -2009,7 +2010,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           .map(
                             (path) => Padding(
                               padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
+                              child: AppText(
                                 '• ${p.basename(path)}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -2017,13 +2018,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             ),
                           ),
                       if (paths.length > 8)
-                        Text('... و ${paths.length - 8} ملف إضافي'),
+                        AppText('... و ${paths.length - 8} ملف إضافي'),
                       const SizedBox(height: 12),
                       CheckboxListTile(
                         value: restrictForwardAndDownload,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('🔒 محتوى محمي (لهذه الملفات فقط)'),
-                        subtitle: const Text('منع إعادة التوجيه والتحميل للملفات المحددة فقط دون التأثير على المحادثة'),
+                        title: const AppText('🔒 محتوى محمي (لهذه الملفات فقط)'),
+                        subtitle: const AppText('منع إعادة التوجيه والتحميل للملفات المحددة فقط دون التأثير على المحادثة'),
                         onChanged: (value) => setDialogState(() {
                           restrictForwardAndDownload = value == true;
                         }),
@@ -2036,12 +2037,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () =>
                     Navigator.of(context).pop(restrictForwardAndDownload),
-                child: const Text('إرسال'),
+                child: const AppText('إرسال'),
               ),
             ],
           );
@@ -2055,7 +2056,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('انتظر حتى يكتمل رفع الملف الحالي أولًا.'),
+          content: AppText('انتظر حتى يكتمل رفع الملف الحالي أولًا.'),
         ),
       );
       return;
@@ -2066,7 +2067,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -2077,7 +2078,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('مطلوب إذن الميكروفون لتسجيل الملاحظة الصوتية.'),
+          content: AppText('مطلوب إذن الميكروفون لتسجيل الملاحظة الصوتية.'),
         ),
       );
       return;
@@ -2111,7 +2112,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('تعذر بدء تسجيل الصوت (الميكروفون قيد الاستخدام أو غير متاح).'),
+            content: AppText('تعذر بدء تسجيل الصوت (الميكروفون قيد الاستخدام أو غير متاح).'),
           ),
         );
       }
@@ -2424,7 +2425,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('هذا النوع من الملفات غير قابل للطباعة.')),
+        const SnackBar(content: AppText('هذا النوع من الملفات غير قابل للطباعة.')),
       );
       return;
     }
@@ -2433,7 +2434,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('المرسل منع طباعة هذا المرفق.')),
+        const SnackBar(content: AppText('المرسل منع طباعة هذا المرفق.')),
       );
       return;
     }
@@ -2451,18 +2452,18 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       final openDirectly = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('الطباعة'),
-          content: const Text(
+          title: const AppText('الطباعة'),
+          content: const AppText(
             'لا يوجد تطبيق كمبيوتر متصل حاليًا لتنفيذ الطباعة عن بُعد.\nهل ترغب بفتح الملف لطباعته عبر الهاتف؟',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('إلغاء'),
+              child: const AppText('إلغاء'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('فتح للطباعة'),
+              child: const AppText('فتح للطباعة'),
             ),
           ],
         ),
@@ -2507,7 +2508,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       _printingItemIds.remove(itemId);
     }
@@ -2531,7 +2532,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  const AppText(
                     'اختر الطابعة',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
@@ -2540,7 +2541,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     value: null,
                     // ignore: deprecated_member_use
                     groupValue: selected,
-                    title: const Text('الطابعة الافتراضية على الكمبيوتر'),
+                    title: const AppText('الطابعة الافتراضية على الكمبيوتر'),
                     // ignore: deprecated_member_use
                     onChanged: (value) => setModalState(() => selected = value),
                   ),
@@ -2550,7 +2551,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         value: printer,
                         // ignore: deprecated_member_use
                         groupValue: selected,
-                        title: Text(printer),
+                        title: AppText(printer),
                         // ignore: deprecated_member_use
                         onChanged: (value) =>
                             setModalState(() => selected = value),
@@ -2567,7 +2568,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               printerName: null,
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2579,7 +2580,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               printerName: selected,
                             ),
                           ),
-                          child: const Text('تأكيد'),
+                          child: const AppText('تأكيد'),
                         ),
                       ),
                     ],
@@ -2625,7 +2626,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
+          content: AppText('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
         ),
       );
       return false;
@@ -2713,7 +2714,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         if (result.type != ResultType.done) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
+              content: AppText(
                 result.message.isNotEmpty ? result.message : 'تعذر فتح المرفق',
               ),
             ),
@@ -2721,7 +2722,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         } else if (savedFolder != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('تم حفظ الملف في $savedFolder'),
+              content: AppText('تم حفظ الملف في $savedFolder'),
               duration: const Duration(seconds: 2),
             ),
           );
@@ -2729,7 +2730,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'تم حفظ ${message.fileName ?? (message.isImageMessage ? 'الصورة' : 'المرفق')} بنجاح في $savedFolder',
             ),
           ),
@@ -2747,7 +2748,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             error.toString().trim().isEmpty
                 ? 'تعذر تنزيل المرفق حاليًا'
                 : error.toString(),
@@ -2769,7 +2770,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (!message.attachmentDownloadAllowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('غير مسموح بحفظ هذا المرفق.')),
+          const SnackBar(content: AppText('غير مسموح بحفظ هذا المرفق.')),
         );
       }
       return;
@@ -2794,7 +2795,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تمت إضافة الملصق إلى مكتبة ملصقاتك بنجاح! ⭐'),
+            content: AppText('تمت إضافة الملصق إلى مكتبة ملصقاتك بنجاح! ⭐'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -2802,7 +2803,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر حفظ الملصق حاليًا.')),
+          const SnackBar(content: AppText('تعذر حفظ الملصق حاليًا.')),
         );
       }
     }
@@ -2826,7 +2827,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('هذا الملف للعرض فقط داخل الشات.')),
+        const SnackBar(content: AppText('هذا الملف للعرض فقط داخل الشات.')),
       );
       return;
     }
@@ -2844,7 +2845,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               result.message.isNotEmpty
                   ? result.message
                   : 'تعذر فتح الملف باستخدام التطبيقات المتوفرة على الهاتف',
@@ -3322,7 +3323,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('تم الانتقال إلى نتيجة البحث: ${query.trim()}'),
+        content: AppText('تم الانتقال إلى نتيجة البحث: ${query.trim()}'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -3335,7 +3336,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     } catch (error) {
       result = error.toString().replaceFirst('Exception: ', '');
     }
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: AppText(result)));
   }
 
   List<ChatMessage> _selectedFiles(List<ChatMessage> messages) {
@@ -3403,7 +3404,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (mounted && skippedRestrictedCount > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               skippedRestrictedCount == 1
                   ? 'المرسل منع إعادة توجيه هذه الرسالة.'
                   : 'تم تخطي $skippedRestrictedCount رسائل لأن المرسل منع إعادة توجيهها.',
@@ -3433,7 +3434,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ),
             ),
             SizedBox(width: 12),
-            Text('جاري إعادة توجيه الرسائل...'),
+            AppText('جاري إعادة توجيه الرسائل...'),
           ],
         ),
         duration: Duration(seconds: 2),
@@ -3538,7 +3539,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (targetConversationIds.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر تحديد وجهة إعادة التوجيه')),
+          const SnackBar(content: AppText('تعذر تحديد وجهة إعادة التوجيه')),
         );
       }
       return;
@@ -3567,7 +3568,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تمت إعادة توجيه ${validMessages.length} رسالة إلى $destinationText بنجاح',
           ),
           backgroundColor: const Color(0xFF34C759),
@@ -3577,7 +3578,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (skippedRestrictedCount > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               'تم تخطي $skippedRestrictedCount مرفق لأن المرسل منع إعادة توجيهه.',
             ),
           ),
@@ -3589,7 +3590,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -3614,7 +3615,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(_readOnlyTextFor(authUserId))));
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
       return;
     }
 
@@ -3725,7 +3726,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                           : Colors.transparent,
                                       shape: BoxShape.circle,
                                     ),
-                                    child: Text(
+                                    child: AppText(
                                       emoji,
                                       style: const TextStyle(fontSize: 26, decoration: TextDecoration.none),
                                     ),
@@ -3798,7 +3799,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     message.sender?.displayName != null)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 4),
-                                    child: Text(
+                                    child: AppText(
                                       message.sender!.displayName,
                                       style: const TextStyle(
                                         color: Color(0xFF3390EC),
@@ -3808,7 +3809,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                       ),
                                     ),
                                   ),
-                                Text(
+                                AppText(
                                   previewText,
                                   maxLines: 5,
                                   overflow: TextOverflow.ellipsis,
@@ -3823,7 +3824,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
-                                    Text(
+                                    AppText(
                                       DateFormat('hh:mm a').format(
                                         message.createdAt.toLocal(),
                                       ),
@@ -3890,7 +3891,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                       );
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(
-                                          content: Text('تم نسخ النص إلى الحافظة'),
+                                          content: AppText('تم نسخ النص إلى الحافظة'),
                                           duration: Duration(seconds: 1),
                                         ),
                                       );
@@ -3909,7 +3910,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                       if (saved != null && mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            content: Text(
+                                            content: AppText(
                                               'تمت إضافة الرد السريع (${saved.triggerCommand})',
                                             ),
                                             duration: const Duration(seconds: 3),
@@ -3964,7 +3965,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                     if (reminder != null && mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text(
+                                          content: AppText(
                                             'سيتم تذكيرك بهذه الرسالة (${formatReminderDateTime(reminder.remindAt)})',
                                           ),
                                           duration: const Duration(seconds: 4),
@@ -4182,7 +4183,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(title, style: TextStyle(
+                child: AppText(title, style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: isDestructive ? colors.error : colors.onSurface,
@@ -4231,16 +4232,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(description),
+        title: AppText(title),
+        content: AppText(description),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(confirmLabel),
+            child: AppText(confirmLabel),
           ),
         ],
       ),
@@ -4275,7 +4276,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _focusedMessageId = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم مسح الرسائل عندك بنجاح')),
+        const SnackBar(content: AppText('تم مسح الرسائل عندك بنجاح')),
       );
     } catch (error) {
       final text = error.toString().toLowerCase();
@@ -4286,13 +4287,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (notFound && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم مسح الرسائل بالفعل')));
+        ).showSnackBar(const SnackBar(content: AppText('تم مسح الرسائل بالفعل')));
         return;
       }
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -4309,23 +4310,23 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         : await showDialog<String>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('حذف الرسالة'),
-              content: Text(canDeleteForEveryone
+              title: const AppText('حذف الرسالة'),
+              content: AppText(canDeleteForEveryone
                   ? 'اختَر تحذف الرسالة من عندك فقط أو من عند الجميع.'
                   : 'هتتمسح الرسالة من عندك فقط، وهتفضل عند باقي المشاركين.'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('إلغاء'),
+                  child: const AppText('إلغاء'),
                 ),
                 if (canDeleteForEveryone)
                   TextButton(
                     onPressed: () => Navigator.pop(dialogContext, 'global'),
-                    child: const Text('حذف للجميع'),
+                    child: const AppText('حذف للجميع'),
                   ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, 'self'),
-                  child: const Text('حذف عندي فقط'),
+                  child: const AppText('حذف عندي فقط'),
                 ),
               ],
             ),
@@ -4336,7 +4337,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
+        content: AppText('تعذّر حذف الرسالة. راجع الاتصال أو الصلاحيات وحاول تاني.'),
       ));
     }
   }
@@ -4361,7 +4362,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -4384,7 +4385,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -4392,16 +4393,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('حذف نهائي للمحادثة'),
-        content: const Text('سيتم حذف المحادثة ورسائلها نهائيًا للجميع.'),
+        title: const AppText('حذف نهائي للمحادثة'),
+        content: const AppText('سيتم حذف المحادثة ورسائلها نهائيًا للجميع.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -4421,7 +4422,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     }
   }
 
@@ -4462,7 +4463,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    const AppText(
                       'معلومات الرسالة',
                       style: TextStyle(
                         fontSize: 18,
@@ -4500,7 +4501,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         previewText,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
@@ -4512,7 +4513,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       const SizedBox(height: 6),
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
-                        child: Text(
+                        child: AppText(
                           DateFormat('hh:mm a').format(
                             message.createdAt.toLocal(),
                           ),
@@ -4643,7 +4644,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 size: 20,
                               ),
                               const SizedBox(width: 12),
-                              const Text(
+                              const AppText(
                                 'أُرسِلت',
                                 style: TextStyle(
                                   fontSize: 16,
@@ -4651,7 +4652,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 ),
                               ),
                               const Spacer(),
-                              Text(
+                              AppText(
                                 _formatReceiptDateTime(message.createdAt),
                                 style: TextStyle(
                                   fontSize: 13,
@@ -4703,7 +4704,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               children: [
                 Icon(icon, color: iconColor, size: 20),
                 const SizedBox(width: 12),
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(
                     fontSize: 16,
@@ -4711,7 +4712,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   ),
                 ),
                 const Spacer(),
-                Text(
+                AppText(
                   subtitle,
                   style: TextStyle(
                     fontSize: 13,
@@ -4754,7 +4755,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           backgroundColor: isDark
                               ? Colors.white12
                               : const Color(0xFFE5E5EA),
-                          fallback: Text(
+                          fallback: AppText(
                             user['displayName']?.toString().isNotEmpty == true
                                 ? user['displayName'].toString()[0].toUpperCase()
                                 : '?',
@@ -4766,7 +4767,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: AppText(
                             user['displayName']?.toString() ??
                                 user['username']?.toString() ??
                                 'مستخدم',
@@ -4777,7 +4778,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           ),
                         ),
                         if (itemTime != null)
-                          Text(
+                          AppText(
                             _formatReceiptDateTime(itemTime),
                             style: TextStyle(
                               fontSize: 12,
@@ -4903,7 +4904,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: AppText(
                           'الوسائط والمرفقات',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w800),
@@ -5021,7 +5022,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                 borderRadius:
                                                     BorderRadius.circular(999),
                                               ),
-                                              child: Text(
+                                              child: AppText(
                                                 DateFormat('dd/MM').format(
                                                   message.createdAt.toLocal(),
                                                 ),
@@ -5069,8 +5070,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                       color: const Color(0xFF19A974),
                                     ),
                                   ),
-                                  title: Text(message.fileName ?? 'مرفق'),
-                                  subtitle: Text(
+                                  title: AppText(message.fileName ?? 'مرفق'),
+                                  subtitle: AppText(
                                     formatEgyptDateTime(
                                       message.createdAt,
                                       datePattern: 'dd/MM/yyyy',
@@ -5325,7 +5326,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   ),
                 ),
           title: _selectionMode
-              ? Text('${_selectedMessageIds.length} محددة')
+              ? AppText('${_selectedMessageIds.length} محددة')
               : GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () async {
@@ -5404,7 +5405,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               _data.displayTitle(authUser?.id ?? ''),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -5414,7 +5415,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               ),
                             ),
                             const SizedBox(height: 1),
-                            Text(
+                            AppText(
                               chatSubtitleText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -5542,7 +5543,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       setState(() => _conversation = updated);
                       messenger.showSnackBar(
                         const SnackBar(
-                          content: Text('تم إلغاء كتم الإشعارات'),
+                          content: AppText('تم إلغاء كتم الإشعارات'),
                           duration: Duration(seconds: 2),
                         ),
                       );
@@ -5567,7 +5568,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         setState(() => _conversation = updated);
                         messenger.showSnackBar(
                           const SnackBar(
-                            content: Text('تم كتم إشعارات المحادثة'),
+                            content: AppText('تم كتم إشعارات المحادثة'),
                             duration: Duration(seconds: 2),
                           ),
                         );
@@ -5597,7 +5598,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       children: [
                         Icon(Icons.search_rounded, size: 20),
                         SizedBox(width: 10),
-                        Text('بحث في المحادثة'),
+                        AppText('بحث في المحادثة'),
                       ],
                     ),
                   ),
@@ -5607,7 +5608,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       children: [
                         Icon(Icons.perm_media_outlined, size: 20),
                         SizedBox(width: 10),
-                        Text('الوسائط والمستندات'),
+                        AppText('الوسائط والمستندات'),
                       ],
                     ),
                   ),
@@ -5617,7 +5618,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       children: [
                         Icon(Icons.schedule_rounded, size: 20),
                         SizedBox(width: 10),
-                        Text('الرسائل المجدولة'),
+                        AppText('الرسائل المجدولة'),
                       ],
                     ),
                   ),
@@ -5627,7 +5628,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       children: [
                         Icon(CupertinoIcons.alarm, size: 20),
                         SizedBox(width: 10),
-                        Text('تذكيرات الرسائل'),
+                        AppText('تذكيرات الرسائل'),
                       ],
                     ),
                   ),
@@ -5637,32 +5638,32 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       children: [
                         Icon(CupertinoIcons.bolt_horizontal_circle, size: 20),
                         SizedBox(width: 10),
-                        Text('الردود السريعة (/)'),
+                        AppText('الردود السريعة (/)'),
                       ],
                     ),
                   ),
                   const PopupMenuDivider(),
                   PopupMenuItem(
                     value: 'pin',
-                    child: Text(
+                    child: AppText(
                       _data.isPinned ? 'إزالة التثبيت' : 'تثبيت المحادثة',
                     ),
                   ),
                   PopupMenuItem(
                     value: 'mute',
-                    child: Text(
+                    child: AppText(
                       _data.isEffectivelyMuted ? 'إلغاء الكتم' : 'كتم الإشعارات',
                     ),
                   ),
                   PopupMenuItem(
                     value: 'archive',
-                    child: Text(
+                    child: AppText(
                       _data.isArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة',
                     ),
                   ),
                   PopupMenuItem(
                     value: 'favorite',
-                    child: Text(
+                    child: AppText(
                       _data.isFavorite
                           ? 'إزالة من المفضلة'
                           : 'إضافة إلى المفضلة',
@@ -5671,43 +5672,43 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   if (canManagePinnedMessage && _data.pinnedMessage == null)
                     const PopupMenuItem(
                       value: 'set_pinned_message',
-                      child: Text('إضافة رسالة مثبتة'),
+                      child: AppText('إضافة رسالة مثبتة'),
                     ),
                   if (canManagePinnedMessage && _data.pinnedMessage != null)
                     const PopupMenuItem(
                       value: 'edit_pinned_message',
-                      child: Text('تعديل الرسالة المثبتة'),
+                      child: AppText('تعديل الرسالة المثبتة'),
                     ),
                   if (canManagePinnedMessage && _data.pinnedMessage != null)
                     const PopupMenuItem(
                       value: 'clear_pinned_message',
-                      child: Text('حذف الرسالة المثبتة'),
+                      child: AppText('حذف الرسالة المثبتة'),
                     ),
                   const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'appearance',
-                    child: Text('مظهر المحادثات'),
+                    child: AppText('مظهر المحادثات'),
                   ),
                   const PopupMenuItem(
                     value: 'delete_self',
-                    child: Text(
+                    child: AppText(
                       'حذف المحادثة من قائمتي',
                       style: TextStyle(color: Color(0xFFB91C1C)),
                     ),
                   ),
                   const PopupMenuItem(
                     value: 'clear',
-                    child: Text('مسح الرسائل عندي فقط'),
+                    child: AppText('مسح الرسائل عندي فقط'),
                   ),
                   if (_data.type != 'direct')
                     const PopupMenuItem(
                       value: 'leave',
-                      child: Text('مغادرة المجموعة'),
+                      child: AppText('مغادرة المجموعة'),
                     ),
                   if (canDeleteForEveryone)
                     const PopupMenuItem(
                       value: 'delete_everyone',
-                      child: Text(
+                      child: AppText(
                         'حذف نهائي للجميع',
                         style: TextStyle(color: Color(0xFFB91C1C)),
                       ),
@@ -5804,7 +5805,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               conversationReminders.length == 1
                                   ? 'تذكير مجدول: ${conversationReminders.first.contentPreview} (${formatReminderDateTime(conversationReminders.first.remindAt)})'
                                   : 'لديك ${conversationReminders.length} تذكيرات نشطة في هذه المحادثة',
@@ -5844,7 +5845,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFF5D38A)),
                     ),
-                    child: Text(
+                    child: AppText(
                       _readOnlyTextFor(authUser?.id),
                       style: const TextStyle(color: Color(0xFF9A6400)),
                     ),
@@ -5885,12 +5886,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                const AppText(
                                   'رسالة مثبتة',
                                   style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(_data.pinnedMessage!.content),
+                                AppText(_data.pinnedMessage!.content),
                               ],
                             ),
                           ),
@@ -5907,11 +5908,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               itemBuilder: (context) => [
                                 const PopupMenuItem(
                                   value: 'edit',
-                                  child: Text('تعديل'),
+                                  child: AppText('تعديل'),
                                 ),
                                 const PopupMenuItem(
                                   value: 'remove',
-                                  child: Text('إزالة'),
+                                  child: AppText('إزالة'),
                                 ),
                               ],
                             ),
@@ -5938,7 +5939,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
                           ),
                           const SizedBox(height: 12),
-                          Text(
+                          AppText(
                             'تعذر تحميل الرسائل',
                             style: TextStyle(
                               fontSize: 15,
@@ -5956,7 +5957,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 )
                                 .refresh(),
                             icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('إعادة المحاولة'),
+                            label: const AppText('إعادة المحاولة'),
                           ),
                         ],
                       ),
@@ -5982,7 +5983,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       if (messages.isEmpty) {
                         _lastMessageCount = 0;
                         return Center(
-                          child: Text(
+                          child: AppText(
                             'لا توجد رسائل بعد',
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
@@ -6200,7 +6201,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                           color: colorScheme.outlineVariant,
                                         ),
                                       ),
-                                      child: Text(
+                                      child: AppText(
                                         _formatDateDivider(messageLocalDate),
                                         style: TextStyle(
                                           color: colorScheme.onSurfaceVariant,
@@ -6363,7 +6364,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                         bottom:
                                                                             6,
                                                                       ),
-                                                                  child: Text(
+                                                                  child: AppText(
                                                                     message
                                                                             .sender
                                                                             ?.displayName ??
@@ -6406,7 +6407,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                             6,
                                                                       ),
                                                                       Flexible(
-                                                                        child: Text(
+                                                                        child: AppText(
                                                                           'معاد توجيهها من ${message.forwardedFromName!}',
                                                                           maxLines:
                                                                               1,
@@ -6452,7 +6453,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                         color: const Color(0xFFE67E22).withValues(alpha: 0.1),
                                                                         borderRadius: BorderRadius.circular(12),
                                                                       ),
-                                                                      child: Text(
+                                                                      child: AppText(
                                                                         targetText,
                                                                         maxLines: 2,
                                                                         overflow: TextOverflow.ellipsis,
@@ -6507,7 +6508,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                               bottom:
                                                                                   3,
                                                                             ),
-                                                                            child: Text(
+                                                                            child: AppText(
                                                                               replyPreviewSender,
                                                                               maxLines:
                                                                                   1,
@@ -6520,7 +6521,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                               ),
                                                                             ),
                                                                           ),
-                                                                        Text(
+                                                                        AppText(
                                                                           replyPreview,
                                                                           maxLines:
                                                                               2,
@@ -6574,7 +6575,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                         ),
                                                                         alignment:
                                                                             Alignment.centerLeft,
-                                                                        child: Text(
+                                                                        child: AppText(
                                                                           'تم حذف هذه الرسالة',
                                                                           style: TextStyle(
                                                                             color:
@@ -6773,7 +6774,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                                       color: Color(0xFF007AFF),
                                                                                                     ),
                                                                                                     const SizedBox(width: 3),
-                                                                                                    Text(
+                                                                                                    AppText(
                                                                                                       'حفظ كملصق',
                                                                                                       style: TextStyle(
                                                                                                         fontSize: 9.5,
@@ -6891,7 +6892,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                                     crossAxisAlignment: CrossAxisAlignment.start,
                                                                                                     mainAxisSize: MainAxisSize.min,
                                                                                                     children: [
-                                                                                                      Text(
+                                                                                                      AppText(
                                                                                                         message.fileName ?? 'ملف مرفق',
                                                                                                         maxLines: 1,
                                                                                                         overflow: TextOverflow.ellipsis,
@@ -6902,7 +6903,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                                         ),
                                                                                                       ),
                                                                                                       const SizedBox(height: 2),
-                                                                                                      Text(
+                                                                                                      AppText(
                                                                                                         message.fileSize != null && message.fileSize! > 0
                                                                                                             ? '${formatFileSize(message.fileSize!)}${isAttachmentDownloaded ? " • تم التنزيل" : ""}'
                                                                                                             : (isAttachmentDownloaded ? 'تم التنزيل' : 'انقر للتنزيل'),
@@ -7041,7 +7042,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                           width: 3,
                                                                         ),
                                                                       ],
-                                                                      Text(
+                                                                      AppText(
                                                                       formatEgyptTime(
                                                                         messageLocalDate,
                                                                       ),
@@ -7059,7 +7060,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                       const SizedBox(
                                                                         width: 4,
                                                                       ),
-                                                                      Text(
+                                                                      AppText(
                                                                         'معدلة',
                                                                         style: TextStyle(
                                                                           color:
@@ -7086,7 +7087,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                           ),
                                                                         )
                                                                       else if (message.isPending)
-                                                                        Text(
+                                                                        AppText(
                                                                           'في انتظار الإرسال',
                                                                           style: TextStyle(fontSize: 11, color: subTextColor),
                                                                         )
@@ -7275,7 +7276,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                 ignoring: !_showScrollToLatestButton,
                                 child: Badge(
                                   isLabelVisible: _unreadBelowCount > 0,
-                                  label: Text('$_unreadBelowCount'),
+                                  label: AppText('$_unreadBelowCount'),
                                   child: IconButton.filledTonal(
                                     tooltip: 'الانتقال لآخر رسالة',
                                     onPressed: () => _scrollToBottom(animated: motionDuration != Duration.zero),
@@ -7399,7 +7400,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             backgroundColor: Theme.of(
                               context,
                             ).colorScheme.primaryContainer,
-                            fallback: Text(
+                            fallback: AppText(
                               user.displayName.isNotEmpty
                                   ? user.displayName[0].toUpperCase()
                                   : '?',
@@ -7412,7 +7413,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               ),
                             ),
                           ),
-                          title: Text(
+                          title: AppText(
                             user.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -7421,7 +7422,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                               fontSize: 14,
                             ),
                           ),
-                          subtitle: Text(
+                          subtitle: AppText(
                             '@${user.username}',
                             maxLines: 1,
                             style: const TextStyle(fontSize: 12),
@@ -7520,7 +7521,7 @@ class _UnreadMessagesDivider extends StatelessWidget {
           Expanded(child: Divider(color: colors.primary.withValues(alpha: 0.35))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
+            child: AppText(
               'الرسائل غير المقروءة',
               style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700, fontSize: 12),
             ),
@@ -7553,7 +7554,7 @@ class _SheetCountChip extends StatelessWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,
@@ -7573,7 +7574,7 @@ class _SheetEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
@@ -7764,7 +7765,7 @@ class _ChatMediaAlbum extends StatelessWidget {
             ColoredBox(
               color: Colors.black54,
               child: Center(
-                child: Text(
+                child: AppText(
                   '+$overflowCount',
                   style: const TextStyle(
                     color: Colors.white,
@@ -7902,19 +7903,19 @@ class _ReactionWrap extends StatelessWidget {
                 showDialog<void>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: Text('تفاعل ${entry.key}'),
+                    title: AppText('تفاعل ${entry.key}'),
                     content: SizedBox(width: 300, child: ListView.builder(
                       shrinkWrap: true, itemCount: entry.value.length,
                       itemBuilder: (_, index) => ListTile(
-                        title: Text(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
+                        title: AppText(names[entry.value[index]] ?? (savedNames is Map ? savedNames[entry.value[index]]?.toString() : null) ?? entry.value[index]),
                       ),
                     )),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const AppText('إغلاق')),
                       TextButton(onPressed: () {
                         Navigator.pop(ctx);
                         onToggle(entry.key);
-                      }, child: Text(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
+                      }, child: AppText(entry.value.contains(currentUserId) ? 'إزالة تفاعلي' : 'إضافة تفاعلي')),
                     ],
                   ),
                 );
@@ -8023,7 +8024,7 @@ class _AnimatedReactionChipState extends State<_AnimatedReactionChip>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(widget.emoji, style: emojiStyle),
+              AppText(widget.emoji, style: emojiStyle),
               const SizedBox(width: 3),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
@@ -8031,7 +8032,7 @@ class _AnimatedReactionChipState extends State<_AnimatedReactionChip>
                   scale: animation,
                   child: FadeTransition(opacity: animation, child: child),
                 ),
-                child: Text(
+                child: AppText(
                   '${widget.count}',
                   key: ValueKey(widget.count),
                   style: TextStyle(
@@ -8135,7 +8136,7 @@ class _TypingIndicatorBubbleState extends State<_TypingIndicatorBubble>
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
+                child: AppText(
                   widget.text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -8204,12 +8205,12 @@ class _ComposerBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   isEditing ? 'تعديل الرسالة' : 'رد على رسالة',
                   style: TextStyle(color: accent, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -8275,14 +8276,14 @@ class _DownloadBanner extends StatelessWidget {
               const Icon(Icons.download_rounded, color: Color(0xFF19A974)),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   'جاري تنزيل $fileName',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              Text(
+              AppText(
                 '$percent%',
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
@@ -8353,7 +8354,7 @@ class _ComposerUploadStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  AppText(
                     fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -8377,7 +8378,7 @@ class _ComposerUploadStrip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               status,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
@@ -8481,7 +8482,7 @@ class _VoiceHoldRecordingBarState extends State<_VoiceHoldRecordingBar>
                       color: Color(0xFFEF4444),
                     ),
                     SizedBox(width: 4),
-                    Text(
+                    AppText(
                       'إلغاء',
                       style: TextStyle(
                         fontSize: 12.5,
@@ -8520,7 +8521,7 @@ class _VoiceHoldRecordingBarState extends State<_VoiceHoldRecordingBar>
           const SizedBox(width: 6),
 
           // 2. Live Duration Counter
-          Text(
+          AppText(
             widget.durationLabel,
             style: TextStyle(
               fontSize: 15,
@@ -8547,7 +8548,7 @@ class _VoiceHoldRecordingBarState extends State<_VoiceHoldRecordingBar>
                   ),
                   const SizedBox(width: 3),
                   Flexible(
-                    child: Text(
+                    child: AppText(
                       widget.slideCancelArmed ? 'اترك للإلغاء' : 'اسحب للإلغاء',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -9216,7 +9217,7 @@ class _MessageComposerState extends State<_MessageComposer> {
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text(
+                            content: AppText(
                               'اضغط مطوّلاً على المايك لتسجيل رسالة صوتية',
                               textAlign: TextAlign.center,
                             ),
@@ -9341,7 +9342,7 @@ class _VoiceRecordingLockedBarState extends State<_VoiceRecordingLockedBar>
             ),
           ),
         const SizedBox(width: 8),
-        Text(
+        AppText(
           widget.durationLabel,
           style: TextStyle(
             fontSize: 16,
@@ -9652,7 +9653,7 @@ class _FullscreenImageViewerState extends State<_FullscreenImageViewer> {
                       color: Colors.black54,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
+                    child: AppText(
                       '${_currentIndex + 1} / ${widget.images.length}',
                       style: const TextStyle(
                         color: Colors.white,

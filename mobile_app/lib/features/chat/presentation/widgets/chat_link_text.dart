@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -193,7 +194,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             title.isEmpty ? uri.host : title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -202,7 +203,7 @@ class _LinkPreviewCardState extends State<_LinkPreviewCard> {
                               color: colors.onSurface,
                             ),
                           ),
-                          Text(
+                          AppText(
                             description.isEmpty ? uri.toString() : description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -262,7 +263,7 @@ class _InlineLink extends StatelessWidget {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.open_in_browser_rounded),
-            title: Text('فتح الرابط'),
+            title: AppText('فتح الرابط'),
           ),
         ),
         PopupMenuItem(
@@ -270,7 +271,7 @@ class _InlineLink extends StatelessWidget {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.content_copy_rounded),
-            title: Text('نسخ الرابط'),
+            title: AppText('نسخ الرابط'),
           ),
         ),
       ],
@@ -301,7 +302,7 @@ class _InlineLink extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: Text(label, style: linkStyle, softWrap: true),
+          child: AppText(label, style: linkStyle, softWrap: true),
         ),
       ),
     );

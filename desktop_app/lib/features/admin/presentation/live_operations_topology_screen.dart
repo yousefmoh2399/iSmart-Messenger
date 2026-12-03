@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -1643,7 +1644,7 @@ class _LiveOperationsTopologyScreenState
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      const AppText(
                         'شبكة n8n التفاعلية الحية',
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w900),
@@ -1657,7 +1658,7 @@ class _LiveOperationsTopologyScreenState
                               const Color(0xFF10B981).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text(
+                        child: AppText(
                           '● LIVE FLOW (${_activeDevices.length} جهاز نشط الآن)',
                           style: const TextStyle(
                             fontSize: 9.5,
@@ -1670,7 +1671,7 @@ class _LiveOperationsTopologyScreenState
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  AppText(
                     'مسار الطلب الكامل: الجهاز ⬅ السيرفر المركزي ⬅ التوزيع للخدمة المختصة ⬅ الرد للجهاز ثم الاختفاء بعد 5 ثوانٍ',
                     style: TextStyle(
                       fontSize: 11,
@@ -1741,7 +1742,7 @@ class _LiveOperationsTopologyScreenState
                       borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.bolt_rounded, size: 16),
-                label: const Text(
+                label: const AppText(
                   '⚡ نبضة فحص للمنظومة',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
@@ -1791,7 +1792,7 @@ class _LiveOperationsTopologyScreenState
                   : (isDark ? Colors.white60 : Colors.black54),
             ),
             const SizedBox(width: 6),
-            Text(
+            AppText(
               label,
               style: TextStyle(
                 fontSize: 11.5,
@@ -1962,13 +1963,13 @@ class _LiveOperationsTopologyScreenState
                 size: 24, color: Color(0xFF10B981)),
           ),
           const SizedBox(height: 10),
-          const Text(
+          const AppText(
             'شبكة n8n في وضع الاستماع اللحظي 🟢',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 5),
-          Text(
+          AppText(
             'تظهر أجهزة الفروع هنا تلقائياً فور إرسال أي طلب، ويمر الطلب للسيرفر ثم للخدمة المختصة ويعود بالرد قبل الاختفاء بعد 5 ثوانٍ.',
             style: TextStyle(
               fontSize: 10,
@@ -2063,7 +2064,7 @@ class _LiveOperationsTopologyScreenState
                               : node.color.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text(
+                        child: AppText(
                           isActivelyProcessing
                               ? (isGateway
                                   ? '⚡ يوزع ${activeTargetingThis.length} طلب للخدمات'
@@ -2090,7 +2091,7 @@ class _LiveOperationsTopologyScreenState
                         color: const Color(0xFF10B981).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(5),
                       ),
-                      child: Text(
+                      child: AppText(
                         '✓ ${node.executionCount}',
                         style: const TextStyle(
                           fontSize: 8.8,
@@ -2124,7 +2125,7 @@ class _LiveOperationsTopologyScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             node.name,
                             style: TextStyle(
                               fontSize: isGateway ? 12.0 : 11.2,
@@ -2138,7 +2139,7 @@ class _LiveOperationsTopologyScreenState
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
-                          Text(
+                          AppText(
                             node.subtitle,
                             style: TextStyle(
                               fontSize: 9.2,
@@ -2160,7 +2161,7 @@ class _LiveOperationsTopologyScreenState
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         isActivelyProcessing
                             ? (isGateway
                                 ? '🔄 توجيه الطلب واستلام الرد...'
@@ -2183,7 +2184,7 @@ class _LiveOperationsTopologyScreenState
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
+                    const AppText(
                       'ONLINE 🟢',
                       style: TextStyle(
                         fontSize: 8.8,
@@ -2300,7 +2301,7 @@ class _LiveOperationsTopologyScreenState
                           Icon(stageIcon, color: Colors.white, size: 11),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(
+                            child: AppText(
                               stageText,
                               style: const TextStyle(
                                 fontSize: 8.8,
@@ -2327,7 +2328,7 @@ class _LiveOperationsTopologyScreenState
                         border: Border.all(
                             color: statusColor.withValues(alpha: 0.4)),
                       ),
-                      child: Text(
+                      child: AppText(
                         'x${dev.requestCount}',
                         style: TextStyle(
                           fontSize: 8.8,
@@ -2361,7 +2362,7 @@ class _LiveOperationsTopologyScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           dev.cashierName.trim().isNotEmpty
                               ? dev.cashierName
                               : dev.hostname,
@@ -2377,7 +2378,7 @@ class _LiveOperationsTopologyScreenState
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        AppText(
                           dev.hostname.trim().isNotEmpty &&
                                   dev.hostname.trim() != dev.cashierName.trim()
                               ? '${dev.hostname} • ${dev.branchName}'
@@ -2409,7 +2410,7 @@ class _LiveOperationsTopologyScreenState
                         color: statusColor.withValues(alpha: 0.13),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(
+                      child: AppText(
                         dev.actionLabel,
                         style: TextStyle(
                           fontSize: 8.6,
@@ -2423,7 +2424,7 @@ class _LiveOperationsTopologyScreenState
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  AppText(
                     isDone
                         ? '${dev.latencyMs}ms • ${dev.statusCode}'
                         : '⬅ ${dev.targetEngineName}',
@@ -2528,7 +2529,7 @@ class _LiveOperationsTopologyScreenState
                 _isSocketConnected ? const Color(0xFF10B981) : Colors.amber,
           ),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             _isSocketConnected
                 ? 'البث اللحظي: نشط 🟢 (${_activeDevices.length} جهاز باللوحة)'
                 : 'جاري الاتصال بالسيرفر...',
@@ -2585,7 +2586,7 @@ class _LiveOperationsTopologyScreenState
                         ? const Color(0xFF222938)
                         : const Color(0xFFE2E8F0)),
               ),
-              child: const Text('لا توجد أجهزة مطابقة للبحث حالياً',
+              child: const AppText('لا توجد أجهزة مطابقة للبحث حالياً',
                   style: TextStyle(fontWeight: FontWeight.w800)),
             )
           else
@@ -2662,7 +2663,7 @@ class _LiveOperationsTopologyScreenState
                         isDark ? const Color(0xFF141722) : Colors.white,
                     items: branchOptions.entries
                         .map((e) =>
-                            DropdownMenuItem(value: e.key, child: Text(e.value)))
+                            DropdownMenuItem(value: e.key, child: AppText(e.value)))
                         .toList(),
                     onChanged: (val) {
                       if (val == null) return;
@@ -2724,7 +2725,7 @@ class _LiveOperationsTopologyScreenState
                       ? const Color(0xFF222938)
                       : const Color(0xFFE2E8F0))),
         ),
-        child: Text(
+        child: AppText(
           label,
           style: TextStyle(
             fontSize: 11,
@@ -2768,7 +2769,7 @@ class _LiveOperationsTopologyScreenState
                 const Icon(Icons.storefront_rounded,
                     size: 18, color: Color(0xFF10B981)),
                 const SizedBox(width: 8),
-                Text(bName,
+                AppText(bName,
                     style: const TextStyle(
                         fontSize: 13.5, fontWeight: FontWeight.w900)),
                 const SizedBox(width: 8),
@@ -2779,14 +2780,14 @@ class _LiveOperationsTopologyScreenState
                     color: const Color(0xFF10B981).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text('كود $branchCode',
+                  child: AppText('كود $branchCode',
                       style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF10B981))),
                 ),
                 const Spacer(),
-                Text('$onlineCount من ${devs.length} متصل الآن',
+                AppText('$onlineCount من ${devs.length} متصل الآن',
                     style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -2834,7 +2835,7 @@ class _LiveOperationsTopologyScreenState
                   size: 20),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   dev.fullName.trim().isNotEmpty ? dev.fullName : dev.hostname,
                   style: TextStyle(
                       fontSize: 13,
@@ -2844,7 +2845,7 @@ class _LiveOperationsTopologyScreenState
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
+              AppText(
                 dev.isOnline ? 'متصل 🟢' : 'غير متصل ⚪',
                 style: TextStyle(
                     fontSize: 10,
@@ -2856,7 +2857,7 @@ class _LiveOperationsTopologyScreenState
             ],
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             dev.hostname.trim().isNotEmpty && dev.hostname.trim() != dev.fullName.trim()
                 ? '${dev.hostname} • ${dev.branchName} • IP: ${dev.ipAddress}'
                 : '${dev.branchName} • IP: ${dev.ipAddress}',
@@ -2880,7 +2881,7 @@ class _LiveOperationsTopologyScreenState
                       : const Color(0xFF10B981).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(
+                child: AppText(
                   dev.isOutdated
                       ? 'v${dev.appVersion} ⚠️'
                       : 'v${dev.appVersion} ✓',
@@ -2907,7 +2908,7 @@ class _LiveOperationsTopologyScreenState
                       borderRadius: BorderRadius.circular(6)),
                 ),
                 icon: const Icon(Icons.bolt_rounded, size: 12),
-                label: const Text('إظهار في خريطة n8n ⚡',
+                label: const AppText('إظهار في خريطة n8n ⚡',
                     style:
                         TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
               ),
@@ -2939,7 +2940,7 @@ class _LiveOperationsTopologyScreenState
           ),
           child: Row(
             children: [
-              Text(
+              AppText(
                 '[${log['time']}]',
                 style: const TextStyle(
                     fontSize: 11,
@@ -2954,7 +2955,7 @@ class _LiveOperationsTopologyScreenState
                   color: const Color(0xFF10B981).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(
+                child: AppText(
                   log['source'] as String? ?? 'Hub',
                   style: const TextStyle(
                       fontSize: 10,
@@ -2964,7 +2965,7 @@ class _LiveOperationsTopologyScreenState
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
+                child: AppText(
                   log['message'] as String? ?? '',
                   style: TextStyle(
                     fontSize: 11.5,
@@ -3016,10 +3017,10 @@ class _LiveOperationsTopologyScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(node.name,
+                      AppText(node.name,
                           style: const TextStyle(
                               fontSize: 13.5, fontWeight: FontWeight.w900)),
-                      Text(node.category,
+                      AppText(node.category,
                           style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -3037,7 +3038,7 @@ class _LiveOperationsTopologyScreenState
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(node.description,
+                AppText(node.description,
                     style: TextStyle(
                         fontSize: 11.5,
                         height: 1.4,
@@ -3045,7 +3046,7 @@ class _LiveOperationsTopologyScreenState
                             ? const Color(0xFFCBD5E1)
                             : const Color(0xFF334155))),
                 const SizedBox(height: 16),
-                const Text('القياسات التشغيلية الحية',
+                const AppText('القياسات التشغيلية الحية',
                     style:
                         TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
@@ -3065,14 +3066,14 @@ class _LiveOperationsTopologyScreenState
                       ),
                       child: Row(
                         children: [
-                          Text(e.key,
+                          AppText(e.key,
                               style: TextStyle(
                                   fontSize: 11,
                                   color: isDark
                                       ? const Color(0xFF94A3B8)
                                       : const Color(0xFF64748B))),
                           const Spacer(),
-                          Text(e.value,
+                          AppText(e.value,
                               style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w900)),

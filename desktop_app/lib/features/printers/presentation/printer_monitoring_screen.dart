@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -341,7 +342,7 @@ class _PrinterMonitoringScreenState
       if (printResult['executionState'] == 'cancelled') {
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('تم إلغاء الطباعة.')));
+          ..showSnackBar(const SnackBar(content: AppText('تم إلغاء الطباعة.')));
         return;
       }
       messenger
@@ -355,7 +356,7 @@ class _PrinterMonitoringScreenState
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
+                const Expanded(child: AppText('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
               ],
             ),
           ),
@@ -369,7 +370,7 @@ class _PrinterMonitoringScreenState
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             backgroundColor: const Color(0xFFDC2626),
-            content: Text('تعذر إرسال أمر الطباعة: $err'),
+            content: AppText('تعذر إرسال أمر الطباعة: $err'),
           ),
         );
     }
@@ -422,7 +423,7 @@ class _PrinterMonitoringScreenState
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: error ? const Color(0xFFDC2626) : null,
-          content: Text(_fixText(text)),
+          content: AppText(_fixText(text)),
         ),
       );
   }
@@ -440,7 +441,7 @@ class _PrinterMonitoringScreenState
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
           builder: (context, setLocalState) => AlertDialog(
-            title: Text(branch == null ? 'إضافة فرع طابعات' : 'تعديل الفرع'),
+            title: AppText(branch == null ? 'إضافة فرع طابعات' : 'تعديل الفرع'),
             content: SizedBox(
               width: 480,
               child: Column(
@@ -470,10 +471,10 @@ class _PrinterMonitoringScreenState
                     value: status,
                     decoration: const InputDecoration(labelText: 'الحالة'),
                     items: const [
-                      DropdownMenuItem(value: 'active', child: Text('نشط')),
+                      DropdownMenuItem(value: 'active', child: AppText('نشط')),
                       DropdownMenuItem(
                         value: 'inactive',
-                        child: Text('غير نشط'),
+                        child: AppText('غير نشط'),
                       ),
                     ],
                     onChanged: (value) {
@@ -487,11 +488,11 @@ class _PrinterMonitoringScreenState
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('حفظ'),
+                child: const AppText('حفظ'),
               ),
             ],
           ),
@@ -648,18 +649,18 @@ class _PrinterMonitoringScreenState
                     builder: (context) => Directionality(
                       textDirection: TextDirection.rtl,
                       child: AlertDialog(
-                        title: const Text('حذف الفرع'),
-                        content: const Text(
+                        title: const AppText('حذف الفرع'),
+                        content: const AppText(
                           'هل تريد حذف هذا الفرع بالكامل؟ سيتم حذف جميع الطابعات التابعة له أيضًا.',
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.of(context).pop(false),
-                            child: const Text('إلغاء'),
+                            child: const AppText('إلغاء'),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.of(context).pop(true),
-                            child: const Text('حذف'),
+                            child: const AppText('حذف'),
                           ),
                         ],
                       ),
@@ -715,18 +716,18 @@ class _PrinterMonitoringScreenState
                     builder: (context) => Directionality(
                       textDirection: TextDirection.rtl,
                       child: AlertDialog(
-                        title: const Text('حذف الطابعة'),
-                        content: const Text(
+                        title: const AppText('حذف الطابعة'),
+                        content: const AppText(
                           'هل تريد حذف هذه الطابعة من النظام؟',
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.of(context).pop(false),
-                            child: const Text('إلغاء'),
+                            child: const AppText('إلغاء'),
                           ),
                           FilledButton(
                             onPressed: () => Navigator.of(context).pop(true),
-                            child: const Text('حذف'),
+                            child: const AppText('حذف'),
                           ),
                         ],
                       ),
@@ -888,7 +889,7 @@ class _PrinterContent extends StatelessWidget {
                     Icon(Icons.wifi_off_rounded, color: colors.onErrorContainer),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         'الخادم غير متاح حالياً. يتم عرض بيانات مخزنة وقد لا تكون الأحدث.',
                         style: TextStyle(color: colors.onErrorContainer, fontWeight: FontWeight.bold),
                       ),
@@ -898,7 +899,7 @@ class _PrinterContent extends StatelessWidget {
                         return FilledButton.icon(
                           onPressed: () => ref.read(printerControllerProvider.notifier).refresh(),
                           icon: const Icon(Icons.refresh_rounded, size: 18),
-                          label: const Text('إعادة المحاولة'),
+                          label: const AppText('إعادة المحاولة'),
                           style: FilledButton.styleFrom(
                             backgroundColor: colors.error,
                             foregroundColor: colors.onError,
@@ -946,7 +947,7 @@ class _PrinterContent extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            AppText(
                               'إدارة ومراقبة الطابعات',
                               style: TextStyle(
                                 fontSize: isCompact ? 18 : 20,
@@ -955,7 +956,7 @@ class _PrinterContent extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               'مراقبة فورية لأجهزة الطباعة، استهلاك الورق، ومستوى الأحبار عبر بروتوكول SNMP',
                               style: TextStyle(
                                 fontSize: isCompact ? 11.5 : 12,
@@ -1379,7 +1380,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
       if (printResult['executionState'] == 'cancelled') {
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('تم إلغاء الطباعة.')));
+          ..showSnackBar(const SnackBar(content: AppText('تم إلغاء الطباعة.')));
         return;
       }
       messenger
@@ -1393,7 +1394,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
+                const Expanded(child: AppText('تم إرسال صفحة الاختبار. راجع إخراج الطابعة ومقاس الورق.')),
               ],
             ),
           ),
@@ -1407,7 +1408,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             backgroundColor: const Color(0xFFDC2626),
-            content: Text('تعذر إرسال أمر الطباعة: $err'),
+            content: AppText('تعذر إرسال أمر الطباعة: $err'),
           ),
         );
     } finally {
@@ -1457,7 +1458,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                Text(
+                AppText(
                   _fixText('تمت مزامنة بيانات الطابعة وتحديث العدادات والأحبار بنجاح.'),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
@@ -1474,7 +1475,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             backgroundColor: const Color(0xFFDC2626),
-            content: Text(error.toString()),
+            content: AppText(error.toString()),
           ),
         );
     } finally {
@@ -1509,7 +1510,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   size: 20,
                 ),
                 const SizedBox(width: 10),
-                Text(
+                AppText(
                   _fixText(isPdf
                       ? 'تم تصدير تقرير الطابعة بصيغة PDF بنجاح.'
                       : 'تم تصدير تقرير الطابعة بصيغة Excel بنجاح.'),
@@ -1528,7 +1529,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             backgroundColor: const Color(0xFFDC2626),
-            content: Text(error.toString()),
+            content: AppText(error.toString()),
           ),
         );
     } finally {
@@ -1551,7 +1552,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           ..showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('تعذر فتح الرابط: $uri'),
+              content: AppText('تعذر فتح الرابط: $uri'),
             ),
           );
       }
@@ -1562,7 +1563,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           ..showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              content: Text('خطأ أثناء فتح صفحة الطابعة: $e'),
+              content: AppText('خطأ أثناء فتح صفحة الطابعة: $e'),
             ),
           );
       }
@@ -1583,7 +1584,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             children: [
               const Icon(Icons.copy_rounded, color: Colors.white, size: 18),
               const SizedBox(width: 8),
-              Text('تم نسخ $label إلى الحافظة'),
+              AppText('تم نسخ $label إلى الحافظة'),
             ],
           ),
         ),
@@ -1712,7 +1713,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        AppText(
                           'أسطول الطابعات والشبكة',
                           style: TextStyle(
                             fontSize: 11,
@@ -1727,7 +1728,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                           color: isDark ? Colors.grey[600] : Colors.grey[400],
                         ),
                         const SizedBox(width: 6),
-                        Text(
+                        AppText(
                           _printer.branchName.isEmpty ? 'المكتب الرئيسي' : _printer.branchName,
                           style: TextStyle(
                             fontSize: 11,
@@ -1740,7 +1741,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Text(
+                        AppText(
                           _printer.name.isEmpty ? _printer.ipAddress : _printer.name,
                           style: const TextStyle(
                             fontSize: 18,
@@ -1765,7 +1766,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _openWebUI,
                       icon: const Icon(Icons.language_rounded, size: 16),
-                      label: const Text('صفحة الويب للمعدة'),
+                      label: const AppText('صفحة الويب للمعدة'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: isDark ? Colors.white : Colors.black87,
                         side: BorderSide(
@@ -1792,7 +1793,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.sync_rounded, size: 17),
-                label: Text(_isSyncing ? 'جارِ المزامنة...' : 'مزامنة فورية'),
+                label: AppText(_isSyncing ? 'جارِ المزامنة...' : 'مزامنة فورية'),
                 style: FilledButton.styleFrom(
                   backgroundColor: isDark
                       ? const Color(0xFF2C2C2E)
@@ -1819,7 +1820,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         ),
                       )
                     : const Icon(Icons.receipt_long_rounded, size: 17),
-                label: Text(
+                label: AppText(
                   _isPrintingTestReceipt ? 'جارِ الطباعة...' : 'طباعة ورقة اختبار حرارية',
                 ),
                 style: FilledButton.styleFrom(
@@ -1838,7 +1839,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               FilledButton.icon(
                 onPressed: _isExporting ? null : () => _exportReport(format: 'xlsx'),
                 icon: const Icon(Icons.table_view_rounded, size: 17),
-                label: const Text('تقرير Excel'),
+                label: const AppText('تقرير Excel'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF10B981),
                   foregroundColor: Colors.white,
@@ -1864,7 +1865,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         ),
                       )
                     : const Icon(Icons.picture_as_pdf_rounded, size: 17),
-                label: Text(_isExporting ? 'جارِ التصدير...' : 'تقرير PDF'),
+                label: AppText(_isExporting ? 'جارِ التصدير...' : 'تقرير PDF'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF007AFF),
                   foregroundColor: Colors.white,
@@ -1957,7 +1958,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
+                      child: AppText(
                         _printer.name.isEmpty ? _printer.ipAddress : _printer.name,
                         style: const TextStyle(
                           fontSize: 22,
@@ -1975,7 +1976,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(
+                      child: AppText(
                         _printer.vendor.toUpperCase(),
                         style: TextStyle(
                           fontSize: 11,
@@ -1988,7 +1989,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   _printer.model.isEmpty ? 'طابعة شبكية عامة' : _printer.model,
                   style: TextStyle(
                     fontSize: 14,
@@ -2063,7 +2064,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    AppText(
                       _fixText(_printerStatus(_printer.status)),
                       style: TextStyle(
                         color: statusColor,
@@ -2097,7 +2098,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                       color: isDark ? Colors.grey[400] : Colors.grey[600],
                     ),
                     const SizedBox(width: 6),
-                    Text(
+                    AppText(
                       'إجمالي العمر: ${_formatNumber(totalLifetime)} صفحة',
                       style: TextStyle(
                         fontSize: 12,
@@ -2111,7 +2112,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               const SizedBox(height: 6),
 
               // Current Cycle Counter
-              Text(
+              AppText(
                 _printer.counterAvailability['totalPages'] == true
                     ? 'العداد الحالي: ${_formatNumber(totalCurrent)} صفحة'
                     : 'العداد الحالي: غير متاح (لا توجد قراءة موثوقة)',
@@ -2154,7 +2155,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             color: isDark ? Colors.grey[400] : Colors.grey[600],
           ),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             label,
             style: TextStyle(
               fontSize: 12,
@@ -2266,7 +2267,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   : (isDark ? Colors.grey[400] : Colors.grey[600]),
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               title,
               style: TextStyle(
                 fontSize: 13,
@@ -2309,7 +2310,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               color: isDark ? Colors.grey[400] : Colors.grey[700],
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               'العدادات الرسمية لصفحات عمر الطابعة ودورة الفحص الحالية:',
               style: TextStyle(
                 fontSize: 14,
@@ -2460,7 +2461,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -2478,7 +2479,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                     color: accentColor.withValues(alpha: isDark ? 0.15 : 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: AppText(
                     badgeText,
                     style: TextStyle(
                       fontSize: 10,
@@ -2490,7 +2491,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             value,
             style: const TextStyle(
               fontSize: 24,
@@ -2499,7 +2500,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          AppText(
             subtitle,
             style: TextStyle(
               fontSize: 11,
@@ -2548,7 +2549,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               children: [
                 const Row(
                   children: [
-                    Text(
+                    AppText(
                       'إحصائيات الماسح الضوئي المتقدم (Multifunction Scanner)',
                       style: TextStyle(
                         fontSize: 16,
@@ -2561,7 +2562,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   'هذه الطابعة مجهزة بوحدة تغذية تلقائية للمستندات (ADF) ولوحة مسح ضوئي زجاجية مسطحة. '
                   'تم إنجاز ${_formatNumber(lifetimeScans)} عملية مسح ضوئي إجمالاً، ومسح ${_formatNumber(currentScans)} صفحة خلال دورة الفحص الحالية.',
                   style: TextStyle(
@@ -2583,7 +2584,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                AppText(
                   _formatNumber(lifetimeScans),
                   style: const TextStyle(
                     fontSize: 24,
@@ -2592,7 +2593,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                const AppText(
                   'عملية مسح ضوئي',
                   style: TextStyle(
                     color: Colors.white,
@@ -2628,7 +2629,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             size: 22,
           ),
           const SizedBox(width: 12),
-          Text(
+          AppText(
             'هذا الطراز مسجل كطابعة أحادية الغرض (Single Function Printer) ولا يحتوي على ماسح ضوئي.',
             style: TextStyle(
               fontSize: 13,
@@ -2684,7 +2685,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'كفاءة الطباعة المزدوجة وتوفير الورق (Eco & Duplex Efficiency)',
                       style: TextStyle(
                         fontSize: 14,
@@ -2692,7 +2693,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       'تم توفير ما يعادل $paperSavedSheets ورقة كاملة (~${(paperSavedSheets / 500).toStringAsFixed(1)} رزمة ورقية) عبر الطباعة التلقائية على الوجهين.',
                       style: TextStyle(
                         fontSize: 12,
@@ -2702,7 +2703,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ],
                 ),
               ),
-              Text(
+              AppText(
                 '$duplexPercent%',
                 style: const TextStyle(
                   fontSize: 22,
@@ -2748,7 +2749,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               color: isDark ? Colors.grey[400] : Colors.grey[700],
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               'حالة ومستويات خراطيش الحبر المتبقية بنظام القياس اللحظي (CMYK):',
               style: TextStyle(
                 fontSize: 14,
@@ -2835,7 +2836,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      const AppText(
                         'طابعة أحادية اللون (Monochrome)',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
@@ -2843,7 +2844,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         'هذا الطراز يدعم خرطوشة حبر سوداء واحدة فقط ذات سعة عالية. خراطيش الألوان (سماوي، أرجواني، أصفر) غير مدمجة في هذا الجهاز.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -2948,7 +2949,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: Text(
+                  child: AppText(
                     colorCode,
                     style: const TextStyle(
                       color: Colors.white,
@@ -2960,7 +2961,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
+                child: AppText(
                   colorName,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
@@ -3035,7 +3036,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           const SizedBox(height: 14),
 
           // Percentage Number
-          Text(
+          AppText(
             number == null ? 'غير متوفر' : '${number.toStringAsFixed(0)}%',
             style: TextStyle(
               fontSize: 18,
@@ -3064,7 +3065,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           color: Colors.grey.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
+        child: const AppText(
           'غير مقاس',
           style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
         ),
@@ -3078,7 +3079,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
+        child: const AppText(
           'فارغ تقريبًا ⚠️',
           style: TextStyle(
             fontSize: 10,
@@ -3096,7 +3097,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           color: const Color(0xFFFF9500).withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
+        child: const AppText(
           'حبر منخفض ⚠️',
           style: TextStyle(
             fontSize: 10,
@@ -3113,7 +3114,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
         color: const Color(0xFF34C759).withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: const Text(
+      child: const AppText(
         'مستوى آمن ✓',
         style: TextStyle(
           fontSize: 10,
@@ -3230,7 +3231,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           const SizedBox(width: 14),
           SizedBox(
             width: 260,
-            child: Text(
+            child: AppText(
               _fixText(label),
               style: TextStyle(
                 fontSize: 13,
@@ -3241,7 +3242,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: AppText(
               _fixText(cleanValue),
               style: const TextStyle(
                 fontSize: 13,
@@ -3314,7 +3315,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               color: isDark ? Colors.grey[400] : Colors.grey[700],
             ),
             const SizedBox(width: 8),
-            Text(
+            AppText(
               'حالة المستشعرات الميكانيكية وسجلات الأعطال والتحذيرات:',
               style: TextStyle(
                 fontSize: 14,
@@ -3461,7 +3462,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                const AppText(
                   'لا توجد سجلات أعطال أو وظائف متاحة من الطابعة',
                   style: TextStyle(
                     fontSize: 16,
@@ -3469,7 +3470,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                AppText(
                   'قد لا تدعم الطابعة قراءة سجل الأحداث أو المستخدمين عبر SNMP/صفحة الإدارة.',
                   style: TextStyle(
                     fontSize: 13,
@@ -3519,7 +3520,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: AppText(
                   title,
                   style: TextStyle(
                     fontSize: 12,
@@ -3533,7 +3534,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             value,
             style: const TextStyle(
               fontSize: 22,
@@ -3553,7 +3554,7 @@ class _PrinterDetailsScreenState extends ConsumerState<PrinterDetailsScreen> {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: AppText(
                   statusText,
                   style: TextStyle(
                     fontSize: 11,
@@ -3609,7 +3610,7 @@ class _DetailSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            AppText(
               _fixText(title),
               style: TextStyle(
                 fontSize: 15,
@@ -3655,7 +3656,7 @@ class _StatusBadge extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             _fixText(_printerStatus(status)),
             style: TextStyle(
               color: color,
@@ -3683,7 +3684,7 @@ class _DetailDataTable extends StatelessWidget {
     if (rows.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12.0),
-        child: Text(
+        child: AppText(
           'لا توجد سجلات متاحة حاليًا',
           style: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[600]),
         ),
@@ -3713,7 +3714,7 @@ class _DetailDataTable extends StatelessWidget {
           columns: [
             for (final column in columns)
               DataColumn(
-                label: Text(
+                label: AppText(
                   column,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
@@ -3738,7 +3739,7 @@ class _DetailDataTable extends StatelessWidget {
                     DataCell(
                       SizedBox(
                         width: columns.length <= 2 ? 380 : 160,
-                        child: Text(
+                        child: AppText(
                           index < rows[rIdx].length && rows[rIdx][index].trim().isNotEmpty
                               ? rows[rIdx][index]
                               : '-',
@@ -3822,7 +3823,7 @@ class _StatsGrid extends StatelessWidget {
                         : Colors.grey,
                   ),
                   const Spacer(),
-                  Text(
+                  AppText(
                     '$branchesCount فرع',
                     style: TextStyle(
                       fontSize: 11,
@@ -3939,7 +3940,7 @@ class _StatsGrid extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3950,7 +3951,7 @@ class _StatsGrid extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
+                    AppText(
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -3995,7 +3996,7 @@ class _StatsGrid extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 5),
-          Text(
+          AppText(
             text,
             style: TextStyle(
               fontSize: 10.5,
@@ -4232,7 +4233,7 @@ class _BranchPanel extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           _fixText(title),
                           style: TextStyle(
                             fontWeight: selected
@@ -4244,7 +4245,7 @@ class _BranchPanel extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           _fixText(subtitle),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -4317,7 +4318,7 @@ class _PrinterTable extends StatelessWidget {
             border: Border.all(color: brandColor.withValues(alpha: 0.2)),
           ),
           alignment: Alignment.center,
-          child: Text(
+          child: AppText(
             label,
             style: TextStyle(
               color: brandColor,
@@ -4405,7 +4406,7 @@ class _PrinterTable extends StatelessWidget {
                   ),
                 ),
                 Center(
-                  child: Text(
+                  child: AppText(
                     '$label ${pct.toInt()}%',
                     style: TextStyle(
                       fontSize: 9.5,
@@ -4430,7 +4431,7 @@ class _PrinterTable extends StatelessWidget {
           color: Colors.grey.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
+        child: const AppText(
           'بدون بيانات حبر',
           style: TextStyle(fontSize: 10, color: Colors.grey),
         ),
@@ -4451,7 +4452,7 @@ class _PrinterTable extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(32),
-            child: Text(
+            child: AppText(
               'لا توجد أي طابعات مسجلة في الفرع المحدد حاليًا. يرجى الضغط على زر (اكتشاف الطابعات) من الفروع لبدء فحص الشبكة التلقائي وإدخال الأجهزة المتاحة بنظام SNMP.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, height: 1.5),
@@ -4504,7 +4505,7 @@ class _PrinterTable extends StatelessWidget {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
+                                  AppText(
                                     printer.name.isEmpty
                                         ? printer.ipAddress
                                         : printer.name,
@@ -4524,7 +4525,7 @@ class _PrinterTable extends StatelessWidget {
                                           .withValues(alpha: 0.08),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: Text(
+                                    child: AppText(
                                       printer.ipAddress,
                                       style: const TextStyle(
                                         fontSize: 11,
@@ -4537,7 +4538,7 @@ class _PrinterTable extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              AppText(
                                 '${printer.branchName} • ${printer.model} • S/N: ${printer.serialNumber}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -4567,7 +4568,7 @@ class _PrinterTable extends StatelessWidget {
                                         color: Colors.grey,
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
+                                      AppText(
                                         '${(printer.lifetimeCounters['totalPages'] ?? 0).toInt()} ورقة',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
@@ -4577,7 +4578,7 @@ class _PrinterTable extends StatelessWidget {
                                     ],
                                   ),
                                   if ((printer.lifetimeCounters['scanPages'] ?? 0) > 0)
-                                    Text(
+                                    AppText(
                                       'مسح: ${(printer.lifetimeCounters['scanPages'] ?? 0).toInt()}',
                                       style: const TextStyle(
                                         color: Colors.teal,
@@ -4689,7 +4690,7 @@ class _SidePanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       title,
                       style: const TextStyle(
                         fontSize: 13,
@@ -4699,7 +4700,7 @@ class _SidePanel extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       subtitle,
                       style: const TextStyle(fontSize: 11),
                       maxLines: 2,
@@ -4753,7 +4754,7 @@ class _SidePanel extends StatelessWidget {
                             Icons.notifications_off_rounded,
                             color: Colors.grey,
                           )
-                        : const Text('لا توجد تنبيهات.'),
+                        : const AppText('لا توجد تنبيهات.'),
                   )
                 : ListView.separated(
                     itemCount: notifications.length,
@@ -4785,7 +4786,7 @@ class _SidePanel extends StatelessWidget {
                 ? Center(
                     child: isCollapsed
                         ? const Icon(Icons.history_rounded, color: Colors.grey)
-                        : const Text('لا توجد عمليات.'),
+                        : const AppText('لا توجد عمليات.'),
                   )
                 : ListView.builder(
                     itemCount: logs.length,
@@ -4877,8 +4878,8 @@ class _PrinterDetailsPanel extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(label, style: const TextStyle(fontSize: 11)),
-                    Text(
+                    AppText(label, style: const TextStyle(fontSize: 11)),
+                    AppText(
                       number == null ? '-' : '${number.toStringAsFixed(0)}%',
                       style: TextStyle(
                         fontSize: 10,
@@ -4907,7 +4908,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
             children: [
               SizedBox(
                 width: 72,
-                child: Text(label, style: const TextStyle(fontSize: 11)),
+                child: AppText(label, style: const TextStyle(fontSize: 11)),
               ),
               Expanded(
                 child: ClipRRect(
@@ -4923,7 +4924,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
               const SizedBox(width: 8),
               SizedBox(
                 width: 30,
-                child: Text(
+                child: AppText(
                   number == null ? '-' : '${number.toStringAsFixed(0)}%',
                   textAlign: TextAlign.left,
                   style: TextStyle(
@@ -4958,7 +4959,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
               Icon(Icons.print_rounded, color: statusColor),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   printer.name.isEmpty ? printer.ipAddress : printer.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
@@ -4996,7 +4997,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
           _InfoLine(label: 'آخر مزامنة', value: _dateText(printer.lastSyncAt)),
           if (!isCollapsed) ...[
             const Divider(height: 20),
-            const Text(
+            const AppText(
               'قراءة العدادات الحالية',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
@@ -5038,7 +5039,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
           ),
           if (!isCollapsed) ...[
             const Divider(height: 20),
-            const Text(
+            const AppText(
               'حالة خراطيش الحبر المتبقية',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
@@ -5076,7 +5077,7 @@ class _PrinterDetailsPanel extends StatelessWidget {
           ],
           if (!isCollapsed) ...[
             const Divider(height: 20),
-            const Text(
+            const AppText(
               'الصيانة والأعطال',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
@@ -5121,7 +5122,7 @@ class _InfoLine extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   _fixText(label),
                   style: TextStyle(
                     color: Theme.of(context).hintColor,
@@ -5131,7 +5132,7 @@ class _InfoLine extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                Text(
+                AppText(
                   _fixText(value.trim().isEmpty ? '-' : value),
                   textDirection: RegExp(r'^[\d.:/-]+$').hasMatch(value)
                       ? TextDirection.ltr
@@ -5148,7 +5149,7 @@ class _InfoLine extends StatelessWidget {
             children: [
               SizedBox(
                 width: 92,
-                child: Text(
+                child: AppText(
                   _fixText(label),
                   style: TextStyle(color: Theme.of(context).hintColor),
                   maxLines: 2,
@@ -5157,7 +5158,7 @@ class _InfoLine extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: AppText(
                   _fixText(value.trim().isEmpty ? '-' : value),
                   textDirection: RegExp(r'^[\d.:/-]+$').hasMatch(value)
                       ? TextDirection.ltr
@@ -5242,7 +5243,7 @@ class _Panel extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     title,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -5350,7 +5351,7 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
         : '';
 
     return AlertDialog(
-      title: Text(
+      title: AppText(
         running
             ? 'مزامنة الطابعات'
             : status == 'success'
@@ -5371,7 +5372,7 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
             const SizedBox(height: 14),
             Row(
               children: [
-                Text(
+                AppText(
                   '${percent.round()}%',
                   style: const TextStyle(
                     fontSize: 24,
@@ -5379,7 +5380,7 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
                   ),
                 ),
                 const Spacer(),
-                Text(
+                AppText(
                   '$processed / $total',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
@@ -5404,14 +5405,14 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
             ),
             if (lastPrinterText.isNotEmpty) ...[
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 'آخر طابعة: $lastPrinterText',
                 style: TextStyle(color: colors.onSurfaceVariant),
               ),
             ],
             if (!running) ...[
               const SizedBox(height: 14),
-              Text(
+              AppText(
                 status == 'success'
                     ? 'تم تحديث بيانات الطابعات بنجاح.'
                     : 'تم إيقاف أو فشل جزء من المزامنة.',
@@ -5431,12 +5432,12 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.stop_circle_rounded),
-            label: const Text('إيقاف'),
+            label: const AppText('إيقاف'),
           ),
         if (!running)
           FilledButton(
             onPressed: () => Navigator.of(context).pop(_status),
-            child: const Text('إغلاق'),
+            child: const AppText('إغلاق'),
           ),
       ],
     );
@@ -5459,7 +5460,7 @@ class _SyncChip extends StatelessWidget {
     return Chip(
       avatar: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.18),
-        child: Text(
+        child: AppText(
           value,
           style: TextStyle(
             color: color,
@@ -5468,7 +5469,7 @@ class _SyncChip extends StatelessWidget {
           ),
         ),
       ),
-      label: Text(label),
+      label: AppText(label),
       side: BorderSide(color: color.withValues(alpha: 0.35)),
     );
   }
@@ -5503,7 +5504,7 @@ class _ActionButton extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2.2),
               )
             : Icon(icon, size: 18),
-        label: Text(_fixText(label)),
+        label: AppText(_fixText(label)),
       ),
     );
   }
@@ -5523,12 +5524,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            AppText(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('إعادة المحاولة'),
+              label: const AppText('إعادة المحاولة'),
             ),
           ],
         ),
@@ -5977,7 +5978,7 @@ class _MonthlyConsumptionDialogContentState
         children: [
           const Icon(Icons.calendar_month_rounded, size: 28),
           const SizedBox(width: 10),
-          const Text('عرض وتقارير الاستهلاك الشهري والمحاسبة'),
+          const AppText('عرض وتقارير الاستهلاك الشهري والمحاسبة'),
           const Spacer(),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -6009,7 +6010,7 @@ class _MonthlyConsumptionDialogContentState
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      const AppText(
                         'من:',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
@@ -6028,7 +6029,7 @@ class _MonthlyConsumptionDialogContentState
                               .map(
                                 (m) => DropdownMenuItem<int>(
                                   value: m['value'] as int,
-                                  child: Text(_fixText(m['name'] as String)),
+                                  child: AppText(_fixText(m['name'] as String)),
                                 ),
                               )
                               .toList(),
@@ -6055,7 +6056,7 @@ class _MonthlyConsumptionDialogContentState
                               .map(
                                 (y) => DropdownMenuItem<int>(
                                   value: y,
-                                  child: Text(y.toString()),
+                                  child: AppText(y.toString()),
                                 ),
                               )
                               .toList(),
@@ -6068,7 +6069,7 @@ class _MonthlyConsumptionDialogContentState
                         ),
                       ),
                       const SizedBox(width: 24),
-                      const Text(
+                      const AppText(
                         'إلى:',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
@@ -6087,7 +6088,7 @@ class _MonthlyConsumptionDialogContentState
                               .map(
                                 (m) => DropdownMenuItem<int>(
                                   value: m['value'] as int,
-                                  child: Text(_fixText(m['name'] as String)),
+                                  child: AppText(_fixText(m['name'] as String)),
                                 ),
                               )
                               .toList(),
@@ -6114,7 +6115,7 @@ class _MonthlyConsumptionDialogContentState
                               .map(
                                 (y) => DropdownMenuItem<int>(
                                   value: y,
-                                  child: Text(y.toString()),
+                                  child: AppText(y.toString()),
                                 ),
                               )
                               .toList(),
@@ -6144,12 +6145,12 @@ class _MonthlyConsumptionDialogContentState
                           items: [
                             const DropdownMenuItem<String?>(
                               value: null,
-                              child: Text('جميع الفروع'),
+                              child: AppText('جميع الفروع'),
                             ),
                             ...widget.branches.map(
                               (b) => DropdownMenuItem<String?>(
                                 value: b.id,
-                                child: Text('${b.code} - ${b.name}'),
+                                child: AppText('${b.code} - ${b.name}'),
                               ),
                             ),
                           ],
@@ -6176,12 +6177,12 @@ class _MonthlyConsumptionDialogContentState
                                 items: [
                                   const DropdownMenuItem<String?>(
                                     value: null,
-                                    child: Text('القالب الافتراضي'),
+                                    child: AppText('القالب الافتراضي'),
                                   ),
                                   ...templates.map(
                                     (t) => DropdownMenuItem<String?>(
                                       value: t.id,
-                                      child: Text(t.name),
+                                      child: AppText(t.name),
                                     ),
                                   ),
                                 ],
@@ -6291,7 +6292,7 @@ class _MonthlyConsumptionDialogContentState
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       'ملاحظة المحاسبة الدقيقة: الرزمة = 500 ورقة | معدل استهلاك العميل المعتمد = $_sheetsPerClient ورقة. يمكنك تعديل هذا المعدل في الحقل أعلاه في أي وقت لحساب الفرق والعملاء والهدر تلقائياً.',
                       style: TextStyle(
                         fontSize: 12,
@@ -6311,7 +6312,7 @@ class _MonthlyConsumptionDialogContentState
                   padding: const EdgeInsets.only(bottom: 12.0),
                   child: TextButton.icon(
                     icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('الرجوع لجميع الفروع'),
+                    label: const AppText('الرجوع لجميع الفروع'),
                     onPressed: () {
                       setState(() => _selectedBranchId = null);
                       _loadData();
@@ -6336,14 +6337,14 @@ class _MonthlyConsumptionDialogContentState
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
+                              AppText(
                                 'خطأ في تحميل البيانات: $_errorMessage',
                                 style: const TextStyle(color: Colors.red),
                               ),
                               const SizedBox(height: 12),
                               FilledButton(
                                 onPressed: _loadData,
-                                child: const Text('إعادة المحاولة'),
+                                child: const AppText('إعادة المحاولة'),
                               ),
                             ],
                           ),
@@ -6358,7 +6359,7 @@ class _MonthlyConsumptionDialogContentState
                       ? const Center(
                           child: Padding(
                             padding: EdgeInsets.all(24.0),
-                            child: Text(
+                            child: AppText(
                               'لا توجد بيانات استهلاك مسجلة للفترة المحددة.\n'
                               'يرجى التأكد من مزامنة الطابعات بانتظام لتوليد قراءات العدادات.',
                               textAlign: TextAlign.center,
@@ -6427,7 +6428,7 @@ class _MonthlyConsumptionDialogContentState
               initiallyExpanded: index == 0 || monthsList.length == 1,
               title: Row(
                 children: [
-                  Text(
+                  AppText(
                     'استهلاك ${_getMonthName(mMonth)} $mYear',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
@@ -6444,7 +6445,7 @@ class _MonthlyConsumptionDialogContentState
                       color: colors.primaryContainer.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
+                    child: AppText(
                       '📄 $monthTotalPages صفحة | 📦 ${monthTotalReams.toStringAsFixed(2)} رزمة',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
@@ -6463,7 +6464,7 @@ class _MonthlyConsumptionDialogContentState
                       color: colors.tertiaryContainer.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
+                    child: AppText(
                       '👥 $monthTotalClients عميل',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
@@ -6499,7 +6500,7 @@ class _MonthlyConsumptionDialogContentState
                             : Colors.blue.withValues(alpha: 0.4),
                       ),
                     ),
-                    child: Text(
+                    child: AppText(
                       !hasMonthClients
                           ? 'أدخل عدد العملاء لحساب الفرق'
                           : monthVariancePages > 0
@@ -6556,42 +6557,42 @@ class _MonthlyConsumptionDialogContentState
               children: const [
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'كود الفرع',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
                 Expanded(
                   flex: 3,
-                  child: Text(
+                  child: AppText(
                     'اسم الفرع',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'الصفحات والمطبوعات',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
                 Expanded(
                   flex: 3,
-                  child: Text(
+                  child: AppText(
                     'استهلاك الرزم (500 ورقة)',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'عدد العملاء (يدوي/مقدر)',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
                 Expanded(
                   flex: 4,
-                  child: Text(
+                  child: AppText(
                     'المستهدف (16 ورقة/عميل) والفرق',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
@@ -6645,14 +6646,14 @@ class _MonthlyConsumptionDialogContentState
                   children: [
                     Expanded(
                       flex: 2,
-                      child: Text(
+                      child: AppText(
                         b['branchCode']?.toString() ?? '-',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                     Expanded(
                       flex: 3,
-                      child: Text(
+                      child: AppText(
                         _fixText(b['branchName']?.toString() ?? '-'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
@@ -6662,7 +6663,7 @@ class _MonthlyConsumptionDialogContentState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             '$totalPages صفحة',
                             style: TextStyle(
                               color: colors.primary,
@@ -6670,7 +6671,7 @@ class _MonthlyConsumptionDialogContentState
                               fontSize: 13.5,
                             ),
                           ),
-                          Text(
+                          AppText(
                             '${b['printersCount'] ?? 0} طابعة ($monoPages أسود | $colorPages ألوان)',
                             style: TextStyle(
                               fontSize: 11,
@@ -6685,7 +6686,7 @@ class _MonthlyConsumptionDialogContentState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          AppText(
                             '${reamsExact.toStringAsFixed(2)} رزمة',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
@@ -6693,14 +6694,14 @@ class _MonthlyConsumptionDialogContentState
                               color: Colors.deepOrange,
                             ),
                           ),
-                          Text(
+                          AppText(
                             '($fullReams رزمة و $remPages ورقة)',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
-                          Text(
+                          AppText(
                             'مطلوب محاسبيًا: $requiredReams رزمة',
                             style: TextStyle(fontSize: 11, color: colors.error),
                           ),
@@ -6781,7 +6782,7 @@ class _MonthlyConsumptionDialogContentState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            AppText(
                               'المستهدف: $expectedPages صفحة (${(expectedPages / _sheetsPerReam).toStringAsFixed(2)} رزمة)',
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -6790,7 +6791,7 @@ class _MonthlyConsumptionDialogContentState
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
+                            AppText(
                               !hasActualClients
                                   ? 'أدخل عدد العملاء الفعلي لحساب المستهدف والفرق'
                                   : variancePages > 0
@@ -6836,7 +6837,7 @@ class _MonthlyConsumptionDialogContentState
         return const Padding(
           padding: EdgeInsets.all(16.0),
           child: Center(
-            child: Text('لا توجد طابعات مسجلة في هذا الفرع للفترة المحددة.'),
+            child: AppText('لا توجد طابعات مسجلة في هذا الفرع للفترة المحددة.'),
           ),
         );
       }
@@ -6850,56 +6851,56 @@ class _MonthlyConsumptionDialogContentState
               children: const [
                 Expanded(
                   flex: 3,
-                  child: Text(
+                  child: AppText(
                     'اسم الطابعة',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'IP Address',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'الموديل',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'أبيض وأسود',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'ملون',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(
+                  child: AppText(
                     'الإجمالي (صفحة)',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 3,
-                  child: Text(
+                  child: AppText(
                     'استهلاك الرزم (500 ورقة)',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Expanded(
                   flex: 3,
-                  child: Text(
+                  child: AppText(
                     'العملاء المقدرون (16 ورقة)',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
@@ -6922,27 +6923,27 @@ class _MonthlyConsumptionDialogContentState
                 children: [
                   Expanded(
                     flex: 3,
-                    child: Text(
+                    child: AppText(
                       _fixText(p['printerName']?.toString() ?? '-'),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(p['ipAddress']?.toString() ?? '-'),
+                    child: AppText(p['ipAddress']?.toString() ?? '-'),
                   ),
-                  Expanded(flex: 2, child: Text(p['model']?.toString() ?? '-')),
+                  Expanded(flex: 2, child: AppText(p['model']?.toString() ?? '-')),
                   Expanded(
                     flex: 2,
-                    child: Text((p['monoPages'] ?? 0).toString()),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Text((p['colorPages'] ?? 0).toString()),
+                    child: AppText((p['monoPages'] ?? 0).toString()),
                   ),
                   Expanded(
                     flex: 2,
-                    child: Text(
+                    child: AppText((p['colorPages'] ?? 0).toString()),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: AppText(
                       totalPages.toString(),
                       style: TextStyle(
                         color: colors.primary,
@@ -6952,7 +6953,7 @@ class _MonthlyConsumptionDialogContentState
                   ),
                   Expanded(
                     flex: 3,
-                    child: Text(
+                    child: AppText(
                       '${reams.toStringAsFixed(2)} رزمة '
                       '($fullReams رزمة و$remPages ورقة) | '
                       'مطلوب $requiredReams',
@@ -6964,7 +6965,7 @@ class _MonthlyConsumptionDialogContentState
                   ),
                   Expanded(
                     flex: 3,
-                    child: Text(
+                    child: AppText(
                       '$estClients عميل',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
