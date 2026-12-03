@@ -28,6 +28,7 @@
                                 "updater_helpers.js",
                                 "preload.js",
                                 "receive-preload.js",
+                                "lan-file-receive.js",
                                 "printing/**/*",
                                 "package.json",
                                 {

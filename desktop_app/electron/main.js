@@ -16,6 +16,7 @@ const {
   safeStorage,
 } = require("electron");
 const { createDesktopAvailability } = require("./desktop-availability");
+const { describeLanReceiveError, receiveLanFile, validateLanSaveDirectory } = require("./lan-file-receive");
 let desktopAvailability;
 const { execFile, spawn } = require("child_process");
 const fs = require("fs");
@@ -1513,7 +1514,7 @@ function uploadLanFile(
         response.on("end", () => {
           try {
             const data = text.trim() ? JSON.parse(text) : {};
-            if ((response.statusCode || 0) >= 500) {
+            if ((response.statusCode || 0) >= 500 && data.success !== false) {
               reject(new Error(data.message || `LAN upload failed with status ${response.statusCode}.`));
               return;
             }
@@ -1703,6 +1704,14 @@ async function pickAndSendLanFile(payload = {}) {
     uploadToken,
     fileName,
     targetLabel: targetIp,
+  }).catch((error) => {
+    console.warn("LAN upload failed:", error.code || "unknown");
+    return {
+      success: false,
+      message: trayLanguage === "en"
+        ? "The transfer was interrupted. Ask the receiver to check the selected folder and try again."
+        : "النقل اتوقف قبل ما يكتمل. تأكد مع المستلم من مكان الحفظ وحاول مرة تانية.",
+    };
   });
   updateTransferRecord(transferRecord.id, {
     status: uploadResponse.success === true ? "completed" : "failed",
@@ -2557,7 +2566,6 @@ function settlePendingLanReceiveRequest(entry, result) {
     lanReceiveReminderTimer = null;
   }
   if (entry.window && !entry.window.isDestroyed()) {
-    entry.window.removeAllListeners("closed");
     entry.window.close();
   }
   entry.window = null;
@@ -2566,34 +2574,43 @@ function settlePendingLanReceiveRequest(entry, result) {
 }
 
 async function handlePendingLanReceiveDecision(entry, decision, ownerWindow) {
+  if (entry.deciding || !pendingLanReceiveRequests.has(entry.requestId)) return;
   const value = String(decision || "");
-  if (value === "choose") {
-    const picker = await dialog.showOpenDialog(ownerWindow || mainWindow || undefined, {
-      title: "اختر مكان حفظ الملف",
-      properties: ["openDirectory", "createDirectory"],
-      defaultPath: localStorageChildPath("Incoming"),
-    });
-    if (picker.canceled || !picker.filePaths.length) {
-      return;
-    }
-    settlePendingLanReceiveRequest(entry, {
-      accepted: true,
-      directoryPath: picker.filePaths[0],
-    });
-    return;
-  }
-  if (value === "accept") {
-    settlePendingLanReceiveRequest(entry, {
-      accepted: true,
-      directoryPath: null,
-    });
-    return;
-  }
   if (value === "reject") {
-    settlePendingLanReceiveRequest(entry, {
-      accepted: false,
-      directoryPath: null,
-    });
+    settlePendingLanReceiveRequest(entry, { accepted: false, directoryPath: null });
+    return;
+  }
+  if (value !== "choose" && value !== "accept") return;
+
+  entry.deciding = true;
+  const parent = ownerWindow && !ownerWindow.isDestroyed()
+    ? ownerWindow
+    : mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  try {
+    let directoryPath = localStorageChildPath("Incoming");
+    if (value === "choose") {
+      const options = {
+        title: trayLanguage === "en" ? "Choose where to save the file" : "اختر مكان حفظ الملف",
+        properties: ["openDirectory", "createDirectory"],
+        defaultPath: directoryPath,
+      };
+      const picker = parent
+        ? await dialog.showOpenDialog(parent, options)
+        : await dialog.showOpenDialog(options);
+      if (picker.canceled || !picker.filePaths.length) return;
+      directoryPath = picker.filePaths[0];
+    }
+    await validateLanSaveDirectory(directoryPath);
+    settlePendingLanReceiveRequest(entry, { accepted: true, directoryPath });
+  } catch (error) {
+    const options = {
+      type: "warning",
+      message: describeLanReceiveError(error, trayLanguage),
+    };
+    if (parent && !parent.isDestroyed()) await dialog.showMessageBox(parent, options);
+    else await dialog.showMessageBox(options);
+  } finally {
+    entry.deciding = false;
   }
 }
 
@@ -2637,8 +2654,10 @@ function openPendingLanReceiveDialog(requestId) {
     const channel = `lan-receive-decision:${entry.requestId}:${Math.random()
       .toString(36)
       .slice(2)}`;
-    ipcMain.on(channel, async (_event, decision) => {
-      await handlePendingLanReceiveDecision(entry, decision, receiveWindow);
+    ipcMain.on(channel, (event, decision) => {
+      if (event.sender !== receiveWindow.webContents) return;
+      void handlePendingLanReceiveDecision(entry, decision, receiveWindow)
+        .catch((error) => console.warn("LAN save dialog failed:", error.code || "unknown"));
     });
     receiveWindow.on("closed", () => {
       ipcMain.removeAllListeners(channel);
@@ -2874,7 +2893,6 @@ function startLanTransferServer() {
         const downloads = receiveDecision.directoryPath
           ? String(receiveDecision.directoryPath)
           : localStorageChildPath("Incoming");
-        fs.mkdirSync(downloads, { recursive: true });
         pendingLanTransfers.set(transferId, {
           outputPath: uniqueOutputPath(downloads, fileName),
           fileName,
@@ -2886,7 +2904,6 @@ function startLanTransferServer() {
         });
         updateTransferRecord(incomingRecord.id, {
           status: "accepted",
-          savedPath: pendingLanTransfers.get(transferId)?.outputPath || null,
           message: "تم قبول استلام الملف.",
         });
         addAuditLog({
@@ -2943,112 +2960,87 @@ function startLanTransferServer() {
         });
         return;
       }
-      const output = fs.createWriteStream(pending.outputPath);
-      const totalBytes =
-        declaredBytes || Number(pending.fileSizeBytes || 0) || 0;
+      if (pending.uploading) {
+        sendJson(response, 409, { success: false, message: "Transfer already in progress." });
+        return;
+      }
+      pending.uploading = true;
+      const totalBytes = declaredBytes || Number(pending.fileSizeBytes || 0) || 0;
+      const fileName = pending.fileName || path.basename(pending.outputPath);
+      const peerLabel = pending.senderName || pending.senderIp || "جهاز على الشبكة";
       let receivedBytes = 0;
       let lastPercent = -1;
-      request.on("data", (chunk) => {
-        receivedBytes += chunk.length;
-        const progress = totalBytes <= 0 ? 0 : Math.min(receivedBytes / totalBytes, 1);
-        const percent = Math.floor(progress * 100);
-        if (percent !== lastPercent) {
-          lastPercent = percent;
-          emitLanTransferProgress({
-            direction: "incoming",
-            stage: "receiving",
-            fileName: pending.fileName || path.basename(pending.outputPath),
-            peerLabel: pending.senderName || pending.senderIp || "جهاز على الشبكة",
-            progress,
-            receivedBytes,
-            totalBytes,
-            savedPath: pending.outputPath,
-            message: `جاري استقبال الملف ${percent}%`,
-          });
-        }
-      });
-      request.pipe(output);
-      output.on("finish", () => {
-        pendingLanTransfers.delete(transferId);
+      let saved;
+      try {
+        saved = await receiveLanFile(request, {
+          outputPath: pending.outputPath,
+          expectedBytes: totalBytes || null,
+          onProgress(bytes) {
+            receivedBytes = bytes;
+            const progress = totalBytes <= 0 ? 0 : Math.min(receivedBytes / totalBytes, 1);
+            const percent = Math.floor(progress * 100);
+            if (percent === lastPercent) return;
+            lastPercent = percent;
+            emitLanTransferProgress({
+              direction: "incoming",
+              stage: "receiving",
+              fileName, peerLabel, progress, receivedBytes, totalBytes,
+              message: `جاري استقبال الملف ${percent}%`,
+            });
+          },
+        });
+      } catch (error) {
+        const message = describeLanReceiveError(error, trayLanguage);
+        const errorCode = error.code || "LAN_RECEIVE_FAILED";
+        console.warn("LAN receive failed:", errorCode);
         if (pending.transferRecordId) {
-          updateTransferRecord(pending.transferRecordId, {
-            status: "completed",
-            savedPath: pending.outputPath,
-            message: "تم حفظ الملف على هذا الجهاز بنجاح.",
-          });
-        }
-        addInboxRecord({
-          fileName: pending.fileName || path.basename(pending.outputPath),
-          fileSizeBytes: totalBytes || receivedBytes,
-          senderName: pending.senderName || null,
-          senderIp: pending.senderIp || null,
-          savedPath: pending.outputPath,
-        });
-        addNotificationRecord({
-          category: "files",
-          title: "تم استلام ملف",
-          body: `تم حفظ ${pending.fileName || path.basename(pending.outputPath)} بنجاح.`,
-        });
-        addAuditLog({
-          type: "receive_completed",
-          actorName: "هذا الجهاز",
-          peerName: pending.senderName || pending.senderIp || null,
-          fileName: pending.fileName || path.basename(pending.outputPath),
-          fileSizeBytes: totalBytes || receivedBytes,
-          status: "completed",
-          message: "تم حفظ الملف على هذا الجهاز بنجاح.",
-        });
-        emitLanTransferProgress({
-          direction: "incoming",
-          stage: "completed",
-          fileName: pending.fileName || path.basename(pending.outputPath),
-          peerLabel: pending.senderName || pending.senderIp || "جهاز على الشبكة",
-          progress: 1,
-          receivedBytes: totalBytes || receivedBytes,
-          totalBytes: totalBytes || receivedBytes,
-          savedPath: pending.outputPath,
-          message: "تم استلام الملف بنجاح.",
-        });
-        sendJson(response, 200, {
-          success: true,
-          message: "تم حفظ الملف على هذا الجهاز بنجاح.",
-          savedPath: pending.outputPath,
-        });
-        shell.showItemInFolder(pending.outputPath);
-      });
-      output.on("error", (error) => {
-        pendingLanTransfers.delete(transferId);
-        if (pending.transferRecordId) {
-          updateTransferRecord(pending.transferRecordId, {
-            status: "failed",
-            message: `فشل حفظ الملف: ${error.message}`,
-          });
+          updateTransferRecord(pending.transferRecordId, { status: "failed", message });
         }
         addAuditLog({
-          type: "receive_failed",
-          actorName: "هذا الجهاز",
-          peerName: pending.senderName || pending.senderIp || null,
-          fileName: pending.fileName || path.basename(pending.outputPath),
-          fileSizeBytes: totalBytes || receivedBytes,
-          status: "failed",
-          message: `فشل حفظ الملف: ${error.message}`,
+          type: "receive_failed", actorName: "هذا الجهاز", peerName: peerLabel,
+          fileName, fileSizeBytes: totalBytes, status: "failed", message,
         });
         emitLanTransferProgress({
-          direction: "incoming",
-          stage: "failed",
-          fileName: pending.fileName || path.basename(pending.outputPath),
-          peerLabel: pending.senderName || pending.senderIp || "جهاز على الشبكة",
-          progress: 1,
-          receivedBytes,
-          totalBytes,
-          savedPath: pending.outputPath,
-          message: `فشل استلام الملف: ${error.message}`,
+          direction: "incoming", stage: "failed", fileName, peerLabel,
+          progress: totalBytes ? receivedBytes / totalBytes : 0,
+          receivedBytes, totalBytes, message,
         });
-        sendJson(response, 500, {
-          success: false,
-          message: `فشل حفظ الملف: ${error.message}`,
+        if (!response.destroyed && !response.writableEnded) {
+          response.setHeader("Connection", "close");
+          sendJson(response, 500, { success: false, errorCode, message });
+        }
+        return;
+      } finally {
+        pendingLanTransfers.delete(transferId);
+      }
+
+      const { outputPath: savedPath, receivedBytes: size } = saved;
+      if (pending.transferRecordId) {
+        updateTransferRecord(pending.transferRecordId, {
+          status: "completed", savedPath, message: "تم حفظ الملف على هذا الجهاز بنجاح.",
         });
+      }
+      addInboxRecord({
+        fileName, fileSizeBytes: size, senderName: pending.senderName || null,
+        senderIp: pending.senderIp || null, savedPath,
       });
+      addNotificationRecord({
+        category: "files", title: "تم استلام ملف", body: `تم حفظ ${fileName} بنجاح.`,
+      });
+      addAuditLog({
+        type: "receive_completed", actorName: "هذا الجهاز", peerName: peerLabel,
+        fileName, fileSizeBytes: size, status: "completed",
+        message: "تم حفظ الملف على هذا الجهاز بنجاح.",
+      });
+      emitLanTransferProgress({
+        direction: "incoming", stage: "completed", fileName, peerLabel,
+        progress: 1, receivedBytes: size, totalBytes: totalBytes || size, savedPath,
+        message: "تم استلام الملف بنجاح.",
+      });
+      sendJson(response, 200, {
+        success: true, message: "تم حفظ الملف على هذا الجهاز بنجاح.", savedPath,
+      });
+      shell.showItemInFolder(savedPath);
       return;
     }
 
