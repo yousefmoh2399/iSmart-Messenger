@@ -228,6 +228,32 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final voteCount = RegExp(r'^(\d+) (صوت|أصوات)$').firstMatch(arabic);
+    if (voteCount != null) {
+      return '${voteCount.group(1)} ${voteCount.group(1) == '1' ? 'vote' : 'votes'}';
+    }
+    final sessionEnd = RegExp(
+      r'^سيتم إنهاء جميع الجلسات النشطة الأخرى \((\d+) (جهاز|أجهزة)\) فوراً، وسيبقى حسابك مفتوحاً على هذا (الجهاز|الكمبيوتر) فقط\.$',
+    ).firstMatch(arabic);
+    if (sessionEnd != null) {
+      final count = sessionEnd.group(1)!;
+      final device = count == '1' ? 'device' : 'devices';
+      final platform = sessionEnd.group(3) == 'الكمبيوتر' ? 'computer' : 'device';
+      return 'All other active sessions ($count $device) will be terminated immediately. '
+          'Your account will remain signed in on this $platform only.';
+    }
+    final departments = RegExp(r'^الأقسام \((?:(\d+)/)?(\d+)\)$').firstMatch(arabic);
+    if (departments != null) {
+      final selected = departments.group(1);
+      return 'Departments (${selected == null ? '' : '$selected/'}${departments.group(2)})';
+    }
+    final colleagues = RegExp(
+      r'^الموظفين والزملاء \((?:(\d+)/)?(\d+)\)$',
+    ).firstMatch(arabic);
+    if (colleagues != null) {
+      final selected = colleagues.group(1);
+      return 'Employees and colleagues (${selected == null ? '' : '$selected/'}${colleagues.group(2)})';
+    }
     if (arabic.startsWith('آخر ظهور ')) {
       return 'Last seen ${arabic.substring('آخر ظهور '.length)}';
     }
