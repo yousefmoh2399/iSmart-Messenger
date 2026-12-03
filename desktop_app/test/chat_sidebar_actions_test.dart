@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:desktop_app/features/chat/data/chat_repository.dart';
 import 'package:desktop_app/features/chat/models/chat_models.dart';
 import 'package:desktop_app/features/chat/presentation/chat_transfer_manager.dart';
@@ -60,6 +61,13 @@ void main() {
             chatTransferManagerProvider.overrideWith(_WaitingTransfer.new),
           ],
           child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
             theme: ThemeData(
               brightness: compact ? Brightness.dark : Brightness.light,
               fontFamily: 'NotoSansArabic',
