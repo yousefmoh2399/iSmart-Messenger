@@ -79,7 +79,10 @@ class AppStrings {
     'اسم المستخدم (غير قابل للتعديل)': 'Username (cannot be changed)',
     'كلمة مرور جديدة': 'New password',
     'اتركها فارغة إذا كنت لا تريد تغييرها': 'Leave blank to keep your password',
-    'كلمة المرور يجب ألا تقل عن 6 أحرف': 'Password must be at least 6 characters',
+    'مثال: محاسب - فرع شبرا أو مسؤول مبيعات - فرع الدقي':
+        'Example: accountant - Shubra branch or sales representative - Dokki branch',
+    'كلمة المرور يجب ألا تقل عن 6 أحرف':
+        'Password must be at least 6 characters',
     'جارٍ الحفظ...': 'Saving...',
     'حفظ التغييرات': 'Save changes',
     'الوضع النهاري': 'Light mode',

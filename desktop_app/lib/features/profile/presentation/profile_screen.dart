@@ -597,7 +597,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               iconColor: const Color(0xFF007AFF),
               title: 'المسمى الوظيفي والفرع',
               trailing: Text(
-                user.jobTitle.isNotEmpty ? user.jobTitle : 'غير محدد (يمكنك إضافته بالأسفل)',
+                context.tr(user.jobTitle.isNotEmpty ? user.jobTitle : 'غير محدد (يمكنك إضافته بالأسفل)'),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -642,7 +642,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               iconColor: const Color(0xFFAF52DE),
               title: 'مستوى الصلاحيات',
               trailing: Text(
-                user.can('canCreateUsers') ? 'صلاحيات إدارية متقدمة' : 'صلاحيات مستخدم قياسي',
+                context.tr(user.can('canCreateUsers') ? 'صلاحيات إدارية متقدمة' : 'صلاحيات مستخدم قياسي'),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -666,15 +666,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: TextFormField(
                   controller: _fullNameController,
                   style: const TextStyle(fontSize: 14),
-                  decoration: const InputDecoration(
-                    labelText: 'الاسم الكامل',
+                  decoration: InputDecoration(
+                    labelText: context.tr('الاسم الكامل'),
                     prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().length < 2) {
-                      return 'الاسم الكامل مطلوب';
+                      return context.tr('الاسم الكامل مطلوب');
                     }
                     return null;
                   },
@@ -686,9 +686,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: TextFormField(
                   controller: _jobTitleController,
                   style: const TextStyle(fontSize: 14),
-                  decoration: const InputDecoration(
-                    labelText: 'المسمى الوظيفي + الفرع',
-                    hintText: 'مثال: محاسب - فرع شبرا أو مسؤول مبيعات - فرع الدقي',
+                  decoration: InputDecoration(
+                    labelText: context.tr('المسمى الوظيفي + الفرع'),
+                    hintText: context.tr('مثال: محاسب - فرع شبرا أو مسؤول مبيعات - فرع الدقي'),
                     prefixIcon: Icon(Icons.work_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
@@ -705,8 +705,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     fontSize: 14,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'اسم المستخدم (غير قابل للتعديل)',
+                  decoration: InputDecoration(
+                    labelText: context.tr('اسم المستخدم (غير قابل للتعديل)'),
                     prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
                     border: InputBorder.none,
                     isDense: true,
@@ -723,13 +723,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
                     if (trimmed.isNotEmpty && trimmed.length < 6) {
-                      return 'كلمة المرور يجب ألا تقل عن 6 أحرف';
+                      return context.tr('كلمة المرور يجب ألا تقل عن 6 أحرف');
                     }
                     return null;
                   },
                   decoration: InputDecoration(
-                    labelText: 'كلمة مرور جديدة',
-                    hintText: 'اتركها فارغة إذا كنت لا تريد تغييرها',
+                    labelText: context.tr('كلمة مرور جديدة'),
+                    hintText: context.tr('اتركها فارغة إذا كنت لا تريد تغييرها'),
                     prefixIcon: const Icon(Icons.key_rounded, size: 20),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -761,7 +761,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           )
                         : const Icon(Icons.check_circle_outline_rounded, size: 18),
                     label: Text(
-                      _saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات',
+                      context.tr(_saving ? 'جارٍ الحفظ...' : 'حفظ التغييرات'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,

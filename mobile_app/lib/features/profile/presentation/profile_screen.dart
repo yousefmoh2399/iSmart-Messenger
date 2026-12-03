@@ -1697,8 +1697,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'تعديل البيانات الشخصية',
+              Text(
+                context.tr('تعديل البيانات الشخصية'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
@@ -1706,8 +1706,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
-                  labelText: 'الاسم الكامل',
-                  hintText: 'أدخل اسمك المعروض للزملاء',
+                  labelText: context.tr('الاسم الكامل'),
+                  hintText: context.tr('أدخل اسمك المعروض للزملاء'),
                   prefixIcon: const Icon(Icons.person_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -1719,15 +1719,15 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                   ),
                 ),
                 validator: (v) => (v == null || v.trim().length < 2)
-                    ? 'الاسم الكامل مطلوب'
+                    ? context.tr('الاسم الكامل مطلوب')
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _jobCtrl,
                 decoration: InputDecoration(
-                  labelText: 'المسمى الوظيفي',
-                  hintText: 'مثال: مهندس برمجيات، محاسب، مدير فرع...',
+                  labelText: context.tr('المسمى الوظيفي'),
+                  hintText: context.tr('مثال: مهندس برمجيات، محاسب، مدير فرع...'),
                   prefixIcon: const Icon(Icons.work_outline_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -1748,6 +1748,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                         setState(() => _saving = true);
                         final navigator = Navigator.of(context);
                         final messenger = ScaffoldMessenger.of(context);
+                        final successMessage = context.tr('تم حفظ البيانات بنجاح');
                         try {
                           await ref
                               .read(authControllerProvider.notifier)
@@ -1758,8 +1759,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                           if (mounted) {
                             navigator.pop();
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('تم حفظ البيانات بنجاح'),
+                              SnackBar(
+                                content: Text(successMessage),
                               ),
                             );
                           }
@@ -1788,8 +1789,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'حفظ التعديلات',
+                    : Text(
+                        context.tr('حفظ التعديلات'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
@@ -1865,14 +1866,14 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'تغيير كلمة المرور',
+              Text(
+                context.tr('تغيير كلمة المرور'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Text(
-                'أدخل كلمة مرور قوية جديدة لتأمين حسابك',
+                context.tr('أدخل كلمة مرور قوية جديدة لتأمين حسابك'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -1884,7 +1885,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 controller: _pwdCtrl,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                  labelText: 'كلمة المرور الجديدة',
+                  labelText: context.tr('كلمة المرور الجديدة'),
                   prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -1906,7 +1907,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 ),
                 validator: (v) {
                   if (v == null || v.trim().length < 6) {
-                    return 'يجب أن تكون كلمة المرور 6 أحرف على الأقل';
+                    return context.tr('يجب أن تكون كلمة المرور 6 أحرف على الأقل');
                   }
                   return null;
                 },
@@ -1916,7 +1917,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 controller: _confirmCtrl,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                  labelText: 'تأكيد كلمة المرور',
+                  labelText: context.tr('تأكيد كلمة المرور'),
                   prefixIcon: const Icon(Icons.lock_reset_rounded, size: 20),
                   filled: true,
                   fillColor: isDark
@@ -1929,7 +1930,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                 ),
                 validator: (v) {
                   if (v != _pwdCtrl.text) {
-                    return 'كلمات المرور غير متطابقة';
+                    return context.tr('كلمات المرور غير متطابقة');
                   }
                   return null;
                 },
@@ -1943,6 +1944,8 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                         setState(() => _saving = true);
                         final navigator = Navigator.of(context);
                         final messenger = ScaffoldMessenger.of(context);
+                        final successMessage =
+                            context.tr('تم تحديث كلمة المرور بنجاح');
                         try {
                           await ref
                               .read(authControllerProvider.notifier)
@@ -1953,8 +1956,8 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                           if (mounted) {
                             navigator.pop();
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('تم تحديث كلمة المرور بنجاح'),
+                              SnackBar(
+                                content: Text(successMessage),
                               ),
                             );
                           }
@@ -1983,8 +1986,8 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'تأكيد وتغيير كلمة المرور',
+                    : Text(
+                        context.tr('تأكيد وتغيير كلمة المرور'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700),
                       ),
@@ -2027,8 +2030,8 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
     return AlertDialog(
       backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
-        'تغيير رابط الخادم (API Base URL)',
+      title: Text(
+        context.tr('تغيير رابط الخادم (API Base URL)'),
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       content: TextField(
@@ -2036,7 +2039,7 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
         autofocus: true,
         style: const TextStyle(fontSize: 14),
         decoration: InputDecoration(
-          labelText: 'عنوان الخادم',
+          labelText: context.tr('عنوان الخادم'),
           hintText: 'http://192.168.1.10:5000',
           filled: true,
           fillColor: isDark
@@ -2051,15 +2054,15 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop('__reset__'),
-          child: const Text('الافتراضي'),
+          child: Text(context.tr('الافتراضي')),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: Text(context.tr('إلغاء')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: const Text('حفظ'),
+          child: Text(context.tr('حفظ')),
         ),
       ],
     );

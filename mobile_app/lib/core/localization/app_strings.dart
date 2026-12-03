@@ -132,6 +132,16 @@ class AppStrings {
     'استراحة': 'On a break',
     'تعديل البيانات': 'Edit details',
     'تعديل البيانات الشخصية': 'Edit personal details',
+    'مثال: مهندس برمجيات، محاسب، مدير فرع...':
+        'Example: software engineer, accountant, branch manager...',
+    'تم حفظ البيانات بنجاح': 'Details saved successfully',
+    'تغيير كلمة المرور': 'Change password',
+    'أدخل كلمة مرور قوية جديدة لتأمين حسابك':
+        'Enter a strong new password to secure your account',
+    'تم تحديث كلمة المرور بنجاح': 'Password updated successfully',
+    'تغيير رابط الخادم (API Base URL)': 'Change server URL (API base URL)',
+    'عنوان الخادم': 'Server address',
+    'الافتراضي': 'Default',
     'الاسم الكامل': 'Full name',
     'أدخل اسمك المعروض للزملاء': 'Enter the name shown to colleagues',
     'الاسم الكامل مطلوب': 'Full name is required',
@@ -233,6 +243,15 @@ class AppStrings {
 
   static String text(BuildContext context, String arabic) {
     if (Localizations.localeOf(context).languageCode != 'en') return arabic;
+    if (arabic.startsWith('تعذر الحفظ: ')) {
+      return 'Could not save: ${arabic.substring('تعذر الحفظ: '.length)}';
+    }
+    if (arabic.startsWith('تعذر التحديث: ')) {
+      return 'Could not update: ${arabic.substring('تعذر التحديث: '.length)}';
+    }
+    if (arabic.startsWith('تعذر فتح الرسائل المحفوظة: ')) {
+      return 'Could not open saved messages: ${arabic.substring('تعذر فتح الرسائل المحفوظة: '.length)}';
+    }
     if (arabic.startsWith('آخر ظهور ')) {
       return 'Last seen ${arabic.substring('آخر ظهور '.length)}';
     }
