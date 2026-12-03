@@ -11,8 +11,32 @@ class AppStrings {
   static String currentLanguageCode = 'ar';
   static const _translationCacheLimit = 4096;
   static final _translationCache = <String, String>{};
+  static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    "محتوى محمي: غير مسموح بإعادة التوجيه": "Protected content: forwarding is disabled",
+    "ابحث بالاسم أو اسم المستخدم...": "Search by name or username...",
+    "الملف": "the file",
+    "المرفق": "the attachment",
+    "الصورة": "the image",
+    "جهاز على الشبكة": "a device on the network",
+    "مستخدم النظام": "iSmart user",
+    "إغلاق الإشعار": "Dismiss notification",
+    "إدراج عنصر بالأسفل (+)": "Insert a block below (+)",
+    "اضغط لتغيير الأيقونة": "Click to change the icon",
+    "تغيير لون الصندوق": "Change callout color",
+    "العودة للوحة مراقبة الطابعات": "Back to printer monitoring",
+    "فتح صفحة ويب الطابعة (Web UI) في المتصفح": "Open the printer web interface",
+    "نسخ للقائمة": "Copy to clipboard",
+    "رسالة مفضلة": "Favorite message",
+    "خيارات الرسالة (إعادة المحاولة / حذف)": "Message options (retry or delete)",
+    "إلغاء التحميل": "Cancel download",
+    "اختيار لون مخصص (Hex)": "Choose a custom color (hex)",
+    "الوضع الداكن": "Dark mode",
+    "المزيد من الإيموجي": "More emoji",
+    "ابحث في أعضاء المجموعة...": "Search group members...",
+    "تعديل نطاق وتوزيع الفروع لهذا الإصدار": "Edit branch rollout for this release",
+    "اضغط على \"إضافة سيرفر جديد\" لإضافة عنوان سيرفر وبورتات الخدمة الخاصة به.": "Click “Add server” to enter a server address and its service ports.",
     'إعدادات الخادم': 'Server settings',
     'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
     'فشل تهيئة التطبيق. افتح إعدادات الخادم ثم حاول مرة أخرى.':
@@ -23,6 +47,8 @@ class AppStrings {
         'The server connection will be checked before saving the address.',
     'إعادة الافتراضي': 'Reset to default',
     'إلغاء': 'Cancel',
+    'إظهار قائمة المحادثات': 'Show conversation list',
+    'إخفاء قائمة المحادثات': 'Hide conversation list',
     'أدخل عنوان خادم صحيح أولًا.': 'Enter a valid server address first.',
     'حفظ': 'Save',
     'واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.':
@@ -233,6 +259,10 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final exact = _english[arabic] ?? generatedEnglish[arabic];
+    if (exact != null) return exact;
+    if (!_arabicScript.hasMatch(arabic)) return arabic;
+
     final cached = _translationCache[arabic];
     if (cached != null) return cached;
 
@@ -283,10 +313,7 @@ class AppStrings {
     if (arabic.startsWith('فرع ')) {
       return 'Branch ${arabic.substring('فرع '.length)}';
     }
-    return _english[arabic] ??
-        generatedEnglish[arabic] ??
-        _translateGeneratedTemplate(arabic) ??
-        arabic;
+    return _translateGeneratedTemplate(arabic) ?? arabic;
   }
 }
 
@@ -327,9 +354,20 @@ final _generatedTemplatePatterns = generatedEnglishTemplates.map((entry) {
 }).toList()
   ..sort((a, b) => b.sourceLength.compareTo(a.sourceLength));
 
+final _templatesByInitial = <int, List<_GeneratedTemplatePattern>>{};
+
 String? _translateGeneratedTemplate(String source) {
-  if (!RegExp(r'[\u0600-\u06FF]').hasMatch(source)) return null;
-  for (final template in _generatedTemplatePatterns) {
+  final initial = source.codeUnitAt(0);
+  if (_templatesByInitial.length >= 64 &&
+      !_templatesByInitial.containsKey(initial)) {
+    _templatesByInitial.remove(_templatesByInitial.keys.first);
+  }
+  final candidates = _templatesByInitial.putIfAbsent(initial, () {
+    return _generatedTemplatePatterns.where((template) {
+      return template.prefix.isEmpty || template.prefix.codeUnitAt(0) == initial;
+    }).toList(growable: false);
+  });
+  for (final template in candidates) {
     if (template.prefix.isNotEmpty && !source.startsWith(template.prefix)) {
       continue;
     }

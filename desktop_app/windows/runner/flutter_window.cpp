@@ -320,6 +320,17 @@ void FlutterWindow::RegisterWindowChannel() {
           return;
         }
 
+        if (call.method_name() == "setCompactWindowAllowed") {
+          const auto* allowed = std::get_if<bool>(call.arguments());
+          if (allowed == nullptr) {
+            result->Error("invalid_argument", "Expected a boolean.");
+            return;
+          }
+          SetCompactWindowAllowed(*allowed);
+          result->Success();
+          return;
+        }
+
         if (call.method_name() == "getWindowState") {
           result->Success(flutter::EncodableValue(GetWindowState()));
           return;

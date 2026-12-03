@@ -12,6 +12,7 @@ Timer? _titleAttentionTimer;
 String? _originalTitle;
 bool _visibilityListenerRegistered = false;
 String? _lastSentElectronTheme;
+String? _lastSentElectronLanguage;
 StreamSubscription<html.Event>? _electronTrayActionSubscription;
 
 JSObject? get _electronBridgeInterop {
@@ -295,6 +296,25 @@ Future<Map<String, dynamic>?> getElectronWindowState() async {
     return _asStringMap(await _callElectron('getWindowState'));
   } catch (_) {
     return null;
+  }
+}
+
+Future<void> setElectronCompactWindowAllowed(bool allowed) async {
+  if (!isElectron()) return;
+  try {
+    await _callElectron('setCompactWindowAllowed', allowed);
+  } catch (_) {
+    // Older Electron wrappers keep their original minimum width.
+  }
+}
+
+Future<void> setElectronWindowLanguage(String language) async {
+  if (_lastSentElectronLanguage == language || !isElectron()) return;
+  _lastSentElectronLanguage = language;
+  try {
+    await _callElectron('setWindowLanguage', language);
+  } catch (_) {
+    // Older Electron wrappers do not expose a tray language.
   }
 }
 

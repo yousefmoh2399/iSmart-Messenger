@@ -56,6 +56,7 @@ class WorkplaceDesktopApp extends ConsumerWidget {
     final languageCode =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     AppStrings.currentLanguageCode = languageCode;
+    unawaited(web_bridge.setElectronWindowLanguage(languageCode));
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final platformBrightness =
@@ -1203,7 +1204,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           SnackBar(
             duration: const Duration(seconds: 4),
             content: AppText(
-              'تم استلام ${event.fileName} من ${event.peerIp ?? 'جهاز على الشبكة'} بنجاح.',
+              'تم استلام ${event.fileName} من ${event.peerIp ?? AppStrings.current('جهاز على الشبكة')} بنجاح.',
             ),
           ),
         );

@@ -1,6 +1,8 @@
 import '../features/workspace/presentation/workspace_home_screen.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,6 +29,7 @@ class DesktopWorkspaceShell extends ConsumerStatefulWidget {
 }
 
 class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
+  static const _windowChannel = MethodChannel('dbacd_hub/window');
   StreamSubscription? _updateEventsSub;
   final Set<int> _mountedTabIndices = <int>{0};
   int? _lastTaskbarBadgeCount;
@@ -35,6 +38,10 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_setCompactWindowAllowed(
+        ref.read(activeSectionProvider) == DesktopWorkspaceSection.chat,
+      ));
       _initUpdateListener();
       final initialUnread =
           ref.read(chatOverviewControllerProvider).valueOrNull?.totalUnread ?? 0;
@@ -45,10 +52,24 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
 
   @override
   void dispose() {
+    unawaited(_setCompactWindowAllowed(false));
     _updateEventsSub?.cancel();
     _lastTaskbarBadgeCount = 0;
     unawaited(web_bridge.setTaskbarBadgeCount(0));
     super.dispose();
+  }
+
+  Future<void> _setCompactWindowAllowed(bool allowed) async {
+    if (kIsWeb) {
+      await web_bridge.setElectronCompactWindowAllowed(allowed);
+      return;
+    }
+    if (defaultTargetPlatform != TargetPlatform.windows) return;
+    try {
+      await _windowChannel.invokeMethod<void>('setCompactWindowAllowed', allowed);
+    } on MissingPluginException {
+      // Older Windows runners keep their original minimum width.
+    }
   }
 
   void _initUpdateListener() {
@@ -205,6 +226,9 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(activeSectionProvider, (_, section) {
+      unawaited(_setCompactWindowAllowed(section == DesktopWorkspaceSection.chat));
+    });
     ref.listen<AsyncValue<ChatOverviewData>>(
       chatOverviewControllerProvider,
       (previous, next) {
@@ -254,52 +278,6 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
         return Scaffold(
           body: Row(
             children: [
-              Expanded(
-                child: IndexedStack(
-                  index: activeIndex,
-                  children: [
-                    _mountedTabIndices.contains(0)
-                        ? ChatDashboardScreen(
-                            isWrapped: true,
-                            activeSection: _activeSection,
-                            onSectionChanged: _navigateTo,
-                          )
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(1)
-                        ? const FilesDashboardScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(2)
-                        ? ServersScreen(
-                            isWrapped: true,
-                            isVisible: activeIndex == 2,
-                          )
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(3)
-                        ? const ProfileScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(4)
-                        ? const PrinterMonitoringScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(5)
-                        ? const PurchaseRequestsScreen()
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(6)
-                        ? const SnipeitScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(7)
-                        ? const SystemMonitorScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                    _mountedTabIndices.contains(8)
-                        ? const WorkspaceHomeScreen(isWrapped: true)
-                        : const SizedBox.shrink(),
-                  ].indexed.map((entry) {
-                    return TickerMode(
-                      enabled: entry.$1 == activeIndex,
-                      child: entry.$2,
-                    );
-                  }).toList(growable: false),
-                ),
-              ),
               DesktopWorkspaceSidebar(
                 user: user,
                 activeSection: _activeSection,
@@ -361,6 +339,52 @@ class _DesktopWorkspaceShellState extends ConsumerState<DesktopWorkspaceShell> {
                 onLogout: () {
                   _confirmAndLogout();
                 },
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: activeIndex,
+                  children: [
+                    _mountedTabIndices.contains(0)
+                        ? ChatDashboardScreen(
+                            isWrapped: true,
+                            activeSection: _activeSection,
+                            onSectionChanged: _navigateTo,
+                          )
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(1)
+                        ? const FilesDashboardScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(2)
+                        ? ServersScreen(
+                            isWrapped: true,
+                            isVisible: activeIndex == 2,
+                          )
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(3)
+                        ? const ProfileScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(4)
+                        ? const PrinterMonitoringScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(5)
+                        ? const PurchaseRequestsScreen()
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(6)
+                        ? const SnipeitScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(7)
+                        ? const SystemMonitorScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                    _mountedTabIndices.contains(8)
+                        ? const WorkspaceHomeScreen(isWrapped: true)
+                        : const SizedBox.shrink(),
+                  ].indexed.map((entry) {
+                    return TickerMode(
+                      enabled: entry.$1 == activeIndex,
+                      child: entry.$2,
+                    );
+                  }).toList(growable: false),
+                ),
               ),
             ],
           ),

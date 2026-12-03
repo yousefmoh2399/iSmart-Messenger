@@ -12,10 +12,27 @@ class _Repository extends SystemMonitorRepository {
   _Repository() : super(ApiClient(baseUrl: 'http://unused.invalid'));
 
   final calls = <(bool?, Completer<PaginatedResponse<ClientErrorLog>>)>[];
+  final pollCalls = <(String?, Completer<AdminPollsData>)>[];
+
+  @override
+  Future<AdminPollsData> getAdminPolls({
+    String search = '',
+    String status = 'all',
+    int page = 1,
+    int limit = 50,
+  }) {
+    final result = Completer<AdminPollsData>();
+    pollCalls.add((search, result));
+    return result.future;
+  }
 
   @override
   Future<PaginatedResponse<ClientErrorLog>> getErrors({
-    int page = 1, int limit = 50, String? userId, String? sessionId, bool? resolved,
+    int page = 1,
+    int limit = 50,
+    String? userId,
+    String? sessionId,
+    bool? resolved,
   }) {
     final result = Completer<PaginatedResponse<ClientErrorLog>>();
     calls.add((resolved, result));
@@ -23,11 +40,13 @@ class _Repository extends SystemMonitorRepository {
   }
 
   @override
-  Future<SystemTelemetryStats> getSystemStats() async => SystemTelemetryStats.fromJson({});
+  Future<SystemTelemetryStats> getSystemStats() async =>
+      SystemTelemetryStats.fromJson({});
 
   @override
-  Future<BranchesDeploymentData> getBranchesDeployment({String? targetVersion}) async =>
-      BranchesDeploymentData.fromJson({});
+  Future<BranchesDeploymentData> getBranchesDeployment({
+    String? targetVersion,
+  }) async => BranchesDeploymentData.fromJson({});
 
   @override
   Future<RequestTelemetryData> getRequestTelemetry() async =>
@@ -35,31 +54,72 @@ class _Repository extends SystemMonitorRepository {
 }
 
 void main() {
-  test('monitor lazily loads logs and ignores results for the previous filter', () async {
-    final repository = _Repository();
-    final container = ProviderContainer(overrides: [
-      systemMonitorRepositoryProvider.overrideWithValue(repository),
-    ]);
-    addTearDown(container.dispose);
-    final monitor = container.read(systemMonitorControllerProvider.notifier);
-    await Future<void>.delayed(Duration.zero);
-    expect(repository.calls, isEmpty);
+  test(
+    'monitor ignores an outdated poll response after the search changes',
+    () async {
+      final repository = _Repository();
+      final container = ProviderContainer(
+        overrides: [
+          systemMonitorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      final monitor = container.read(systemMonitorControllerProvider.notifier);
+      final first = monitor.refreshPolls(search: 'first');
+      final latest = monitor.refreshPolls(search: 'latest');
+      expect(repository.pollCalls.map((call) => call.$1), ['first', 'latest']);
 
-    final unresolved = monitor.loadErrors(resolved: false);
-    final all = monitor.loadErrors();
-    expect(repository.calls.map((call) => call.$1), [false, null]);
+      final expected = AdminPollsData.fromJson({});
+      repository.pollCalls.last.$2.complete(expected);
+      await latest;
+      repository.pollCalls.first.$2.completeError(
+        StateError('Old request failed'),
+      );
+      await first;
 
-    const empty = PaginatedResponse<ClientErrorLog>(
-      items: [], page: 1, limit: 50, total: 2, hasMore: false,
-    );
-    repository.calls[1].$2.complete(empty);
-    await all;
-    repository.calls[0].$2.completeError(StateError('Previous filter failed'));
-    await unresolved;
+      final state = container.read(systemMonitorControllerProvider);
+      expect(state.pollsData, same(expected));
+      expect(state.pollSearchQuery, 'latest');
+      expect(state.failedSections, isNot(contains('polls')));
+    },
+  );
 
-    final state = container.read(systemMonitorControllerProvider);
-    expect(state.errorsTotal, 2);
-    expect(state.resolvedFilter, isNull);
-    expect(state.failedSections, isNot(contains('errors')));
-  });
+  test(
+    'monitor lazily loads logs and ignores results for the previous filter',
+    () async {
+      final repository = _Repository();
+      final container = ProviderContainer(
+        overrides: [
+          systemMonitorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      final monitor = container.read(systemMonitorControllerProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
+      expect(repository.calls, isEmpty);
+
+      final unresolved = monitor.loadErrors(resolved: false);
+      final all = monitor.loadErrors();
+      expect(repository.calls.map((call) => call.$1), [false, null]);
+
+      const empty = PaginatedResponse<ClientErrorLog>(
+        items: [],
+        page: 1,
+        limit: 50,
+        total: 2,
+        hasMore: false,
+      );
+      repository.calls[1].$2.complete(empty);
+      await all;
+      repository.calls[0].$2.completeError(
+        StateError('Previous filter failed'),
+      );
+      await unresolved;
+
+      final state = container.read(systemMonitorControllerProvider);
+      expect(state.errorsTotal, 2);
+      expect(state.resolvedFilter, isNull);
+      expect(state.failedSections, isNot(contains('errors')));
+    },
+  );
 }

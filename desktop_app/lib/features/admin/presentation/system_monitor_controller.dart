@@ -147,10 +147,12 @@ class SystemMonitorController extends Notifier<SystemMonitorState> {
   int _sessionsRequest = 0;
   int _errorsRequest = 0;
   int _deploymentRequest = 0;
+  int _pollsRequest = 0;
   String? _targetVersion;
   Timer? _sessionSearch;
 
   void _setFailed(String section, bool failed) {
+    if (state.failedSections.contains(section) == failed) return;
     final sections = {...state.failedSections};
     if (failed) {
       sections.add(section);
@@ -244,7 +246,8 @@ class SystemMonitorController extends Notifier<SystemMonitorState> {
     }
   }
 
-Future<void> refreshPolls({String? search, String? status}) async {
+  Future<void> refreshPolls({String? search, String? status}) async {
+    final request = ++_pollsRequest;
     final s = search ?? state.pollSearchQuery;
     final st = status ?? state.pollStatusFilter;
     state = state.copyWith(
@@ -255,12 +258,14 @@ Future<void> refreshPolls({String? search, String? status}) async {
     try {
       final repo = ref.read(systemMonitorRepositoryProvider);
       final data = await repo.getAdminPolls(search: s, status: st);
+      if (request != _pollsRequest) return;
       state = state.copyWith(
         pollsData: data,
         isLoadingPolls: false,
       );
       _setFailed('polls', false);
     } catch (_) {
+      if (request != _pollsRequest) return;
       state = state.copyWith(isLoadingPolls: false);
       _setFailed('polls', true);
     }
@@ -406,6 +411,7 @@ Future<void> refreshPolls({String? search, String? status}) async {
     );
     if (search != null && search.isNotEmpty) {
       ++_sessionsRequest;
+      state = state.copyWith(isLoadingSessions: true);
       _sessionSearch?.cancel();
       _sessionSearch = Timer(const Duration(milliseconds: 350), refreshSessions);
     } else {

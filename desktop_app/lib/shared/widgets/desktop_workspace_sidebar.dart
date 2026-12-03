@@ -438,6 +438,10 @@ class _DesktopWorkspaceIconButtonState
     final selected = widget.selected;
     final isDark = widget.isDark;
     final accentColor = widget.accentColor;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final transitionDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 140);
 
     // Apple minimalist translucent tile colors
     final Color bgColor;
@@ -490,11 +494,11 @@ class _DesktopWorkspaceIconButtonState
           onTapCancel: () => setState(() => _pressed = false),
           onTap: selected ? null : widget.onPressed,
           child: AnimatedScale(
-            scale: _pressed ? 0.93 : (_hovered ? 1.05 : 1.0),
-            duration: const Duration(milliseconds: 140),
+            scale: reduceMotion || !_pressed ? 1.0 : 0.97,
+            duration: transitionDuration,
             curve: Curves.easeOutCubic,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: transitionDuration,
               curve: Curves.easeOutCubic,
               width: 48,
               height: 48,
@@ -526,7 +530,7 @@ class _DesktopWorkspaceIconButtonState
                                 : Colors.white,
                             width: 1.5,
                           ),
-                          boxShadow: [
+                      boxShadow: reduceMotion ? null : [
                             BoxShadow(
                               color: const Color(0xFFE11D48).withValues(alpha: 0.35),
                               blurRadius: 4,
@@ -551,17 +555,25 @@ class _DesktopWorkspaceIconButtonState
                       ),
                     ),
                   if (widget.hasPulsingBadge)
-                    const Positioned(
+                    Positioned(
                       top: 3,
                       right: 3,
-                      child: _PulsingUpdateBadge(),
+                      child: reduceMotion
+                          ? const DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFFF59E0B),
+                              ),
+                              child: SizedBox.square(dimension: 8),
+                            )
+                          : const _PulsingUpdateBadge(),
                     ),
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 200),
+                    duration: transitionDuration,
                     curve: Curves.easeOutCubic,
                     bottom: selected ? 4 : 1,
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: transitionDuration,
                       width: selected ? 16 : 0,
                       height: 2.5,
                       decoration: BoxDecoration(
@@ -575,7 +587,7 @@ class _DesktopWorkspaceIconButtonState
                       right: 6,
                       bottom: 6,
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: transitionDuration,
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(

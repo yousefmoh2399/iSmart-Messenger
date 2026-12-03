@@ -231,6 +231,10 @@ contextBridge.exposeInMainWorld("electronBridge", {
     const dataUrl = num > 0 ? createBadgeDataUrl(num) : null;
     return ipcRenderer.invoke("window:set-badge", { count: num, dataUrl });
   },
+  setCompactWindowAllowed: (allowed) =>
+    ipcRenderer.invoke("window:set-compact-allowed", allowed),
+  setWindowLanguage: (language) =>
+    ipcRenderer.invoke("window:set-language", language),
   setWindowTheme: (payload) => {
     const mode = payload && payload.mode === "dark" ? "dark" : "light";
     applyTitlebarTheme(mode);

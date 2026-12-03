@@ -115,6 +115,24 @@ Win32Window::Win32Window() {
   ++g_active_window_count;
 }
 
+void Win32Window::SetCompactWindowAllowed(bool allowed) {
+  compact_window_allowed_ = allowed;
+  if (allowed || !window_handle_ || IsZoomed(window_handle_) ||
+      IsIconic(window_handle_)) {
+    return;
+  }
+
+  RECT bounds;
+  if (GetWindowRect(window_handle_, &bounds)) {
+    const int min_width = MulDiv(980, GetDpiForWindow(window_handle_), 96);
+    if (bounds.right - bounds.left < min_width) {
+      SetWindowPos(window_handle_, nullptr, 0, 0, min_width,
+                   bounds.bottom - bounds.top,
+                   SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+  }
+}
+
 Win32Window::~Win32Window() {
   --g_active_window_count;
   Destroy();
@@ -216,8 +234,10 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_GETMINMAXINFO: {
       auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
       if (info != nullptr) {
-        info->ptMinTrackSize.x = 980;
-        info->ptMinTrackSize.y = 640;
+        const UINT dpi = GetDpiForWindow(hwnd);
+        info->ptMinTrackSize.x =
+            MulDiv(compact_window_allowed_ ? 480 : 980, dpi, 96);
+        info->ptMinTrackSize.y = MulDiv(640, dpi, 96);
       }
       return 0;
     }

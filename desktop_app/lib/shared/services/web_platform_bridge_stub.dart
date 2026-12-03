@@ -114,6 +114,10 @@ Future<Map<String, dynamic>?> getElectronWindowState() async {
   return null;
 }
 
+Future<void> setElectronCompactWindowAllowed(bool allowed) async {}
+
+Future<void> setElectronWindowLanguage(String language) async {}
+
 Future<bool> setElectronWindowTheme(String mode) async => false;
 
 Stream<dynamic>? get onWindowOnline => null;

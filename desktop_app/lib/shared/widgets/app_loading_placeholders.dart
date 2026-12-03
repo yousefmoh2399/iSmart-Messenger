@@ -1,3 +1,4 @@
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
 
@@ -136,7 +137,7 @@ class AppDownloadProgressBanner extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   AppText(
-                    'جاري تنزيل ${fileName ?? 'الملف'}',
+                    'جاري تنزيل ${fileName ?? AppStrings.current('الملف')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(

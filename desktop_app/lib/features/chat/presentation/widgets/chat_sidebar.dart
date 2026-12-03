@@ -611,6 +611,7 @@ class ChatSidebar extends ConsumerWidget {
                   child: Scrollbar(
                     interactive: false,
                     child: ListView(
+                      key: PageStorageKey<ChatSidebarFilter>(currentFilter),
                       primary: true,
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
                       children: [

@@ -505,7 +505,7 @@ Future<void> _downloadAttachmentFromPanel(
     if (kIsWeb) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
+          SnackBar(content: AppText('تم حفظ ${message.fileName ?? AppStrings.current('المرفق')} بنجاح')),
         );
       }
       return;
@@ -518,7 +518,7 @@ Future<void> _downloadAttachmentFromPanel(
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: AppText('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
+      SnackBar(content: AppText('تم حفظ ${message.fileName ?? AppStrings.current('المرفق')} بنجاح')),
     );
   } catch (error) {
     if (!context.mounted) {

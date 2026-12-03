@@ -1,5 +1,7 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("فحص الاتصال عبر Terminal ({{0}})", "Check connectivity in Terminal ({{0}})"),
+  ("فتح Remote Desktop ({{0}})", "Open Remote Desktop ({{0}})"),
   ("ملاحظة المحاسبة الدقيقة: الرزمة = 500 ورقة | معدل استهلاك العميل المعتمد = {{0}} ورقة. يمكنك تعديل هذا المعدل في الحقل أعلاه في أي وقت لحساب الفرق والعملاء والهدر تلقائياً.", "Accurate Accounting Note: Package = 500 sheets | Authorized customer consumption rate = {{0}} Sheet. You can modify this rate in the field above at any time to automatically calculate variance, customers and waste."),
   ("تم توفير ما يعادل {{0}} ورقة كاملة (~{{1}} رزمة ورقية) عبر الطباعة التلقائية على الوجهين.", "Saved the equivalent of {{0}} full sheets (~{{1}} paper packs) with automatic double-sided printing."),
   ("يجب تحديث هذه المحطات إلى النسخة المعتمدة (v{{0}}) لضمان استقرار الرسائل وسرعة الاتصال.", "These stations must be updated to the supported version (v{{0}}) to ensure stable messages and speed of communication."),
@@ -88,7 +90,6 @@ const List<(String, String)> generatedEnglishTemplates = [
   ("سيتم تذكيرك بهذه الرسالة ({{0}})", "You will be reminded of this message ({{0}})"),
   ("فشل تحميل الرسائل المفضلة: {{0}}", "Failed to load favorite messages: {{0}}"),
   ("قائمة الإصدارات المتوفرة ({{0}})", "List of available versions ({{0}})"),
-  ("متوسط زمن طلبات السيرفر {{0}} ms", "Average time of server requests {{0}} ms"),
   ("هل تريد حذف \"{{0}}\" من الموبايل؟", "Do you want to delete \"{{0}}\" from your mobile phone?"),
   ("⏰ تذكير برسالة من {{0}} ({{1}})", "⏰ Message reminder from {{0}} ({{1}})"),
   ("الموظف: {{0}}  •  المسمى: {{1}}", "Employee: {{0}} • Title: {{1}}"),
@@ -129,7 +130,6 @@ const List<(String, String)> generatedEnglishTemplates = [
   ("خطأ في تحميل البيانات: {{0}}", "Error loading data: {{0}}"),
   ("خطأ في جلب المستخدمين: {{0}}", "Error fetching users: {{0}}"),
   ("سجل الحافظة المشتركة ({{0}})", "Shared wallet history ({{0}})"),
-  ("سجل المشاكل والأخطاء ({{0}})", "Trouble and error log ({{0}})"),
   ("عرض طابعات هذا الفرع ({{0}})", "View printers of this branch ({{0}})"),
   ("هل تريد حذف \"{{0}}\" نهائيًا؟", "Do you want to delete \"{{0}}\" permanently?"),
   ("جار إرسال {{0}} إلى الشات...", "Sending {{0}} to chat..."),

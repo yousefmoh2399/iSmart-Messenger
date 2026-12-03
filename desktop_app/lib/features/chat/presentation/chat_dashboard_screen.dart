@@ -82,6 +82,8 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
   ChatSidebarFilter _sidebarFilter = ChatSidebarFilter.all;
   String? _selectedConversationId;
   bool _showRightPanel = false;
+  bool _showConversationList = true;
+  bool _showCompactConversationList = false;
   bool _showAdminPanel = false;
   bool _showTicketsPanel = false;
   bool _showClosedTicketsPanel = false;
@@ -335,6 +337,7 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
     setState(() {
       _selectedConversationId = conversation?.id;
       _targetMessageId = targetMessageId;
+      _showCompactConversationList = false;
       if (targetMessageId != null) {
         _targetMessageSignal++;
       }
@@ -696,30 +699,22 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
     String currentUserId,
   ) {
     final query = _sidebarSearchController.text.trim().toLowerCase();
-    final byType = source
-        .where(
-          (c) => switch (_sidebarFilter) {
-            ChatSidebarFilter.all => true,
-            ChatSidebarFilter.unread => c.unreadCount > 0,
-            ChatSidebarFilter.direct => c.type == 'direct',
-            ChatSidebarFilter.departments => c.type == 'department',
-            ChatSidebarFilter.branches => true,
-            ChatSidebarFilter.rooms =>
-              c.type == 'group' || c.type == 'broadcast',
-            ChatSidebarFilter.favorites => c.isFavorite,
-            ChatSidebarFilter.archived => c.isArchived,
-          },
-        )
-        .toList();
-
-    final searched = byType.where((c) {
+    return source.where((c) {
+      final matchesFilter = switch (_sidebarFilter) {
+        ChatSidebarFilter.all || ChatSidebarFilter.branches => true,
+        ChatSidebarFilter.unread => c.unreadCount > 0,
+        ChatSidebarFilter.direct => c.type == 'direct',
+        ChatSidebarFilter.departments => c.type == 'department',
+        ChatSidebarFilter.rooms => c.type == 'group' || c.type == 'broadcast',
+        ChatSidebarFilter.favorites => c.isFavorite,
+        ChatSidebarFilter.archived => c.isArchived,
+      };
+      if (!matchesFilter) return false;
       if (query.isEmpty) return true;
       final title = c.displayTitle(currentUserId).toLowerCase();
       final preview = (c.lastMessage?.content ?? '').toLowerCase();
       return title.contains(query) || preview.contains(query);
     }).toList();
-
-    return sortConversationsForSidebar(searched);
   }
 
   void _ensureSelection({required List<ChatConversation> allConversations}) {
@@ -809,7 +804,12 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
           ),
           _EscIntent: CallbackAction<_EscIntent>(
             onInvoke: (_) {
-              if (_showRightPanel) setState(() => _showRightPanel = false);
+              if (_showRightPanel || _showCompactConversationList) {
+                setState(() {
+                  _showRightPanel = false;
+                  _showCompactConversationList = false;
+                });
+              }
               return null;
             },
           ),
@@ -930,25 +930,87 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
 
     return Row(
       children: [
+        if (!widget.isWrapped)
+          DesktopWorkspaceSidebar(
+            user: authUser,
+            activeSection: activeSection,
+            currentThemeMode: themeMode,
+            isDark: isDark,
+            accentColor: Theme.of(context).colorScheme.primary,
+            onOpenChat: () {
+              setState(() {
+                _showAdminPanel = false;
+                _showTicketsPanel = false;
+              });
+              widget.onSectionChanged?.call(DesktopWorkspaceSection.chat);
+            },
+            onRefresh: () =>
+                ref.read(chatOverviewControllerProvider.notifier).refresh(),
+            onOpenFiles: _openFiles,
+            showServersShortcut: showServersShortcut,
+            onOpenServers: _openServers,
+            onOpenProfile: _openProfile,
+            onOpenUpdates: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const UpdateCenterScreen()),
+            ),
+            onToggleTheme: () =>
+                ref.read(themeModeControllerProvider.notifier).cycleThemeMode(),
+            onOpenTickets: () {
+              setState(() {
+                _showTicketsPanel = true;
+                _showAdminPanel = false;
+                _showRightPanel = false;
+                _selectedConversationId = null;
+              });
+              _setActiveConversation(null);
+              widget.onSectionChanged?.call(DesktopWorkspaceSection.tickets);
+            },
+            onLogout: () => ref.read(authControllerProvider.notifier).logout(),
+            onCreateConversation: authUser == null
+                ? null
+                : () => _showCreateDialog(
+                    currentUser: authUser,
+                    overview: overview,
+                  ),
+            onOpenAdmin: () {
+              setState(() {
+                _showAdminPanel = true;
+                _showTicketsPanel = false;
+                _showRightPanel = false;
+                _selectedConversationId = null;
+              });
+              _setActiveConversation(null);
+              widget.onSectionChanged?.call(DesktopWorkspaceSection.admin);
+            },
+          ),
         Expanded(
-          child: Row(
-            children: [
-              // ── Sidebar ────────────────────────────────────────────────────────
-              // authUser?.role == 'admin'
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: sidebarWidth,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compactLayout =
+                  !forcedCompactSidebar && constraints.maxWidth < 800;
+              final listOnly = compactLayout && selectedConversation == null;
+              final listVisible = compactLayout
+                  ? listOnly || _showCompactConversationList
+                  : forcedCompactSidebar ||
+                        selectedConversation == null ||
+                        _showConversationList;
+              final detailsInRow =
+                  !compactLayout &&
+                  constraints.maxWidth >=
+                      (listVisible ? sidebarWidth + 5 : 0) +
+                          _rightPanelWidth +
+                          405;
+              final conversationList = Container(
+                width: compactLayout ? null : sidebarWidth,
                 decoration: BoxDecoration(
                   color: sidebarBg,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.3 : 0.08,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(2, 0),
-                    ),
-                  ],
+                  border: compactLayout
+                      ? null
+                      : BorderDirectional(
+                          end: BorderSide(
+                            color: handleClr.withValues(alpha: 0.35),
+                          ),
+                        ),
                 ),
                 child: ChatSidebar(
                   currentUser: authUser,
@@ -1040,10 +1102,9 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
                   ),
                   onDeleteConversation: _deleteConversation,
                 ),
-              ),
+              );
 
-              // ── Resize handle ──────────────────────────────────────────────────
-              forcedCompactSidebar
+              final resizeHandle = forcedCompactSidebar
                   ? Container(
                       width: 1,
                       color: handleClr.withValues(alpha: 0.35),
@@ -1056,174 +1117,162 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
                                     (delta.delta.dx * horizontalDirection))
                                 .clamp(250, 420);
                       }),
-                    ),
+                    );
 
-              if (_showTicketsPanel)
-                Container(
-                  width: sidebarCollapsed ? 92 : 220,
-                  decoration: BoxDecoration(
-                    color: sidebarBg,
-                    border: Border(
-                      left: BorderSide(
-                        color: handleClr.withValues(alpha: 0.32),
-                      ),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (!sidebarCollapsed)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 18,
-                          ),
-                          child: AppText(
-                            'أقسام التذاكر',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                            ),
+              final ticketsSidebar = _showTicketsPanel
+                  ? Container(
+                      width: sidebarCollapsed ? 92 : 220,
+                      decoration: BoxDecoration(
+                        color: sidebarBg,
+                        border: Border(
+                          left: BorderSide(
+                            color: handleClr.withValues(alpha: 0.32),
                           ),
                         ),
-                      const Divider(height: 1),
-                      for (final tab in TicketTypeTab.values) ...[
-                        _TicketSectionButton(
-                          label: tab.label,
-                          icon: tab.icon,
-                          selected: _activeTicketTab == tab,
-                          collapsed: sidebarCollapsed,
-                          onTap: () {
-                            setState(() {
-                              _activeTicketTab = tab;
-                              _showClosedTicketsPanel = false;
-                            });
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!sidebarCollapsed)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 18,
+                              ),
+                              child: AppText(
+                                'أقسام التذاكر',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          const Divider(height: 1),
+                          for (final tab in TicketTypeTab.values) ...[
+                            _TicketSectionButton(
+                              label: tab.label,
+                              icon: tab.icon,
+                              selected: _activeTicketTab == tab,
+                              collapsed: sidebarCollapsed,
+                              onTap: () {
+                                setState(() {
+                                  _activeTicketTab = tab;
+                                  _showClosedTicketsPanel = false;
+                                });
+                              },
+                            ),
+                            const Divider(height: 1),
+                          ],
+                          _TicketSectionButton(
+                            label: 'التذاكر المغلقة',
+                            icon: Icons.lock_outline_rounded,
+                            selected: _showClosedTicketsPanel,
+                            collapsed: sidebarCollapsed,
+                            onTap: () {
+                              setState(() => _showClosedTicketsPanel = true);
+                            },
+                          ),
+                          const Divider(height: 1),
+                        ],
+                      ),
+                    )
+                  : null;
+
+              final mainArea = ColoredBox(
+                color: mainBg,
+                child: _showAdminPanel
+                      ? ChatAdminPanel(
+                          key: const ValueKey('admin_panel'),
+                          departments: overview.departments,
+                          branches: overview.branches,
+                          manageableConversations:
+                              overview.manageableConversations,
+                          users: overview.users,
+                          roles: overview.roles,
+                          usersState: usersState,
+                          currentUser: authUser!,
+                          initialTabIndex: _adminTabIndex,
+                          onTabChanged: (index) {
+                            _adminTabIndex = index;
+                          },
+                        )
+                      : _showTicketsPanel
+                      ? TicketsScreen(
+                          key: const ValueKey('tickets_panel'),
+                          embedded: true,
+                          closedOnly: _showClosedTicketsPanel,
+                          initialTab: _activeTicketTab,
+                          onTabChanged: (tab) {
+                            setState(() => _activeTicketTab = tab);
+                          },
+                        )
+                      : selectedConversation == null
+                      ? Column(
+                          children: [
+                            const DesktopDueReminderBanner(),
+                            GlobalDesktopMiniAudioPlayerBar(
+                              onTapSession: (session) {
+                                if (session.message.conversationId.isNotEmpty) {
+                                  desktopJumpToMessageNotifier.value = (
+                                    conversationId:
+                                        session.message.conversationId,
+                                    messageId: session.message.id,
+                                  );
+                                }
+                              },
+                            ),
+                            Expanded(
+                              child: listOnly
+                                  ? conversationList
+                                  : const _TelegramEmptyState(),
+                            ),
+                          ],
+                        )
+                      : ChatScreen(
+                          key: ValueKey(
+                            'chat_${selectedConversation.id}_$_targetMessageSignal',
+                          ),
+                          conversation: selectedConversation,
+                          currentUser: authUser,
+                          token: authToken,
+                          initialTargetMessageId: _targetMessageId,
+                          searchSignal: _searchSignal,
+                          rightPanelVisible: _showRightPanel,
+                          onToggleRightPanel: () => setState(() {
+                            _showRightPanel = !_showRightPanel;
+                            if (!detailsInRow && _showRightPanel) {
+                              _showCompactConversationList = false;
+                            }
+                          }),
+                          onCloseConversation: () => _selectConversation(null),
+                          onToggleConversationList: () => setState(() {
+                            if (compactLayout) {
+                              _showCompactConversationList =
+                                  !_showCompactConversationList;
+                              _showRightPanel = false;
+                            } else {
+                              _showConversationList = !_showConversationList;
+                            }
+                          }),
+                          conversationListVisible: listVisible,
+                          onConversationDeleted: () {
+                            if (_selectedConversationId ==
+                                selectedConversation.id) {
+                              _selectConversation(null);
+                            }
                           },
                         ),
-                        const Divider(height: 1),
-                      ],
-                      _TicketSectionButton(
-                        label: 'التذاكر المغلقة',
-                        icon: Icons.lock_outline_rounded,
-                        selected: _showClosedTicketsPanel,
-                        collapsed: sidebarCollapsed,
-                        onTap: () {
-                          setState(() => _showClosedTicketsPanel = true);
-                        },
-                      ),
-                      const Divider(height: 1),
-                    ],
-                  ),
-                ),
+              );
 
-              // ── Main area ──────────────────────────────────────────────────────
-              Expanded(
-                child: ColoredBox(
-                  color: mainBg,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    switchInCurve: Curves.easeOut,
-                    transitionBuilder: (child, animation) {
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0.02, 0),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: _showAdminPanel
-                        ? ChatAdminPanel(
-                            key: const ValueKey('admin_panel'),
-                            departments: overview.departments,
-                            branches: overview.branches,
-                            manageableConversations:
-                                overview.manageableConversations,
-                            users: overview.users,
-                            roles: overview.roles,
-                            usersState: usersState,
-                            currentUser: authUser!,
-                            initialTabIndex: _adminTabIndex,
-                            onTabChanged: (index) {
-                              _adminTabIndex = index;
-                            },
-                          )
-                        : _showTicketsPanel
-                        ? TicketsScreen(
-                            key: const ValueKey('tickets_panel'),
-                            embedded: true,
-                            closedOnly: _showClosedTicketsPanel,
-                            initialTab: _activeTicketTab,
-                            onTabChanged: (tab) {
-                              setState(() => _activeTicketTab = tab);
-                            },
-                          )
-                        : selectedConversation == null
-                        ? Column(
-                            children: [
-                              const DesktopDueReminderBanner(),
-                              GlobalDesktopMiniAudioPlayerBar(
-                                onTapSession: (session) {
-                                  if (session.message.conversationId
-                                      .isNotEmpty) {
-                                    desktopJumpToMessageNotifier.value = (
-                                      conversationId:
-                                          session.message.conversationId,
-                                      messageId: session.message.id,
-                                    );
-                                  }
-                                },
-                              ),
-                              const Expanded(child: _TelegramEmptyState()),
-                            ],
-                          )
-                        : ChatScreen(
-                            key: ValueKey(
-                              'chat_${selectedConversation.id}_$_targetMessageSignal',
-                            ),
-                            conversation: selectedConversation,
-                            currentUser: authUser,
-                            token: authToken,
-                            initialTargetMessageId: _targetMessageId,
-                            searchSignal: _searchSignal,
-                            rightPanelVisible: _showRightPanel,
-                            onToggleRightPanel: () => setState(
-                              () => _showRightPanel = !_showRightPanel,
-                            ),
-                            onCloseConversation: () =>
-                                _selectConversation(null),
-                            onConversationDeleted: () {
-                              if (_selectedConversationId ==
-                                  selectedConversation.id) {
-                                _selectConversation(null);
-                              }
-                            },
-                          ),
-                  ),
-                ),
-              ),
-
-              // ── Right panel ────────────────────────────────────────────────────
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) => SizeTransition(
-                  axis: Axis.horizontal,
-                  sizeFactor: animation,
-                  axisAlignment: -1,
-                  child: child,
-                ),
-                child:
-                    !_showAdminPanel &&
-                        !_showTicketsPanel &&
-                        _showRightPanel &&
-                        selectedConversation != null
-                    ? Row(
-                        key: ValueKey('right_${selectedConversation.id}'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+              final detailsPanel =
+                  !forcedCompactSidebar &&
+                      _showRightPanel &&
+                      selectedConversation != null
+                  ? Row(
+                      key: ValueKey('right_${selectedConversation.id}'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (detailsInRow)
                           _ResizeHandle(
                             color: handleClr,
                             onDrag: (delta) => setState(() {
@@ -1234,108 +1283,80 @@ class _ChatDashboardScreenState extends ConsumerState<ChatDashboardScreen> {
                                       .clamp(280, 480);
                             }),
                           ),
-                          Container(
-                            width: _rightPanelWidth,
-                            decoration: BoxDecoration(
-                              color: sidebarBg,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: isDark ? 0.3 : 0.08,
-                                  ),
-                                  blurRadius: 8,
-                                  offset: const Offset(-2, 0),
+                        Container(
+                          width: detailsInRow
+                              ? _rightPanelWidth
+                              : constraints.maxWidth,
+                          decoration: BoxDecoration(
+                            color: sidebarBg,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? 0.3 : 0.08,
                                 ),
-                              ],
-                            ),
-                            child: RightPanel(
-                              conversation: selectedConversation,
-                              currentUser: authUser,
-                              onClose: () =>
-                                  setState(() => _showRightPanel = false),
-                              onTogglePinned: () =>
-                                  _updateConversationPreferences(
-                                    selectedConversation,
-                                    isPinned: !selectedConversation.isPinned,
-                                  ),
-                              onToggleMuted: () =>
-                                  _updateConversationPreferences(
-                                    selectedConversation,
-                                    isMuted:
-                                        !selectedConversation.isCurrentlyMuted,
-                                  ),
-                              onToggleArchived: () =>
-                                  _updateConversationPreferences(
-                                    selectedConversation,
-                                    isArchived:
-                                        !selectedConversation.isArchived,
-                                  ),
-                              onDeleteConversation: () =>
-                                  _deleteConversation(selectedConversation),
-                              onOpenGroupManagement: () =>
-                                  _openGroupManagement(selectedConversation),
-                            ),
+                                blurRadius: 8,
+                                offset: const Offset(-2, 0),
+                              ),
+                            ],
                           ),
-                        ],
-                      )
-                    : const SizedBox.shrink(key: ValueKey('right_closed')),
-              ),
-            ],
+                          child: RightPanel(
+                            conversation: selectedConversation,
+                            currentUser: authUser,
+                            onClose: () =>
+                                setState(() => _showRightPanel = false),
+                            onTogglePinned: () =>
+                                _updateConversationPreferences(
+                                  selectedConversation,
+                                  isPinned: !selectedConversation.isPinned,
+                                ),
+                            onToggleMuted: () => _updateConversationPreferences(
+                              selectedConversation,
+                              isMuted: !selectedConversation.isCurrentlyMuted,
+                            ),
+                            onToggleArchived: () =>
+                                _updateConversationPreferences(
+                                  selectedConversation,
+                                  isArchived: !selectedConversation.isArchived,
+                                ),
+                            onDeleteConversation: () =>
+                                _deleteConversation(selectedConversation),
+                            onOpenGroupManagement: () =>
+                                _openGroupManagement(selectedConversation),
+                          ),
+                        ),
+                      ],
+                    )
+                  : null;
+
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Row(
+                    children: [
+                      if (!compactLayout && listVisible) ...[
+                        conversationList,
+                        resizeHandle,
+                      ],
+                      if (ticketsSidebar != null) ticketsSidebar,
+                      Expanded(child: mainArea),
+                      if (detailsInRow && detailsPanel != null) detailsPanel,
+                    ],
+                  ),
+                  if (compactLayout && !listOnly && listVisible)
+                    Positioned.fill(
+                      top: ChatScreen.headerHeight,
+                      child: conversationList,
+                    ),
+                  if (!detailsInRow && detailsPanel != null)
+                    Positioned.fill(
+                      top: ChatScreen.headerHeight,
+                      child: detailsPanel,
+                    ),
+                ],
+              );
+            },
           ),
         ),
-        if (!widget.isWrapped)
-          DesktopWorkspaceSidebar(
-            user: authUser,
-            activeSection: activeSection,
-            currentThemeMode: themeMode,
-            isDark: isDark,
-            accentColor: Theme.of(context).colorScheme.primary,
-            onOpenChat: () {
-              setState(() {
-                _showAdminPanel = false;
-                _showTicketsPanel = false;
-              });
-              widget.onSectionChanged?.call(DesktopWorkspaceSection.chat);
-            },
-            onRefresh: () =>
-                ref.read(chatOverviewControllerProvider.notifier).refresh(),
-            onOpenFiles: _openFiles,
-            showServersShortcut: showServersShortcut,
-            onOpenServers: _openServers,
-            onOpenProfile: _openProfile,
-            onOpenUpdates: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const UpdateCenterScreen()),
-            ),
-            onToggleTheme: () =>
-                ref.read(themeModeControllerProvider.notifier).cycleThemeMode(),
-            onOpenTickets: () {
-              setState(() {
-                _showTicketsPanel = true;
-                _showAdminPanel = false;
-                _showRightPanel = false;
-                _selectedConversationId = null;
-              });
-              _setActiveConversation(null);
-              widget.onSectionChanged?.call(DesktopWorkspaceSection.tickets);
-            },
-            onLogout: () => ref.read(authControllerProvider.notifier).logout(),
-            onCreateConversation: authUser == null
-                ? null
-                : () => _showCreateDialog(
-                    currentUser: authUser,
-                    overview: overview,
-                  ),
-            onOpenAdmin: () {
-              setState(() {
-                _showAdminPanel = true;
-                _showTicketsPanel = false;
-                _showRightPanel = false;
-                _selectedConversationId = null;
-              });
-              _setActiveConversation(null);
-              widget.onSectionChanged?.call(DesktopWorkspaceSection.admin);
-            },
-          ),
       ],
     );
   }

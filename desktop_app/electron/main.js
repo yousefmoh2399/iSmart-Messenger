@@ -1068,11 +1068,30 @@ function sendTrayAction(action) {
   }
 }
 
+const trayLabels = {
+  ar: {
+    open: "فتح التطبيق",
+    startup: "التشغيل مع ويندوز",
+    signOut: "تسجيل الخروج",
+    exit: "إنهاء التطبيق",
+    hidden: "التطبيق ما زال يعمل. اضغط بزر الفأرة الأيمن على أيقونته لفتحه أو إنهائه.",
+  },
+  en: {
+    open: "Open",
+    startup: "Start with Windows",
+    signOut: "Sign out",
+    exit: "Exit",
+    hidden: "Still running. Right-click the tray icon for Open or Exit.",
+  },
+};
+let trayLanguage = "ar";
+
 function createTray() {
+  const labels = trayLabels[trayLanguage];
   const menu = Menu.buildFromTemplate([
-    { label: "Open", click: showMainWindow },
+    { label: labels.open, click: showMainWindow },
     {
-      label: "Start with Windows",
+      label: labels.startup,
       type: "checkbox",
       checked: startupEnabled,
       click: (item) => {
@@ -1082,10 +1101,10 @@ function createTray() {
       },
     },
     { type: "separator" },
-    { label: "Sign out", click: () => sendTrayAction("signout") },
+    { label: labels.signOut, click: () => sendTrayAction("signout") },
     { type: "separator" },
     {
-      label: "Exit",
+      label: labels.exit,
       click: () => {
         isQuitting = true;
         app.quit();
@@ -1178,7 +1197,7 @@ function createWindow(startUrl) {
         hasShownTrayHint = true;
         tray.displayBalloon({
           title: APP_NAME,
-          content: "Still running. Right-click the tray icon for Open or Exit.",
+          content: trayLabels[trayLanguage].hidden,
         });
       }
     }
@@ -3405,6 +3424,34 @@ ipcMain.handle("window:get-state", async () => ({
   isForeground: mainWindow ? mainWindow.isFocused() : false,
   systemAvailable: desktopAvailability?.isAvailable() ?? true,
 }));
+
+function isMainWindowFrame(event) {
+  return mainWindow && !mainWindow.isDestroyed() &&
+    event.sender === mainWindow.webContents &&
+    event.senderFrame === mainWindow.webContents.mainFrame;
+}
+
+ipcMain.handle("window:set-language", (event, language) => {
+  if (!isMainWindowFrame(event) || (language !== "ar" && language !== "en")) {
+    return;
+  }
+  if (trayLanguage === language) return;
+  trayLanguage = language;
+  if (tray) createTray();
+});
+
+ipcMain.handle("window:set-compact-allowed", (event, allowed) => {
+  if (!isMainWindowFrame(event) || typeof allowed !== "boolean") {
+    return;
+  }
+  const minWidth = allowed ? 480 : 980;
+  const [, minHeight] = mainWindow.getMinimumSize();
+  mainWindow.setMinimumSize(minWidth, minHeight);
+  if (!allowed && !mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
+    const [width, height] = mainWindow.getSize();
+    if (width < minWidth) mainWindow.setSize(minWidth, height);
+  }
+});
 
 ipcMain.handle("window:set-theme", async (_event, payload = {}) => {
   const mode =

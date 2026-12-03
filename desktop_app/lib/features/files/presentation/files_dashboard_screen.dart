@@ -4997,7 +4997,7 @@ class _DownloadProgressBanner extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppText(
-              'جاري تنزيل ${fileName ?? 'الملف'}',
+              'جاري تنزيل ${fileName ?? AppStrings.current('الملف')}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
@@ -5061,7 +5061,7 @@ class _OutgoingTransferBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        'إرسال ${fileName ?? 'الملف'} إلى $targetLabel',
+                        'إرسال ${fileName ?? AppStrings.current('الملف')} إلى $targetLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(

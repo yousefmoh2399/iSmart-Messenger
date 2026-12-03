@@ -55,6 +55,8 @@ import 'scheduled_messages_list.dart';
 import 'chat_remote_search_dialog.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
+  static const double headerHeight = 56;
+
   const ChatScreen({
     required this.conversation,
     required this.currentUser,
@@ -63,6 +65,8 @@ class ChatScreen extends ConsumerStatefulWidget {
     required this.rightPanelVisible,
     required this.onToggleRightPanel,
     required this.onCloseConversation,
+    required this.onToggleConversationList,
+    required this.conversationListVisible,
     required this.onConversationDeleted,
     this.initialTargetMessageId,
     super.key,
@@ -75,6 +79,8 @@ class ChatScreen extends ConsumerStatefulWidget {
   final bool rightPanelVisible;
   final VoidCallback onToggleRightPanel;
   final VoidCallback onCloseConversation;
+  final VoidCallback onToggleConversationList;
+  final bool conversationListVisible;
   final VoidCallback onConversationDeleted;
   final String? initialTargetMessageId;
 
@@ -88,6 +94,8 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   static const _draftStore = ChatDraftStore();
   bool _restoringDraft = false;
+  (String, String)? _lastDraftValue;
+  static final _mentionAtCursor = RegExp(r'@(\S*)$');
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -337,9 +345,13 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final targetConversationId = _conversationId;
     final draft = await _draftStore.load(targetConversationId);
     // After the async gap, verify widget is still mounted and still showing the same conversation
-    if (!mounted || draft == null || draft.isEmpty) return;
+    if (!mounted || draft == null || draft.isEmpty ||
+        _messageController.text.isNotEmpty) {
+      return;
+    }
     if (_conversationId != targetConversationId) return;
     _restoringDraft = true;
+    _lastDraftValue = (targetConversationId, draft);
     _messageController.value = TextEditingValue(
       text: draft,
       selection: TextSelection.collapsed(offset: draft.length),
@@ -349,7 +361,10 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _onMessageDraftChanged() {
     if (_restoringDraft) return;
-    unawaited(_draftStore.save(_conversationId, _messageController.text));
+    final draft = (_conversationId, _messageController.text);
+    if (_lastDraftValue == draft) return;
+    _lastDraftValue = draft;
+    unawaited(_draftStore.save(draft.$1, draft.$2));
   }
 
   void _onMessageTextChanged() {
@@ -375,7 +390,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final selection = _messageController.selection;
     if (selection.baseOffset >= 0 && selection.baseOffset <= text.length) {
       final textBeforeCursor = text.substring(0, selection.baseOffset);
-      final match = RegExp(r'@(\S*)$').firstMatch(textBeforeCursor);
+      final match = _mentionAtCursor.firstMatch(textBeforeCursor);
       if (match != null) {
         final query = match.group(1)!;
         _updateMentionQuery(query);
@@ -388,6 +403,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _updateMentionQuery(String query) {
+    if (query == _mentionQuery) return;
     final allMembers = widget.conversation.members;
     final filtered = allMembers.where((m) {
       return ChatSearchUtils.matchesUser(
@@ -408,7 +424,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final textBeforeCursor = text.substring(0, selection.baseOffset);
     final textAfterCursor = text.substring(selection.baseOffset);
 
-    final match = RegExp(r'@(\S*)$').firstMatch(textBeforeCursor);
+    final match = _mentionAtCursor.firstMatch(textBeforeCursor);
     if (match != null) {
       final replaceStart = textBeforeCursor.lastIndexOf('@');
       final newTextBefore =
@@ -1091,7 +1107,9 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     }..removeWhere((id) => id == null || id.isEmpty);
     return messages.where((message) {
       if (message.isDeleted || message.id.startsWith('temp_') ||
-          !message.hasAttachment || !message.attachmentDownloadAllowed) return false;
+          !message.hasAttachment || !message.attachmentDownloadAllowed) {
+        return false;
+      }
       return _selectedMessageIds.contains(message.id) || (message.isImageMessage &&
           albumIds.contains(message.metadata?['mediaGroupId']?.toString()));
     }).toList();
@@ -1343,16 +1361,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _scheduleStopTyping() {
-    final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
-    final conversation =
-        overview?.conversations
-            .where((c) => c.id == _conversationId)
-            .firstOrNull ??
-        widget.conversation;
-    if (_isReadOnlyConversation(conversation)) return;
-    final notifier = ref.read(
-      conversationMessagesControllerProvider(_conversationId).notifier,
-    );
     final hasText = _messageController.text.trim().isNotEmpty;
     if (!hasText) {
       _stopTypingNow();
@@ -1360,7 +1368,9 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     }
     if (!_isTyping) {
       _isTyping = true;
-      notifier.sendTyping();
+      ref
+          .read(conversationMessagesControllerProvider(_conversationId).notifier)
+          .sendTyping();
     }
     _stopTypingTimer?.cancel();
     _stopTypingTimer = Timer(const Duration(seconds: 2), _stopTypingNow);
@@ -1492,7 +1502,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(local.year, local.month, local.day);
     final diff = today.difference(target).inDays;
-    final timeStr = DateFormat('hh:mm a', 'ar').format(local);
+    final timeStr = appDateFormat('hh:mm a').format(local);
 
     if (diff == 0) {
       return 'اليوم في $timeStr';
@@ -1651,7 +1661,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: AppText(
-                        DateFormat('hh:mm a', 'ar').format(message.createdAt.toLocal()),
+                        appDateFormat('hh:mm a').format(message.createdAt.toLocal()),
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white38 : Colors.black38,
@@ -1925,7 +1935,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     leading: const Icon(Icons.timer_outlined, size: 20, color: Color(0xFF007AFF)),
                     title: const AppText('بعد 30 دقيقة', style: TextStyle(fontSize: 13.5)),
                     trailing: AppText(
-                      DateFormat('hh:mm a', 'ar').format(now.add(const Duration(minutes: 30))),
+                      appDateFormat('hh:mm a').format(now.add(const Duration(minutes: 30))),
                       style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
                     ),
                     onTap: () {
@@ -1940,7 +1950,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
                     leading: const Icon(Icons.timer_outlined, size: 20, color: Color(0xFF007AFF)),
                     title: const AppText('بعد ساعة واحدة', style: TextStyle(fontSize: 13.5)),
                     trailing: AppText(
-                      DateFormat('hh:mm a', 'ar').format(now.add(const Duration(hours: 1))),
+                      appDateFormat('hh:mm a').format(now.add(const Duration(hours: 1))),
                       style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
                     ),
                     onTap: () {
@@ -3650,7 +3660,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: AppText(
-                  'تم تنزيل ${message.fileName ?? 'المرفق'} من المتصفح.',
+                  'تم تنزيل ${message.fileName ?? AppStrings.current('المرفق')} من المتصفح.',
                 ),
               ),
             );
@@ -4855,6 +4865,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 statusColor: _statusColor(liveConversation),
                 onToggleInfoPanel: widget.onToggleRightPanel,
                 onCloseConversation: widget.onCloseConversation,
+                onToggleConversationList: widget.onToggleConversationList,
+                conversationListVisible: widget.conversationListVisible,
                 rightPanelVisible: widget.rightPanelVisible,
                 onOpenSearch: _openSearch,
                 onShowScheduled: _showScheduledMessages,
@@ -5754,7 +5766,9 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                   isEditing: _editingMessage != null,
                   isUploading: false,
                   enterSendsMessage: enterSendsMessage,
-                  onChanged: (_) => _scheduleStopTyping(),
+                  onChanged: (_) {
+                    if (!isReadOnly) _scheduleStopTyping();
+                  },
                   onSend: _sendText,
                   onSendOptions: _showSendOptions,
                   onAttachFile: () => _sendFile(),
@@ -5835,6 +5849,8 @@ class _ChatHeader extends StatelessWidget {
     required this.statusColor,
     required this.onToggleInfoPanel,
     required this.onCloseConversation,
+    required this.onToggleConversationList,
+    required this.conversationListVisible,
     required this.rightPanelVisible,
     required this.onOpenSearch,
     required this.onOpenRemoteSearch,
@@ -5859,6 +5875,8 @@ class _ChatHeader extends StatelessWidget {
   final Color statusColor;
   final VoidCallback onToggleInfoPanel;
   final VoidCallback onCloseConversation;
+  final VoidCallback onToggleConversationList;
+  final bool conversationListVisible;
   final bool rightPanelVisible;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenRemoteSearch;
@@ -5897,170 +5915,215 @@ class _ChatHeader extends StatelessWidget {
     final titleColor = isDark ? Colors.white : const Color(0xFF1C2B3A);
     final iconColor = isDark ? Colors.white60 : const Color(0xFF708499);
 
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: headerBg,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+    final extraActions = <_TgHeaderIcon>[
+      if (!selectionMode && conversation.type == 'direct')
+        _TgHeaderIcon(
+          icon: isResolvingRemotePeer
+              ? Icons.sync_rounded
+              : Icons.computer_rounded,
+          tooltip: hasRemotePeerDevice
+              ? AppStrings.current('فتح Remote Desktop (${remotePeerDevice?.localIp ?? ''})')
+              : AppStrings.current('فتح Remote Desktop (انقر للبحث عن IP)'),
+          color: hasRemotePeerDevice
+              ? iconColor
+              : iconColor.withValues(alpha: 0.65),
+          onPressed: onOpenRemoteDesktop,
+        ),
+      if (!selectionMode && conversation.type == 'direct')
+        _TgHeaderIcon(
+          icon: Icons.terminal_rounded,
+          tooltip: hasRemotePeerDevice
+              ? AppStrings.current('فحص الاتصال عبر Terminal (${remotePeerDevice?.localIp ?? ''})')
+              : AppStrings.current('فحص الاتصال (انقر للبحث عن IP)'),
+          color: hasRemotePeerDevice
+              ? iconColor
+              : iconColor.withValues(alpha: 0.65),
+          onPressed: onProbePeerConnection,
+        ),
+      if (!selectionMode)
+        _TgHeaderIcon(
+          tooltip: AppStrings.current('مظهر المحادثات'),
+          icon: Icons.palette_outlined,
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ChatAppearanceScreen()),
+            );
+          },
+          color: iconColor,
+        ),
+      if (!selectionMode)
+        _TgHeaderIcon(
+          icon: Icons.schedule_rounded,
+          tooltip: AppStrings.current('الرسائل المجدولة'),
+          color: iconColor,
+          onPressed: onShowScheduled,
+        ),
+      if (!selectionMode)
+        _TgHeaderIcon(
+          icon: Icons.perm_media_outlined,
+          tooltip: AppStrings.current('فتح المعرض'),
+          color: iconColor,
+          onPressed: onOpenGallery,
+        ),
+      if (!selectionMode)
+        _TgHeaderIcon(
+          icon: Icons.travel_explore_rounded,
+          tooltip: AppStrings.current('بحث في كل الرسائل'),
+          color: iconColor,
+          onPressed: onOpenRemoteSearch,
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useActionMenu = constraints.maxWidth < 560;
+        return Container(
+          height: ChatScreen.headerHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: headerBg,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // ── Avatar ────────────────────────────────────────────────────────
-          SafeNetworkAvatar(
-            radius: 19,
-            backgroundColor: conversationTypeAccent(
-              conversation.type,
-            ).withValues(alpha: 0.18),
-            imageUrl: (conversation.type == 'direct' ? peer?.avatarUrl : conversation.avatarUrl) ?? conversation.avatarUrl ?? peer?.avatarUrl,
-            fallbackIcon: conversationTypeIcon(conversation.type),
-            fallbackIconSize: 18,
-            fallbackIconColor: conversationTypeAccent(conversation.type),
-          ),
-          const SizedBox(width: 10),
+          child: Row(
+            children: [
+              _TgHeaderIcon(
+                icon: conversationListVisible
+                    ? Icons.menu_open_rounded
+                    : Icons.menu_rounded,
+                tooltip: conversationListVisible
+                    ? AppStrings.current('إخفاء قائمة المحادثات')
+                    : AppStrings.current('إظهار قائمة المحادثات'),
+                color: iconColor,
+                onPressed: onToggleConversationList,
+              ),
+              // ── Avatar ────────────────────────────────────────────────────────
+              SafeNetworkAvatar(
+                radius: 19,
+                backgroundColor: conversationTypeAccent(
+                  conversation.type,
+                ).withValues(alpha: 0.18),
+                imageUrl:
+                    (conversation.type == 'direct'
+                        ? peer?.avatarUrl
+                        : conversation.avatarUrl) ??
+                    conversation.avatarUrl ??
+                    peer?.avatarUrl,
+                fallbackIcon: conversationTypeIcon(conversation.type),
+                fallbackIconSize: 18,
+                fallbackIconColor: conversationTypeAccent(conversation.type),
+              ),
+              const SizedBox(width: 10),
 
-          // ── Title + status ────────────────────────────────────────────────
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: onToggleInfoPanel,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Tooltip(
-                      message: headerTooltip,
-                      waitDuration: const Duration(milliseconds: 250),
-                      child: AppText(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: titleColor,
+              // ── Title + status ────────────────────────────────────────────────
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onToggleInfoPanel,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Tooltip(
+                          message: headerTooltip,
+                          waitDuration: const Duration(milliseconds: 250),
+                          child: AppText(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: titleColor,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 1),
+                        AppText(
+                          (peer?.jobTitle.trim().isNotEmpty == true)
+                              ? '${peer!.jobTitle.trim()} • $statusText'
+                              : statusText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: statusColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 1),
-                    AppText(
-                      (peer?.jobTitle.trim().isNotEmpty == true)
-                          ? '${peer!.jobTitle.trim()} • $statusText'
-                          : statusText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: statusColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
 
-          // ── Action icons ──────────────────────────────────────────────────
-          if (!selectionMode && conversation.type == 'direct')
-            _TgHeaderIcon(
-              icon: isResolvingRemotePeer
-                  ? Icons.sync_rounded
-                  : Icons.computer_rounded,
-              tooltip: hasRemotePeerDevice
-                  ? 'فتح Remote Desktop (${remotePeerDevice?.localIp ?? ''})'
-                  : AppStrings.current('فتح Remote Desktop (انقر للبحث عن IP)'),
-              color: hasRemotePeerDevice
-                  ? iconColor
-                  : iconColor.withValues(alpha: 0.65),
-              onPressed: onOpenRemoteDesktop,
-            ),
-          if (!selectionMode && conversation.type == 'direct')
-            _TgHeaderIcon(
-              icon: Icons.terminal_rounded,
-              tooltip: hasRemotePeerDevice
-                  ? 'فحص الاتصال عبر Terminal (${remotePeerDevice?.localIp ?? ''})'
-                  : AppStrings.current('فحص الاتصال (انقر للبحث عن IP)'),
-              color: hasRemotePeerDevice
-                  ? iconColor
-                  : iconColor.withValues(alpha: 0.65),
-              onPressed: onProbePeerConnection,
-            ),
-          if (!selectionMode)
-            _TgHeaderIcon(
-              tooltip: AppStrings.current('مظهر المحادثات'),
-              icon: Icons.palette_outlined,
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ChatAppearanceScreen(),
-                  ),
-                );
-              },
-              color: iconColor,
-            ),
-          if (!selectionMode)
-            _TgHeaderIcon(
-              icon: Icons.schedule_rounded,
-              tooltip: AppStrings.current('الرسائل المجدولة'),
-              color: iconColor,
-              onPressed: onShowScheduled,
-            ),
-          if (selectionMode && onDownloadSelected != null)
-            _TgHeaderIcon(icon: Icons.download_rounded, tooltip: AppStrings.current('تنزيل الملفات المحددة'),
-              color: appearance.accent, onPressed: onDownloadSelected!),
-          _TgHeaderIcon(
-            icon: selectionMode
-                ? Icons.forward_to_inbox_rounded
-                : Icons.search_rounded,
-            tooltip: selectionMode ? AppStrings.current('إعادة توجيه المحدد') : AppStrings.current('بحث في المحادثة'),
-            color: selectionMode ? appearance.accent : iconColor,
-            onPressed: selectionMode ? onForwardSelected : onOpenSearch,
+              if (useActionMenu && extraActions.isNotEmpty)
+                PopupMenuButton<_TgHeaderIcon>(
+                  tooltip: AppStrings.current('المزيد'),
+                  padding: EdgeInsets.zero,
+                  onSelected: (action) => action.onPressed?.call(),
+                  itemBuilder: (context) => [
+                    for (final action in extraActions)
+                      PopupMenuItem(
+                        value: action,
+                        child: ListTile(
+                          leading: Icon(action.icon),
+                          title: Text(action.tooltip ?? ''),
+                        ),
+                      ),
+                  ],
+                )
+              else
+                ...extraActions,
+              if (selectionMode && onDownloadSelected != null)
+                _TgHeaderIcon(
+                  icon: Icons.download_rounded,
+                  tooltip: AppStrings.current('تنزيل الملفات المحددة'),
+                  color: appearance.accent,
+                  onPressed: onDownloadSelected!,
+                ),
+              _TgHeaderIcon(
+                icon: selectionMode
+                    ? Icons.forward_to_inbox_rounded
+                    : Icons.search_rounded,
+                tooltip: selectionMode
+                    ? AppStrings.current('إعادة توجيه المحدد')
+                    : AppStrings.current('بحث في المحادثة'),
+                color: selectionMode ? appearance.accent : iconColor,
+                onPressed: selectionMode ? onForwardSelected : onOpenSearch,
+              ),
+              _TgHeaderIcon(
+                icon: selectionMode
+                    ? Icons.close_rounded
+                    : (rightPanelVisible
+                          ? Icons.info_rounded
+                          : Icons.info_outline_rounded),
+                tooltip: selectionMode
+                    ? AppStrings.current('إلغاء التحديد')
+                    : (rightPanelVisible
+                          ? AppStrings.current('إخفاء المعلومات')
+                          : AppStrings.current('عرض المعلومات')),
+                color: selectionMode
+                    ? const Color(0xFFE53935)
+                    : (rightPanelVisible ? appearance.accent : iconColor),
+                onPressed: selectionMode ? onClearSelection : onToggleInfoPanel,
+              ),
+              _TgHeaderIcon(
+                icon: Icons.close_rounded,
+                tooltip: AppStrings.current('إغلاق المحادثة'),
+                color: iconColor,
+                onPressed: onCloseConversation,
+              ),
+            ],
           ),
-          if (!selectionMode)
-            _TgHeaderIcon(
-              icon: Icons.perm_media_outlined,
-              tooltip: AppStrings.current('فتح المعرض'),
-              color: iconColor,
-              onPressed: onOpenGallery,
-            ),
-          if (!selectionMode)
-            _TgHeaderIcon(
-              icon: Icons.travel_explore_rounded,
-              tooltip: AppStrings.current('بحث في كل الرسائل'),
-              color: iconColor,
-              onPressed: onOpenRemoteSearch,
-            ),
-          _TgHeaderIcon(
-            icon: selectionMode
-                ? Icons.close_rounded
-                : (rightPanelVisible
-                      ? Icons.info_rounded
-                      : Icons.info_outline_rounded),
-            tooltip: selectionMode
-                ? AppStrings.current('إلغاء التحديد')
-                : (rightPanelVisible ? AppStrings.current('إخفاء المعلومات') : AppStrings.current('عرض المعلومات')),
-            color: selectionMode
-                ? const Color(0xFFE53935)
-                : (rightPanelVisible ? appearance.accent : iconColor),
-            onPressed: selectionMode ? onClearSelection : onToggleInfoPanel,
-          ),
-          _TgHeaderIcon(
-            icon: Icons.close_rounded,
-            tooltip: AppStrings.current('إغلاق المحادثة'),
-            color: iconColor,
-            onPressed: onCloseConversation,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -6080,16 +6143,13 @@ class _TgHeaderIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip ?? '',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, size: 20, color: color),
-        ),
-      ),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.all(8),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      icon: Icon(icon, size: 20, color: color),
     );
   }
 }

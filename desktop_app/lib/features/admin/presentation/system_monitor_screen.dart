@@ -42,6 +42,12 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
     HapticFeedback.selectionClick();
     Navigator.of(context).push(
       PageRouteBuilder(
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        reverseTransitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
         pageBuilder: (context, anim, secAnim) => LiveOperationsTopologyScreen(
           notifier: notifier,
           isDark: isDark,
@@ -577,7 +583,7 @@ class _SystemMonitorScreenState extends ConsumerState<SystemMonitorScreen> {
               avatar: Icon(tabs[i].$2, size: 18),
               selected: i == _currentTab,
               onSelected: (selected) {
-                if (!selected) return;
+                if (!selected || _currentTab == i) return;
                 setState(() => _currentTab = i);
                 notifier.refreshSection(i);
               },
