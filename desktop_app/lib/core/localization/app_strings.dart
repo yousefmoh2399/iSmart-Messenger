@@ -9,6 +9,8 @@ class AppStrings {
   AppStrings._();
 
   static String currentLanguageCode = 'ar';
+  static const _translationCacheLimit = 4096;
+  static final _translationCache = <String, String>{};
 
   static const _english = <String, String>{
     'إعدادات الخادم': 'Server settings',
@@ -231,6 +233,18 @@ class AppStrings {
   }
 
   static String _translated(String arabic) {
+    final cached = _translationCache[arabic];
+    if (cached != null) return cached;
+
+    final translated = _translateUncached(arabic);
+    if (_translationCache.length >= _translationCacheLimit) {
+      _translationCache.remove(_translationCache.keys.first);
+    }
+    _translationCache[arabic] = translated;
+    return translated;
+  }
+
+  static String _translateUncached(String arabic) {
     final serverPort = RegExp(r'^فتح باستخدام المنفذ (\d+)(?: \((\d+)ms\))?$')
         .firstMatch(arabic);
     if (serverPort != null) {

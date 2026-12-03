@@ -374,4 +374,12 @@ const List<(String, String)> generatedEnglishTemplates = [
   ("الأعمدة والحسابات ({{0}})", "Columns and Calculations ({{0}})"),
   ("تبويب {{0}}", "{{0}} tab"),
   ("تصدير تقرير {{0}}", "Export report {{0}}"),
+  ("متوسط زمن طلبات السيرفر {{0}} ms", "Average server request latency: {{0}} ms"),
+  ("سجل المشاكل والأخطاء ({{0}})", "Issue and error log ({{0}})"),
+  ("توليد {{0}} حساب الآن", "Generate {{0}} accounts now"),
+  ("آخر تحديث: {{0}}", "Last updated: {{0}}"),
+  ("المدير: {{0}}", "Manager: {{0}}"),
+  ("تحديد الكل ({{0}})", "Select all ({{0}})"),
+  ("المرسلون ({{0}}) ومشرفو البث ({{1}})", "Senders ({{0}}) and broadcast moderators ({{1}})"),
+  ("الأعضاء ({{0}}) والمشرفون ({{1}})", "Members ({{0}}) and moderators ({{1}})"),
 ];
