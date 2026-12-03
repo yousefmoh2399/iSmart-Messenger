@@ -2189,7 +2189,7 @@ class _TransferPolicyEditorState extends State<_TransferPolicyEditor> {
           controller: _extensionsController,
           decoration:  InputDecoration(
             labelText: AppStrings.current('أنواع الملفات المسموحة'),
-            helperText: 'اتركها فارغة للسماح بكل الأنواع. مثال: pdf, png, zip',
+            helperText: AppStrings.current('اتركها فارغة للسماح بكل الأنواع. مثال: pdf, png, zip'),
           ),
         ),
         const SizedBox(height: 12),
@@ -2197,7 +2197,7 @@ class _TransferPolicyEditorState extends State<_TransferPolicyEditor> {
           controller: _branchesController,
           decoration:  InputDecoration(
             labelText: AppStrings.current('الفروع المسموح لها بالتبادل'),
-            helperText: 'اتركها فارغة للسماح لكل الفروع. مثال: MAIN, CAIRO',
+            helperText: AppStrings.current('اتركها فارغة للسماح لكل الفروع. مثال: MAIN, CAIRO'),
           ),
         ),
         const SizedBox(height: 18),

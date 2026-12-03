@@ -1397,7 +1397,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
             decoration:  InputDecoration(
               labelText: AppStrings.current('صيغة العنوان الرئيسي للتقرير'),
               hintText: AppStrings.current('استهلاك {entity} للورق عن شهر {month} {year}'),
-              helperText: 'يمكنك استخدام المتغيرات: {month} للشهر، {year} للسنة، {entity} لاسم الفرع أو الفروع',
+              helperText: AppStrings.current('يمكنك استخدام المتغيرات: {month} للشهر، {year} للسنة، {entity} لاسم الفرع أو الفروع'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.format_size_rounded),
             ),
@@ -1421,7 +1421,7 @@ class _ReportTemplatesScreenState extends ConsumerState<ReportTemplatesScreen> {
             decoration:  InputDecoration(
               labelText: AppStrings.current('نص تنبيه أو ملاحظة ثابتة أسفل العنوان (Secondary Disclaimer)'),
               hintText: AppStrings.current('مثال: ملاحظة: هذا التقرير سري وخاص بالمنظومة الداخلية وتعتمد بياناته لأغراض الجرد والمراجعة فقط'),
-              helperText: 'يظهر هذا النص كشريط تنبيهي أنيق أعلى الجدول مباشرة في ملفات PDF والإكسل',
+              helperText: AppStrings.current('يظهر هذا النص كشريط تنبيهي أنيق أعلى الجدول مباشرة في ملفات PDF والإكسل'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.announcement_outlined),
             ),

@@ -6217,7 +6217,7 @@ class _MonthlyConsumptionDialogContentState
                             labelText: AppStrings.current('ورقة / عميل'),
                             hintText: '16',
                             prefixIcon: const Icon(Icons.description_outlined, size: 18),
-                            suffixText: 'ورقة',
+                            suffixText: AppStrings.current('ورقة'),
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -6731,7 +6731,7 @@ class _MonthlyConsumptionDialogContentState
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            suffixText: 'عميل',
+                            suffixText: AppStrings.current('عميل'),
                             suffixStyle: const TextStyle(fontSize: 11),
                           ),
                           onChanged: (val) {

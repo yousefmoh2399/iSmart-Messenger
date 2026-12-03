@@ -7105,7 +7105,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                           child: Icon(
                                                                             status.icon,
                                                                             key: ValueKey(status.icon),
-                                                                            semanticLabel: message.isPending ? 'الرسالة في انتظار الإرسال' : 'حالة الرسالة',
+                                                                            semanticLabel: message.isPending ? AppStrings.current('الرسالة في انتظار الإرسال') : AppStrings.current('حالة الرسالة'),
                                                                             size: 15,
                                                                             color: status.color,
                                                                           ),
