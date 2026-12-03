@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/settings/user_preferences.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
@@ -600,7 +601,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             if (widget.isEmbeddedInTab) ...[
               Text(
-                'الإعدادات',
+                context.tr('الإعدادات'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -1488,7 +1489,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
       child: Text(
-        title,
+        context.tr(title),
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
@@ -1596,7 +1597,7 @@ class _AppleTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      label,
+                      context.tr(label),
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -1606,7 +1607,7 @@ class _AppleTile extends StatelessWidget {
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        subtitle!,
+                        context.tr(subtitle!),
                         style: TextStyle(fontSize: 12.5, color: subtitleColor),
                       ),
                     ],

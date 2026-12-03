@@ -47,6 +47,104 @@ class AppStrings {
     'عنوان الخادم غير صحيح أو الخادم غير متاح حاليًا. عدّل الإعدادات ثم أعد المحاولة.':
         'The server address is invalid or unavailable. Update the settings and try again.',
     'فشل تسجيل الدخول. حاول مرة أخرى.': 'Sign-in failed. Try again.',
+    'الملف الشخصي والحساب': 'Profile and account',
+    'بياناتك الشخصية، المسمى والفرع، وتغيير كلمة المرور':
+        'Personal details, job title and branch, and password changes',
+    'المظهر واستوديو الشات': 'Appearance and chat studio',
+    'الوضع الليلي، ثيمات تلجرام، رأس السنة والجليد ❄️، وحماية العين':
+        'Dark mode, Telegram themes, New Year snow ❄️, and eye comfort',
+    'الإشعارات والأصوات': 'Notifications and sounds',
+    'نغمات التنبيه المخصصة وأسلوب الظهور على الشاشة':
+        'Custom alert sounds and on-screen notification style',
+    'التخزين والملفات والذاكرة': 'Storage, files, and memory',
+    'مسارات الحفظ وتفريغ الكاش والملفات المؤقتة لتسريع التطبيق':
+        'Save locations and cache cleanup to speed up the app',
+    'الأدوات الذكية للشات': 'Smart chat tools',
+    'الحافظة الفورية بين الأجهزة، الردود السريعة (/)، والتذكيرات المجدولة':
+        'Instant device clipboard, quick replies (/), and scheduled reminders',
+    'الأجهزة والأمان': 'Devices and security',
+    'الأجهزة المسجل الدخول منها، مستوى الصلاحيات، وتسجيل الخروج':
+        'Signed-in devices, permission level, and sign-out',
+    'المعلومات الأساسية والصلاحيات': 'Basic information and permissions',
+    'المسمى الوظيفي والفرع': 'Job title and branch',
+    'غير محدد (يمكنك إضافته بالأسفل)': 'Not set (you can add it below)',
+    'الدور والنظام': 'Role and system',
+    'مستوى الصلاحيات': 'Permission level',
+    'صلاحيات إدارية متقدمة': 'Advanced administrator permissions',
+    'صلاحيات مستخدم قياسي': 'Standard user permissions',
+    'تحديث البيانات الشخصية والفرع': 'Update personal details and branch',
+    'الاسم الكامل': 'Full name',
+    'الاسم الكامل مطلوب': 'Full name is required',
+    'المسمى الوظيفي + الفرع': 'Job title + branch',
+    'اسم المستخدم (غير قابل للتعديل)': 'Username (cannot be changed)',
+    'كلمة مرور جديدة': 'New password',
+    'اتركها فارغة إذا كنت لا تريد تغييرها': 'Leave blank to keep your password',
+    'كلمة المرور يجب ألا تقل عن 6 أحرف': 'Password must be at least 6 characters',
+    'جارٍ الحفظ...': 'Saving...',
+    'حفظ التغييرات': 'Save changes',
+    'الوضع النهاري': 'Light mode',
+    'الوضع الليلي': 'Dark mode',
+    'تلقائي النظام': 'Follow system',
+    'رأس السنة والجليد ❄️': 'New Year snow ❄️',
+    'تأثير الثلج على الحواف': 'Snow along the edges',
+    'احتفالي ❄️': 'Festive ❄️',
+    'هالوين الاحتفالي 🎃': 'Halloween 🎃',
+    'أجواء اليقطين والظلال': 'Pumpkin and shadow ambience',
+    'احتفالي 🎃': 'Festive 🎃',
+    'ليل تلجرام ✈️': 'Telegram night ✈️',
+    'كحلي ليلي راقي': 'Elegant midnight navy',
+    'الأكثر شعبية': 'Most popular',
+    'واتساب الرسمي 💬': 'Classic WhatsApp 💬',
+    'النمط الكلاسيكي الأصلي': 'The original classic style',
+    'كلاسيكي': 'Classic',
+    'راحة وحماية العين 👁️': 'Eye comfort 👁️',
+    'Zero Blue دافئ ومريح': 'Warm and comfortable Zero Blue',
+    'صحي للعين': 'Eye friendly',
+    'سلوك صندوق المحادثة والإرسال': 'Chat input and sending behavior',
+    'زر Enter يرسل الرسالة فوراً': 'Enter sends the message',
+    'إذا تم التعطيل، زر Enter سينشئ سطرًا جديدًا والإرسال عبر زر السهم أو Ctrl+Enter.':
+        'When off, Enter adds a new line. Use the arrow button or Ctrl+Enter to send.',
+    'حفظ تلقائي باسم افتراضي بعد المسح الضوئي': 'Auto-save scans with a default name',
+    'إذا تم التعطيل، سيُطلب اسم الملف يدويًا قبل حفظ مستند الـ PDF.':
+        'When off, you will be asked for a file name before saving a PDF.',
+    'نغمة الإشعارات والتنبيه الصوتي': 'Notification and alert sounds',
+    'مستوى صوت التنبيه داخل التطبيق': 'In-app alert volume',
+    'نغمة الجروبات والقنوات': 'Group and channel tone',
+    'نغمة المحادثات الخاصة': 'Direct message tone',
+    'طريقة عرض الإشعار': 'Notification display style',
+    'إدارة مساحة التخزين والذاكرة المؤقتة (Cache Cleaner)':
+        'Storage and cache management',
+    'تفريغ كاش التطبيق، ومصغرات الصور، والملفات المؤقتة لتسريع الأداء وتوفير المساحة.':
+        'Clear app cache, image thumbnails, and temporary files to improve performance and free space.',
+    'إدارة الكاش والذاكرة': 'Manage cache and storage',
+    'مسارات الحفظ والتخزين على القرص الصلب': 'Save locations on disk',
+    'مجلد ملفات المسح الضوئي (PDF)': 'Scan files folder (PDF)',
+    'المسار الافتراضي للمنظومة': 'Default app location',
+    'تغيير المجلد': 'Change folder',
+    'مجلد تخزين الصور ومرفقات الشات': 'Images and chat attachments folder',
+    'أدوات الإنتاجية والشات المتقدمة': 'Productivity and advanced chat tools',
+    'الحافظة المشتركة الفورية (الكمبيوتر ⇄ الموبايل)':
+        'Instant shared clipboard (desktop ⇄ mobile)',
+    'مزامنة النصوص والأكواد والروابط المنسوخة لحظياً بين جميع أجهزتك':
+        'Sync copied text, code, and links across your devices',
+    'فتح الحافظة': 'Open clipboard',
+    'الردود السريعة والقوالب الجاهزة (/)': 'Quick replies and templates (/)',
+    'قوالب رسائل جاهزة تظهر تلقائياً بمجرد كتابة / في صندوق الرسائل':
+        'Ready-to-use message templates appear when you type / in the composer',
+    'تخصيص الردود': 'Customize replies',
+    'تذكيرات الرسائل المجدولة': 'Scheduled message reminders',
+    'استعراض وإدارة التنبيهات المجدولة للرسائل والمهام الهامة':
+        'View and manage scheduled reminders for important messages and tasks',
+    'عرض التذكيرات': 'View reminders',
+    'إدارة الجلسات والأجهزة النشطة': 'Manage active sessions and devices',
+    'الأجهزة المتصلة والجلسات المفتوحة': 'Connected devices and open sessions',
+    'عرض كافة الهواتف وأجهزة الكمبيوتر المسجلة حالياً وتسجيل الخروج منها عن بُعد':
+        'View all signed-in phones and computers and sign them out remotely',
+    'إدارة الأجهزة': 'Manage devices',
+    'تسجيل الخروج من الحساب': 'Sign out of account',
+    'سيتم إنهاء جلستك الحالية والعودة إلى شاشة تسجيل الدخول.':
+        'Your current session will end and you will return to the sign-in screen.',
+    'تسجيل الخروج': 'Sign out',
   };
 
   static String text(BuildContext context, String arabic) {

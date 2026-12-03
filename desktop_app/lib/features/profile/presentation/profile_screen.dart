@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/settings/user_preferences.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
@@ -1750,7 +1751,7 @@ class _SidebarNavTile extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    section.title,
+                    context.tr(section.title),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -1863,7 +1864,7 @@ class _SectionTopHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  section.title,
+                  context.tr(section.title),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -1872,7 +1873,7 @@ class _SectionTopHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  section.subtitle,
+                  context.tr(section.subtitle),
                   style: TextStyle(
                     fontSize: 12,
                     color: cs.onSurfaceVariant,
@@ -2123,7 +2124,7 @@ class _InsetGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(right: 12, bottom: 8),
           child: Text(
-            title,
+            context.tr(title),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -2185,7 +2186,7 @@ class _InsetListTile extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                title,
+                context.tr(title),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
