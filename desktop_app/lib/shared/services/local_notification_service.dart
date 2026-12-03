@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/localization/app_strings.dart';
 import '../../core/settings/user_preferences.dart';
 import '../../core/settings/user_preferences_store.dart';
 import 'web_platform_bridge.dart' as web_bridge;
@@ -31,6 +32,7 @@ class LocalNotificationService {
     if (_initialized || _disabled) {
       return;
     }
+    await _refreshAppLanguage();
     if (kIsWeb) {
       _initialized = true;
       return;
@@ -78,7 +80,7 @@ class LocalNotificationService {
 
       if (displayMode == NotificationDisplayMode.soundOnly) {
         if (!web_bridge.isElectron()) {
-          web_bridge.showBrowserAttention('رسالة جديدة');
+          web_bridge.showBrowserAttention(AppStrings.current('رسالة جديدة'));
         }
         return;
       }
@@ -87,8 +89,8 @@ class LocalNotificationService {
           ? (appName.isEmpty ? 'iSmart Messenger' : appName)
           : (title.isEmpty ? appName : title);
       final effectiveBody = displayMode == NotificationDisplayMode.hideDetails
-          ? 'لديك رسالة جديدة'
-          : (body.isEmpty ? 'لديك رسالة جديدة' : body);
+          ? AppStrings.current('لديك رسالة جديدة')
+          : (body.isEmpty ? AppStrings.current('لديك رسالة جديدة') : body);
 
       await web_bridge.showBrowserNotification(
         title: effectiveTitle,
@@ -119,8 +121,8 @@ class LocalNotificationService {
         ? (appName.isEmpty ? 'iSmart Messenger' : appName)
         : (title.isEmpty ? appName : title);
     final effectiveBody = displayMode == NotificationDisplayMode.hideDetails
-        ? 'لديك رسالة جديدة'
-        : (body.isEmpty ? 'لديك رسالة جديدة' : body);
+        ? AppStrings.current('لديك رسالة جديدة')
+        : (body.isEmpty ? AppStrings.current('لديك رسالة جديدة') : body);
 
     final details = await _buildNotificationDetails();
 
@@ -138,10 +140,10 @@ class LocalNotificationService {
 
   Future<NotificationDetails> _buildNotificationDetails() async {
     return NotificationDetails(
-      android: const AndroidNotificationDetails(
+      android: AndroidNotificationDetails(
         _androidChannelId,
-        'رسائل الشات',
-        channelDescription: 'إشعارات الرسائل الداخلية',
+        AppStrings.current('رسائل الشات'),
+        channelDescription: AppStrings.current('إشعارات الرسائل الداخلية'),
         importance: Importance.high,
         priority: Priority.high,
         playSound: false,
@@ -151,6 +153,16 @@ class LocalNotificationService {
       ),
       linux: const LinuxNotificationDetails(suppressSound: true),
     );
+  }
+
+  Future<void> _refreshAppLanguage() async {
+    try {
+      final saved =
+          (await SharedPreferences.getInstance()).getString('app_language_code');
+      if (saved == 'ar' || saved == 'en') {
+        AppStrings.currentLanguageCode = saved!;
+      }
+    } catch (_) {}
   }
 
   Future<double> _notificationVolume() async =>

@@ -1706,7 +1706,9 @@ class _AppleBottomNavigationBar extends StatelessWidget {
                           button: true,
                           label: context.tr(items[index].label),
                           value: items[index].badgeCount > 0
-                              ? '${items[index].badgeCount} غير مقروءة'
+                              ? context.tr(
+                                  '${items[index].badgeCount} غير مقروءة',
+                                )
                               : null,
                           onTap: () {
                             if (currentIndex == index) return;

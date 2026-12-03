@@ -12,6 +12,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config/api_base_url_store.dart';
+import '../../core/localization/app_strings.dart';
 import '../../core/settings/user_preferences.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../core/settings/user_preferences_store.dart';
@@ -259,6 +260,7 @@ class LocalNotificationService {
     if (_initialized) {
       return;
     }
+    await _refreshAppLanguage();
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     final darwin = DarwinInitializationSettings(
@@ -271,9 +273,9 @@ class LocalNotificationService {
           actions: <DarwinNotificationAction>[
             DarwinNotificationAction.text(
               'reply_action',
-              'رد',
-              buttonTitle: 'إرسال',
-              placeholder: 'اكتب ردك هنا...',
+              AppStrings.current('رد'),
+              buttonTitle: AppStrings.current('إرسال'),
+              placeholder: AppStrings.current('اكتب ردك هنا...'),
             ),
           ],
         ),
@@ -316,6 +318,17 @@ class LocalNotificationService {
       }
     } catch (_) {}
     _initialized = true;
+  }
+
+  Future<void> _refreshAppLanguage() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(
+        'app_language_code',
+      );
+      if (saved == 'ar' || saved == 'en') {
+        AppStrings.currentLanguageCode = saved!;
+      }
+    } catch (_) {}
   }
 
   /// Checks if system notification permission is granted by OS
@@ -430,13 +443,21 @@ class LocalNotificationService {
     String effectiveTitle = title.trim();
     String effectiveBody = body.trim();
     if (!showPreview && !isTicket && !isReminder && !isTestNotification) {
-      effectiveTitle = isGroup ? 'مجموعة iSmart' : 'رسالة جديدة';
+      effectiveTitle = isGroup
+          ? AppStrings.current('مجموعة iSmart')
+          : AppStrings.current('رسالة جديدة');
       effectiveBody = isGroup
-          ? 'لديك رسالة جديدة في المجموعة'
-          : 'لديك رسالة جديدة';
+          ? AppStrings.current('لديك رسالة جديدة في المجموعة')
+          : AppStrings.current('لديك رسالة جديدة');
     }
     if (effectiveTitle.isEmpty) effectiveTitle = appName;
-    if (effectiveBody.isEmpty) effectiveBody = 'لديك رسالة جديدة';
+    if (effectiveBody.isEmpty) {
+      effectiveBody = AppStrings.current('لديك رسالة جديدة');
+    }
+    if (isReminder || isReaction || isTicket || isTestNotification) {
+      effectiveTitle = AppStrings.current(effectiveTitle);
+      effectiveBody = AppStrings.current(effectiveBody);
+    }
 
     // Deduplicate simultaneous Socket.IO and FCM foreground deliveries
     if (_shouldSkipDuplicateMessage(
@@ -518,8 +539,8 @@ class LocalNotificationService {
       final childDetails = NotificationDetails(
         android: AndroidNotificationDetails(
           androidChannelId,
-          'رسائل الشات',
-          channelDescription: 'إشعارات الرسائل الداخلية',
+          AppStrings.current('رسائل الشات'),
+          channelDescription: AppStrings.current('إشعارات الرسائل الداخلية'),
           importance: Importance.high,
           priority: Priority.high,
           enableVibration: shouldVibrate,
@@ -528,12 +549,14 @@ class LocalNotificationService {
           setAsGroupSummary: false,
           groupAlertBehavior: GroupAlertBehavior.children,
           actions: isChat
-              ? const <AndroidNotificationAction>[
+              ? <AndroidNotificationAction>[
                   AndroidNotificationAction(
                     'reply_action',
-                    'رد',
+                    AppStrings.current('رد'),
                     inputs: <AndroidNotificationActionInput>[
-                      AndroidNotificationActionInput(label: 'اكتب ردك هنا...'),
+                      AndroidNotificationActionInput(
+                        label: AppStrings.current('اكتب ردك هنا...'),
+                      ),
                     ],
                     allowGeneratedReplies: true,
                     cancelNotification: false,
@@ -558,14 +581,14 @@ class LocalNotificationService {
       final summaryId =
           (conversationId.hashCode.abs() % 800000) + _summaryIdOffset;
       final summaryText = snippets.length > 1
-          ? '${snippets.length} رسائل جديدة'
-          : 'رسالة جديدة';
+          ? AppStrings.current('${snippets.length} رسائل جديدة')
+          : AppStrings.current('رسالة جديدة');
 
       final summaryDetails = NotificationDetails(
         android: AndroidNotificationDetails(
           androidChannelId,
-          'رسائل الشات',
-          channelDescription: 'إشعارات الرسائل الداخلية',
+          AppStrings.current('رسائل الشات'),
+          channelDescription: AppStrings.current('إشعارات الرسائل الداخلية'),
           importance: Importance.high,
           priority: Priority.high,
           enableVibration: false,
@@ -596,19 +619,21 @@ class LocalNotificationService {
       final details = NotificationDetails(
         android: AndroidNotificationDetails(
           androidChannelId,
-          'رسائل الشات',
-          channelDescription: 'إشعارات الرسائل الداخلية',
+          AppStrings.current('رسائل الشات'),
+          channelDescription: AppStrings.current('إشعارات الرسائل الداخلية'),
           importance: Importance.high,
           priority: Priority.high,
           enableVibration: shouldVibrate,
           tag: chatTag,
           actions: isChat
-              ? const <AndroidNotificationAction>[
+              ? <AndroidNotificationAction>[
                   AndroidNotificationAction(
                     'reply_action',
-                    'رد',
+                    AppStrings.current('رد'),
                     inputs: <AndroidNotificationActionInput>[
-                      AndroidNotificationActionInput(label: 'اكتب ردك هنا...'),
+                      AndroidNotificationActionInput(
+                        label: AppStrings.current('اكتب ردك هنا...'),
+                      ),
                     ],
                     allowGeneratedReplies: true,
                     cancelNotification: false,
@@ -633,8 +658,8 @@ class LocalNotificationService {
 
   /// On iOS, confirm delivery through Notification Center.
   Future<bool> showTestNotification() async {
-    const title = 'إشعار تجريبي من iSmart';
-    const body = 'يستطيع هذا الجهاز عرض إشعارات التطبيق.';
+    final title = AppStrings.current('إشعار تجريبي من iSmart');
+    final body = AppStrings.current('يستطيع هذا الجهاز عرض إشعارات التطبيق.');
     if (!Platform.isIOS) {
       await showIncomingMessage(
         title: title,
@@ -737,7 +762,8 @@ class LocalNotificationService {
     if (uri == null || uri.isEmpty) return null;
     return SystemSoundChoice(
       uri: uri,
-      title: prefs.getString('$_systemSoundTitleKey$kind') ?? 'نغمة الهاتف',
+      title: prefs.getString('$_systemSoundTitleKey$kind') ??
+          AppStrings.current('نغمة الهاتف'),
     );
   }
 
@@ -754,7 +780,7 @@ class LocalNotificationService {
     if (uri.isEmpty) return null;
     final choice = SystemSoundChoice(
       uri: uri,
-      title: picked?['title']?.toString() ?? 'نغمة الهاتف',
+      title: picked?['title']?.toString() ?? AppStrings.current('نغمة الهاتف'),
     );
     final prefs = await SharedPreferences.getInstance();
     final kind = group ? 'group' : 'message';
@@ -801,8 +827,8 @@ class LocalNotificationService {
         await androidPlugin.createNotificationChannel(
           AndroidNotificationChannel(
             id,
-            'رسائل الشات - ${sound.title}',
-            description: 'إشعارات الرسائل بنغمة من الهاتف',
+            AppStrings.current('رسائل الشات - ${sound.title}'),
+            description: AppStrings.current('إشعارات الرسائل بنغمة من الهاتف'),
             importance: Importance.high,
             playSound: true,
             sound: UriAndroidNotificationSound(sound.uri),
@@ -860,49 +886,49 @@ class LocalNotificationService {
     }
 
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _androidLocalChannelId,
-        'رسائل الشات داخل التطبيق',
-        description: 'إشعارات الرسائل عند فتح التطبيق',
+        AppStrings.current('رسائل الشات داخل التطبيق'),
+        description: AppStrings.current('إشعارات الرسائل عند فتح التطبيق'),
         importance: Importance.high,
         playSound: false,
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _androidDefaultChannelId,
-        'رسائل الشات',
-        description: 'إشعارات الرسائل الداخلية بالنغمة الافتراضية',
+        AppStrings.current('رسائل الشات'),
+        description: AppStrings.current('إشعارات الرسائل الداخلية بالنغمة الافتراضية'),
         importance: Importance.high,
         playSound: true,
         sound: RawResourceAndroidNotificationSound('default_tone'),
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _androidChimeChannelId,
-        'رسائل الشات - رنين',
-        description: 'إشعارات الرسائل الداخلية بنغمة الرنين',
+        AppStrings.current('رسائل الشات - رنين'),
+        description: AppStrings.current('إشعارات الرسائل الداخلية بنغمة الرنين'),
         importance: Importance.high,
         playSound: true,
         sound: RawResourceAndroidNotificationSound('chime_tone'),
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _androidAlertChannelId,
-        'رسائل الشات - تنبيه',
-        description: 'إشعارات الرسائل الداخلية بنغمة التنبيه',
+        AppStrings.current('رسائل الشات - تنبيه'),
+        description: AppStrings.current('إشعارات الرسائل الداخلية بنغمة التنبيه'),
         importance: Importance.high,
         playSound: true,
         sound: RawResourceAndroidNotificationSound('alert_tone'),
       ),
     );
     await androidPlugin.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         _androidSilentChannelId,
-        'رسائل الشات - صامت',
-        description: 'إشعارات الرسائل الداخلية بدون صوت',
+        AppStrings.current('رسائل الشات - صامت'),
+        description: AppStrings.current('إشعارات الرسائل الداخلية بدون صوت'),
         importance: Importance.high,
         playSound: false,
       ),

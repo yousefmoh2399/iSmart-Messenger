@@ -1332,7 +1332,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Semantics(
-                label: 'تغيير صورة الحساب',
+                label: context.tr('تغيير صورة الحساب'),
                 button: true,
                 child: InkWell(
                   customBorder: const CircleBorder(),

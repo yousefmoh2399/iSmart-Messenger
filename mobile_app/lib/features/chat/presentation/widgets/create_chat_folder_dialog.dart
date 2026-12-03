@@ -519,7 +519,9 @@ class _CreateChatFolderDialogState
                           Semantics(
                             button: true,
                             selected: _selectedColor.toARGB32() == color.toARGB32(),
-                            label: 'لون التمييز ${kFolderColorOptions.indexOf(color) + 1}',
+                            label: context.tr(
+                              'لون التمييز ${kFolderColorOptions.indexOf(color) + 1}',
+                            ),
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () => setState(() => _selectedColor = color),
