@@ -46,6 +46,7 @@ class AppStrings {
     'الخادم بيرد، لكن تسجيل الدخول غير متاح حاليًا.':
         'The server responded, but sign-in is currently unavailable.',
     'تم الوصول إلى الخادم.': 'Server reachable.',
+    'إعادة فحص الاتصال': 'Check connection again',
     'الخادم متصل': 'Server connected',
     'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
     'فشل تهيئة التطبيق. افتح إعدادات الخادم ثم حاول مرة أخرى.':

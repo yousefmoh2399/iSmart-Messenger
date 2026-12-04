@@ -27,7 +27,8 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -36,11 +37,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isSubmitting = false;
   bool _didOpenServerSettingsOnStart = false;
   bool _loginServiceFailed = false;
+  bool _checkingConnection = false;
+  bool _serverSettingsOpen = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _errorMessage = widget.initialErrorMessage;
     _restoreRememberedUsername();
     if (widget.openServerSettingsOnStart) {
@@ -59,9 +63,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Recheck when the user switches back after connecting OpenVPN.
+    if (state == AppLifecycleState.resumed && !_isSubmitting &&
+        !_serverSettingsOpen) {
+      _recheckConnection();
+    }
+  }
+
+  Future<void> _recheckConnection() async {
+    if (!mounted || _checkingConnection) return;
+    setState(() => _checkingConnection = true);
+    try {
+      final result = await ref
+          .read(serverConnectionControllerProvider.notifier)
+          .refresh();
+      if (!mounted) return;
+      if (result.isConnected && result.loginReady != false &&
+          _loginServiceFailed) {
+        setState(() {
+          _loginServiceFailed = false;
+          _errorMessage = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checkingConnection = false);
+    }
   }
 
   Future<void> _restoreRememberedUsername() async {
@@ -160,6 +194,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _showApiBaseUrlDialog(String currentBaseUrl) async {
+    if (_serverSettingsOpen) return;
+    _serverSettingsOpen = true;
     var enteredAddress = currentBaseUrl;
     String? dialogError;
     bool isChecking = false;
@@ -289,6 +325,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
+    _serverSettingsOpen = false;
     if (saved != true || !mounted) return;
     setState(() {
       _errorMessage = null;
@@ -532,11 +569,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     _ServerConnectionIndicator(
-                      state: serverConnection,
+                      state: _checkingConnection
+                          ? const AsyncLoading<ServerConnectionState>()
+                          : serverConnection,
                       loginServiceFailed: _loginServiceFailed,
-                      onRetry: () => ref
-                          .read(serverConnectionControllerProvider.notifier)
-                          .refresh(),
+                      onRetry: _recheckConnection,
                     ),
                   ],
                 ),
@@ -699,7 +736,10 @@ class _ServerConnectionIndicator extends StatelessWidget {
                 child: ButtonLoadingIndicator(),
               )
             else
-              Icon(Iconsax.refresh, color: color, size: 18),
+              Tooltip(
+                message: context.tr('إعادة فحص الاتصال'),
+                child: Icon(Iconsax.refresh, color: color, size: 18),
+              ),
           ],
         ),
       ),
