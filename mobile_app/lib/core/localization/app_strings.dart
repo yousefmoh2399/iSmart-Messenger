@@ -18,6 +18,7 @@ class AppStrings {
     'الحساب': 'Account',
     'لا توجد إعدادات مطابقة للبحث.': 'No matching settings.',
     'تم إرسال الرد': 'Reply sent',
+    'تعذّر إرسال الرد.': 'Could not send reply.',
     'وضع العرض': 'Display mode',
     'حسب إعداد الجهاز': 'System default',
     'فاتح': 'Light',

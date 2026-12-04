@@ -14,6 +14,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/config/app_config.dart';
 import '../core/localization/app_strings.dart';
@@ -827,37 +828,58 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     dynamic notificationId, {
     String? messageId,
   }) async {
-    if (!mounted || conversationId.isEmpty || replyText.trim().isEmpty) return;
-    try {
-      await ref.read(chatRepositoryProvider).sendTextMessage(
-        conversationId: conversationId,
-        content: replyText.trim(),
-        replyToMessageId: messageId,
-      );
-    } catch (error) {
-      if (mounted) {
+    final content = replyText.trim();
+    if (!mounted || conversationId.isEmpty || content.isEmpty) return;
+
+    final userId = ref.read(currentUserProvider)?.id;
+    if (userId == null) return;
+    final server = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+    final clientMessageId = const Uuid().v4();
+
+    bool isCurrentAccount() =>
+        mounted &&
+        ref.read(currentUserProvider)?.id == userId &&
+        ref.read(apiBaseUrlControllerProvider).valueOrNull == server;
+
+    Future<void> send() async {
+      if (!isCurrentAccount()) return;
+      try {
+        await ref.read(chatRepositoryProvider).sendTextMessage(
+          conversationId: conversationId,
+          content: content,
+          replyToMessageId: messageId,
+          clientMessageId: clientMessageId,
+        );
+      } catch (_) {
+        if (!mounted || !isCurrentAccount()) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: AppText('تعذر إرسال الرد: $error'),
-            duration: const Duration(seconds: 3),
+            content: const AppText('تعذّر إرسال الرد.'),
+            duration: const Duration(seconds: 12),
             behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: context.tr('إعادة المحاولة'),
+              onPressed: () => unawaited(send()),
+            ),
           ),
         );
+        return;
       }
-      return;
+      if (!mounted || !isCurrentAccount()) return;
+      final notifications = ref.read(localNotificationServiceProvider);
+      final id = int.tryParse(notificationId?.toString() ?? '');
+      if (id != null) unawaited(notifications.cancel(id));
+      unawaited(notifications.cancelConversationNotifications(conversationId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText('تم إرسال الرد'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
-    if (!mounted) return;
-    final notifications = ref.read(localNotificationServiceProvider);
-    final id = int.tryParse(notificationId?.toString() ?? '');
-    if (id != null) unawaited(notifications.cancel(id));
-    unawaited(notifications.cancelConversationNotifications(conversationId));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: AppText('تم إرسال الرد'),
-        duration: Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+
+    await send();
   }
 
   void _listenToSocketFileRequests() {
