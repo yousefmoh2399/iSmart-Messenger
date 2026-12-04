@@ -140,15 +140,16 @@ class ChatOutboxService {
   static const String _outboxKey = 'outbox_items';
 
   List<ChatOutboxItem> _items = [];
-  bool _isLoaded = false;
+  Future<void>? _loadFuture;
   bool _isDraining = false;
 
   final StreamController<void> _changeController =
       StreamController<void>.broadcast();
   Stream<void> get changes => _changeController.stream;
 
-  Future<void> _ensureLoaded() async {
-    if (_isLoaded) return;
+  Future<void> _ensureLoaded() => _loadFuture ??= _loadItems();
+
+  Future<void> _loadItems() async {
     try {
       final raw = await _cache.loadRawJson(_outboxKey);
       if (raw != null && raw['items'] is List) {
@@ -160,8 +161,6 @@ class ChatOutboxService {
       }
     } catch (_) {
       _items = [];
-    } finally {
-      _isLoaded = true;
     }
   }
 
@@ -220,16 +219,16 @@ class ChatOutboxService {
     void Function(ChatOutboxItem item, Object error)? onFailed,
   }) async {
     if (_isDraining) return;
-    await _ensureLoaded();
-    if (_items.isEmpty) return;
-
     _isDraining = true;
     try {
+      await _ensureLoaded();
+      if (_items.isEmpty) return;
       // Sort oldest first
       final queueCopy = List<ChatOutboxItem>.from(_items)
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
       for (final item in queueCopy) {
+        if (!isPending(item.clientMessageId)) continue;
         try {
           ChatMessage confirmed;
           if (item.filePath != null && item.filePath!.isNotEmpty) {
@@ -240,7 +239,10 @@ class ChatOutboxService {
               content: item.content.isNotEmpty ? item.content : null,
               replyToMessageId: item.replyToMessageId,
               customFileName: item.customFileName,
-              metadata: item.metadata,
+              metadata: {
+                ...?item.metadata,
+                'clientMessageId': item.clientMessageId,
+              },
             );
             confirmed = result.message;
           } else {

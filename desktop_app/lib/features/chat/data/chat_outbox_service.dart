@@ -4,6 +4,7 @@ import 'dart:io' as io;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../models/chat_models.dart';
 import 'chat_local_cache.dart';
 import 'chat_repository.dart';
@@ -12,6 +13,10 @@ import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 
 bool isNetworkOrOfflineError(Object? error) {
   if (error == null) return false;
+  if (error is io.SocketException || error is TimeoutException) return true;
+  if (error is ApiException && error.statusCode != null) {
+    return const {429, 502, 503, 504}.contains(error.statusCode);
+  }
   final errStr = error.toString().toLowerCase();
   if (errStr.contains('socketexception') ||
       errStr.contains('connection refused') ||
@@ -33,7 +38,9 @@ bool isNetworkOrOfflineError(Object? error) {
       errStr.contains('offline') ||
       errStr.contains('failed to fetch') ||
       errStr.contains('xmlhttprequest error') ||
-      errStr.contains('client is offline')) {
+      errStr.contains('client is offline') ||
+      errStr.contains('الخادم غير متاح حاليا') ||
+      errStr.contains('ضعف أو انقطاع شبكة')) {
     return true;
   }
   if (error is DioException) {

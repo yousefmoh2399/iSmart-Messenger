@@ -187,6 +187,50 @@ void main() {
     expect(pending.first.content, equals('Hello offline'));
   });
 
+  test('concurrent reconnects drain a saved attachment only once', () async {
+    await outbox.enqueue(ChatOutboxItem(
+      clientMessageId: 'queued-file',
+      conversationId: 'conv-1',
+      content: '',
+      messageType: 'file',
+      filePath: 'queued.pdf',
+      createdAt: DateTime.now(),
+    ));
+    final restarted = ChatOutboxService(cache);
+    addTearDown(restarted.dispose);
+    final sentIds = <Object?>[];
+    final repository = _FakeChatRepository(sendFileMessageFn: ({
+      required String conversationId,
+      required String filePath,
+      String? content,
+      String? replyToMessageId,
+      String? customFileName,
+      Map<String, dynamic>? metadata,
+      CancelToken? cancelToken,
+      void Function(int sent, int total)? onProgress,
+    }) async {
+      sentIds.add(metadata?['clientMessageId']);
+      return ChatPostResult(
+        message: buildMockMessage(
+          id: 'server-file',
+          convId: conversationId,
+          content: '',
+        ),
+        conversation: ChatConversation.fromJson({
+          'id': conversationId,
+          'type': 'direct',
+        }),
+      );
+    });
+
+    await Future.wait([
+      restarted.drainQueue(repository: repository),
+      restarted.drainQueue(repository: repository),
+    ]);
+    expect(sentIds, ['queued-file']);
+    expect(await restarted.getPendingItems(), isEmpty);
+  });
+
   test('drainQueue sends items in FIFO order and removes them on success', () async {
     final sentOrder = <String>[];
     final repo = _FakeChatRepository(
