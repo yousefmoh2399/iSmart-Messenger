@@ -73,7 +73,7 @@ class TicketRepository {
       ticket: ticket,
       updates: updates,
       settings: settings,
-      canManage: meta['canManage'] == true || settings.canManage,
+      canManage: meta['canManage'] == true,
       canChangeDepartment: meta['canChangeDepartment'] == true,
       isSystemAdmin: meta['isSystemAdmin'] == true,
     );

@@ -939,7 +939,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                 trailing: currentAssignedId == null
                                     ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
                                     : null,
-                                onTap: () => Navigator.pop(context, null),
+                                onTap: () => Navigator.pop(context, ''),
                               ),
                             ),
 
@@ -1044,14 +1044,16 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       ),
     );
 
-    if (selected == currentAssignedId || !mounted) return;
+    if (selected == null || !mounted) return;
+    final assigneeId = selected.isEmpty ? null : selected;
+    if (assigneeId == currentAssignedId) return;
 
     try {
       final detailsCtrl = ref.read(
         ticketDetailsControllerProvider(widget.ticketId).notifier,
       );
       final ticketsCtrl = ref.read(ticketsControllerProvider.notifier);
-      await detailsCtrl.assignTo(selected);
+      await detailsCtrl.assignTo(assigneeId);
       await ticketsCtrl.refresh();
     } catch (error) {
       if (!mounted) return;
@@ -1495,9 +1497,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           message: error.toString(),
         ),
         data: (details) {
-          final displayTicket = widget.initialTicket != null
-              ? widget.initialTicket!.mergeWith(details.ticket)
-              : details.ticket;
+          final displayTicket = details.ticket;
           final viewData = TicketDetailsData(
             ticket: displayTicket,
             updates: details.updates,

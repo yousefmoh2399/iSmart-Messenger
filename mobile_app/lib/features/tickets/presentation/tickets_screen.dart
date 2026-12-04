@@ -1445,7 +1445,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
             ListTile(
               leading: const Icon(Icons.person_off_outlined),
               title: const AppText('بدون إسناد'),
-              onTap: () => Navigator.pop(context, null),
+              onTap: () => Navigator.pop(context, ''),
             ),
             if (departmentHandlers.isNotEmpty)
               const ListTile(
@@ -1479,15 +1479,14 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       ),
     );
 
-    if (selected == null && selected == details.ticket.assignedTo?.id) {
-      // No change
-      return;
-    }
+    if (selected == null || !mounted) return;
+    final assigneeId = selected.isEmpty ? null : selected;
+    if (assigneeId == details.ticket.assignedTo?.id) return;
 
     try {
       await ref
           .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
-          .assignTo(selected);
+          .assignTo(assigneeId);
       await ref.read(ticketsControllerProvider.notifier).refresh();
     } catch (e) {
       if (mounted) {
@@ -1652,9 +1651,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
         },
         error: (error, _) => Center(child: AppText(error.toString())),
         data: (details) {
-          final displayTicket = widget.initialTicket != null
-              ? widget.initialTicket!.mergeWith(details.ticket)
-              : details.ticket;
+          final displayTicket = details.ticket;
           final viewData = TicketDetailsData(
             ticket: displayTicket,
             updates: details.updates,

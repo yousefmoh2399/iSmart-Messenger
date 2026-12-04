@@ -12,6 +12,8 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
 
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   TicketRepository? _repositoryInstance;
+  Timer? _socketRefreshTimer;
+  int _refreshRevision = 0;
 
   TicketRepository _repository() =>
       _repositoryInstance ?? ref.read(ticketRepositoryProvider);
@@ -19,10 +21,14 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
   @override
   Future<TicketOverviewData> build() async {
     ref.watch(serverRecoveryRevisionProvider);
-    await ref.watch(chatSocketConnectionProvider.future);
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _repositoryInstance = ref.read(ticketRepositoryProvider);
     _listenToSocket();
-    ref.onDispose(() => _eventsSubscription?.cancel());
+    ref.onDispose(() {
+      _eventsSubscription?.cancel();
+      _socketRefreshTimer?.cancel();
+      _refreshRevision++;
+    });
     return _repository().fetchOverview();
   }
 
@@ -32,18 +38,24 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
     _eventsSubscription = socket.events.listen((event) {
       if (event.type == 'ticket_updated' ||
           event.type == 'tickets_updated' ||
-          event.type == 'ticket_settings_updated') {
-        Future<void>.microtask(refresh);
+          event.type == 'ticket_settings_updated' ||
+          event.type == 'socket_connected') {
+        _socketRefreshTimer?.cancel();
+        _socketRefreshTimer = Timer(const Duration(milliseconds: 300), () {
+          unawaited(refresh());
+        });
       }
     });
   }
 
   Future<void> refresh({bool showLoader = false}) async {
+    final revision = ++_refreshRevision;
     final previous = state.valueOrNull;
     if (showLoader || previous == null) {
       state = const AsyncLoading();
     }
     final next = await AsyncValue.guard(() => _repository().fetchOverview());
+    if (revision != _refreshRevision) return;
     if (next.hasError && previous != null) {
       state = AsyncData(previous);
       return;
@@ -119,7 +131,7 @@ class TicketDetailsController
   @override
   Future<TicketDetailsData> build(String arg) async {
     ref.watch(serverRecoveryRevisionProvider);
-    await ref.watch(chatSocketConnectionProvider.future);
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _repositoryInstance = ref.read(ticketRepositoryProvider);
     _listenToSocket(arg);
     ref.onDispose(() => _eventsSubscription?.cancel());
@@ -130,13 +142,10 @@ class TicketDetailsController
     _eventsSubscription?.cancel();
     final socket = ref.read(chatSocketServiceProvider);
     _eventsSubscription = socket.events.listen((event) {
-      if (event.type == 'ticket_updated' &&
-          event.payload['ticketId']?.toString() == ticketId) {
-        Future<void>.microtask(refresh);
-        return;
-      }
-      if (event.type == 'tickets_updated' &&
-          event.payload['ticketId']?.toString() == ticketId) {
+      final matchesTicket =
+          (event.type == 'ticket_updated' || event.type == 'tickets_updated') &&
+          event.payload['ticketId']?.toString() == ticketId;
+      if (matchesTicket || event.type == 'socket_connected') {
         Future<void>.microtask(refresh);
       }
     });

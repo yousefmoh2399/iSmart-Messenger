@@ -86,7 +86,8 @@ test("requester moves an active ticket, clears the old assignee, and notifies bo
   assert.equal(createdUpdate.metadata.fromDepartmentId, fromDepartmentId);
   assert.equal(createdUpdate.metadata.toDepartmentId, toDepartmentId);
   assert.ok(result.notifyUserIds.includes(creatorId));
-  assert.ok(result.notifyUserIds.includes(assigneeId));
+  assert.ok(!result.notifyUserIds.includes(assigneeId));
+  assert.deepEqual(result.invalidateUserIds, [assigneeId]);
   assert.ok(result.notifyUserIds.includes("650000000000000000000003"));
 });
 

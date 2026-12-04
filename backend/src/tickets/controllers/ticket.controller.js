@@ -23,6 +23,14 @@ const {
 } = require("../services/ticket.service");
 const { sendTicketPushNotifications } = require("../../services/push-notification.service");
 
+function emitTicketInvalidation(req, action, ticketId, userIds = []) {
+  const io = req.app.get("io");
+  const at = new Date().toISOString();
+  for (const userId of userIds) {
+    io?.to(`user:${userId}`).emit("tickets_updated", { action, ticketId, at });
+  }
+}
+
 function emitTicketUpdate(req, { action, ticket, update = null, notifyUserIds = [] }) {
   const io = req.app.get("io");
   if (!io || !ticket) {
@@ -172,6 +180,7 @@ const setTicketDepartment = asyncHandler(async (req, res) => {
     req.body.departmentId,
   );
   if (result.update) {
+    emitTicketInvalidation(req, "access_revoked", result.ticket.id, result.invalidateUserIds);
     emitTicketUpdate(req, {
       action: "department_changed",
       ticket: result.ticket,
@@ -187,11 +196,9 @@ const setTicketDepartment = asyncHandler(async (req, res) => {
 
 const deleteTicketByAdmin = asyncHandler(async (req, res) => {
   const result = await deleteTicket(req.user, req.params.id);
-  emitTicketUpdate(req, {
-    action: "deleted",
-    ticket: result.ticket,
-    notifyUserIds: result.notifyUserIds,
-  });
+  emitTicketInvalidation(req, "deleted", result.ticket.id, [
+    ...new Set([...result.notifyUserIds, String(req.user.id)]),
+  ]);
   sendChatResponse(res, {
     data: { success: true, ticketId: result.ticket.id },
     legacy: { success: true, ticketId: result.ticket.id },

@@ -1178,14 +1178,13 @@ async function changeTicketDepartment(currentUser, ticketId, departmentId) {
   });
 
   const hydrated = await loadTicketForAccess(ticket._id);
-  const notifyUserIds = new Set([
-    ...oldNotifyUserIds,
-    ...(await buildNotifyUserIds(hydrated)),
-  ]);
+  const notifyUserIds = await buildNotifyUserIds(hydrated);
+  const remainingRecipients = new Set(notifyUserIds);
   return {
     ticket: serializeTicket(hydrated),
     update: serializeTicketUpdate(update.toObject()),
-    notifyUserIds: [...notifyUserIds],
+    notifyUserIds,
+    invalidateUserIds: oldNotifyUserIds.filter((id) => !remainingRecipients.has(id)),
   };
 }
 

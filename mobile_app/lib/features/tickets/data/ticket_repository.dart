@@ -61,7 +61,7 @@ class TicketRepository {
       readObject(asStringKeyedMap(settingsResponse.data), 'settings'),
     );
     final meta = readMeta(body);
-    final canManage = meta['canManage'] == true || settings.canManage;
+    final canManage = meta['canManage'] == true;
 
     return TicketDetailsData(
       ticket: ticket,
