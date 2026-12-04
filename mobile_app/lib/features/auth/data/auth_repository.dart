@@ -387,17 +387,40 @@ class AuthRepository {
     final attemptId = ++_latestLoginAttemptId;
     try {
       final meta = await _buildDeviceMetadata();
-      final response = await _apiClient.dio.post<Map<String, dynamic>>(
-        '/api/auth/login',
-        data: {
-          'username': username,
-          'password': password,
-          'deviceUid': meta['deviceUid'],
-          'deviceName': meta['deviceName'],
-          'platform': meta['platform'],
-          'appVersion': meta['appVersion'],
-        },
+      final cancelToken = CancelToken();
+      final deadline = Timer(
+        const Duration(seconds: 20),
+        () => cancelToken.cancel('Login deadline elapsed'),
       );
+      late final Response<Map<String, dynamic>> response;
+      try {
+        response = await _apiClient.dio.post<Map<String, dynamic>>(
+          '/api/auth/login',
+          cancelToken: cancelToken,
+          data: {
+            'username': username,
+            'password': password,
+            'deviceUid': meta['deviceUid'],
+            'deviceName': meta['deviceName'],
+            'platform': meta['platform'],
+            'appVersion': meta['appVersion'],
+          },
+        );
+      } on DioException catch (error) {
+        if (cancelToken.isCancelled ||
+            const {
+              DioExceptionType.connectionTimeout,
+              DioExceptionType.sendTimeout,
+              DioExceptionType.receiveTimeout,
+            }.contains(error.type)) {
+          throw const ApiException(
+            'انتهت مهلة انتظار رد تسجيل الدخول. أعد المحاولة.',
+          );
+        }
+        rethrow;
+      } finally {
+        deadline.cancel();
+      }
 
       final token = response.data?['token'] as String?;
       final refreshTokenVal = response.data?['refreshToken'] as String?;

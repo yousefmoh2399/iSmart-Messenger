@@ -48,7 +48,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     setState(() {
       _rememberUsername = rememberEnabled;
-      if ((rememberedUsername ?? '').trim().isNotEmpty) {
+      if (_usernameController.text.isEmpty &&
+          (rememberedUsername ?? '').trim().isNotEmpty) {
         _usernameController.text = rememberedUsername!.trim();
       }
     });

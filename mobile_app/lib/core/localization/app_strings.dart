@@ -14,6 +14,8 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'انتهت مهلة انتظار رد تسجيل الدخول. أعد المحاولة.':
+        'Sign-in timed out while waiting for a response. Try again.',
     "محتوى محمي: غير مسموح بإعادة التوجيه": "Protected content: forwarding is disabled",
     "ابحث بالاسم أو اسم المستخدم...": "Search by name or username...",
     "الملف": "the file",
