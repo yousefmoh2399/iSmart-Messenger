@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 
@@ -29,14 +28,7 @@ class ContactsScreen extends StatefulWidget {
 }
 
 class _ContactsScreenState extends State<ContactsScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  int _selectedFilterIndex = 0; // 0: الكل, 1: متصل الآن, 2+: departments
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  String _selectedFilter = 'all';
 
   Future<void> _startConversation(ChatDirectoryUser user) async {
     try {
@@ -57,7 +49,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final query = _searchController.text.trim().toLowerCase();
 
     final directoryUsers = widget.users
         .where((user) => user.id != widget.currentUser?.id)
@@ -73,17 +64,19 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
     // Departments that actually have users
     final activeDepartments = widget.departments
-        .where((dept) => directoryUsers.any((u) => u.departmentId == dept.id))
+        .where((dept) => directoryUsers.any((u) => u.allDepartmentIds.contains(dept.id)))
         .toList();
 
     // ── Build Filter Pills ──
     final filterPills = <Map<String, dynamic>>[
       {
+        'id': 'all',
         'label': 'الكل',
         'count': directoryUsers.length,
         'icon': CupertinoIcons.person_2_fill,
       },
       {
+        'id': 'online',
         'label': 'متصل الآن',
         'count': onlineUsers.length,
         'icon': CupertinoIcons.circle_fill,
@@ -91,70 +84,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
       },
       for (final dept in activeDepartments)
         {
+          'id': 'department:${dept.id}',
           'label': dept.name,
-          'count': directoryUsers.where((u) => u.departmentId == dept.id).length,
+          'count': directoryUsers.where((u) => u.allDepartmentIds.contains(dept.id)).length,
           'icon': CupertinoIcons.building_2_fill,
           'deptId': dept.id,
         },
     ];
 
-    if (_selectedFilterIndex >= filterPills.length) {
-      _selectedFilterIndex = 0;
-    }
-
-    // ── Apple Top Search Bar ──
-    final searchBar = Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            CupertinoIcons.search,
-            size: 18,
-            color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.white : Colors.black87,
-              ),
-              decoration: InputDecoration(
-                hintText: AppStrings.current('البحث في دليل الموظفين والأقسام...'),
-                hintStyle: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? Colors.white38 : const Color(0xFF8E8E93),
-                ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-          if (_searchController.text.trim().isNotEmpty)
-            GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                setState(() {});
-              },
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black26,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
-              ),
-            ),
-        ],
-      ),
+    final selectedFilter = filterPills.firstWhere(
+      (pill) => pill['id'] == _selectedFilter,
+      orElse: () => filterPills.first,
     );
 
     // ── Horizontal Filter Bar ──
@@ -165,12 +105,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
         itemCount: filterPills.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, idx) {
-          final isSelected = _selectedFilterIndex == idx;
           final pill = filterPills[idx];
+          final isSelected = pill['id'] == selectedFilter['id'];
           final isOnlinePill = pill['isOnline'] == true;
 
           return GestureDetector(
-            onTap: () => setState(() => _selectedFilterIndex = idx),
+            onTap: () => setState(() => _selectedFilter = pill['id'] as String),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -242,26 +182,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
     if (directoryUsers.isEmpty) {
       contentWidgets.add(_buildEmptyDirectoryState(isDark));
-    } else if (query.isNotEmpty) {
-      final searchResults = directoryUsers.where((u) {
-        final dept = departmentById[u.departmentId];
-        return u.displayName.toLowerCase().contains(query) ||
-            u.username.toLowerCase().contains(query) ||
-            u.jobTitle.toLowerCase().contains(query) ||
-            (dept?.name.toLowerCase().contains(query) ?? false);
-      }).toList();
-
-      if (searchResults.isEmpty) {
-        contentWidgets.add(_buildEmptySearchState(query, isDark));
-      } else {
-        contentWidgets.add(
-          _buildSectionHeader('نتائج البحث', searchResults.length, isDark),
-        );
-        contentWidgets.add(
-          _buildUserGroupCard(searchResults, departmentById, cardBg, isDark),
-        );
-      }
-    } else if (_selectedFilterIndex == 1) {
+    } else if (selectedFilter['id'] == 'online') {
       // Online users
       if (onlineUsers.isEmpty) {
         contentWidgets.add(_buildNoOnlineUsersState(isDark));
@@ -273,11 +194,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
           _buildUserGroupCard(onlineUsers, departmentById, cardBg, isDark),
         );
       }
-    } else if (_selectedFilterIndex >= 2) {
-      // Specific department
-      final selectedPill = filterPills[_selectedFilterIndex];
+    } else if (selectedFilter['deptId'] != null) {
+      final selectedPill = selectedFilter;
       final deptId = selectedPill['deptId'] as String?;
-      final deptUsers = directoryUsers.where((u) => u.departmentId == deptId).toList();
+      final deptUsers = directoryUsers
+          .where((u) => u.allDepartmentIds.contains(deptId))
+          .toList();
       contentWidgets.add(
         _buildSectionHeader(selectedPill['label'] as String, deptUsers.length, isDark),
       );
@@ -316,8 +238,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
       children: [
-        searchBar,
-        const SizedBox(height: 10),
         filterBar,
         const SizedBox(height: 14),
         ...contentWidgets,
@@ -403,36 +323,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
             ],
           );
         }),
-      ),
-    );
-  }
-
-  Widget _buildEmptySearchState(String query, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(
-              CupertinoIcons.search,
-              size: 48,
-              color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
-            ),
-            const SizedBox(height: 12),
-            const AppText(
-              'لا توجد نتائج بحث',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-            ),
-            const SizedBox(height: 6),
-            AppText(
-              'لم يتم العثور على موظف يطابق "$query"',
-              style: TextStyle(
-                color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

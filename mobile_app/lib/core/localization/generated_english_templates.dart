@@ -1,5 +1,9 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("الأعضاء ({{0}})", "Members ({{0}})"),
+  ("المستلمون ({{0}})", "Recipients ({{0}})"),
+  ("{{0}} مشرف", "Admins: {{0}}"),
+  ("{{0}} محظور", "Blocked: {{0}}"),
   ("{{0}} • تم التنزيل", "{{0}} • Downloaded"),
   ("المحظورون ({{0}})", "Blocked ({{0}})"),
   ("{{0}} يكتب الآن...", "{{0}} is typing…"),

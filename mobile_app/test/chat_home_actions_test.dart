@@ -10,6 +10,7 @@ import 'package:mobile_app/features/chat/models/chat_models.dart';
 import 'package:mobile_app/features/chat/presentation/chat_home_screen.dart';
 import 'package:mobile_app/features/chat/presentation/chat_overview_controller.dart';
 import 'package:mobile_app/features/chat/presentation/chat_realtime_controller.dart';
+import 'package:mobile_app/features/chat/presentation/group_management_screen.dart';
 import 'package:mobile_app/features/chat/presentation/widgets/message_reminder_sheet.dart';
 import 'package:mobile_app/features/chat/presentation/widgets/new_conversation_sheet.dart';
 import 'package:mobile_app/shared/models/app_user.dart';
@@ -101,6 +102,45 @@ class _Repository extends Fake implements ChatRepository {
 }
 
 void main() {
+  testWidgets('group header scrolls away and add members opens directly', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 520));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final group = ChatConversation.fromJson({
+      'id': 'group-for-test',
+      'type': 'group',
+      'name': 'Team management example',
+      'createdBy': 'me',
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthController.new),
+          chatOverviewControllerProvider.overrideWith(
+            () => _OverviewController(longLists: true),
+          ),
+        ],
+        child: MaterialApp(
+          home: GroupManagementScreen(
+            conversation: group,
+            startAddingMembers: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final heading = find.text('Team management example');
+    final search = find.byType(CupertinoSearchTextField);
+    expect(heading, findsOneWidget);
+    expect(find.text('Colleague 0'), findsOneWidget);
+    final position = tester.getTopLeft(heading).dy;
+    await tester.dragFrom(tester.getCenter(search), const Offset(0, -170));
+    await tester.pumpAndSettle();
+    if (heading.evaluate().isNotEmpty) {
+      expect(tester.getTopLeft(heading).dy, lessThan(position));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('English inbox collapses search and the compose sheet scrolls from its header content', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -131,6 +171,11 @@ void main() {
     expect(find.widgetWithText(Tab, 'Departments'), findsOneWidget);
     expect(find.widgetWithText(Tab, 'Branches'), findsOneWidget);
     expect(find.widgetWithText(Tab, 'People'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, 'People'));
+    await tester.pumpAndSettle();
+    expect(find.text('Online now'), findsOneWidget);
+    await tester.tap(find.text('Online now'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chats').last);
     await tester.pumpAndSettle();
     final inbox = find.byKey(const PageStorageKey('inbox'));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
@@ -12,9 +14,14 @@ import '../models/chat_models.dart';
 import 'widgets/chat_avatar.dart';
 
 class GroupManagementScreen extends ConsumerStatefulWidget {
-  const GroupManagementScreen({super.key, required this.conversation});
+  const GroupManagementScreen({
+    super.key,
+    required this.conversation,
+    this.startAddingMembers = false,
+  });
 
   final ChatConversation conversation;
+  final bool startAddingMembers;
 
   @override
   ConsumerState<GroupManagementScreen> createState() =>
@@ -30,6 +37,7 @@ class _GroupManagementScreenState
   final Set<String> _selectedToAdd = <String>{};
   bool _busy = false;
   bool _uploadingAvatar = false;
+  bool _loadingDirectory = false;
 
   String _membersSearchQuery = '';
   String _addSearchQuery = '';
@@ -42,7 +50,15 @@ class _GroupManagementScreenState
   void initState() {
     super.initState();
     _conversation = widget.conversation;
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(
+      length: 4,
+      initialIndex: widget.startAddingMembers ? 1 : 0,
+      vsync: this,
+    );
+    _tabController.addListener(_loadDirectoryForAddTab);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadDirectoryForAddTab();
+    });
   }
 
   @override
@@ -56,14 +72,35 @@ class _GroupManagementScreenState
   bool _isAdmin(String userId) =>
       _conversation.admins.any((entry) => entry.id == userId);
 
-  Future<void> _run(Future<ChatConversation> Function() task) async {
+  void _loadDirectoryForAddTab() {
+    if (_tabController.index != 1 || _loadingDirectory) return;
+    unawaited(_loadDirectory());
+  }
+
+  Future<void> _loadDirectory() async {
+    _loadingDirectory = true;
+    try {
+      await ref.read(chatOverviewControllerProvider.future);
+      if (mounted) {
+        await ref.read(chatOverviewControllerProvider.notifier).ensureAllUsersLoaded();
+      }
+    } catch (_) {
+      // The directory can still show its cached users while the server is offline.
+    } finally {
+      _loadingDirectory = false;
+    }
+  }
+
+  Future<bool> _run(Future<ChatConversation> Function() task) async {
+    if (_busy) return false;
     setState(() => _busy = true);
     try {
       final updated = await task();
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _conversation = updated);
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: AppText(error.toString()),
@@ -71,6 +108,7 @@ class _GroupManagementScreenState
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       );
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -852,10 +890,9 @@ class _GroupManagementScreenState
         ),
         body: Stack(
           children: [
-            Column(
-              children: [
-                // ── Group Header Card (Apple Inset Profile) ──────────────
-                Container(
+            NestedScrollView(
+              headerSliverBuilder: (context, _) => [
+                SliverToBoxAdapter(child: Container(
                   width: double.infinity,
                   color: surfaceCardColor,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -952,8 +989,10 @@ class _GroupManagementScreenState
                       const SizedBox(height: 10),
 
                       // Apple Inset Status Badges
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           _buildApplePill(
                             icon: CupertinoIcons.person_2_fill,
@@ -961,7 +1000,6 @@ class _GroupManagementScreenState
                             color: const Color(0xFF007AFF),
                             isDark: isDark,
                           ),
-                          const SizedBox(width: 8),
                           _buildApplePill(
                             icon: CupertinoIcons.shield_fill,
                             text: '${_conversation.admins.length} مشرف',
@@ -969,7 +1007,6 @@ class _GroupManagementScreenState
                             isDark: isDark,
                           ),
                           if (blockedUsers.isNotEmpty) ...[
-                            const SizedBox(width: 8),
                             _buildApplePill(
                               icon: CupertinoIcons.slash_circle,
                               text: '${blockedUsers.length} محظور',
@@ -981,10 +1018,8 @@ class _GroupManagementScreenState
                       ),
                     ],
                   ),
-                ),
-
-                // ── Apple Segmented TabBar ───────────────────────────────
-                Container(
+                )),
+                SliverToBoxAdapter(child: Container(
                   margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   height: 44,
                   decoration: BoxDecoration(
@@ -994,6 +1029,8 @@ class _GroupManagementScreenState
                   padding: const EdgeInsets.all(3),
                   child: TabBar(
                     controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
                     indicator: BoxDecoration(
                       color: surfaceCardColor,
                       borderRadius: BorderRadius.circular(10),
@@ -1028,11 +1065,9 @@ class _GroupManagementScreenState
                       Tab(child: AppText('المحظورون (${blockedUsers.length})')),
                     ],
                   ),
-                ),
-
-                // ── Tab Views ────────────────────────────────────────────
-                Expanded(
-                  child: TabBarView(
+                )),
+              ],
+              body: TabBarView(
                     controller: _tabController,
                     children: [
                       // TAB 1: Members
@@ -1073,9 +1108,7 @@ class _GroupManagementScreenState
                         dividerColor: dividerColor,
                       ),
                     ],
-                  ),
-                ),
-              ],
+              ),
             ),
 
             if (_busy)
@@ -1137,8 +1170,7 @@ class _GroupManagementScreenState
     required Color primaryColor,
     required bool canManage,
   }) {
-    return Column(
-      children: [
+    final controls = <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: CupertinoSearchTextField(
@@ -1151,9 +1183,14 @@ class _GroupManagementScreenState
             onChanged: (val) => setState(() => _membersSearchQuery = val),
           ),
         ),
-        Expanded(
-          child: filteredMembers.isEmpty
-              ? Center(
+    ];
+    final scroll = CustomScrollView(
+      key: const PageStorageKey("group-management-members"),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(child: Column(children: controls)),
+        if (filteredMembers.isEmpty)
+          SliverFillRemaining(hasScrollBody: false, child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1172,138 +1209,141 @@ class _GroupManagementScreenState
                       ),
                     ],
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  itemCount: filteredMembers.length,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 0.5,
-                    indent: 68,
-                    endIndent: 16,
-                    color: dividerColor,
-                  ),
-                  itemBuilder: (context, index) {
-                    final member = filteredMembers[index];
-                    final isMemberOwner = member.id == ownerId;
-                    final isMemberAdmin = _isAdmin(member.id);
-                    final isMe = member.id == currentUserId;
-                    final canModerateThisMember = canManage && !isMemberOwner && !isMe;
+                ))
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            sliver: SliverList.separated(
+            itemCount: filteredMembers.length,
+            separatorBuilder: (_, __) => Divider(
+              height: 0.5,
+              indent: 68,
+              endIndent: 16,
+              color: dividerColor,
+            ),
+            itemBuilder: (context, index) {
+              final member = filteredMembers[index];
+              final isMemberOwner = member.id == ownerId;
+              final isMemberAdmin = _isAdmin(member.id);
+              final isMe = member.id == currentUserId;
+              final canModerateThisMember = canManage && !isMemberOwner && !isMe;
 
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                      onTap: canModerateThisMember
-                          ? () => _showMemberActionSheet(
-                                member: member,
-                                isMemberAdmin: isMemberAdmin,
-                                canModerate: canModerateThisMember,
-                              )
-                          : null,
-                      leading: Stack(
-                        children: [
-                          ChatAvatar(
-                            radius: 20,
-                            backgroundColor: primaryColor.withValues(alpha: 0.12),
-                            avatarUrl: member.avatarUrl,
-                            fallback: AppText(
-                              member.displayName.isNotEmpty
-                                  ? member.displayName[0]
-                                  : '?',
-                              style: TextStyle(
-                                color: primaryColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          if (member.isOnline)
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF34C759),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: surfaceCardColor,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: AppText(
-                              member.displayName,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                                color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isMe) ...[
-                            AppText(
-                              '(أنت)',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: primaryColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (isMemberOwner)
-                            _buildApplePill(
-                              icon: CupertinoIcons.star_fill,
-                              text: 'مالك',
-                              color: const Color(0xFFF59E0B),
-                              isDark: isDark,
-                            )
-                          else if (isMemberAdmin)
-                            _buildApplePill(
-                              icon: CupertinoIcons.shield_fill,
-                              text: _conversation.type == 'broadcast'
-                                  ? 'ناشر / مشرف'
-                                  : 'مشرف',
-                              color: primaryColor,
-                              isDark: isDark,
-                            )
-                          else if (_conversation.type == 'broadcast')
-                            _buildApplePill(
-                              icon: CupertinoIcons.person_fill,
-                              text: 'مستلم',
-                              color: isDark ? Colors.white54 : Colors.black45,
-                              isDark: isDark,
-                            ),
-                        ],
-                      ),
-                      subtitle: AppText(
-                        member.jobTitle.isNotEmpty
-                            ? '${member.jobTitle} • @${member.username}'
-                            : '@${member.username}',
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                onTap: canModerateThisMember
+                    ? () => _showMemberActionSheet(
+                          member: member,
+                          isMemberAdmin: isMemberAdmin,
+                          canModerate: canModerateThisMember,
+                        )
+                    : null,
+                leading: Stack(
+                  children: [
+                    ChatAvatar(
+                      radius: 20,
+                      backgroundColor: primaryColor.withValues(alpha: 0.12),
+                      avatarUrl: member.avatarUrl,
+                      fallback: AppText(
+                        member.displayName.isNotEmpty
+                            ? member.displayName[0]
+                            : '?',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? Colors.white54 : Colors.black45,
+                          color: primaryColor,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      trailing: canModerateThisMember
-                          ? Icon(
-                              CupertinoIcons.chevron_forward,
-                              size: 14,
-                              color: isDark ? Colors.white30 : Colors.black26,
-                            )
-                          : null,
-                    );
-                  },
+                    ),
+                    if (member.isOnline)
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF34C759),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: surfaceCardColor,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-        ),
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: AppText(
+                        member.displayName,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isMe) ...[
+                      AppText(
+                        '(أنت)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: primaryColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (isMemberOwner)
+                      _buildApplePill(
+                        icon: CupertinoIcons.star_fill,
+                        text: 'مالك',
+                        color: const Color(0xFFF59E0B),
+                        isDark: isDark,
+                      )
+                    else if (isMemberAdmin)
+                      _buildApplePill(
+                        icon: CupertinoIcons.shield_fill,
+                        text: _conversation.type == 'broadcast'
+                            ? 'ناشر / مشرف'
+                            : 'مشرف',
+                        color: primaryColor,
+                        isDark: isDark,
+                      )
+                    else if (_conversation.type == 'broadcast')
+                      _buildApplePill(
+                        icon: CupertinoIcons.person_fill,
+                        text: 'مستلم',
+                        color: isDark ? Colors.white54 : Colors.black45,
+                        isDark: isDark,
+                      ),
+                  ],
+                ),
+                subtitle: AppText(
+                  member.jobTitle.isNotEmpty
+                      ? '${member.jobTitle} • @${member.username}'
+                      : '@${member.username}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isDark ? Colors.white54 : Colors.black45,
+                  ),
+                ),
+                trailing: canModerateThisMember
+                    ? Icon(
+                        CupertinoIcons.chevron_forward,
+                        size: 14,
+                        color: isDark ? Colors.white30 : Colors.black26,
+                      )
+                    : null,
+              );
+            },
+            ),
+          ),
       ],
     );
+    return scroll;
   }
 
   Widget _buildAddMembersTab({
@@ -1317,8 +1357,7 @@ class _GroupManagementScreenState
     // Map selected IDs to users for carousel tray
     final selectedUsers = allUsers.where((u) => _selectedToAdd.contains(u.id)).toList();
 
-    return Column(
-      children: [
+    final controls = <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: CupertinoSearchTextField(
@@ -1404,9 +1443,14 @@ class _GroupManagementScreenState
           ),
 
         // ── Addable Users List ───────────────────────────────────────
-        Expanded(
-          child: addableUsers.isEmpty
-              ? Center(
+    ];
+    final scroll = CustomScrollView(
+      key: const PageStorageKey("group-management-add"),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(child: Column(children: controls)),
+        if (addableUsers.isEmpty)
+          SliverFillRemaining(hasScrollBody: false, child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1425,81 +1469,89 @@ class _GroupManagementScreenState
                       ),
                     ],
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  itemCount: addableUsers.length,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 0.5,
-                    indent: 68,
-                    endIndent: 16,
-                    color: dividerColor,
-                  ),
-                  itemBuilder: (context, index) {
-                    final user = addableUsers[index];
-                    final isSelected = _selectedToAdd.contains(user.id);
+                ))
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            sliver: SliverList.separated(
+            itemCount: addableUsers.length,
+            separatorBuilder: (_, __) => Divider(
+              height: 0.5,
+              indent: 68,
+              endIndent: 16,
+              color: dividerColor,
+            ),
+            itemBuilder: (context, index) {
+              final user = addableUsers[index];
+              final isSelected = _selectedToAdd.contains(user.id);
 
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          if (isSelected) {
-                            _selectedToAdd.remove(user.id);
-                          } else {
-                            _selectedToAdd.add(user.id);
-                          }
-                        });
-                      },
-                      leading: ChatAvatar(
-                        radius: 20,
-                        backgroundColor: primaryColor.withValues(alpha: 0.12),
-                        avatarUrl: user.avatarUrl,
-                        fallback: AppText(
-                          user.displayName.isNotEmpty ? user.displayName[0] : '?',
-                          style: TextStyle(
-                            color: primaryColor,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      title: AppText(
-                        user.displayName,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
-                        ),
-                      ),
-                      subtitle: AppText(
-                        user.jobTitle.isNotEmpty
-                            ? '${user.jobTitle} • @${user.username}'
-                            : '@${user.username}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? Colors.white54 : Colors.black45,
-                        ),
-                      ),
-                      trailing: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: isSelected ? primaryColor : Colors.transparent,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected ? primaryColor : (isDark ? Colors.white30 : Colors.black26),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: isSelected
-                            ? const Icon(CupertinoIcons.checkmark, size: 14, color: Colors.white)
-                            : null,
-                      ),
-                    );
-                  },
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    if (isSelected) {
+                      _selectedToAdd.remove(user.id);
+                    } else {
+                      _selectedToAdd.add(user.id);
+                    }
+                  });
+                },
+                leading: ChatAvatar(
+                  radius: 20,
+                  backgroundColor: primaryColor.withValues(alpha: 0.12),
+                  avatarUrl: user.avatarUrl,
+                  fallback: AppText(
+                    user.displayName.isNotEmpty ? user.displayName[0] : '?',
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-        ),
+                title: AppText(
+                  user.displayName,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A),
+                  ),
+                ),
+                subtitle: AppText(
+                  user.jobTitle.isNotEmpty
+                      ? '${user.jobTitle} • @${user.username}'
+                      : '@${user.username}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isDark ? Colors.white54 : Colors.black45,
+                  ),
+                ),
+                trailing: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: isSelected ? primaryColor : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? primaryColor : (isDark ? Colors.white30 : Colors.black26),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: isSelected
+                      ? const Icon(CupertinoIcons.checkmark, size: 14, color: Colors.white)
+                      : null,
+                ),
+              );
+            },
+            ),
+          ),
+      ],
+    );
+    return Column(
+      children: [
+        Expanded(child: scroll),
+
 
         // ── Floating Action Bar ──────────────────────────────────────
         Container(
@@ -1520,7 +1572,11 @@ class _GroupManagementScreenState
               ),
             ],
           ),
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1547,7 +1603,6 @@ class _GroupManagementScreenState
                   ),
                 ],
               ),
-              const Spacer(),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: primaryColor,
@@ -1559,13 +1614,13 @@ class _GroupManagementScreenState
                 onPressed: _selectedToAdd.isEmpty
                     ? null
                     : () async {
-                        await _run(() => ref
+                        final added = await _run(() => ref
                             .read(chatOverviewControllerProvider.notifier)
                             .addGroupMembers(
                               conversationId: _conversation.id,
                               userIds: _selectedToAdd.toList(),
                             ));
-                        if (mounted) {
+                        if (mounted && added) {
                           setState(() {
                             _selectedToAdd.clear();
                             _addSearchController.clear();
