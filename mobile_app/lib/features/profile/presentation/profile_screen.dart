@@ -48,6 +48,62 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  final _settingsSearchController = TextEditingController();
+  final _settingsSearchFocus = FocusNode();
+  List<String> _settingsSearchTerms = const [];
+
+  bool get _isSearchingSettings => _settingsSearchTerms.isNotEmpty;
+
+  @override
+  void dispose() {
+    _settingsSearchController.dispose();
+    _settingsSearchFocus.dispose();
+    super.dispose();
+  }
+
+  void _updateSettingsSearch(String value) {
+    final terms = _normalizeSettingsSearch(value)
+        .split(_settingsSearchWhitespace)
+        .where((word) => word.isNotEmpty)
+        .toList();
+    setState(() => _settingsSearchTerms = terms);
+  }
+
+  bool _matchesSettingsSearch(Iterable<String> labels) {
+    final text = _normalizeSettingsSearch(
+      labels.expand((label) => [label, AppStrings.english(label)]).join(' '),
+    );
+    return _settingsSearchTerms.every(text.contains);
+  }
+
+  Widget _buildSettingsSearch() => SearchBar(
+    key: const ValueKey('settings-search'),
+    controller: _settingsSearchController,
+    focusNode: _settingsSearchFocus,
+    hintText: context.tr('ابحث في الإعدادات'),
+    leading: const Icon(Icons.search),
+    textInputAction: TextInputAction.search,
+    onChanged: _updateSettingsSearch,
+    onSubmitted: (_) => _settingsSearchFocus.unfocus(),
+    trailing: [
+      if (_settingsSearchController.text.isNotEmpty)
+        IconButton(
+          tooltip: context.tr('مسح البحث'),
+          icon: const Icon(Icons.clear),
+          onPressed: () {
+            _settingsSearchController.clear();
+            _updateSettingsSearch('');
+            _settingsSearchFocus.requestFocus();
+          },
+        ),
+    ],
+  );
+
+  Widget _buildEmptySearch() => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 36),
+    child: Center(child: AppText('لا توجد إعدادات مطابقة للبحث.')),
+  );
+
   bool _uploadingAvatar = false;
   bool _handlingAccountDeletion = false;
   String? _savingThemeId;
@@ -617,24 +673,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
         final gutter = ((MediaQuery.sizeOf(context).width - 640) / 2)
             .clamp(16.0, double.infinity);
-        return ListView(
-          key: const PageStorageKey('profile-settings'),
-          padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
-          children: [
-            if (widget.isEmbeddedInTab) ...[
-              AppText(
-                context.tr('الإعدادات'),
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+        final groups = <Widget?>[
+            if (_isSearchingSettings)
+              _buildSearchableGroup(
+                heading: 'الحساب',
+                cardColor: cardColor,
+                dividerColor: dividerColor,
+                children: _profileActions(user),
               ),
-              const SizedBox(height: 14),
-            ],
-            // ── Top Apple Hero Card ──────────────────────────────────────────
-            _buildProfileHeroCard(user),
-            const SizedBox(height: 18),
-
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'اللغة',
               sectionIcon: CupertinoIcons.globe,
               cardColor: cardColor,
@@ -653,10 +700,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 3: Notifications ───────────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'الإشعارات والتنبيهات',
               sectionIcon: CupertinoIcons.bell,
               cardColor: cardColor,
@@ -678,11 +723,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 1: Appearance & Display ────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'المظهر والعرض',
+              extraTerms: const ['سمات سريعة', 'حسب إعداد الجهاز', 'فاتح', 'داكن'],
               sectionIcon: CupertinoIcons.paintbrush,
               cardColor: cardColor,
               dividerColor: dividerColor,
@@ -750,10 +794,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 2: Chat & Messaging ────────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'المحادثات والتواصل',
               sectionIcon: CupertinoIcons.chat_bubble_2,
               cardColor: cardColor,
@@ -867,10 +909,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 4: Storage & Files ─────────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'التخزين والملفات والذاكرة',
               sectionIcon: CupertinoIcons.folder,
               cardColor: cardColor,
@@ -922,10 +962,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 5: Productivity & Cloud ────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'الملفات والإنتاجية',
               sectionIcon: CupertinoIcons.doc_text,
               cardColor: cardColor,
@@ -983,11 +1021,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
 
-            // ── Group 6: Admin & System Tools (if permitted) ─────────────────
             if (canAdmin || canPrinters || canItAssets) ...[
-              _buildAppleGroup(
+              _buildSearchableGroup(
                 heading: 'الأدوات الإدارية والشبكة',
                 sectionIcon: CupertinoIcons.gear,
                 cardColor: cardColor,
@@ -1041,11 +1077,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
             ],
 
-            // ── Group 7: About & Legal ───────────────────────────────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               heading: 'عن المنظومة والأمان',
               sectionIcon: CupertinoIcons.lock_shield,
               cardColor: cardColor,
@@ -1115,10 +1149,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 22),
 
-            // ── Group 8: Account Actions (Logout & Delete Account) ────────────
-            _buildAppleGroup(
+            _buildSearchableGroup(
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -1141,6 +1173,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
+        ].nonNulls;
+
+        return ListView(
+          key: const PageStorageKey('profile-settings'),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
+          children: [
+            if (widget.isEmbeddedInTab) ...[
+              AppText(
+                context.tr('الإعدادات'),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            _buildSettingsSearch(),
+            const SizedBox(height: 16),
+            if (!_isSearchingSettings) ...[
+              _buildProfileHeroCard(user),
+              const SizedBox(height: 18),
+            ],
+            if (groups.isEmpty) _buildEmptySearch(),
+            for (final group in groups) ...[
+              group,
+              const SizedBox(height: 16),
+            ],
           ],
         );
       },
@@ -1317,18 +1376,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
         ),
-        _AppleTile(
-          icon: CupertinoIcons.pencil,
-          iconColor: colors.primary,
-          label: 'تعديل البيانات',
-          onTap: () => _showEditProfileModal(context, user),
-        ),
-        _AppleTile(
-          icon: CupertinoIcons.lock,
-          iconColor: colors.primary,
-          label: 'كلمة المرور',
-          onTap: () => _showChangePasswordModal(context, user),
-        ),
+        ..._profileActions(user),
       ],
     );
   }
@@ -1349,12 +1397,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  List<_AppleTile> _profileActions(AppUser user) {
+    final color = Theme.of(context).colorScheme.primary;
+    return [
+        _AppleTile(
+          icon: CupertinoIcons.pencil,
+          iconColor: color,
+          label: 'تعديل البيانات',
+          onTap: () => _showEditProfileModal(context, user),
+        ),
+        _AppleTile(
+          icon: CupertinoIcons.lock,
+          iconColor: color,
+          label: 'كلمة المرور',
+          onTap: () => _showChangePasswordModal(context, user),
+        ),
+    ];
+  }
+
+  Widget? _buildSearchableGroup({
+    required Color cardColor,
+    required Color dividerColor,
+    required List<Widget> children,
+    String? heading,
+    IconData? sectionIcon,
+    List<String> extraTerms = const [],
+  }) {
+    final groupLabels = [if (heading != null) heading, ...extraTerms];
+    final showWholeGroup = !_isSearchingSettings || _matchesSettingsSearch(groupLabels);
+    final visibleChildren = showWholeGroup
+        ? children
+        : children.whereType<_AppleTile>().where((tile) {
+            return _matchesSettingsSearch([
+              tile.label,
+              if (tile.subtitle case final subtitle?) subtitle,
+              if (heading != null) heading,
+            ]);
+          }).toList();
+    if (visibleChildren.isEmpty) return null;
+    return _buildAppleGroup(
+      cardColor: cardColor,
+      dividerColor: dividerColor,
+      children: visibleChildren,
+      heading: heading,
+      sectionIcon: sectionIcon,
+      showExpanded: _isSearchingSettings,
+    );
+  }
+
   Widget _buildAppleGroup({
     required Color cardColor,
     required Color dividerColor,
     required List<Widget> children,
     String? heading,
     IconData? sectionIcon,
+    bool showExpanded = false,
   }) {
     final rows = Container(
       decoration: BoxDecoration(
@@ -1383,6 +1480,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
     if (heading == null) return rows;
+    if (showExpanded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6),
+            child: AppText(heading, style: Theme.of(context).textTheme.titleSmall),
+          ),
+          rows,
+        ],
+      );
+    }
     return Material(
       color: cardColor,
       borderRadius: BorderRadius.circular(16),
@@ -1401,6 +1510,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 // ── Apple Menu Tile Widget ───────────────────────────────────────────────────
+
+final _settingsSearchWhitespace = RegExp(r'\s+');
+final _settingsSearchDiacritics = RegExp(r'[\u0640\u064B-\u065F]');
+final _settingsSearchAlef = RegExp('[أإآٱ]');
+
+String _normalizeSettingsSearch(String value) => value
+    .trim()
+    .toLowerCase()
+    .replaceAll(_settingsSearchDiacritics, '')
+    .replaceAll(_settingsSearchAlef, 'ا')
+    .replaceAll('ى', 'ي');
 
 const _displayModes = [
   (ThemeMode.system, 'حسب إعداد الجهاز'),

@@ -14,6 +14,9 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'ابحث في الإعدادات': 'Search settings',
+    'الحساب': 'Account',
+    'لا توجد إعدادات مطابقة للبحث.': 'No matching settings.',
     'تم إرسال الرد': 'Reply sent',
     'وضع العرض': 'Display mode',
     'حسب إعداد الجهاز': 'System default',
@@ -397,6 +400,8 @@ class AppStrings {
     if (currentLanguageCode != 'en') return arabic;
     return _translated(arabic);
   }
+
+  static String english(String label) => _translated(label);
 
   static String _translated(String arabic) {
     final exact = _english[arabic] ?? generatedEnglish[arabic];

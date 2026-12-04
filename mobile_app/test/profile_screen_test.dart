@@ -129,6 +129,33 @@ void main() {
         ).first,
       );
       expect(find.text('تسجيل الخروج'), findsOneWidget);
+
+      final search = find.descendant(
+        of: find.byKey(const ValueKey('settings-search')),
+        matching: find.byType(TextField),
+      );
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'لُغَة التَّطبيق');
+      await tester.pumpAndSettle();
+      expect(find.text('لغة التطبيق'), findsOneWidget);
+      expect(find.text('تسجيل الخروج'), findsNothing);
+
+      await tester.enterText(search, '  QUICK themes ');
+      await tester.pumpAndSettle();
+      expect(find.text('سمات سريعة'), findsOneWidget);
+
+      await tester.enterText(search, '  PaSsWoRd ');
+      await tester.pumpAndSettle();
+      expect(find.text('كلمة المرور'), findsOneWidget);
+      expect(find.text('سمات سريعة'), findsNothing);
+
+      await tester.enterText(search, 'no-setting-matches-this');
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد إعدادات مطابقة للبحث.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('مسح البحث'));
+      await tester.pumpAndSettle();
+      expect(find.text('يوسف محمد'), findsOneWidget);
     });
 
     testWidgets('Tapping "تعديل البيانات" opens the Edit Profile modal sheet', (tester) async {
