@@ -6,6 +6,7 @@ import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/settings/user_preferences.dart';
@@ -45,6 +46,11 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _uploadingAvatar = false;
+  late final Future<PackageInfo?> _packageInfo =
+      PackageInfo.fromPlatform().then<PackageInfo?>(
+        (info) => info,
+        onError: (_) => null,
+      );
 
   Future<void> _pickAvatar() async {
     setState(() => _uploadingAvatar = true);
@@ -613,8 +619,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             _buildProfileHeroCard(user),
             const SizedBox(height: 18),
 
-            _buildSectionTitle('اللغة', isDark),
             _buildAppleGroup(
+              heading: 'اللغة',
+              sectionIcon: CupertinoIcons.globe,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -634,8 +641,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 18),
 
             // ── Group 3: Notifications ───────────────────────────────────────
-            _buildSectionTitle('الإشعارات والتنبيهات', isDark),
             _buildAppleGroup(
+              heading: 'الإشعارات والتنبيهات',
+              sectionIcon: CupertinoIcons.bell,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -658,8 +666,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 18),
 
             // ── Group 1: Appearance & Display ────────────────────────────────
-            _buildSectionTitle('المظهر والعرض', isDark),
             _buildAppleGroup(
+              heading: 'المظهر والعرض',
+              sectionIcon: CupertinoIcons.paintbrush,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -904,8 +913,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 18),
 
             // ── Group 2: Chat & Messaging ────────────────────────────────────
-            _buildSectionTitle('المحادثات والتواصل', isDark),
             _buildAppleGroup(
+              heading: 'المحادثات والتواصل',
+              sectionIcon: CupertinoIcons.chat_bubble_2,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -1020,8 +1030,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 18),
 
             // ── Group 4: Storage & Files ─────────────────────────────────────
-            _buildSectionTitle('التخزين والملفات والذاكرة', isDark),
             _buildAppleGroup(
+              heading: 'التخزين والملفات والذاكرة',
+              sectionIcon: CupertinoIcons.folder,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -1074,8 +1085,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 18),
 
             // ── Group 5: Productivity & Cloud ────────────────────────────────
-            _buildSectionTitle('الملفات والإنتاجية', isDark),
             _buildAppleGroup(
+              heading: 'الملفات والإنتاجية',
+              sectionIcon: CupertinoIcons.doc_text,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -1135,8 +1147,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
             // ── Group 6: Admin & System Tools (if permitted) ─────────────────
             if (canAdmin || canPrinters || canItAssets) ...[
-              _buildSectionTitle('الأدوات الإدارية والشبكة', isDark),
               _buildAppleGroup(
+                heading: 'الأدوات الإدارية والشبكة',
+                sectionIcon: CupertinoIcons.gear,
                 cardColor: cardColor,
                 dividerColor: dividerColor,
                 children: [
@@ -1192,8 +1205,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
 
             // ── Group 7: About & Legal ───────────────────────────────────────
-            _buildSectionTitle('عن المنظومة والأمان', isDark),
             _buildAppleGroup(
+              heading: 'عن المنظومة والأمان',
+              sectionIcon: CupertinoIcons.lock_shield,
               cardColor: cardColor,
               dividerColor: dividerColor,
               children: [
@@ -1247,11 +1261,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const AppText(
-                      'v1.2.9',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                    child: FutureBuilder<PackageInfo?>(
+                      future: _packageInfo,
+                      builder: (context, snapshot) => AppText(
+                        snapshot.data?.version ?? '—',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -1492,27 +1509,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildSectionTitle(String title, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-      child: AppText(
-        context.tr(title),
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
-          letterSpacing: 0.1,
-        ),
-      ),
-    );
-  }
-
   Widget _buildAppleGroup({
     required Color cardColor,
     required Color dividerColor,
     required List<Widget> children,
+    String? heading,
+    IconData? sectionIcon,
   }) {
-    return Container(
+    final rows = Container(
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
@@ -1536,6 +1540,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           );
         }),
+      ),
+    );
+    if (heading == null) return rows;
+    return Material(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        key: PageStorageKey(heading),
+        leading: Icon(sectionIcon, color: Theme.of(context).colorScheme.primary),
+        title: AppText(heading, style: const TextStyle(fontWeight: FontWeight.w700)),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [rows],
       ),
     );
   }

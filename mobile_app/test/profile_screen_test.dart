@@ -201,7 +201,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Scroll down to Storage section
+      await tester.scrollUntilVisible(
+        find.text('التخزين والملفات والذاكرة'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('التخزين والملفات والذاكرة'));
+      await tester.pumpAndSettle();
+
       await tester.scrollUntilVisible(
         find.text('مجلدات الحفظ والتخزين'),
         200,
