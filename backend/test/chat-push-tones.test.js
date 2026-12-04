@@ -36,12 +36,17 @@ test("chat pushes select the recipient's tone for the conversation type", async 
   } = require(servicePath);
 
   t.mock.method(MemberState, "find", () => ({ lean: async () => [] }));
+  t.mock.method(MemberState, "aggregate", async () => [
+    { _id: "66f000000000000000000001", total: 7 },
+    { _id: "66f000000000000000000003", total: 2 },
+  ]);
   t.mock.method(PushDevice, "find", () => ({
     lean: async () => [
       { platform: "android", token: "android", notificationToneId: "chime",
         groupNotificationToneId: "alert" },
-      { platform: "ios", token: "ios", notificationToneId: "alert",
+      { platform: "ios", userId: "66f000000000000000000001", token: "ios", notificationToneId: "alert",
         groupNotificationToneId: "silent" },
+      { platform: "ios", userId: "66f000000000000000000003", token: "ios-other", notificationToneId: "alert" },
       { platform: "ios", token: "ios-system", notificationToneId: "chime",
         iosSystemSound: true },
     ],
@@ -56,6 +61,10 @@ test("chat pushes select the recipient's tone for the conversation type", async 
   });
   assert.equal(forToken("android").android.notification.channelId, "chat_messages_chime_v1");
   assert.equal(forToken("ios").apns.payload.aps.sound, "alert_tone.caf");
+  assert.equal(forToken("ios").apns.payload.aps.badge, 7);
+  assert.equal(forToken("ios").data.recipientUserId, recipientUserIds[0]);
+  assert.equal(forToken("ios-other").apns.payload.aps.badge, 2);
+  assert.deepEqual(forToken("ios").tokens, ["ios"]);
   assert.equal(forToken("ios-system").apns.payload.aps.sound, "default");
 
   payloads.length = 0;
@@ -80,6 +89,7 @@ test("chat pushes select the recipient's tone for the conversation type", async 
     conversationId,
   });
   assert.equal(forToken("android").data.type, "dismiss_chat");
+  assert.equal(forToken("ios").data.badgeCount, "7");
   assert.equal(forToken("android").data.conversationId, conversationId);
   assert.equal(forToken("android").android.collapseKey, `dismiss_${conversationId}`);
   assert.equal(forToken("ios").apns.headers["apns-collapse-id"], `dismiss_${conversationId}`);

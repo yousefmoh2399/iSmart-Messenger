@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { Types } = require("mongoose");
 const logger = require("../utils/logger");
 const ConversationMemberState = require("../chat/models/conversation-member-state.model");
 
@@ -193,10 +194,11 @@ function iosSoundForToneId(toneId) {
   }
 }
 
-function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId, collapseId, category } = {}) {
+function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId, collapseId, category, badge } = {}) {
   const aps = {
     ...(threadId ? { threadId } : {}),
     ...(category ? { category } : {}),
+    ...(Number.isInteger(badge) ? { badge } : {}),
     ...(sound ? { sound } : {}),
   };
   const headers = {
@@ -207,7 +209,29 @@ function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId,
   return { headers, payload: { aps } };
 }
 
-function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
+async function getUnreadBadgeCounts(userIds) {
+  const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
+  if (ids.length === 0) return new Map();
+  try {
+    const totals = await ConversationMemberState.aggregate([
+      { $match: {
+        userId: { $in: ids.map((id) => new Types.ObjectId(id)) },
+        isDeleted: { $ne: true },
+        membershipStatus: { $in: ["active", null] },
+        unreadCount: { $gt: 0 },
+      } },
+      { $group: { _id: "$userId", total: { $sum: "$unreadCount" } } },
+    ]);
+    const counts = new Map(ids.map((id) => [id, 0]));
+    for (const { _id, total } of totals) counts.set(String(_id), total);
+    return counts;
+  } catch (error) {
+    logger.warn("Could not load unread counts for push notifications", { message: error?.message });
+    return new Map();
+  }
+}
+
+function groupPushDevicesByAndroidChannel(devices = [], conversationType, perRecipient = false) {
   const grouped = new Map();
   for (const entry of devices) {
     const token = String(entry?.token || "").trim();
@@ -220,7 +244,8 @@ function groupPushDevicesByAndroidChannel(devices = [], conversationType) {
     if (platform === "android") {
       bucketKey = `android:${androidChannelId}`;
     } else if (platform === "ios") {
-      bucketKey = `ios:${apnsSound || "silent"}`;
+      const recipient = perRecipient ? normalizeUserId(entry.userId) : "";
+      bucketKey = `ios:${apnsSound || "silent"}:${recipient}`;
     }
     const bucket = grouped.get(bucketKey) || [];
     bucket.push(entry);
@@ -333,7 +358,11 @@ async function sendChatPushNotifications({
   ).lean();
 
   const conversationType = conversation?.type || "direct";
-  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType);
+  const iosUserIds = devices
+    .filter((device) => normalizePlatform(device.platform) === "ios")
+    .map((device) => normalizeUserId(device.userId));
+  const badgeCounts = await getUnreadBadgeCounts(iosUserIds);
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType, true);
   const uniqueTokens = [
     ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
   ];
@@ -354,6 +383,8 @@ async function sendChatPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
+    const iosRecipientId = normalizePlatform(firstDevice.platform) === "ios"
+      ? normalizeUserId(firstDevice.userId) : "";
     const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice, conversationType);
 
     const convId = String(message?.conversationId || conversation?.id || "").trim();
@@ -372,6 +403,7 @@ async function sendChatPushNotifications({
           conversationId: convId,
           messageId: String(message?.id || "").trim(),
           senderId: String(message?.senderId || "").trim(),
+          ...(iosRecipientId ? { recipientUserId: iosRecipientId } : {}),
         },
         android: {
           priority: "high",
@@ -387,6 +419,7 @@ async function sendChatPushNotifications({
           threadId: convId ? `chat_${convId}` : undefined,
           collapseId: convId ? `chat_${convId}` : undefined,
           category: "chat_reply_category",
+          badge: badgeCounts.get(iosRecipientId),
         }),
       });
 
@@ -782,6 +815,9 @@ async function sendDismissPushNotification({
     return;
   }
 
+  const badge = devices.some((device) => normalizePlatform(device.platform) === "ios")
+    ? (await getUnreadBadgeCounts([uid])).get(uid)
+    : undefined;
   for (let index = 0; index < uniqueTokens.length; index += 500) {
     const batch = uniqueTokens.slice(index, index + 500);
     try {
@@ -789,6 +825,7 @@ async function sendDismissPushNotification({
         tokens: batch,
         data: {
           type: "dismiss_chat",
+          ...(badge == null ? {} : { badgeCount: String(badge) }),
           conversationId: convId,
         },
         android: {

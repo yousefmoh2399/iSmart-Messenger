@@ -129,6 +129,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
             body: body,
             payload: <String, dynamic>{
               'type': 'chat',
+              'recipientUserId': authUser.id,
               'conversationId': message.conversationId,
               'messageId': message.id,
               'senderId': message.senderId,

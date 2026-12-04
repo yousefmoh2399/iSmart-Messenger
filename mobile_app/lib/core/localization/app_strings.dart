@@ -14,6 +14,7 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'تم إرسال الرد': 'Reply sent',
     'وضع العرض': 'Display mode',
     'حسب إعداد الجهاز': 'System default',
     'فاتح': 'Light',

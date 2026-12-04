@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -115,6 +116,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   bool _isAutoSyncingPending = false;
   bool _isHandlingNotificationNavigation = false;
   Map<String, dynamic>? _pendingNotificationPayload;
+  static const _iosNotifications = MethodChannel('ismart/chat_notifications');
+  bool _drainingIOSReplies = false;
   String? _lastServerBannerMessage;
   bool _serverRefreshInFlight = false;
   bool _hasConfirmedServerDisconnect = false;
@@ -153,6 +156,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     if (auth.status == AuthStatus.unauthenticated) {
+      if (Platform.isIOS) unawaited(_setIOSBadge(0));
       debugPrint('[_AuthGateState] User logged out');
       _lastPresenceUserId = null;
       _lastServerBannerMessage = null;
@@ -170,6 +174,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
     if (auth.status == AuthStatus.authenticated) {
       final user = auth.user!;
+      if (Platform.isIOS) unawaited(_drainIOSReplies());
       if (_lastPresenceUserId == user.id) {
         ref
             .read(pushNotificationServiceProvider)
@@ -429,16 +434,26 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       fireImmediately: true,
     );
     _listenToNotificationNavigation();
+    if (Platform.isIOS) {
+      _iosNotifications.setMethodCallHandler((call) async {
+        if (call.method == 'repliesReady') await _drainIOSReplies();
+      });
+      unawaited(_drainIOSReplies());
+    }
     _listenToSocketFileRequests();
     _listenToConnectivityChanges();
     _listenToIncomingShares();
     ref.listenManual(chatOverviewControllerProvider, (previous, next) {
+      final unread = next.valueOrNull?.totalUnread;
+      if (Platform.isIOS && unread != null && unread != previous?.valueOrNull?.totalUnread) {
+        unawaited(_setIOSBadge(unread));
+      }
       if (previous?.valueOrNull == null && next.valueOrNull != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           unawaited(_drainIncomingShares());
         });
       }
-    });
+    }, fireImmediately: true);
   }
 
   Future<void> _listenToIncomingShares() async {
@@ -594,6 +609,46 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     AndroidShareReceiver.updateDirectShareTargets(targets).catchError((_) {});
   }
 
+  Future<void> _setIOSBadge(int count) async {
+    try {
+      await _iosNotifications.invokeMethod<void>('setBadge', count);
+    } on PlatformException catch (error) {
+      debugPrint('[Notifications] Could not update the iOS badge: ${error.code}');
+    } on MissingPluginException {
+      // The channel is available only in the native iOS runner.
+    }
+  }
+
+  Future<void> _drainIOSReplies() async {
+    if (!mounted || _drainingIOSReplies) return;
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    _drainingIOSReplies = true;
+    try {
+      while (mounted && ref.read(currentUserProvider)?.id == user.id) {
+        final replies = await _iosNotifications.invokeListMethod<Map>('takeReplies');
+        if (replies == null || replies.isEmpty) break;
+        for (final reply in replies) {
+          if (!mounted || ref.read(currentUserProvider)?.id != user.id) return;
+          final recipient = reply['recipientUserId']?.toString();
+          if (recipient != null && recipient != user.id) continue;
+          await _handleDirectNotificationReply(
+            reply['conversationId']?.toString() ?? '',
+            reply['replyText']?.toString() ?? '',
+            reply['notificationId'],
+            messageId: reply['messageId']?.toString(),
+          );
+        }
+      }
+    } on PlatformException catch (error) {
+      debugPrint('[Notifications] Could not read iOS replies: ${error.code}');
+    } on MissingPluginException {
+      // The channel is available only in the native iOS runner.
+    } finally {
+      _drainingIOSReplies = false;
+    }
+  }
+
   void _listenToNotificationNavigation() {
     _notificationTapSubscription?.cancel();
     _pushOpenedSubscription?.cancel();
@@ -673,6 +728,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           conversationId,
           replyText,
           payload['notificationId'],
+          messageId: messageId,
         ),
       );
       return;
@@ -768,48 +824,40 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   Future<void> _handleDirectNotificationReply(
     String conversationId,
     String replyText,
-    dynamic notificationId,
-  ) async {
-    if (conversationId.isEmpty || replyText.trim().isEmpty) return;
+    dynamic notificationId, {
+    String? messageId,
+  }) async {
+    if (!mounted || conversationId.isEmpty || replyText.trim().isEmpty) return;
     try {
-      await ref
-          .read(chatRepositoryProvider)
-          .sendTextMessage(
-            conversationId: conversationId,
-            content: replyText.trim(),
-          );
-
+      await ref.read(chatRepositoryProvider).sendTextMessage(
+        conversationId: conversationId,
+        content: replyText.trim(),
+        replyToMessageId: messageId,
+      );
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: AppText('تم إرسال الرد: ${replyText.trim()}'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('[NotificationReply] Error sending direct reply: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: AppText('تعذر إرسال الرد: $e'),
+            content: AppText('تعذر إرسال الرد: $error'),
             duration: const Duration(seconds: 3),
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
-    } finally {
-      if (notificationId != null) {
-        final id = int.tryParse(notificationId.toString());
-        if (id != null) {
-          ref.read(localNotificationServiceProvider).cancel(id);
-        }
-      }
-      ref
-          .read(localNotificationServiceProvider)
-          .cancelConversationNotifications(conversationId);
+      return;
     }
+    if (!mounted) return;
+    final notifications = ref.read(localNotificationServiceProvider);
+    final id = int.tryParse(notificationId?.toString() ?? '');
+    if (id != null) unawaited(notifications.cancel(id));
+    unawaited(notifications.cancelConversationNotifications(conversationId));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: AppText('تم إرسال الرد'),
+        duration: Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _listenToSocketFileRequests() {
@@ -1405,6 +1453,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
   @override
   void dispose() {
+    if (Platform.isIOS) _iosNotifications.setMethodCallHandler(null);
     _authSubscription?.close();
     _socketEventsSubscription?.cancel();
     _connectivitySubscription?.cancel();
@@ -1422,7 +1471,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final user = ref.read(authControllerProvider).valueOrNull;
     final isVisible = state == AppLifecycleState.resumed;
     _setChatVisibility(isVisible);
-    if (isVisible) unawaited(_drainIncomingShares());
+    if (isVisible) {
+      unawaited(_drainIncomingShares());
+      if (Platform.isIOS) unawaited(_drainIOSReplies());
+    }
     if (user == null) {
       return;
     }

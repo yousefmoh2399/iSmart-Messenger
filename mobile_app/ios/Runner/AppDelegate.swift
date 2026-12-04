@@ -12,6 +12,8 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate {
     var splashCoordinator: EasySplashCoordinator?
+  private var chatNotificationsChannel: FlutterMethodChannel?
+  private var pendingChatReplies: [[String: Any]] = []
 
   override func application(
     _ application: UIApplication,
@@ -83,8 +85,20 @@ import UserNotifications
         name: "ismart/chat_notifications",
         binaryMessenger: registrar.messenger()
       )
-      channel.setMethodCallHandler { call, result in
+      chatNotificationsChannel = channel
+      channel.setMethodCallHandler { [weak self] call, result in
         switch call.method {
+        case "takeReplies":
+          let replies = self?.pendingChatReplies ?? []
+          self?.pendingChatReplies.removeAll()
+          result(replies)
+        case "setBadge":
+          guard let count = call.arguments as? Int else {
+            result(FlutterError(code: "invalid_badge", message: nil, details: nil))
+            return
+          }
+          Self.setBadge(count)
+          result(nil)
         case "isAuthorized":
           UNUserNotificationCenter.current().getNotificationSettings { settings in
             let status = settings.authorizationStatus
@@ -131,6 +145,51 @@ import UserNotifications
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private static func setBadge(_ count: Int) {
+    DispatchQueue.main.async {
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(max(0, count), withCompletionHandler: nil)
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = max(0, count)
+      }
+    }
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    guard response.actionIdentifier == "reply_action",
+          let textResponse = response as? UNTextInputNotificationResponse else {
+      super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+      return
+    }
+
+    let info = response.notification.request.content.userInfo
+    var payload = [String: Any]()
+    if let encoded = info["payload"] as? String,
+       let data = encoded.data(using: .utf8),
+       let decoded = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+      payload = decoded
+    }
+    for key in ["conversationId", "messageId", "recipientUserId"] {
+      if let value = info[key] as? String { payload[key] = value }
+    }
+    let reply = textResponse.userText.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let conversation = payload["conversationId"] as? String,
+          !conversation.isEmpty, !reply.isEmpty else {
+      completionHandler()
+      return
+    }
+    payload["replyText"] = reply
+    DispatchQueue.main.async {
+      self.pendingChatReplies.append(payload)
+      self.chatNotificationsChannel?.invokeMethod("repliesReady", arguments: nil)
+      completionHandler()
+    }
   }
 
   private static func showLocalNotification(
@@ -218,6 +277,9 @@ import UserNotifications
     if userInfo["type"] as? String == "dismiss_chat",
        let conversationId = userInfo["conversationId"] as? String,
        !conversationId.isEmpty {
+      if let count = userInfo["badgeCount"] as? String, let value = Int(count) {
+        Self.setBadge(value)
+      }
       Self.dismissChats([conversationId]) {
         DispatchQueue.main.async { completionHandler(.newData) }
       }

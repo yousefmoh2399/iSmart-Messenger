@@ -276,6 +276,7 @@ class LocalNotificationService {
               AppStrings.current('رد'),
               buttonTitle: AppStrings.current('إرسال'),
               placeholder: AppStrings.current('اكتب ردك هنا...'),
+              options: {DarwinNotificationActionOption.foreground},
             ),
           ],
         ),
