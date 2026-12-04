@@ -41,8 +41,14 @@ class AppStrings {
     'إعدادات الخادم': 'Server settings',
     'تعذر حفظ عنوان الخادم. حاول مرة أخرى.':
         'Could not save the server address. Try again.',
-    'تعذّر إكمال تسجيل الدخول. تحقّق من اتصال الـ VPN أو أعد المحاولة بعد قليل.':
-        'Sign-in did not complete. Check your VPN connection or try again shortly.',
+    'الخادم أعاد خطأ في تسجيل الدخول. حاول مرة أخرى بعد قليل.':
+        'The server returned a sign-in error. Try again shortly.',
+    'انتهت مهلة انتظار رد تسجيل الدخول. أعد المحاولة.':
+        'Sign-in timed out while waiting for a response. Try again.',
+    'انقطع الاتصال أثناء محاولة تسجيل الدخول. افحص الاتصال وأعد المحاولة.':
+        'The connection dropped during sign-in. Check the connection and try again.',
+    'تعذّر التحقق من شهادة الخادم أثناء تسجيل الدخول.':
+        'The server certificate could not be verified during sign-in.',
     'الخادم بيرد، لكن تسجيل الدخول غير متاح حاليًا.':
         'The server responded, but sign-in is currently unavailable.',
     'تم الوصول إلى الخادم.': 'Server reachable.',

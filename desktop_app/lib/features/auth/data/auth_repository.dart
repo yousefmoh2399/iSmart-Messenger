@@ -139,6 +139,7 @@ class AuthRepository {
 
       final deviceUid = await _loadOrCreateDeviceUid();
       final cancelToken = CancelToken();
+      final requestTime = Stopwatch()..start();
       final deadline = Timer(
         const Duration(seconds: 20),
         () => cancelToken.cancel('Login deadline elapsed'),
@@ -157,17 +158,39 @@ class AuthRepository {
           },
         );
       } on DioException catch (error) {
+        deadline.cancel();
+        final deadlineElapsed = cancelToken.isCancelled;
         final statusCode = error.response?.statusCode;
-        if (cancelToken.isCancelled ||
-            (statusCode != null && statusCode >= 500) ||
+        await web_bridge.electronDebugLog('auth', 'login:request_failed', {
+          'type': error.type.name,
+          'statusCode': statusCode,
+          'elapsedMs': requestTime.elapsedMilliseconds,
+          'deadlineElapsed': deadlineElapsed,
+        });
+        if (statusCode != null && statusCode >= 500) {
+          throw LoginServiceUnavailableException(
+            'الخادم أعاد خطأ في تسجيل الدخول. حاول مرة أخرى بعد قليل.',
+            statusCode: statusCode,
+          );
+        }
+        if (deadlineElapsed ||
             const {
-              DioExceptionType.connectionError,
               DioExceptionType.connectionTimeout,
               DioExceptionType.sendTimeout,
               DioExceptionType.receiveTimeout,
             }.contains(error.type)) {
+          throw const LoginServiceUnavailableException(
+            'انتهت مهلة انتظار رد تسجيل الدخول. أعد المحاولة.',
+          );
+        }
+        if (error.type == DioExceptionType.connectionError) {
+          throw const LoginServiceUnavailableException(
+            'انقطع الاتصال أثناء محاولة تسجيل الدخول. افحص الاتصال وأعد المحاولة.',
+          );
+        }
+        if (error.type == DioExceptionType.badCertificate) {
           throw LoginServiceUnavailableException(
-            'تعذّر إكمال تسجيل الدخول. تحقّق من اتصال الـ VPN أو أعد المحاولة بعد قليل.',
+            'تعذّر التحقق من شهادة الخادم أثناء تسجيل الدخول.',
             statusCode: statusCode,
           );
         }
