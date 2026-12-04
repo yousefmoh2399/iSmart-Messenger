@@ -60,8 +60,7 @@ class WorkplaceMobileApp extends ConsumerWidget {
       theme: AppTheme.lightTheme(chatPreferences),
       darkTheme: AppTheme.darkTheme(chatPreferences),
       themeMode: themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 300),
-      themeAnimationCurve: Curves.easeInOutCubic,
+      themeAnimationDuration: Duration.zero,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       ),

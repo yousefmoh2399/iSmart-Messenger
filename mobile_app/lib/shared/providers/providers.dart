@@ -158,14 +158,30 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
 }
 
 class ThemeModeController extends AsyncNotifier<ThemeMode> {
+  Future<void> _pendingSave = Future.value();
+  ThemeMode _savedMode = ThemeMode.light;
+  int _revision = 0;
+
   @override
   Future<ThemeMode> build() async {
-    return ref.read(themeModeStoreProvider).load();
+    _savedMode = await ref.read(themeModeStoreProvider).load();
+    return _savedMode;
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    await ref.read(themeModeStoreProvider).save(mode);
+    final revision = ++_revision;
+    final store = ref.read(themeModeStoreProvider);
     state = AsyncData(mode);
+    final save = _pendingSave.then((_) async {
+      try {
+        await store.save(mode);
+        _savedMode = mode;
+      } catch (_) {
+        if (revision == _revision) state = AsyncData(_savedMode);
+      }
+    });
+    _pendingSave = save;
+    await save;
   }
 
   Future<void> cycleThemeMode() async {

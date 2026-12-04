@@ -6,10 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
+import '../providers/conversation_appearance_provider.dart';
 import 'chat_appearance.dart';
 
 class ChatAppearanceScreen extends ConsumerStatefulWidget {
-  const ChatAppearanceScreen({super.key});
+  const ChatAppearanceScreen({super.key, this.conversationId});
+
+  final String? conversationId;
 
   @override
   ConsumerState<ChatAppearanceScreen> createState() =>
@@ -19,10 +22,34 @@ class ChatAppearanceScreen extends ConsumerStatefulWidget {
 class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
   int _selectedTabIndex = 0; // 0: الثيمات, 1: الخلفيات, 2: تخصيص يدوي
   bool? _previewIsDark;
+  bool _saving = false;
 
-  Future<void> _save(ChatPreferences next) async {
-    HapticFeedback.lightImpact();
-    await ref.read(authControllerProvider.notifier).updateChatPreferences(next);
+  Future<void> _save(ChatPreferences? next) async {
+    if (_saving) return;
+    final conversationId = widget.conversationId;
+    if (conversationId != null &&
+        ref.read(conversationAppearanceProvider(conversationId)).isLoading) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      if (conversationId == null) {
+        await ref.read(authControllerProvider.notifier)
+            .updateChatPreferences(next ?? ChatPreferences.defaults);
+      } else {
+        await ref.read(conversationAppearanceProvider(conversationId).notifier)
+            .save(next);
+      }
+      if (mounted) HapticFeedback.lightImpact();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذّر حفظ مظهر المحادثة. حاول مرة أخرى.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _saveCustomTheme(
@@ -44,8 +71,10 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const AppText('استعادة المظهر الافتراضي'),
-        content: const AppText(
-          'هل تريد إعادة ضبط المظهر والخلفية إلى المظهر الافتراضي القياسي؟',
+        content: AppText(
+          widget.conversationId == null
+              ? 'هل تريد إعادة ضبط المظهر والخلفية إلى المظهر الافتراضي القياسي؟'
+              : 'هل تريد استخدام مظهر التطبيق الافتراضي لهذه المحادثة؟',
         ),
         actions: [
           TextButton(
@@ -55,14 +84,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              _save(ChatPreferences.defaults);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: AppText('تم استعادة المظهر الافتراضي بنجاح'),
-                  behavior: SnackBarBehavior.floating,
-                  duration: Duration(seconds: 2),
-                ),
-              );
+              _save(null);
             },
             child: const AppText('استعادة'),
           ),
@@ -74,7 +96,13 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).valueOrNull;
-    final prefs = user?.chatPreferences ?? ChatPreferences.defaults;
+    final conversationId = widget.conversationId;
+    final local = conversationId == null
+        ? null
+        : ref.watch(conversationAppearanceProvider(conversationId));
+    final prefs = local?.valueOrNull ??
+        user?.chatPreferences ??
+        ChatPreferences.defaults;
     final theme = Theme.of(context);
     final appIsDark = theme.brightness == Brightness.dark;
     final previewDark = _previewIsDark ?? appIsDark;
@@ -90,9 +118,9 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const AppText(
-          'مظهر المحادثات',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        title: AppText(
+          conversationId == null ? 'مظهر المحادثات' : 'مظهر هذه المحادثة',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
         centerTitle: true,
         leading: Navigator.canPop(context)
@@ -106,7 +134,7 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
           IconButton(
             icon: const Icon(Icons.restart_alt_rounded),
             tooltip: AppStrings.current('استعادة الافتراضي'),
-            onPressed: _resetToDefaults,
+            onPressed: _saving || local?.isLoading == true ? null : _resetToDefaults,
           ),
         ],
         backgroundColor: scaffoldBg,
@@ -115,6 +143,13 @@ class _ChatAppearanceScreenState extends ConsumerState<ChatAppearanceScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
+          if (_saving || local?.isLoading == true)
+            const LinearProgressIndicator(minHeight: 2),
+          if (conversationId != null)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: AppText('التغييرات تخص هذه المحادثة على جهازك فقط.'),
+            ),
           // 1. Live Interactive Chat Preview Card
           _LiveChatPreview(
             preferences: prefs,
@@ -575,16 +610,20 @@ class _SegmentedSwitcher extends StatelessWidget {
                             : (isDark ? Colors.white54 : Colors.black54),
                       ),
                       const SizedBox(width: 6),
-                      AppText(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? (isDark ? Colors.white : Colors.black87)
-                              : (isDark ? Colors.white54 : Colors.black54),
+                      Flexible(
+                        child: AppText(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? (isDark ? Colors.white : Colors.black87)
+                                : (isDark ? Colors.white54 : Colors.black54),
+                          ),
                         ),
                       ),
                     ],

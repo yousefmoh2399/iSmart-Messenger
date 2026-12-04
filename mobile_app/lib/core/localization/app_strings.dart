@@ -14,6 +14,13 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'مظهر هذه المحادثة': 'Appearance for this chat',
+    'التغييرات تخص هذه المحادثة على جهازك فقط.':
+        'Changes apply to this chat on this device.',
+    'هل تريد استخدام مظهر التطبيق الافتراضي لهذه المحادثة؟':
+        'Use the app’s default appearance for this chat?',
+    'تعذّر حفظ مظهر المحادثة. حاول مرة أخرى.':
+        'Could not save the chat appearance. Try again.',
     '• أنت (منشئ القناة) فقط من يملك صلاحية إرسال الرسائل والنشر لجميع الأعضاء.\n'
     '• الزملاء المحددون في القائمة هم مستمعون ومستلمون فقط ولا يمكنهم إرسال أي رسائل داخل القناة.\n'
     '• إذا رغبت مستقبلاً بالسماح لأي زميل بالنشر معك، يمكنك ترقيته كمشرف من إعدادات القناة.':

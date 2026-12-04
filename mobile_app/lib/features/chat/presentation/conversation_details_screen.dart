@@ -816,7 +816,11 @@ class _ConversationDetailsScreenState
                       trailing: Icon(CupertinoIcons.chevron_forward, size: 16, color: isDark ? Colors.white38 : Colors.black26),
                       onTap: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const ChatAppearanceScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => ChatAppearanceScreen(
+                              conversationId: _conversation.id,
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -894,7 +898,10 @@ class _ConversationDetailsScreenState
                               onTap: () async {
                                 final updated = await Navigator.of(context).push<ChatConversation>(
                                   MaterialPageRoute(
-                                    builder: (_) => GroupManagementScreen(conversation: _conversation),
+                                    builder: (_) => GroupManagementScreen(
+                                      conversation: _conversation,
+                                      startAddingMembers: true,
+                                    ),
                                   ),
                                 );
                                 if (updated != null && mounted) {

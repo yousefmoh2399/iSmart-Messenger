@@ -43,6 +43,7 @@ import '../utils/chat_attachment_policy.dart';
 import 'attachment_send_dialogs.dart';
 import 'chat_appearance.dart';
 import 'chat_appearance_screen.dart';
+import '../providers/conversation_appearance_provider.dart';
 import 'conversation_details_screen.dart';
 import 'group_management_screen.dart';
 import 'widgets/broadcast_target_picker_sheet.dart';
@@ -5214,6 +5215,25 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         : const Duration(milliseconds: 180);
 
     final authUser = ref.watch(authControllerProvider).valueOrNull;
+    final localAppearance = ref.watch(
+      conversationAppearanceProvider(widget.conversation.id),
+    ).valueOrNull;
+    final effectiveChatAppearance =
+        localAppearance ?? authUser?.chatPreferences ?? ChatPreferences.defaults;
+    final resolved = ChatAppearanceCatalog.resolveAppearance(
+      preferences: effectiveChatAppearance,
+      isDark: theme.brightness == Brightness.dark,
+      colorScheme: colorScheme,
+    );
+    final composerColors = localAppearance == null
+        ? colorScheme
+        : colorScheme.copyWith(
+            primary: resolved.accent,
+            onPrimary: ThemeData.estimateBrightnessForColor(resolved.accent) ==
+                    Brightness.dark
+                ? Colors.white
+                : Colors.black,
+          );
     final enterSendsMessage =
         ref
             .watch(userPreferencesControllerProvider)
@@ -5519,7 +5539,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   if (value == 'appearance') {
                     await Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => const ChatAppearanceScreen(),
+                        builder: (_) => ChatAppearanceScreen(
+                          conversationId: widget.conversation.id,
+                        ),
                       ),
                     );
                     return;
@@ -5694,7 +5716,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'appearance',
-                    child: AppText('مظهر المحادثات'),
+                    child: AppText('مظهر هذه المحادثة'),
                   ),
                   const PopupMenuItem(
                     value: 'delete_self',
@@ -5737,8 +5759,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           children: [
             Positioned.fill(
               child: ChatBackdrop(
-                preferences:
-                    authUser?.chatPreferences ?? ChatPreferences.defaults,
+                preferences: effectiveChatAppearance,
                 isDark: theme.brightness == Brightness.dark,
               ),
             ),
@@ -6042,16 +6063,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       }
                       _firstUnreadMessageId ??= _findFirstUnread(messages, authUser?.id ?? '');
                       final isDark = theme.brightness == Brightness.dark;
-                      final chatPreferences =
-                          authUser?.chatPreferences ??
-                          ChatPreferences.defaults;
-                      final resolved =
-                          ChatAppearanceCatalog.resolveAppearance(
-                            preferences: chatPreferences,
-                            isDark: isDark,
-                            colorScheme: colorScheme,
-                          );
-
                       final rowIndices = {
                         for (var index = 0; index < renderedMessages.length; index++)
                           _messageRowKey(renderedMessages[index]): index,
@@ -7450,7 +7461,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   top: false,
                   child: _MessageComposer(
                     controller: _messageController,
-                    colorScheme: colorScheme,
+                    colorScheme: composerColors,
                     enabled: !isReadOnly,
                     isEditing: _editingMessage != null,
                     isUploading: _isUploadingAttachment,

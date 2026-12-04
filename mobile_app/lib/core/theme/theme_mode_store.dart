@@ -9,6 +9,7 @@ class ThemeModeStore {
     final raw = prefs.getString(_key);
     return switch (raw) {
       'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
       _ => ThemeMode.light,
     };
   }
@@ -18,8 +19,10 @@ class ThemeModeStore {
     final raw = switch (mode) {
       ThemeMode.dark => 'dark',
       ThemeMode.light => 'light',
-      ThemeMode.system => 'light',
+      ThemeMode.system => 'system',
     };
-    await prefs.setString(_key, raw);
+    if (!await prefs.setString(_key, raw)) {
+      throw StateError('Could not save the theme mode');
+    }
   }
 }
