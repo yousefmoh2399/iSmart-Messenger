@@ -69,6 +69,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
       TextEditingController();
   final FocusNode _directorySearchFocusNode = FocusNode();
   final PageStorageBucket _tabStorage = PageStorageBucket();
+  final ValueNotifier<bool> _showSearch = ValueNotifier(true);
+  double _searchScrollDelta = 0;
   _InboxOrder _inboxOrder = _InboxOrder.recent;
   bool _openingConversation = false;
   final Map<String, Map<String, String>> _typingByConversationId =
@@ -138,7 +140,92 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     _searchFocusNode.dispose();
     _directorySearchController.dispose();
     _directorySearchFocusNode.dispose();
+    _showSearch.dispose();
     super.dispose();
+  }
+
+  void _focusSearch() {
+    _showSearch.value = true;
+    final focus = _selectedNavIndex == 1
+        ? _directorySearchFocusNode
+        : _searchFocusNode;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && focus.context != null) focus.requestFocus();
+    });
+  }
+
+  bool _handleInboxScroll(ScrollNotification notification, bool directory) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollStartNotification &&
+        notification.dragDetails != null) {
+      _searchScrollDelta = 0;
+    }
+    final delta = switch (notification) {
+      ScrollUpdateNotification(
+        dragDetails: DragUpdateDetails(),
+        scrollDelta: final delta,
+      ) => delta ?? 0.0,
+      OverscrollNotification(
+        dragDetails: DragUpdateDetails(),
+        overscroll: final delta,
+      ) => delta,
+      _ => 0.0,
+    };
+    final controller = directory ? _directorySearchController : _searchController;
+    if (controller.text.trim().isNotEmpty) return false;
+    if (delta == 0) return false;
+    if (_searchScrollDelta.sign != delta.sign) _searchScrollDelta = 0;
+    _searchScrollDelta += delta;
+    // Small gestures should scroll content without toggling the header.
+    if (_searchScrollDelta.abs() < 20) return false;
+    final show = _searchScrollDelta < 0;
+    if (_showSearch.value != show) {
+      // Scroll notifications arrive during layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _selectedNavIndex == (directory ? 1 : 0)) {
+          _showSearch.value = show;
+        }
+      });
+    }
+    return false;
+  }
+
+  Widget _collapsibleSearch(Widget child) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _showSearch,
+      child: child,
+      builder: (context, visible, child) => TweenAnimationBuilder<double>(
+        tween: Tween<double>(
+          begin: visible ? 1 : 0,
+          end: visible ? 1 : 0,
+        ),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
+        curve: const Cubic(0.23, 1, 0.32, 1),
+        child: child,
+        builder: (context, fraction, child) {
+          if (!visible && fraction == 0) {
+            return const SizedBox(width: double.infinity);
+          }
+          return ClipRect(
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: fraction,
+              child: IgnorePointer(ignoring: !visible, child: child),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _withInboxScroll(Widget child) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (event) => _selectedNavIndex < 2 &&
+          _handleInboxScroll(event, _selectedNavIndex == 1),
+      child: child,
+    );
   }
 
   String? _extractTypingUserId(Map<String, dynamic> payload) {
@@ -813,7 +900,17 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                     )
                   : null,
               actions: [
+                IconButton(
+                  tooltip: context.tr('بحث'),
+                  onPressed: _focusSearch,
+                  icon: const Icon(Icons.search_rounded),
+                ),
                 if (_selectedNavIndex == 0 && authUser != null) ...[
+                  IconButton(
+                    tooltip: context.tr('محادثة جديدة'),
+                    onPressed: () => _showCreateDialog(authUser),
+                    icon: const Icon(CupertinoIcons.square_pencil, size: 21),
+                  ),
                   Center(
                     child: _HeaderMoreButton(
                       appearance: appearance,
@@ -843,13 +940,14 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         currentIndex: _selectedNavIndex,
         onTap: (index) {
           FocusManager.instance.primaryFocus?.unfocus();
+          if (index != _selectedNavIndex) _showSearch.value = true;
           setState(() => _selectedNavIndex = index);
         },
         totalUnread: overviewState.valueOrNull?.totalUnread ?? 0,
         accentColor: appearance.accent,
         isDark: isDark,
       ),
-      body: SafeArea(
+      body: _withInboxScroll(SafeArea(
         child: Column(
           children: [
             GlobalMiniAudioPlayerBar(
@@ -1013,12 +1111,13 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                                 length: 3,
                                 child: Column(
                                   children: [
-                                    _buildSearchBar(
-                                      isDark: isDark,
-                                      colorScheme: colorScheme,
-                                      hintText:
-                                          AppStrings.current('ابحث في الأقسام والفروع والأفراد...'),
-                                      directory: true,
+                                    _collapsibleSearch(
+                                      _buildSearchBar(
+                                        isDark: isDark,
+                                        colorScheme: colorScheme,
+                                        hintText: 'ابحث في الأقسام والفروع والأفراد...',
+                                        directory: true,
+                                      ),
                                     ),
                                     _buildPillTabBar([
                                       'الأقسام',
@@ -1241,33 +1340,12 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                               length: 6,
                               child: Column(
                                 children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildSearchBar(
-                                          isDark: isDark,
-                                          colorScheme: colorScheme,
-                                          hintText: AppStrings.current('ابحث في المحادثات'),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding:
-                                            const EdgeInsetsDirectional.only(
-                                              end: 16,
-                                            ),
-                                        child: IconButton.filledTonal(
-                                          tooltip: AppStrings.current('محادثة جديدة'),
-                                          onPressed: authUser == null
-                                              ? null
-                                              : () =>
-                                                    _showCreateDialog(authUser),
-                                          icon: const Icon(
-                                            CupertinoIcons.square_pencil,
-                                            size: 21,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                  _collapsibleSearch(
+                                    _buildSearchBar(
+                                      isDark: isDark,
+                                      colorScheme: colorScheme,
+                                      hintText: 'ابحث في المحادثات',
+                                    ),
                                   ),
                                   Builder(
                                     builder: (context) => Padding(
@@ -1414,7 +1492,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -1537,7 +1615,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
-          tabs: [for (final title in tabTitles) Tab(text: title)],
+          tabs: [for (final title in tabTitles) Tab(child: AppText(title))],
         ),
       ),
     );
@@ -1554,7 +1632,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         : _searchController;
     final focusNode = directory ? _directorySearchFocusNode : _searchFocusNode;
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(16, 6, directory ? 16 : 8, 5),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 5),
       child: Container(
         constraints: const BoxConstraints(minHeight: 46),
         decoration: BoxDecoration(
@@ -1574,7 +1652,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
           ),
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: AppStrings.current(hintText),
+            hintText: context.tr(hintText),
             hintStyle: TextStyle(
               fontSize: 14,
               color: isDark ? Colors.white38 : colorScheme.onSurfaceVariant,

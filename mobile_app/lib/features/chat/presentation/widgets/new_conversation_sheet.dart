@@ -30,6 +30,7 @@ class NewConversationSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<ChatConversation>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       builder: (_) => NewConversationSheet(currentUser: currentUser),
@@ -65,6 +66,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
     super.initState();
     _departmentRoomDeptId = widget.currentUser.departmentId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       ref.read(chatOverviewControllerProvider.notifier).ensureAllUsersLoaded();
     });
   }
@@ -81,6 +83,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _pickedAvatarFile = picked;
         _pickedAvatarBytes = bytes;
@@ -433,7 +436,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.08);
 
-    return Container(
+    final sheet = Container(
       height: MediaQuery.sizeOf(context).height * 0.90,
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -493,6 +496,10 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           ],
         ),
       ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(top: false, child: sheet),
     );
   }
 
@@ -702,8 +709,7 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
       return _buildDepartmentRoomForm(departments, isDark);
     }
 
-    return Column(
-      children: [
+    final controls = <Widget>[
         // 1. Search Bar
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
@@ -813,34 +819,45 @@ class _NewConversationSheetState extends ConsumerState<NewConversationSheet> {
           ),
         ),
 
-        // 7. Users List
-        Expanded(
-          child: filteredUsers.isEmpty
-              ? _buildEmptyState(isDark)
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                  itemCount: filteredUsers.length,
-                  itemBuilder: (context, index) {
-                    final user = filteredUsers[index];
-                    final isSelected = _selectedMemberIds.contains(user.id);
-                    final deptName = departments
-                        .where((d) => d.id == user.departmentId || user.departmentIds.contains(d.id))
-                        .map((d) => d.name)
-                        .toSet()
-                        .join('، ');
+    ];
 
-                    return _ContactListItem(
-                      user: user,
-                      departmentName: deptName,
-                      isSelected: isSelected,
-                      isGroupMode: _mode == _NewChatMode.group ||
-                          _mode == _NewChatMode.broadcast,
-                      isDark: isDark,
-                      onTap: () => _onContactTapped(user),
-                    );
-                  },
-                ),
-        ),
+    return CustomScrollView(
+      key: PageStorageKey(('new-chat-picker', _mode)),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverToBoxAdapter(child: Column(children: controls)),
+        if (filteredUsers.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _buildEmptyState(isDark),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            sliver: SliverList.builder(
+              itemCount: filteredUsers.length,
+              itemBuilder: (context, index) {
+                final user = filteredUsers[index];
+                final isSelected = _selectedMemberIds.contains(user.id);
+                final deptName = departments
+                    .where((d) => d.id == user.departmentId ||
+                        user.departmentIds.contains(d.id))
+                    .map((d) => d.name)
+                    .toSet()
+                    .join('، ');
+
+                return _ContactListItem(
+                  user: user,
+                  departmentName: deptName,
+                  isSelected: isSelected,
+                  isGroupMode: _mode == _NewChatMode.group ||
+                      _mode == _NewChatMode.broadcast,
+                  isDark: isDark,
+                  onTap: () => _onContactTapped(user),
+                );
+              },
+            ),
+          ),
       ],
     );
   }

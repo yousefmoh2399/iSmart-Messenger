@@ -1227,9 +1227,9 @@ class _MediaGalleryScreen extends StatelessWidget {
             indicatorColor: Color(0xFF007AFF),
             labelColor: Color(0xFF007AFF),
             tabs: [
-              Tab(text: 'الوسائط'),
-              Tab(text: 'المستندات'),
-              Tab(text: 'الروابط'),
+              Tab(child: AppText('الوسائط')),
+              Tab(child: AppText('المستندات')),
+              Tab(child: AppText('الروابط')),
             ],
           ),
         ),

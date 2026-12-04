@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,10 @@ class _AuthController extends AuthController {
 }
 
 class _OverviewController extends ChatOverviewController {
+  _OverviewController({this.longLists = false});
+
+  final bool longLists;
+
   @override
   Future<ChatOverviewData> build() async => ChatOverviewData(
     conversations: [
@@ -43,9 +48,25 @@ class _OverviewController extends ChatOverviewController {
         'name': 'أرشيف المشروع',
         'updatedAt': '2026-11-29T12:00:00Z',
       }),
+      if (longLists)
+        for (var i = 0; i < 24; i++)
+          ChatConversation.fromJson({
+            'id': 'chat-$i',
+            'type': 'group',
+            'name': 'Chat $i',
+          }),
     ],
     manageableConversations: [],
-    users: [],
+    users: [
+      if (longLists)
+        for (var i = 0; i < 24; i++)
+          ChatDirectoryUser.fromJson({
+            'id': 'user-$i',
+            'username': 'user$i',
+            'fullName': 'Colleague $i',
+            'isActive': true,
+          }),
+    ],
     departments: [],
     branches: [],
     roles: [],
@@ -80,6 +101,71 @@ class _Repository extends Fake implements ChatRepository {
 }
 
 void main() {
+  testWidgets('English inbox collapses search and the compose sheet scrolls from its header content', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final socket = ChatSocketService();
+    addTearDown(socket.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthController.new),
+          chatOverviewControllerProvider.overrideWith(
+            () => _OverviewController(longLists: true),
+          ),
+          chatSocketServiceProvider.overrideWithValue(socket),
+          chatRepositoryProvider.overrideWithValue(_Repository()),
+          chatRealtimeControllerProvider.overrideWith(_RealtimeController.new),
+          themeModeControllerProvider.overrideWith(_ThemeController.new),
+          chatMessageRemindersProvider.overrideWith(_Reminders.new),
+        ],
+        child: const MaterialApp(home: ChatHomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(Tab, 'All'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Unread'), findsOneWidget);
+    await tester.tap(find.text('Directory'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(Tab, 'Departments'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Branches'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'People'), findsOneWidget);
+    await tester.tap(find.text('Chats').last);
+    await tester.pumpAndSettle();
+    final inbox = find.byKey(const PageStorageKey('inbox'));
+    await tester.drag(inbox, const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.drag(inbox, const Offset(0, 80));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.drag(inbox, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.search_rounded).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+
+    await tester.tap(find.byIcon(CupertinoIcons.square_pencil));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(NewConversationSheet);
+    final search = find.descendant(of: sheet, matching: find.byType(TextField));
+    final scroll = find.descendant(of: sheet, matching: find.byType(CustomScrollView));
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: scroll, matching: find.byType(Scrollable)).first,
+    );
+    await tester.showKeyboard(search);
+    final searchFocus = tester.widget<EditableText>(
+      find.descendant(of: search, matching: find.byType(EditableText)),
+    ).focusNode;
+    expect(searchFocus.hasFocus, isTrue);
+    await tester.dragFrom(tester.getCenter(search), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(scrollable.position.pixels, greaterThan(0));
+    expect(searchFocus.hasFocus, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('mobile inbox exposes compose and secondary actions separately', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));

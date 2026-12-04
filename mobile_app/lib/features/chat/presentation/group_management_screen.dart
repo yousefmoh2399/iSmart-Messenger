@@ -1019,13 +1019,13 @@ class _GroupManagementScreenState
                     ),
                     tabs: [
                       Tab(
-                        text: _conversation.type == 'broadcast'
+                        child: AppText(_conversation.type == 'broadcast'
                             ? 'المستلمون (${_conversation.members.length})'
-                            : 'الأعضاء (${_conversation.members.length})',
+                            : 'الأعضاء (${_conversation.members.length})'),
                       ),
-                      const Tab(text: 'إضافة +'),
-                      const Tab(text: 'المثبتة 📌'),
-                      Tab(text: 'المحظورون (${blockedUsers.length})'),
+                      const Tab(child: AppText('إضافة +')),
+                      const Tab(child: AppText('المثبتة 📌')),
+                      Tab(child: AppText('المحظورون (${blockedUsers.length})')),
                     ],
                   ),
                 ),

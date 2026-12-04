@@ -3163,21 +3163,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(local.year, local.month, local.day);
     final diff = today.difference(target).inDays;
-    final hour = local.hour > 12 ? local.hour - 12 : (local.hour == 0 ? 12 : local.hour);
-    final minute = local.minute.toString().padLeft(2, '0');
-    final period = local.hour >= 12 ? 'م' : 'ص';
-    final timeStr = '$hour:$minute $period';
+    final timeStr = formatEgyptTime(dateTime);
 
     if (diff == 0) {
       return 'اليوم في $timeStr';
     } else if (diff == 1) {
       return 'أمس في $timeStr';
     } else {
-      const months = [
-        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-      ];
-      return '${local.day} ${months[local.month - 1]} ${local.year}، $timeStr';
+      return formatEgyptDateTime(dateTime, datePattern: 'd MMMM yyyy');
     }
   }
 
@@ -4940,8 +4933,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: TabBar(
                     tabs: [
-                      Tab(text: 'الصور'),
-                      Tab(text: 'الملفات'),
+                      Tab(child: AppText('الصور')),
+                      Tab(child: AppText('الملفات')),
                     ],
                   ),
                 ),
@@ -8870,7 +8863,7 @@ class _MessageComposerState extends State<_MessageComposer> {
     final showVoiceActionButtons =
         (isVoiceRecordingActive && isVoiceLocked) || hasVoiceDraft;
 
-    return Padding(
+    final composer = Padding(
       padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -9140,6 +9133,7 @@ class _MessageComposerState extends State<_MessageComposer> {
         ],
       ),
     );
+    return TextFieldTapRegion(child: composer);
   }
 
   Widget _buildCircularActionButton({

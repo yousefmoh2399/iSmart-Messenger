@@ -62,6 +62,18 @@ class WorkplaceMobileApp extends ConsumerWidget {
       themeMode: themeMode,
       themeAnimationDuration: const Duration(milliseconds: 300),
       themeAnimationCurve: Curves.easeInOutCubic,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      ),
+      builder: (context, child) => Actions(
+        actions: <Type, Action<Intent>>{
+          EditableTextTapOutsideIntent:
+              CallbackAction<EditableTextTapOutsideIntent>(
+                onInvoke: (intent) => intent.focusNode.unfocus(),
+              ),
+        },
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: bootstrap.when(
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
