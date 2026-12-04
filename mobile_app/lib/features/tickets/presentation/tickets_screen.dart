@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,6 +42,24 @@ class TicketsScreen extends ConsumerStatefulWidget {
 
 enum TicketTab { tickets, complaints, suggestions }
 
+enum _TicketStatusFilter {
+  all('الكل'),
+  active('قيد المتابعة'),
+  resolved('تم الحل'),
+  closed('مغلقة');
+
+  const _TicketStatusFilter(this.label);
+
+  final String label;
+
+  bool includes(TicketItem ticket) => switch (this) {
+    all => true,
+    active => ticket.status != 'resolved' && ticket.status != 'closed',
+    resolved => ticket.status == 'resolved',
+    closed => ticket.status == 'closed',
+  };
+}
+
 extension TicketTabLabel on TicketTab {
   String get label => switch (this) {
     TicketTab.tickets => 'تذاكر الدعم',
@@ -52,6 +71,7 @@ extension TicketTabLabel on TicketTab {
 class _TicketsScreenState extends ConsumerState<TicketsScreen> {
   final _searchController = TextEditingController();
   late TicketTab _activeTab;
+  _TicketStatusFilter _statusFilter = _TicketStatusFilter.all;
   bool _didAutoOpenDraft = false;
 
   @override
@@ -1023,19 +1043,8 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
   List<TicketItem> _filteredTickets(List<TicketItem> tickets) {
     final query = _searchController.text.trim().toLowerCase();
 
-    final typeFiltered = tickets.where((t) {
-      final type = t.ticketType;
-      return switch (_activeTab) {
-        TicketTab.tickets => type == 'ticket',
-        TicketTab.complaints => type == 'complaint',
-        TicketTab.suggestions => type == 'suggestion',
-      };
-    }).toList();
-
-    if (query.isEmpty) {
-      return typeFiltered;
-    }
-    return typeFiltered.where((ticket) {
+    return tickets.where(_statusFilter.includes).where((ticket) {
+      if (query.isEmpty) return true;
       return ticket.ticketNumber.toLowerCase().contains(query) ||
           ticket.title.toLowerCase().contains(query) ||
           ticket.description.toLowerCase().contains(query);
@@ -1095,16 +1104,10 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           };
         }).toList();
 
-        final tickets = _filteredTickets(data.tickets);
+        final tickets = _filteredTickets(tabTickets);
         final dateFormat = formatEgyptDateTime;
-        final openTickets = tabTickets
-            .where((ticket) => ticket.status != 'closed')
-            .length;
-        final myAssignedTickets = authUser == null
-            ? 0
-            : tabTickets
-                  .where((ticket) => ticket.assignedTo?.id == authUser.id)
-                  .length;
+        final hasFilters = _statusFilter != _TicketStatusFilter.all ||
+            _searchController.text.trim().isNotEmpty;
 
         final searchHint = switch (_activeTab) {
           TicketTab.tickets => 'ابحث في التذاكر',
@@ -1116,6 +1119,8 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
           onRefresh: () =>
               ref.read(ticketsControllerProvider.notifier).refresh(),
           child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (!widget.embedded)
                 SliverAppBar(
@@ -1189,17 +1194,33 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final filter in _TicketStatusFilter.values)
+                              ChoiceChip(
+                                label: AppText(filter.label),
+                                selected: _statusFilter == filter,
+                                onSelected: (_) => setState(() => _statusFilter = filter),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       if (tickets.isEmpty)
                         TicketsEmptyIllustration(
-                          title: switch (_activeTab) {
+                          title: hasFilters ? 'لا توجد نتائج مطابقة' : switch (_activeTab) {
                             TicketTab.tickets => 'لا توجد تذاكر حاليًا',
                             TicketTab.complaints => 'لا توجد شكاوى حاليًا',
                             TicketTab.suggestions => 'لا توجد مقترحات حاليًا',
                           },
-                          subtitle: _searchController.text.trim().isEmpty
-                              ? 'أنشئ طلباً جديداً وسيظهر لمسؤولي القسم المختار فقط.'
-                              : 'لا توجد نتائج مطابقة لعبارة "${_searchController.text.trim()}".',
+                          subtitle: hasFilters
+                              ? 'جرّب تعديل البحث أو اختيار حالة أخرى.'
+                              : 'أنشئ طلباً جديداً وسيظهر لمسؤولي القسم المختار فقط.',
                           icon: switch (_activeTab) {
                             TicketTab.tickets => Icons.support_agent_rounded,
                             TicketTab.complaints =>
@@ -1225,6 +1246,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                             children: [
                               for (int i = 0; i < tickets.length; i++) ...[
                                 ModernTicketCard(
+                                  key: ValueKey(tickets[i].id),
                                   ticket: tickets[i],
                                   dateFormat: dateFormat,
                                   onTap: () => Navigator.of(context).push(
@@ -1284,24 +1306,25 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
         onTap: (index) {
           setState(() {
             _activeTab = TicketTab.values[index];
+            _statusFilter = _TicketStatusFilter.all;
             _searchController.clear();
           });
         },
-        items: const [
+        items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.support_agent_outlined),
             activeIcon: Icon(Icons.support_agent_rounded),
-            label: 'تذاكر',
+            label: AppStrings.text(context, 'تذاكر'),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.report_problem_outlined),
             activeIcon: Icon(Icons.report_problem_rounded),
-            label: 'شكاوى',
+            label: AppStrings.text(context, 'شكاوى'),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.lightbulb_outline_rounded),
             activeIcon: Icon(Icons.lightbulb_rounded),
-            label: 'مقترحات',
+            label: AppStrings.text(context, 'مقترحات'),
           ),
         ],
       ),
@@ -1327,6 +1350,8 @@ class TicketDetailsScreen extends ConsumerStatefulWidget {
 class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   final _messageController = TextEditingController();
   bool _internalNote = false;
+  String? _pendingStatus;
+  String? _failedStatus;
 
   @override
   void dispose() {
@@ -1335,50 +1360,43 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   }
 
   Future<void> _changeStatus(TicketDetailsData details) async {
-    final statuses = const [
-      'open',
-      'assigned',
-      'in_progress',
-      'waiting_branch',
-      'resolved',
-      'closed',
-    ];
-    final selected = await showModalBottomSheet<String>(
-      isScrollControlled: true,
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: statuses
-              .map(
-                (status) => ListTile(
-                  title: AppText(_statusLabel(status)),
-                  trailing: details.ticket.status == status
-                      ? const Icon(Icons.check)
-                      : null,
-                  onTap: () => Navigator.pop(context, status),
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
+    if (_pendingStatus != null) return;
+    final selected = await showTicketStatusPicker(context, details.ticket.status);
+    if (!mounted || selected == null) return;
+    await _saveStatus(selected);
+  }
 
-    if (selected == null || selected == details.ticket.status) {
+  Future<void> _saveStatus(String status) async {
+    if (_pendingStatus != null) return;
+    final provider = ticketDetailsControllerProvider(widget.ticketId);
+    final current = ref.read(provider).valueOrNull;
+    if (current == null || !current.canManage || current.ticket.status == status) {
+      if (_failedStatus != null) setState(() => _failedStatus = null);
       return;
     }
+
+    setState(() {
+      _pendingStatus = status;
+      _failedStatus = null;
+    });
     try {
-      await ref
-          .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
-          .updateStatus(selected);
-      await ref.read(ticketsControllerProvider.notifier).refresh();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText('خطأ: $e'), backgroundColor: Colors.red),
+      final updated = await ref.read(provider.notifier).updateStatus(status);
+      if (!mounted) return;
+      final tickets = ref.read(ticketsControllerProvider.notifier);
+      tickets.applyStatusUpdate(updated);
+      unawaited(tickets.refresh());
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: AppText('تم حفظ الحالة.'),
+          ),
         );
-      }
+    } catch (_) {
+      if (mounted) setState(() => _failedStatus = status);
+    } finally {
+      if (mounted) setState(() => _pendingStatus = null);
     }
   }
 
@@ -1672,6 +1690,14 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       ticket: displayTicket,
                       dateFormat: dateFormat,
                       canManage: viewData.canManage,
+                      pendingStatus: _pendingStatus,
+                      statusSaveFailed: _failedStatus != null,
+                      onRetryStatus: _failedStatus == null
+                          ? null
+                          : () {
+                              final failed = _failedStatus;
+                              if (failed != null) unawaited(_saveStatus(failed));
+                            },
                       onChangeStatus: viewData.canManage
                           ? () => _changeStatus(viewData)
                           : null,
@@ -1705,7 +1731,14 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       ...details.updates.map(
                         (update) => Padding(
                           padding: const EdgeInsets.only(bottom: 10),
-                          child: TicketTimelineTile(
+                          child: update.hasStatusTransition
+                              ? TicketStatusHistoryTile(
+                                  update: update,
+                                  timestamp: update.createdAt == null
+                                      ? '—'
+                                      : dateFormat(update.createdAt!),
+                                )
+                              : TicketTimelineTile(
                             label: _kindLabel(update.kind),
                             message: _ticketUpdateDisplayMessage(update),
                             actor: update.createdBy.displayName,
@@ -1744,14 +1777,16 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Row(
                             children: [
-                              AppText(
-                                'ملاحظة داخلية (فريق الدعم فقط)',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colorScheme.onSurfaceVariant,
+                              Expanded(
+                                child: AppText(
+                                  'ملاحظة داخلية (فريق الدعم فقط)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               Switch.adaptive(
                                 value: _internalNote,
                                 onChanged: ticketClosed

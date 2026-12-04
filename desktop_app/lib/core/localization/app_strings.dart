@@ -14,6 +14,13 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'الحالة الحالية': 'Current status',
+    'حفظ الحالة': 'Save status',
+    'جارٍ حفظ الحالة': 'Saving status',
+    'تعذّر حفظ الحالة.': 'Could not save the status.',
+    'تم حفظ الحالة.': 'Status saved.',
+    'إعادة الإسناد': 'Reassign',
+    'رد عام': 'Public reply',
     'السماح بحذف الحساب ذاتيًا على Android': 'Allow account self-deletion on Android',
     'عند الإيقاف، يطلب التطبيق من المستخدم التواصل مع مسؤول النظام.': 'When off, the app asks users to contact their administrator.',
     'إضافة صورة': 'Add a photo',

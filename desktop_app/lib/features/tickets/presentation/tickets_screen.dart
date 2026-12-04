@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -572,40 +574,41 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             onRefresh: () => widget.closedOnly
                 ? ref.read(closedTicketsControllerProvider.notifier).refresh()
                 : ref.read(ticketsControllerProvider.notifier).refresh(),
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                _buildToolbar(authUser, data),
-                if (tickets.isEmpty)
-                  Padding(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: tickets.isEmpty ? 2 : tickets.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return _buildToolbar(authUser, data);
+                if (tickets.isEmpty) {
+                  return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: TicketsEmptyIllustration(
                       title: 'لا توجد عناصر مطابقة',
-                      subtitle:
-                          'جرّب تعديل البحث أو الفلاتر، أو أنشئ طلباً جديداً من الأعلى.',
+                      subtitle: 'جرّب تعديل البحث أو الفلاتر، أو أنشئ طلباً جديداً من الأعلى.',
                       icon: _activeTab.icon,
                       accent: _tabAccent(),
                     ),
-                  )
-                else
-                  ...tickets.map(
-                    (ticket) => Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: ModernTicketCard(
-                        ticket: ticket,
-                        dateFormat: formatEgyptDateTime,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => TicketDetailsScreen(
-                              ticketId: ticket.id,
-                              initialTicket: ticket,
-                            ),
-                          ),
+                  );
+                }
+                final ticket = tickets[index - 1];
+                return Padding(
+                  key: ValueKey(ticket.id),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: ModernTicketCard(
+                    ticket: ticket,
+                    dateFormat: formatEgyptDateTime,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => TicketDetailsScreen(
+                          ticketId: ticket.id,
+                          initialTicket: ticket,
                         ),
                       ),
                     ),
                   ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -648,6 +651,8 @@ class TicketDetailsScreen extends ConsumerStatefulWidget {
 class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   final TextEditingController _messageController = TextEditingController();
   bool _internalNote = false;
+  String? _pendingStatus;
+  String? _failedStatus;
 
   @override
   void dispose() {
@@ -656,58 +661,44 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   }
 
   Future<void> _changeStatus(TicketDetailsData details) async {
-    const statuses = [
-      'open',
-      'assigned',
-      'in_progress',
-      'waiting_branch',
-      'resolved',
-      'closed',
-    ];
+    if (_pendingStatus != null) return;
+    final selected = await showTicketStatusPicker(context, details.ticket.status);
+    if (!mounted || selected == null) return;
+    await _saveStatus(selected);
+  }
 
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: statuses
-              .map(
-                (status) => ListTile(
-                  leading: _StatusDot(color: _statusColor(status)),
-                  title: AppText(_statusLabel(status)),
-                  trailing: details.ticket.status == status
-                      ? const Icon(Icons.check_rounded)
-                      : null,
-                  onTap: () => Navigator.pop(context, status),
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
-
-    if (selected == null || selected == details.ticket.status || !mounted) {
+  Future<void> _saveStatus(String status) async {
+    if (_pendingStatus != null) return;
+    final provider = ticketDetailsControllerProvider(widget.ticketId);
+    final current = ref.read(provider).valueOrNull;
+    if (current == null || !current.canManage || current.ticket.status == status) {
+      if (_failedStatus != null) setState(() => _failedStatus = null);
       return;
     }
 
+    setState(() {
+      _pendingStatus = status;
+      _failedStatus = null;
+    });
     try {
-      final detailsCtrl = ref.read(
-        ticketDetailsControllerProvider(widget.ticketId).notifier,
-      );
-      final ticketsCtrl = ref.read(ticketsControllerProvider.notifier);
-      await detailsCtrl.updateStatus(selected);
-      await ticketsCtrl.refresh();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+      final updated = await ref.read(provider.notifier).updateStatus(status);
+      if (!mounted) return;
+      final tickets = ref.read(ticketsControllerProvider.notifier);
+      tickets.applyStatusUpdate(updated);
+      unawaited(tickets.refresh(restart: true));
+      ref.invalidate(closedTicketsControllerProvider);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
             behavior: SnackBarBehavior.floating,
-            backgroundColor: _TicketsUi.danger,
-            content: AppText('خطأ: $e'),
+            content: AppText('تم حفظ الحالة.'),
           ),
         );
-      }
+    } catch (_) {
+      if (mounted) setState(() => _failedStatus = status);
+    } finally {
+      if (mounted) setState(() => _pendingStatus = null);
     }
   }
 
@@ -1248,116 +1239,22 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
             if (details.canManage)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => setState(() => _internalNote = false),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: !_internalNote
-                              ? TicketsPalette.brand.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: !_internalNote
-                                ? TicketsPalette.brand.withValues(alpha: 0.4)
-                                : theme.colorScheme.outlineVariant.withValues(
-                                    alpha: 0.3,
-                                  ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 14,
-                              color: !_internalNote
-                                  ? TicketsPalette.brand
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            AppText(
-                              'رد عام للعميل / الموظف',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: !_internalNote
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: !_internalNote
-                                    ? TicketsPalette.brand
-                                    : theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                      label: const AppText('رد عام'),
+                      selected: !_internalNote,
+                      onSelected: (_) => setState(() => _internalNote = false),
                     ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => setState(() => _internalNote = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _internalNote
-                              ? TicketsPalette.suggestion.withValues(alpha: 0.14)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: _internalNote
-                                ? TicketsPalette.suggestion
-                                    .withValues(alpha: 0.45)
-                                : theme.colorScheme.outlineVariant.withValues(
-                                    alpha: 0.3,
-                                  ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.lock_rounded,
-                              size: 14,
-                              color: _internalNote
-                                  ? TicketsPalette.suggestion
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            AppText(
-                              'ملاحظة داخلية خاصة',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: _internalNote
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: _internalNote
-                                    ? TicketsPalette.suggestion
-                                    : theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.lock_outline_rounded, size: 16),
+                      label: const AppText('ملاحظة داخلية'),
+                      selected: _internalNote,
+                      onSelected: (_) => setState(() => _internalNote = true),
                     ),
-                    const Spacer(),
-                    if (_internalNote)
-                      AppText(
-                        '🔒 مرئية لفريق الدعم فقط',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: TicketsPalette.suggestion,
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -1520,6 +1417,14 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       ticket: displayTicket,
                       dateFormat: dateFormat,
                       canManage: viewData.canManage,
+                      pendingStatus: _pendingStatus,
+                      statusSaveFailed: _failedStatus != null,
+                      onRetryStatus: _failedStatus == null
+                          ? null
+                          : () {
+                              final failed = _failedStatus;
+                              if (failed != null) unawaited(_saveStatus(failed));
+                            },
                       onChangeStatus: viewData.canManage
                           ? () => _changeStatus(viewData)
                           : null,
@@ -1534,8 +1439,10 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                           : null,
                     ),
                     const SizedBox(height: 24),
-                    // Timeline Section Header
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(7),
@@ -1549,7 +1456,6 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                             color: accent,
                           ),
                         ),
-                        const SizedBox(width: 10),
                         AppText(
                           'سجل التحديثات والنشاط',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -1575,7 +1481,6 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                             ),
                           ),
                         ),
-                        const Spacer(),
                         AppText(
                           'مرتب من الأقدم إلى الأحدث',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1592,7 +1497,12 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                       for (int i = 0; i < details.updates.length; i++)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: TicketTimelineTile(
+                          child: details.updates[i].hasStatusTransition
+                              ? TicketStatusHistoryTile(
+                                  update: details.updates[i],
+                                  timestamp: dateFormat(details.updates[i].createdAt),
+                                )
+                              : TicketTimelineTile(
                             label: _kindLabel(details.updates[i].kind),
                             message: _ticketUpdateDisplayMessage(
                               details.updates[i],
@@ -3547,21 +3457,6 @@ class _TimelineTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

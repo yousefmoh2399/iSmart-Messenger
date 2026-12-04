@@ -14,6 +14,14 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'الحالة الحالية': 'Current status',
+    'حفظ الحالة': 'Save status',
+    'جارٍ حفظ الحالة': 'Saving status',
+    'تعذّر حفظ الحالة.': 'Could not save the status.',
+    'تم حفظ الحالة.': 'Status saved.',
+    'قيد المتابعة': 'Active',
+    'لا توجد نتائج مطابقة': 'No matching results',
+    'جرّب تعديل البحث أو اختيار حالة أخرى.': 'Try another search or choose a different status.',
     'ابحث في الإعدادات': 'Search settings',
     'الحساب': 'Account',
     'لا توجد إعدادات مطابقة للبحث.': 'No matching settings.',

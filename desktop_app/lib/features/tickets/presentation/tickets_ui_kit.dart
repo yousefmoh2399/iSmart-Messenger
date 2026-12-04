@@ -457,6 +457,271 @@ class TicketStatItem {
   });
 }
 
+Future<String?> showTicketStatusPicker(BuildContext context, String status) {
+  return showDialog<String>(
+    context: context,
+    builder: (context) => Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 550),
+        child: _TicketStatusPicker(currentStatus: status),
+      ),
+    ),
+  );
+}
+
+const _ticketStatuses = [
+  'open',
+  'assigned',
+  'in_progress',
+  'waiting_branch',
+  'resolved',
+  'closed',
+];
+
+IconData _ticketStatusIcon(String status) => switch (status) {
+  'open' => Icons.inbox_outlined,
+  'assigned' => Icons.person_outline_rounded,
+  'in_progress' => Icons.timelapse_rounded,
+  'waiting_branch' => Icons.schedule_rounded,
+  'resolved' => Icons.check_circle_outline_rounded,
+  'closed' => Icons.lock_outline_rounded,
+  _ => Icons.flag_outlined,
+};
+
+class _TicketStatusPicker extends StatefulWidget {
+  const _TicketStatusPicker({required this.currentStatus});
+
+  final String currentStatus;
+
+  @override
+  State<_TicketStatusPicker> createState() => _TicketStatusPickerState();
+}
+
+class _TicketStatusPickerState extends State<_TicketStatusPicker> {
+  late String _selection = widget.currentStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          child: AppText(
+            'تغيير الحالة',
+            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              for (final status in _ticketStatuses)
+                ListTile(
+                  key: ValueKey('ticket-status-option-$status'),
+                  selected: _selection == status,
+                  selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  leading: Icon(_ticketStatusIcon(status), color: ticketStatusColor(status)),
+                  title: AppText(ticketStatusLabel(status)),
+                  subtitle: status == widget.currentStatus
+                      ? const AppText('الحالة الحالية')
+                      : null,
+                  trailing: Icon(
+                    _selection == status
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                  ),
+                  onTap: () => setState(() => _selection = status),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const AppText('إلغاء'),
+              ),
+              FilledButton(
+                key: const ValueKey('confirm-ticket-status'),
+                onPressed: _selection == widget.currentStatus
+                    ? null
+                    : () => Navigator.pop(context, _selection),
+                child: const AppText('حفظ الحالة'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class TicketStatusPanel extends StatelessWidget {
+  const TicketStatusPanel({
+    super.key,
+    required this.status,
+    this.pendingStatus,
+    this.saveFailed = false,
+    this.onChange,
+    this.onRetry,
+  });
+
+  final String status;
+  final String? pendingStatus;
+  final bool saveFailed;
+  final VoidCallback? onChange;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = ticketStatusColor(status);
+    final pending = pendingStatus;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      liveRegion: true,
+      child: AnimatedContainer(
+        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(accent.withValues(alpha: 0.09), colors.surface),
+          border: Border.all(color: accent.withValues(alpha: 0.24)),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppText(
+                  'الحالة الحالية',
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                AnimatedSwitcher(
+                  duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
+                  child: TicketStatusBadge(key: ValueKey(status), status: status),
+                ),
+                if (onChange != null)
+                  TextButton.icon(
+                    onPressed: pending == null ? onChange : null,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const AppText('تغيير الحالة'),
+                  ),
+              ],
+            ),
+            if (pending != null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const AppText('جارٍ حفظ الحالة'),
+                  TicketStatusBadge(status: pending),
+                ],
+              ),
+            ] else if (saveFailed) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  AppText('تعذّر حفظ الحالة.', style: TextStyle(color: colors.error)),
+                  if (onRetry != null)
+                    TextButton(
+                      onPressed: onRetry,
+                      child: const AppText('إعادة المحاولة'),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class TicketStatusHistoryTile extends StatelessWidget {
+  const TicketStatusHistoryTile({
+    super.key,
+    required this.update,
+    required this.timestamp,
+  });
+
+  final TicketUpdateItem update;
+  final String timestamp;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.55)),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText('تم تغيير الحالة', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (update.fromStatus case final previous? when previous.isNotEmpty) ...[
+                TicketStatusBadge(status: previous),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.arrow_back_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+              TicketStatusBadge(status: update.toStatus!),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            children: [
+              if (update.createdBy.displayName.isNotEmpty)
+                AppText(update.createdBy.displayName, style: theme.textTheme.bodySmall),
+              AppText(timestamp, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class TicketStatusBadge extends StatelessWidget {
   const TicketStatusBadge({super.key, required this.status});
 
@@ -465,7 +730,11 @@ class TicketStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = ticketStatusColor(status);
-    return _TicketPill(label: ticketStatusLabel(status), color: color);
+    return _TicketPill(
+      label: ticketStatusLabel(status),
+      color: color,
+      icon: _ticketStatusIcon(status),
+    );
   }
 }
 
@@ -482,26 +751,43 @@ class TicketPriorityBadge extends StatelessWidget {
 }
 
 class _TicketPill extends StatelessWidget {
-  const _TicketPill({required this.label, required this.color});
+  const _TicketPill({required this.label, required this.color, this.icon});
 
   final String label;
   final Color color;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+    final colors = Theme.of(context).colorScheme;
+    final foreground = Color.lerp(color, colors.onSurface, 0.48)!;
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
-      child: AppText(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: foreground),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: AppText(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -591,15 +877,6 @@ class ModernTicketCard extends StatelessWidget {
               ? Colors.white.withValues(alpha: 0.08)
               : Colors.black.withValues(alpha: 0.06),
         ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -612,8 +889,10 @@ class ModernTicketCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Top Row: Type Pill, Status & Priority Badges, Ticket Number
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -643,13 +922,9 @@ class ModernTicketCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
                     TicketStatusBadge(status: ticket.status),
-                    if (ticket.ticketType == 'ticket') ...[
-                      const SizedBox(width: 6),
+                    if (ticket.ticketType == 'ticket')
                       TicketPriorityBadge(priority: ticket.priority),
-                    ],
-                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -792,6 +1067,9 @@ class TicketDetailsHeaderCard extends StatelessWidget {
     required this.dateFormat,
     required this.canManage,
     this.onChangeStatus,
+    this.pendingStatus,
+    this.statusSaveFailed = false,
+    this.onRetryStatus,
     this.onAssign,
     this.onChangeDepartment,
     this.onDelete,
@@ -801,6 +1079,9 @@ class TicketDetailsHeaderCard extends StatelessWidget {
   final String Function(DateTime value) dateFormat;
   final bool canManage;
   final VoidCallback? onChangeStatus;
+  final String? pendingStatus;
+  final bool statusSaveFailed;
+  final VoidCallback? onRetryStatus;
   final VoidCallback? onAssign;
   final VoidCallback? onChangeDepartment;
   final VoidCallback? onDelete;
@@ -838,9 +1119,10 @@ class TicketDetailsHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Top Badges Row: Type Pill, Ticket #, Priority, Status
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -868,7 +1150,6 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
               // Copyable Ticket Number
               InkWell(
                 borderRadius: BorderRadius.circular(8),
@@ -920,17 +1201,8 @@ class TicketDetailsHeaderCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Spacer(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (ticket.ticketType == 'ticket')
-                    TicketPriorityBadge(priority: ticket.priority),
-                  TicketStatusBadge(status: ticket.status),
-                ],
-              ),
+              if (ticket.ticketType == 'ticket')
+                TicketPriorityBadge(priority: ticket.priority),
             ],
           ),
           const SizedBox(height: 18),
@@ -945,6 +1217,15 @@ class TicketDetailsHeaderCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+
+          TicketStatusPanel(
+            status: ticket.status,
+            pendingStatus: pendingStatus,
+            saveFailed: statusSaveFailed,
+            onChange: canManage ? onChangeStatus : null,
+            onRetry: canManage ? onRetryStatus : null,
+          ),
+          const SizedBox(height: 16),
 
           // 3. Inset Description Box
           Container(
@@ -1048,73 +1329,14 @@ class TicketDetailsHeaderCard extends StatelessWidget {
             ],
           ),
 
-          // 5. Admin/Manager Action Buttons
-          if (canManage && (onChangeStatus != null || onAssign != null)) ...[
-            const SizedBox(height: 20),
-            Divider(
-              height: 1,
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.06),
-            ),
+          if (canManage && onAssign != null) ...[
             const SizedBox(height: 16),
-            Row(
-              children: [
-                if (onChangeStatus != null)
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : const Color(0xFFF1F5F9),
-                        foregroundColor: isDark ? Colors.white : Colors.black87,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : Colors.black.withValues(alpha: 0.06),
-                          ),
-                        ),
-                        elevation: 0,
-                      ),
-                      onPressed: onChangeStatus,
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                      label: AppText(
-                        'تغيير الحالة (${ticketStatusLabel(ticket.status)})',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                if (onChangeStatus != null && onAssign != null)
-                  const SizedBox(width: 12),
-                if (onAssign != null)
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent.withValues(alpha: 0.12),
-                        foregroundColor: accent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: accent.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        elevation: 0,
-                      ),
-                      onPressed: onAssign,
-                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-                      label: AppText(
-                        ticket.assignedTo != null
-                            ? 'إعادة الإسناد (${ticket.assignedTo!.displayName})'
-                            : 'إسناد لموظف دعم',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-              ],
+            FilledButton.tonalIcon(
+              onPressed: onAssign,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: AppText(
+                ticket.assignedTo == null ? 'إسناد لموظف دعم' : 'إعادة الإسناد',
+              ),
             ),
           ],
           if (onChangeDepartment != null || onDelete != null) ...[
