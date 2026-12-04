@@ -30,6 +30,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
   final TextEditingController _snipeitUrlController = TextEditingController();
   final List<_EditableServerTarget> _targets = <_EditableServerTarget>[];
   bool _showServersShortcut = true;
+  bool _allowAndroidSelfDeletion = true;
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
       _mobileBaseUrlController.text = defaults.mobileBaseUrl ?? '';
       _snipeitUrlController.text = defaults.snipeitUrl ?? '';
       _showServersShortcut = defaults.showServersShortcut;
+      _allowAndroidSelfDeletion = defaults.allowAndroidSelfDeletion;
       for (final target in _targets) {
         target.dispose();
       }
@@ -123,12 +125,14 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
             snipeitUrl: _snipeitUrlController.text.trim(),
             serverTargets: _normalizedTargets(),
             showServersShortcut: _showServersShortcut,
+            allowAndroidSelfDeletion: _allowAndroidSelfDeletion,
           );
       if (mounted) {
         _desktopBaseUrlController.text = saved.desktopBaseUrl ?? '';
         _mobileBaseUrlController.text = saved.mobileBaseUrl ?? '';
         _snipeitUrlController.text = saved.snipeitUrl ?? '';
         _showServersShortcut = saved.showServersShortcut;
+        _allowAndroidSelfDeletion = saved.allowAndroidSelfDeletion;
         ref.read(appSettingsRevisionProvider.notifier).state++;
         _showSnack('تم حفظ إعدادات الخادم بنجاح.');
       }
@@ -673,6 +677,16 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
                     ),
                   ),
 
+                  const SizedBox(height: 16),
+
+                  Card(
+                    child: SwitchListTile.adaptive(
+                      title: const AppText('السماح بحذف الحساب ذاتيًا على Android'),
+                      subtitle: const AppText('عند الإيقاف، يطلب التطبيق من المستخدم التواصل مع مسؤول النظام.'),
+                      value: _allowAndroidSelfDeletion,
+                      onChanged: _saving ? null : (value) => setState(() => _allowAndroidSelfDeletion = value),
+                    ),
+                  ),
                   const SizedBox(height: 16),
 
                   // Section 2: Server Targets & Ports

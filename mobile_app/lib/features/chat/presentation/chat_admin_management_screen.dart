@@ -5825,6 +5825,7 @@ class _MobileServerSettingsTabState
   final _mobileUrlController = TextEditingController();
   final _snipeitUrlController = TextEditingController();
   bool _showServersShortcut = true;
+  bool _allowAndroidSelfDeletion = true;
   final List<_MobileServerTargetDraft> _targets = [];
 
   @override
@@ -5862,6 +5863,7 @@ class _MobileServerSettingsTabState
       _mobileUrlController.text = settings['mobileBaseUrl']?.toString() ?? '';
       _snipeitUrlController.text = settings['snipeitUrl']?.toString() ?? '';
       _showServersShortcut = settings['showServersShortcut'] != false;
+      _allowAndroidSelfDeletion = settings['allowAndroidSelfDeletion'] != false;
 
       for (final t in _targets) {
         t.dispose();
@@ -5929,6 +5931,7 @@ class _MobileServerSettingsTabState
           'mobileBaseUrl': _mobileUrlController.text.trim(),
           'snipeitUrl': _snipeitUrlController.text.trim(),
           'showServersShortcut': _showServersShortcut,
+          'allowAndroidSelfDeletion': _allowAndroidSelfDeletion,
           'serverTargets': targetsPayload,
         },
         options: Options(extra: {'requiresAuth': true}),
@@ -6099,6 +6102,15 @@ class _MobileServerSettingsTabState
                       fontWeight: FontWeight.w700,
                       fontSize: 13.5,
                     ),
+                  ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const AppText('السماح بحذف الحساب ذاتيًا على Android'),
+                  subtitle: const AppText('عند الإيقاف، يطلب التطبيق من المستخدم التواصل مع مسؤول النظام.'),
+                  value: _allowAndroidSelfDeletion,
+                  onChanged: _saving ? null : (value) => setState(
+                    () => _allowAndroidSelfDeletion = value,
                   ),
                 ),
               ],

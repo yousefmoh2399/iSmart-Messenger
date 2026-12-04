@@ -14,6 +14,11 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'السماح بحذف الحساب ذاتيًا على Android': 'Allow account self-deletion on Android',
+    'عند الإيقاف، يطلب التطبيق من المستخدم التواصل مع مسؤول النظام.': 'When off, the app asks users to contact their administrator.',
+    'حذف الحساب غير مفعّل. الرجاء التواصل مع مسؤول النظام.': 'Account deletion is disabled. Please contact your administrator.',
+    'اكتب اسم المستخدم لتأكيد حذف الحساب.': 'Enter your username to confirm deletion.',
+    'تعذّر التحقق من إمكانية حذف الحساب. حاول مرة أخرى.': 'Could not check whether account deletion is available. Try again.',
     'مظهر هذه المحادثة': 'Appearance for this chat',
     'التغييرات تخص هذه المحادثة على جهازك فقط.':
         'Changes apply to this chat on this device.',

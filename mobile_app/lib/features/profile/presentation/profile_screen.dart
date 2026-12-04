@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mobile_app/core/localization/app_strings.dart';
 import 'package:file_picker/file_picker.dart';
@@ -46,6 +48,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _uploadingAvatar = false;
+  bool _handlingAccountDeletion = false;
   late final Future<PackageInfo?> _packageInfo =
       PackageInfo.fromPlatform().then<PackageInfo?>(
         (info) => info,
@@ -426,90 +429,78 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _confirmDeleteAccount() async {
+  Future<void> _confirmDeleteAccount(String username) async {
+    if (_handlingAccountDeletion) return;
+    _handlingAccountDeletion = true;
+    try {
+      if (Platform.isAndroid) {
+        final defaults = await ref.read(appSettingsRepositoryProvider)
+            .fetchDefaults(forceRefresh: true);
+        if (!mounted) return;
+        if (!defaults.allowAndroidSelfDeletion) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: AppText('حذف الحساب غير مفعّل. الرجاء التواصل مع مسؤول النظام.')),
+          );
+          return;
+        }
+      }
+      await _showDeleteAccountConfirmation(username);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('تعذّر التحقق من إمكانية حذف الحساب. حاول مرة أخرى.')),
+      );
+    } finally {
+      _handlingAccountDeletion = false;
+    }
+  }
+
+  Future<void> _showDeleteAccountConfirmation(String username) async {
+    var matchesUsername = false;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Dialog(
-          backgroundColor: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDC2626).withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        CupertinoIcons.trash,
-                        color: Color(0xFFDC2626),
-                        size: 26,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const AppText(
-                    'حذف الحساب نهائيًا',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 8),
-                  AppText(
-                    'هل أنت متأكد من رغبتك في حذف حسابك نهائيًا؟\nسيتم حذف جميع محادثاتك ورسائلك ومستنداتك بشكل لا يمكن استرجاعه، وسيتم إنهاء تسجيل الدخول فوراً.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const AppText('إلغاء'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFDC2626),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: const AppText('حذف نهائي'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: const AppText('حذف الحساب نهائيًا'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppText('هل أنت متأكد من رغبتك في حذف حسابك نهائيًا؟\nسيتم حذف جميع محادثاتك ورسائلك ومستنداتك بشكل لا يمكن استرجاعه، وسيتم إنهاء تسجيل الدخول فوراً.'),
+              const SizedBox(height: 16),
+              const AppText('اكتب اسم المستخدم لتأكيد حذف الحساب.'),
+              const SizedBox(height: 8),
+              TextField(
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: AppStrings.current('اسم المستخدم'),
+                ),
+                onChanged: (value) => setDialogState(
+                  () => matchesUsername = value.trim() == username,
+                ),
               ),
-            ),
+            ],
           ),
-        );
-      },
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const AppText('إلغاء'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
+              onPressed: matchesUsername
+                  ? () => Navigator.pop(dialogContext, true)
+                  : null,
+              child: const AppText('حذف نهائي'),
+            ),
+          ],
+        ),
+      ),
     );
 
     if (confirmed == true && mounted) {
@@ -1297,7 +1288,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle:
                       'مسح الحساب وجميع البيانات والمحادثات المرتبطة به',
                   isDestructive: true,
-                  onTap: _confirmDeleteAccount,
+                  onTap: () => _confirmDeleteAccount(user.username),
                 ),
               ],
             ),

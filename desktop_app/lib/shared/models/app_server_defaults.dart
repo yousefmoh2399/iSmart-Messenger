@@ -5,10 +5,12 @@ class AppServerDefaults {
     required this.snipeitUrl,
     required this.serverTargets,
     required this.showServersShortcut,
+    this.allowAndroidSelfDeletion = true,
   });
 
   final String? desktopBaseUrl;
   final String? mobileBaseUrl;
+  final bool allowAndroidSelfDeletion;
   final String? snipeitUrl;
   final List<AppServerTarget> serverTargets;
   final bool showServersShortcut;
@@ -32,6 +34,7 @@ class AppServerDefaults {
           .map(AppServerTarget.fromJson)
           .toList(),
       showServersShortcut: json['showServersShortcut'] != false,
+      allowAndroidSelfDeletion: json['allowAndroidSelfDeletion'] != false,
     );
   }
 

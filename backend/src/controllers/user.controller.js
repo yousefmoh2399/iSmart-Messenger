@@ -1,4 +1,6 @@
 const asyncHandler = require("../utils/async-handler");
+const ApiError = require("../utils/api-error");
+const { getAppSettings } = require("../admin/app-settings/app-settings.service");
 const { exportUsersReport } = require("../services/user-export.service");
 const {
   batchGenerateBranchUsers,
@@ -228,6 +230,9 @@ const deleteUserHandler = asyncHandler(async (req, res) => {
 });
 
 const deleteMyAccountHandler = asyncHandler(async (req, res) => {
+  if (req.user.devicePlatform === "android" && !(await getAppSettings()).allowAndroidSelfDeletion) {
+    throw new ApiError(403, "حذف الحساب غير مفعّل. الرجاء التواصل مع مسؤول النظام.");
+  }
   const userId = req.user.id || req.user._id;
   const result = await deleteUser(req.user, userId);
   const io = req.app.get("io");

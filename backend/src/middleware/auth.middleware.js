@@ -38,6 +38,9 @@ function buildUserPayload(user, permissions, deviceUid = null) {
     maxAttachmentSizeMB: user.maxAttachmentSizeMB,
     tokenVersion: resolveTokenVersion(user.tokenVersion),
     deviceUid: deviceUid || null,
+    devicePlatform: deviceUid
+      ? user.refreshSessions?.find((session) => session.deviceUid === deviceUid)?.platform ?? null
+      : null,
     permissions,
   };
 }
