@@ -194,12 +194,13 @@ app.get("/health", (req, res) => {
   const payload = {
     status: "ok",
     service: "workplace-document-backend",
+    loginReady: getDatabaseStatus() === "connected",
   };
   if (allowDetailedHealth) {
     payload.database = getDatabaseStatus();
     payload.redis = getRedisStatus();
   }
-  res.status(200).json(payload);
+  res.set("Cache-Control", "no-store").status(200).json(payload);
 });
 
 app.use("/api/auth", authRoutes);

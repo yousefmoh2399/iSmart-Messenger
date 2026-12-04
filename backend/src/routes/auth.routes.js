@@ -1,4 +1,6 @@
 const express = require("express");
+const { getDatabaseStatus } = require("../config/database");
+const ApiError = require("../utils/api-error");
 const rateLimit = require("express-rate-limit");
 const { body } = require("express-validator");
 const {
@@ -60,6 +62,12 @@ const refreshLimiter = rateLimit({
 
 router.post(
   "/login",
+  (_req, _res, next) => {
+    if (getDatabaseStatus() !== "connected") {
+      return next(new ApiError(503, "Login service temporarily unavailable."));
+    }
+    next();
+  },
   authLimiter,
   [
     body("username").trim().notEmpty().withMessage("اسم المستخدم مطلوب."),
