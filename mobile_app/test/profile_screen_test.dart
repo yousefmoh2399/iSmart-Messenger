@@ -19,6 +19,17 @@ class FakeAuthController extends AuthController {
       );
 
   @override
+  Future<void> updateChatPreferences(ChatPreferences preferences) async {
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      user: AppUser.fromJson({
+        ..._user.toJson(),
+        'chatPreferences': preferences.toJson(),
+      }),
+    );
+  }
+
+  @override
   Future<void> updateProfile({
     required String fullName,
     String? jobTitle,
@@ -101,6 +112,14 @@ void main() {
       expect(find.text('الملفات والإنتاجية'), findsOneWidget);
       expect(find.text('الأدوات الإدارية والشبكة'), findsOneWidget);
       expect(find.text('عن المنظومة والأمان'), findsOneWidget);
+      await tester.tap(find.text('المظهر والعرض'));
+      await tester.pumpAndSettle();
+      expect(find.text('سمات سريعة'), findsOneWidget);
+      await tester.tap(find.text('ليل تلجرام'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      await tester.tap(find.text('المظهر والعرض'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('تسجيل الخروج'),
         300,

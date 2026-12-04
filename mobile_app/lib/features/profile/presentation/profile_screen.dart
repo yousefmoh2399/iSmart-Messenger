@@ -17,6 +17,7 @@ import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../chat/presentation/chat_admin_management_screen.dart';
+import '../../chat/presentation/chat_appearance.dart';
 import '../../chat/presentation/chat_appearance_screen.dart';
 import '../../chat/presentation/conversation_screen.dart';
 import '../../chat/presentation/favorite_messages_screen.dart';
@@ -49,11 +50,33 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _uploadingAvatar = false;
   bool _handlingAccountDeletion = false;
+  String? _savingThemeId;
   late final Future<PackageInfo?> _packageInfo =
       PackageInfo.fromPlatform().then<PackageInfo?>(
         (info) => info,
         onError: (_) => null,
       );
+
+  Future<void> _applyQuickTheme(String themeId) async {
+    if (_savingThemeId != null) return;
+    final preferences = ref.read(currentChatPreferencesProvider);
+    if (preferences.themeId == themeId && preferences.wallpaperId == 'default') {
+      return;
+    }
+    setState(() => _savingThemeId = themeId);
+    try {
+      await ref.read(authControllerProvider.notifier).updateChatPreferences(
+        preferences.copyWith(themeId: themeId, wallpaperId: 'default'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('تعذّر حفظ مظهر المحادثة. حاول مرة أخرى.')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingThemeId = null);
+    }
+  }
 
   Future<void> _pickAvatar() async {
     setState(() => _uploadingAvatar = true);
@@ -552,6 +575,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final userPreferencesState = ref.watch(userPreferencesControllerProvider);
+    final themeMode = ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
+    final chatPreferences = ref.watch(currentChatPreferencesProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
     final scaffoldBg = colors.surfaceContainerLowest;
@@ -664,237 +689,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               dividerColor: dividerColor,
               children: [
                 _AppleTile(
-                  icon: isDark
-                      ? CupertinoIcons.moon_fill
-                      : CupertinoIcons.sun_max_fill,
+                  icon: CupertinoIcons.circle_lefthalf_fill,
                   iconColor: const Color(0xFFFF9500),
-                  label: 'الوضع الداكن',
-                  subtitle: isDark
-                      ? 'الوضع الليلي مفعّل حالياً'
-                      : 'الوضع النهاري مفعّل حالياً',
-                  trailing: CupertinoSwitch(
-                    value: isDark,
-                    activeTrackColor: const Color(0xFF007AFF),
-                    onChanged: (val) {
-                      ref
-                          .read(themeModeControllerProvider.notifier)
-                          .setThemeMode(
-                            val ? ThemeMode.dark : ThemeMode.light,
-                          );
-                    },
+                  label: 'وضع العرض',
+                  trailing: PopupMenuButton<ThemeMode>(
+                    initialValue: themeMode,
+                    onSelected: ref.read(themeModeControllerProvider.notifier).setThemeMode,
+                    itemBuilder: (_) => [
+                      for (final (mode, label) in _displayModes)
+                        PopupMenuItem(value: mode, child: AppText(label)),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: AppText(_displayModes.firstWhere((entry) => entry.$1 == themeMode).$2),
+                    ),
                   ),
-                  onTap: () {
-                    ref
-                        .read(themeModeControllerProvider.notifier)
-                        .setThemeMode(
-                          isDark ? ThemeMode.light : ThemeMode.dark,
-                        );
-                  },
                 ),
                 _AppleTile(
                   icon: CupertinoIcons.paintbrush_fill,
                   iconColor: const Color(0xFFAF52DE),
                   label: 'مظهر وألوان المحادثات',
                   subtitle: 'تخصيص الألوان والخلفيات',
-                  onTap: () {
+                  onTap: _savingThemeId != null ? null : () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ChatAppearanceScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const ChatAppearanceScreen()),
                     );
                   },
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Divider(height: 1, thickness: 0.5),
-                      const SizedBox(height: 10),
-                      AppText(
-                        'سمات سريعة',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white70 : Colors.black87,
-                        ),
-                      ),
+                      AppText('سمات سريعة', style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 8),
-                      SizedBox(
-                        height: 68,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          children:
-                              [
-                                (
-                                  id: 'festive_winter',
-                                  title: 'رأس السنة والجليد ❄️',
-                                  badge: 'ثلج على الحواف',
-                                  wpId: 'wp_winter_snow',
-                                  color: const Color(0xFF0284C7),
-                                ),
-                                (
-                                  id: 'festive_halloween',
-                                  title: 'هالوين الاحتفالي 🎃',
-                                  badge: 'يقطين متوهج',
-                                  wpId: 'wp_halloween',
-                                  color: const Color(0xFFEA580C),
-                                ),
-                                (
-                                  id: 'telegram_night',
-                                  title: 'ليل تلجرام ✈️',
-                                  badge: 'كحلي ليلي',
-                                  wpId: 'tg_night',
-                                  color: const Color(0xFF2AABEE),
-                                ),
-                                (
-                                  id: 'whatsapp',
-                                  title: 'واتساب الرسمي 💬',
-                                  badge: 'كلاسيكي',
-                                  wpId: 'wa_classic',
-                                  color: const Color(0xFF00A884),
-                                ),
-                                (
-                                  id: 'sage_harmony',
-                                  title: 'راحة العين 👁️',
-                                  badge: 'Zero Blue',
-                                  wpId: 'grad_eye_comfort',
-                                  color: const Color(0xFF5F8D76),
-                                ),
-                              ].map((t) {
-                                final chatPrefs = user.chatPreferences;
-                                final isSelected =
-                                    chatPrefs.themeId == t.id;
-
-                                return Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: InkWell(
-                                    onTap: () async {
-                                      HapticFeedback.lightImpact();
-                                      final next = chatPrefs.copyWith(
-                                        themeId: t.id,
-                                        wallpaperId: t.wpId,
-                                      );
-                                      await ref
-                                          .read(
-                                            authControllerProvider.notifier,
-                                          )
-                                          .updateChatPreferences(next);
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: AppText(
-                                              'تم تفعيل ${t.title} بنجاح!',
-                                            ),
-                                            behavior:
-                                                SnackBarBehavior.floating,
-                                            duration: const Duration(
-                                              seconds: 2,
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Container(
-                                      width: 145,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? t.color.withValues(
-                                                alpha: isDark ? 0.22 : 0.12,
-                                              )
-                                            : (isDark
-                                                  ? const Color(0xFF26262A)
-                                                  : const Color(
-                                                      0xFFF2F2F7,
-                                                    )),
-                                        borderRadius: BorderRadius.circular(
-                                          14,
-                                        ),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? t.color
-                                              : (isDark
-                                                    ? Colors.white
-                                                          .withValues(
-                                                            alpha: 0.08,
-                                                          )
-                                                    : Colors.black
-                                                          .withValues(
-                                                            alpha: 0.06,
-                                                          )),
-                                          width: isSelected ? 1.8 : 0.8,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                width: 10,
-                                                height: 10,
-                                                decoration: BoxDecoration(
-                                                  color: t.color,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Expanded(
-                                                child: AppText(
-                                                  t.title,
-                                                  style: TextStyle(
-                                                    fontSize: 11.5,
-                                                    fontWeight: isSelected
-                                                        ? FontWeight.w800
-                                                        : FontWeight.w600,
-                                                    color: isDark
-                                                        ? Colors.white
-                                                        : Colors.black87,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              if (isSelected)
-                                                Icon(
-                                                  CupertinoIcons
-                                                      .checkmark_alt_circle_fill,
-                                                  size: 14,
-                                                  color: t.color,
-                                                ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          AppText(
-                                            t.badge,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: isDark
-                                                  ? Colors.white60
-                                                  : Colors.black54,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 430 ? 3 : 2;
+                          final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final id in _quickThemes)
+                                SizedBox(
+                                  width: width,
+                                  child: _QuickThemeCard(
+                                    theme: ChatAppearanceCatalog.themeById(id),
+                                    isDark: isDark,
+                                    selected: chatPreferences.themeId == id,
+                                    saving: _savingThemeId == id,
+                                    onTap: _savingThemeId == null ? () => _applyQuickTheme(id) : null,
                                   ),
-                                );
-                              }).toList(),
-                        ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -1552,6 +1402,91 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 // ── Apple Menu Tile Widget ───────────────────────────────────────────────────
+
+const _displayModes = [
+  (ThemeMode.system, 'حسب إعداد الجهاز'),
+  (ThemeMode.light, 'فاتح'),
+  (ThemeMode.dark, 'داكن'),
+];
+
+const _quickThemes = [
+  'whatsapp',
+  'telegram_night',
+  'sage_harmony',
+  'festive_winter',
+  'festive_halloween',
+];
+
+class _QuickThemeCard extends StatelessWidget {
+  const _QuickThemeCard({
+    required this.theme,
+    required this.isDark,
+    required this.selected,
+    required this.saving,
+    required this.onTap,
+  });
+
+  final ChatThemeOption theme;
+  final bool isDark;
+  final bool selected;
+  final bool saving;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: selected ? colors.primary : colors.outlineVariant),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.primaryContainer : colors.surface,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Ink(
+                  height: 30,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    gradient: LinearGradient(
+                      colors: [
+                        isDark ? theme.incomingDarkColor : theme.incomingLightColor,
+                        isDark ? theme.outgoingDarkColor : theme.outgoingLightColor,
+                        theme.color,
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(child: AppText(theme.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                    if (saving)
+                      const SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else if (selected)
+                      Icon(Icons.check_circle, size: 16, color: colors.primary),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _AppleTile extends StatelessWidget {
   const _AppleTile({
