@@ -526,47 +526,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
 
-    if (confirmed == true && mounted) {
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => const PopScope(
-          canPop: false,
-          child: Center(
-            child: Card(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(strokeWidth: 2.5),
-                    SizedBox(width: 16),
-                    AppText('جاري حذف الحساب...'),
-                  ],
-                ),
+    if (confirmed != true || !mounted) return;
+
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final progress = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(strokeWidth: 2.5),
+                  SizedBox(width: 16),
+                  AppText('جاري حذف الحساب...'),
+                ],
               ),
             ),
           ),
         ),
-      );
-
-      try {
-        await ref.read(authControllerProvider.notifier).deleteAccount();
-        if (mounted && Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
-      } catch (e) {
-        if (mounted && Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: AppText('تعذر حذف الحساب: $e'),
-              backgroundColor: const Color(0xFFDC2626),
-            ),
-          );
-        }
+      ),
+    );
+    navigator.push(progress);
+    try {
+      await ref.read(authControllerProvider.notifier).deleteAccount();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: AppText('تعذر حذف الحساب: $error'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (navigator.mounted && progress.isActive) {
+        navigator.removeRoute(progress);
       }
     }
   }
