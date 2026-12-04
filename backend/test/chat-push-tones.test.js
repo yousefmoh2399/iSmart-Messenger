@@ -42,7 +42,8 @@ test("chat pushes select the recipient's tone for the conversation type", async 
         groupNotificationToneId: "alert" },
       { platform: "ios", token: "ios", notificationToneId: "alert",
         groupNotificationToneId: "silent" },
-      { platform: "ios", token: "ios-legacy", notificationToneId: "chime" },
+      { platform: "ios", token: "ios-system", notificationToneId: "chime",
+        iosSystemSound: true },
     ],
   }));
   const recipientUserIds = ["66f000000000000000000001"];
@@ -54,8 +55,8 @@ test("chat pushes select the recipient's tone for the conversation type", async 
     recipientUserIds, conversation: { id: conversationId, type: "direct" }, message,
   });
   assert.equal(forToken("android").android.notification.channelId, "chat_messages_chime_v1");
-  assert.equal(forToken("ios").apns.payload.aps.sound, "alert_tone.wav");
-  assert.equal(forToken("ios-legacy").apns.payload.aps.sound, "default");
+  assert.equal(forToken("ios").apns.payload.aps.sound, "alert_tone.caf");
+  assert.equal(forToken("ios-system").apns.payload.aps.sound, "default");
 
   payloads.length = 0;
   await sendChatPushNotifications({
@@ -64,7 +65,7 @@ test("chat pushes select the recipient's tone for the conversation type", async 
   assert.equal(forToken("android").android.notification.channelId, "chat_messages_alert_v1");
   assert.equal(forToken("android").data.conversationType, "group");
   assert.equal("sound" in forToken("ios").apns.payload.aps, false);
-  assert.equal(forToken("ios-legacy").apns.payload.aps.sound, "default");
+  assert.equal(forToken("ios-system").apns.payload.aps.sound, "default");
 
   payloads.length = 0;
   await sendChatReactionPushNotifications({
