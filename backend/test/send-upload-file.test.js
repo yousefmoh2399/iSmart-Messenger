@@ -43,6 +43,48 @@ test("an unreachable client during sendFile does not receive a second response",
   assert.equal(res.statusCode, null);
 });
 
+test("network errors after the client disconnects do not flood warning logs", async (t) => {
+  const warnings = [];
+  t.mock.method(console, "warn", (...args) => warnings.push(args));
+  t.mock.method(fs, "stat", async () => ({isFile: () => true, ino: 1n, size: 2n, mtimeNs: 3n, ctimeNs: 4n}));
+  const res = mockResponse();
+  res.req = { aborted: false };
+  res.socket = { destroyed: true };
+  res.sendFile = (_path, callback) => {
+    callback(Object.assign(new Error("write EHOSTUNREACH"), {
+      code: "EHOSTUNREACH",
+      syscall: "write",
+    }));
+  };
+
+  await sendUploadFile(res, "avatars/example.jpg");
+  assert.equal(warnings.length, 0);
+  assert.equal(res.statusCode, null);
+});
+
+test("network errors with a live response socket remain visible for diagnosis", async (t) => {
+  const warnings = [];
+  t.mock.method(console, "warn", (...args) => warnings.push(args));
+  t.mock.method(fs, "stat", async () => ({isFile: () => true, ino: 1n, size: 2n, mtimeNs: 3n, ctimeNs: 4n}));
+  const res = mockResponse();
+  res.req = { aborted: false };
+  res.socket = { destroyed: false };
+  res.destroyed = false;
+  res.headersSent = false;
+  res.writableEnded = false;
+  res.sendFile = (_path, callback) => {
+    callback(Object.assign(new Error("write ENETUNREACH"), {
+      code: "ENETUNREACH",
+      syscall: "write",
+    }));
+  };
+
+  await sendUploadFile(res, "avatars/example.jpg");
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0][0], /network unreachable while serving file/);
+  assert.equal(res.statusCode, 503);
+});
+
 test("If-Range resumes an unchanged file and restarts a replaced file", async (t) => {
   const express = require("express");
   const os = require("node:os");

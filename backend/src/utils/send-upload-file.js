@@ -98,7 +98,12 @@ async function sendUploadFile(
 
     const networkFailure = unreachableCodes.has(error.code);
     const disconnected = Boolean(res.req?.aborted || res.socket?.destroyed || res.destroyed);
-    if (!isClientAbort) {
+    // A broken client connection can surface as EHOSTUNREACH/ENETUNREACH from
+    // res.sendFile. It is an expected disconnect (especially on flaky branch
+    // links), so keep it out of PM2 error logs. A network error before the
+    // response socket is known to be gone remains actionable and is logged.
+    const expectedNetworkDisconnect = networkFailure && disconnected;
+    if (!isClientAbort && !expectedNetworkDisconnect) {
       console.warn(`[${logLabel}] ${networkFailure ? "network unreachable while serving file" : "sendFile failed"}`, {
         storedPath,
         resolvedPath,
