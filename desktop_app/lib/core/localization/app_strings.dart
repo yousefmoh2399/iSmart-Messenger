@@ -39,6 +39,14 @@ class AppStrings {
     "تعديل نطاق وتوزيع الفروع لهذا الإصدار": "Edit branch rollout for this release",
     "اضغط على \"إضافة سيرفر جديد\" لإضافة عنوان سيرفر وبورتات الخدمة الخاصة به.": "Click “Add server” to enter a server address and its service ports.",
     'إعدادات الخادم': 'Server settings',
+    'تعذر حفظ عنوان الخادم. حاول مرة أخرى.':
+        'Could not save the server address. Try again.',
+    'تعذّر إكمال تسجيل الدخول. تحقّق من اتصال الـ VPN أو أعد المحاولة بعد قليل.':
+        'Sign-in did not complete. Check your VPN connection or try again shortly.',
+    'الخادم بيرد، لكن تسجيل الدخول غير متاح حاليًا.':
+        'The server responded, but sign-in is currently unavailable.',
+    'تم الوصول إلى الخادم.': 'Server reachable.',
+    'الخادم متصل': 'Server connected',
     'جارٍ تجهيز تطبيق سطح المكتب...': 'Preparing the desktop app...',
     'فشل تهيئة التطبيق. افتح إعدادات الخادم ثم حاول مرة أخرى.':
         'The app could not start. Open server settings and try again.',

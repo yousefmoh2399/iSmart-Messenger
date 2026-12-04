@@ -524,16 +524,43 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
 
-    if (result == '__reset__') {
-      await ref.read(apiBaseUrlControllerProvider.notifier).reset();
-    } else if (result.trim().isNotEmpty) {
-      await ref.read(apiBaseUrlControllerProvider.notifier).save(result.trim());
-    } else {
+    final settings = ref.read(apiBaseUrlControllerProvider.notifier);
+    final repository = ref.read(authRepositoryProvider);
+    try {
+      final reset = result == '__reset__';
+      final candidate = reset
+          ? await ref.read(apiBaseUrlStoreProvider).loadDefault()
+          : result.trim();
+      if (!mounted) return;
+      final status = await ref
+          .read(serverConnectionControllerProvider.notifier)
+          .probe(candidate);
+      if (!mounted) return;
+      if (!status.isConnected) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText(status.message)),
+        );
+        return;
+      }
+      if (reset) {
+        await settings.reset();
+      } else {
+        await settings.save(status.baseUrl);
+      }
+      if (status.baseUrl == currentBaseUrl) {
+        await _retryServerConnection();
+        return;
+      }
+      await repository.clearLocalSessionForServerChange();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر حفظ عنوان الخادم. حاول مرة أخرى.')),
+        );
+      }
       return;
     }
 
-    if (!mounted) return;
-    await ref.read(authRepositoryProvider).clearLocalSessionForServerChange();
     if (!mounted) return;
     ref.read(serverRecoveryRevisionProvider.notifier).state++;
     ref.invalidate(authControllerProvider);

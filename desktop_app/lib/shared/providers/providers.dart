@@ -83,11 +83,13 @@ class ServerConnectionState {
     required this.isConnected,
     required this.message,
     required this.baseUrl,
+    this.loginReady,
   });
 
   final bool isConnected;
   final String message;
   final String baseUrl;
+  final bool? loginReady;
 }
 
 class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
@@ -141,8 +143,10 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         final connected = response.statusCode == 200 &&
             response.data is Map && response.data['service'] == 'workplace-document-backend' &&
             response.data['status'] == 'ok';
+        final readiness = connected ? response.data['loginReady'] : null;
         return ServerConnectionState(
           isConnected: connected,
+          loginReady: readiness is bool ? readiness : null,
           message: connected ? 'الخادم متصل' :
             'العنوان ردّ بحالة HTTP ${response.statusCode} بدون نتيجة فحص صالحة. راجع عنوان السيرفر والمنفذ.',
           baseUrl: normalized,
@@ -213,9 +217,11 @@ class ApiBaseUrlController extends AsyncNotifier<String> {
   }
 
   Future<void> reset() async {
-    await ref.read(apiBaseUrlStoreProvider).clear();
-    setMediaBaseUrl(AppConfig.defaultApiBaseUrl);
-    state = const AsyncData(AppConfig.defaultApiBaseUrl);
+    final store = ref.read(apiBaseUrlStoreProvider);
+    await store.clear();
+    final activeUrl = await store.load();
+    setMediaBaseUrl(activeUrl);
+    state = AsyncData(activeUrl);
   }
 }
 

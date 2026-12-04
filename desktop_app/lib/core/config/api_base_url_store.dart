@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../shared/services/web_platform_bridge.dart' as web_bridge;
 import 'app_config.dart';
 
 class ApiBaseUrlStore {
@@ -10,6 +11,8 @@ class ApiBaseUrlStore {
 
   Future<String> load() async {
     final prefs = await SharedPreferences.getInstance();
+    final desktopOverride = await _loadDesktopOverride();
+    if (desktopOverride != null) return desktopOverride;
     final savedValue = prefs.getString(_apiBaseUrlKey);
     final adminDefault = prefs.getString(_adminDefaultBaseUrlKey);
     final overrideFlag = prefs.getBool(_apiBaseUrlOverrideKey);
@@ -18,6 +21,7 @@ class ApiBaseUrlStore {
     final normalized = normalize(savedValue);
     final normalizedAdmin = normalize(adminDefault);
 
+    if (overrideFlag == true && normalized != null) return normalized;
     if (_shouldFallbackToDefault(normalized) ||
         _shouldDiscardLegacyHostedValue(normalized)) {
       await prefs.remove(_apiBaseUrlKey);
@@ -41,13 +45,24 @@ class ApiBaseUrlStore {
   }
 
   Future<void> save(String value) async {
+    final normalized = normalize(value);
+    if (normalized == null) throw ArgumentError('Invalid server address');
+    if (web_bridge.isElectron()) {
+      if (!await web_bridge.secureStoreSet(_apiBaseUrlKey, normalized)) {
+        throw StateError('Could not save the desktop server address');
+      }
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _apiBaseUrlKey,
-      normalize(value) ?? AppConfig.defaultApiBaseUrl,
-    );
-    await prefs.setBool(_apiBaseUrlOverrideKey, true);
+    if (!await prefs.setString(_apiBaseUrlKey, normalized) ||
+        !await prefs.setBool(_apiBaseUrlOverrideKey, true)) {
+      throw StateError('Could not save the server address');
+    }
   }
+
+  Future<String?> _loadDesktopOverride() async => web_bridge.isElectron()
+      ? normalize(await web_bridge.secureStoreGet(_apiBaseUrlKey))
+      : null;
 
   Future<void> saveAdminDefault(String value) async {
     final prefs = await SharedPreferences.getInstance();
@@ -57,7 +72,18 @@ class ApiBaseUrlStore {
     );
   }
 
+  Future<String> loadDefault() async {
+    final prefs = await SharedPreferences.getInstance();
+    final adminDefault = normalize(prefs.getString(_adminDefaultBaseUrlKey));
+    return adminDefault != null &&
+            !_shouldFallbackToDefault(adminDefault) &&
+            !_shouldDiscardLegacyHostedValue(adminDefault)
+        ? adminDefault
+        : AppConfig.defaultApiBaseUrl;
+  }
+
   Future<bool> isUserOverrideEnabled() async {
+    if (await _loadDesktopOverride() != null) return true;
     final prefs = await SharedPreferences.getInstance();
     final flag = prefs.getBool(_apiBaseUrlOverrideKey);
     if (flag != null) {
@@ -69,8 +95,12 @@ class ApiBaseUrlStore {
 
   Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_apiBaseUrlKey);
-    await prefs.remove(_apiBaseUrlOverrideKey);
+    if (!await prefs.remove(_apiBaseUrlKey) ||
+        !await prefs.remove(_apiBaseUrlOverrideKey) ||
+        (web_bridge.isElectron() &&
+            !await web_bridge.secureStoreDelete(_apiBaseUrlKey))) {
+      throw StateError('Could not reset the server address');
+    }
   }
 
   static String? normalize(String? value) {
@@ -78,33 +108,23 @@ class ApiBaseUrlStore {
     if (trimmed.isEmpty) return null;
     final withoutTrailingSlash = trimmed.replaceFirst(RegExp(r'/+$'), '');
     final parsed = Uri.tryParse(withoutTrailingSlash);
-    if (parsed != null && parsed.hasScheme && parsed.host.isNotEmpty) {
-      return withoutTrailingSlash;
+    if (trimmed.contains(RegExp(r'\s'))) return null;
+    final hasProtocol = withoutTrailingSlash.contains('://');
+    final uri = hasProtocol ? parsed : Uri.tryParse('http://$withoutTrailingSlash');
+    if (uri == null ||
+        !const {'http', 'https'}.contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        (uri.hasPort && (uri.port < 1 || uri.port > 65535))) {
+      return null;
     }
-
-    final candidate = withoutTrailingSlash.replaceFirst(RegExp(r'^/+'), '');
-    final looksLikeHost =
-        !candidate.contains(RegExp(r'\s')) &&
-        (candidate == 'localhost' ||
-            candidate.contains('.') ||
-            candidate.contains(':'));
-    if (!looksLikeHost) {
-      return withoutTrailingSlash;
-    }
-
-    final withHttp = 'http://$candidate';
-    final normalized = Uri.tryParse(withHttp);
-    if (normalized != null && normalized.host.isNotEmpty) {
-      if (!normalized.hasPort && _shouldUseDirectIpPort(normalized.host)) {
-        return normalized
-            .replace(port: AppConfig.defaultDirectIpPort)
-            .toString()
-            .replaceFirst(RegExp(r'/$'), '');
-      }
-      return withHttp;
-    }
-
-    return withoutTrailingSlash;
+    // A bare IP uses the direct API port. Explicit HTTP(S) URLs may point
+    // to reverse proxies on the standard port.
+    return !hasProtocol && !uri.hasPort && _shouldUseDirectIpPort(uri.host)
+        ? uri.replace(port: AppConfig.defaultDirectIpPort).toString()
+        : uri.toString();
   }
 
   static bool _shouldFallbackToDefault(String? savedValue) {

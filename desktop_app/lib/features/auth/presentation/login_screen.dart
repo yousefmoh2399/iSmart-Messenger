@@ -35,6 +35,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _rememberUsername = false;
   bool _isSubmitting = false;
   bool _didOpenServerSettingsOnStart = false;
+  bool _loginServiceFailed = false;
   String? _errorMessage;
 
   @override
@@ -84,6 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     setState(() {
       _errorMessage = null;
+      _loginServiceFailed = false;
       _isSubmitting = true;
     });
 
@@ -97,7 +99,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = _friendlyLoginError(error));
+      setState(() {
+        _errorMessage = _friendlyLoginError(error);
+        _loginServiceFailed = error is LoginServiceUnavailableException;
+      });
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -155,18 +160,62 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _showApiBaseUrlDialog(String currentBaseUrl) async {
-    final controller = TextEditingController(text: currentBaseUrl);
+    var enteredAddress = currentBaseUrl;
     String? dialogError;
     bool isChecking = false;
 
-    final result = await showDialog<String>(
+    final apiBaseUrlCtrl = ref.read(apiBaseUrlControllerProvider.notifier);
+    final serverConnCtrl = ref.read(serverConnectionControllerProvider.notifier);
+    final authRepository = ref.read(authRepositoryProvider);
+    final store = ref.read(apiBaseUrlStoreProvider);
+    Future<void> saveAddress(
+      BuildContext dialogContext,
+      StateSetter setDialogState, {
+      bool reset = false,
+    }) async {
+      setDialogState(() {
+        isChecking = true;
+        dialogError = null;
+      });
+      var didSave = false;
+      try {
+        final candidate = reset ? await store.loadDefault() : enteredAddress;
+        final status = await serverConnCtrl.probe(candidate);
+        if (!dialogContext.mounted || !mounted) return;
+        if (!status.isConnected) {
+          setDialogState(() => dialogError = status.message);
+          return;
+        }
+        if (status.baseUrl != currentBaseUrl) {
+          await authRepository.clearLocalSessionForServerChange();
+        }
+        if (reset) {
+          await apiBaseUrlCtrl.reset();
+        } else {
+          await apiBaseUrlCtrl.save(status.baseUrl);
+        }
+        didSave = true;
+        if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+      } catch (_) {
+        if (dialogContext.mounted) {
+          setDialogState(() => dialogError = 'تعذر حفظ عنوان الخادم. حاول مرة أخرى.');
+        }
+      } finally {
+        if (!didSave && dialogContext.mounted) {
+          setDialogState(() => isChecking = false);
+        }
+      }
+    }
+
+    final saved = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           final dialogWidth = (MediaQuery.sizeOf(dialogContext).width - 48)
               .clamp(320.0, 480.0)
               .toDouble();
-          return AlertDialog(
+          final dialog = AlertDialog(
             title: AppText(dialogContext.tr('إعدادات الخادم')),
             content: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: dialogWidth),
@@ -176,14 +225,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      controller: controller,
+                    TextFormField(
+                      initialValue: currentBaseUrl,
+                      enabled: !isChecking,
                       autofocus: true,
+                      keyboardType: TextInputType.url,
                       decoration: InputDecoration(
                         labelText: dialogContext.tr(AppStrings.current('عنوان API')),
-                        hintText: 'http://172.17.100.253',
+                        hintText: 'http://172.17.100.253:5000',
                       ),
-                      onChanged: (_) {
+                      onChanged: (value) {
+                        enteredAddress = value;
                         if (dialogError != null) {
                           setDialogState(() => dialogError = null);
                         }
@@ -209,26 +261,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               TextButton(
                 onPressed: isChecking
                     ? null
-                    : () async {
-                        setDialogState(() {
-                          dialogError = null;
-                          isChecking = true;
-                        });
-                        final status = await ref
-                            .read(serverConnectionControllerProvider.notifier)
-                            .probe(AppConfig.defaultApiBaseUrl);
-                        if (!dialogContext.mounted) {
-                          return;
-                        }
-                        if (!status.isConnected) {
-                          setDialogState(() {
-                            dialogError = status.message;
-                            isChecking = false;
-                          });
-                          return;
-                        }
-                        Navigator.pop(dialogContext, '__reset__');
-                      },
+                    : () => saveAddress(dialogContext, setDialogState, reset: true),
                 child: AppText(dialogContext.tr('إعادة الافتراضي')),
               ),
               TextButton(
@@ -240,33 +273,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               FilledButton(
                 onPressed: isChecking
                     ? null
-                    : () async {
-                        final candidate = controller.text.trim();
-                        if (candidate.isEmpty) {
-                          setDialogState(() {
-                            dialogError = 'أدخل عنوان خادم صحيح أولًا.';
-                          });
-                          return;
-                        }
-                        setDialogState(() {
-                          dialogError = null;
-                          isChecking = true;
-                        });
-                        final status = await ref
-                            .read(serverConnectionControllerProvider.notifier)
-                            .probe(candidate);
-                        if (!dialogContext.mounted) {
-                          return;
-                        }
-                        if (!status.isConnected) {
-                          setDialogState(() {
-                            dialogError = status.message;
-                            isChecking = false;
-                          });
-                          return;
-                        }
-                        Navigator.pop(dialogContext, candidate);
-                      },
+                    : () => saveAddress(dialogContext, setDialogState),
                 child: isChecking
                     ? const SizedBox(
                         width: 18,
@@ -277,34 +284,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ],
           );
+          return PopScope(canPop: !isChecking, child: dialog);
         },
       ),
     );
 
-    if (result == null || !mounted) return;
-
-    final apiBaseUrlCtrl = ref.read(apiBaseUrlControllerProvider.notifier);
-    final publicSettingsService = ref.read(publicAppSettingsServiceProvider);
-    final authRepository = ref.read(authRepositoryProvider);
-    final serverConnCtrl = ref.read(
-      serverConnectionControllerProvider.notifier,
-    );
-
-    if (result == '__reset__') {
-      await apiBaseUrlCtrl.reset();
-      try {
-        final defaults = await publicSettingsService.fetchDefaults();
-        final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
-        if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
-          await apiBaseUrlCtrl.applyAdminDefault(desktopBaseUrl);
-        }
-      } catch (_) {}
-    } else if (result.isNotEmpty) {
-      await apiBaseUrlCtrl.save(result);
-    }
-
-    await authRepository.clearLocalSessionForServerChange();
-    if (!mounted) return;
+    if (saved != true || !mounted) return;
+    setState(() {
+      _errorMessage = null;
+      _loginServiceFailed = false;
+    });
     ref.read(serverRecoveryRevisionProvider.notifier).state++;
     ref.invalidate(authControllerProvider);
     ref.invalidate(documentsControllerProvider);
@@ -312,8 +301,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.invalidate(usersControllerProvider);
     await serverConnCtrl.refresh();
 
-    if (!mounted) return;
-    setState(() => _errorMessage = null);
   }
 
   Widget _buildHeroPanel({required bool centered}) {
@@ -546,6 +533,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 12),
                     _ServerConnectionIndicator(
                       state: serverConnection,
+                      loginServiceFailed: _loginServiceFailed,
                       onRetry: () => ref
                           .read(serverConnectionControllerProvider.notifier)
                           .refresh(),
@@ -642,14 +630,18 @@ class _ServerConnectionIndicator extends StatelessWidget {
   const _ServerConnectionIndicator({
     required this.state,
     required this.onRetry,
+    required this.loginServiceFailed,
   });
 
   final AsyncValue<ServerConnectionState> state;
   final Future<void> Function() onRetry;
+  final bool loginServiceFailed;
 
   @override
   Widget build(BuildContext context) {
     final (Color color, IconData icon, String text, bool checking) = state.when(
+      skipLoadingOnRefresh: false,
+      skipLoadingOnReload: false,
       loading: () => (
         const Color(0xFFF59E0B),
         Icons.cloud_sync_rounded,
@@ -662,10 +654,20 @@ class _ServerConnectionIndicator extends StatelessWidget {
         error.toString(),
         false,
       ),
-      data: (value) => (
+      data: (value) => value.isConnected &&
+              (value.loginReady == false || loginServiceFailed)
+          ? (
+              const Color(0xFFF59E0B),
+              Icons.cloud_queue_rounded,
+              'الخادم بيرد، لكن تسجيل الدخول غير متاح حاليًا.',
+              false,
+            )
+          : (
         value.isConnected ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
         value.isConnected ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-        value.message,
+        value.isConnected && value.loginReady == null
+            ? 'تم الوصول إلى الخادم.'
+            : value.message,
         false,
       ),
     );

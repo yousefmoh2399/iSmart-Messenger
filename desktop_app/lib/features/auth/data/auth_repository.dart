@@ -138,16 +138,43 @@ class AuthRepository {
       });
 
       final deviceUid = await _loadOrCreateDeviceUid();
-      final response = await _apiClient.dio.post<Map<String, dynamic>>(
-        '/api/auth/login',
-        data: {
-          'username': username,
-          'password': password,
-          'deviceUid': deviceUid,
-          'platform': 'windows',
-          'deviceName': 'كمبيوتر المكتب Windows',
-        },
+      final cancelToken = CancelToken();
+      final deadline = Timer(
+        const Duration(seconds: 20),
+        () => cancelToken.cancel('Login deadline elapsed'),
       );
+      late final Response<Map<String, dynamic>> response;
+      try {
+        response = await _apiClient.dio.post<Map<String, dynamic>>(
+          '/api/auth/login',
+          cancelToken: cancelToken,
+          data: {
+            'username': username,
+            'password': password,
+            'deviceUid': deviceUid,
+            'platform': 'windows',
+            'deviceName': 'كمبيوتر المكتب Windows',
+          },
+        );
+      } on DioException catch (error) {
+        final statusCode = error.response?.statusCode;
+        if (cancelToken.isCancelled ||
+            (statusCode != null && statusCode >= 500) ||
+            const {
+              DioExceptionType.connectionError,
+              DioExceptionType.connectionTimeout,
+              DioExceptionType.sendTimeout,
+              DioExceptionType.receiveTimeout,
+            }.contains(error.type)) {
+          throw LoginServiceUnavailableException(
+            'تعذّر إكمال تسجيل الدخول. تحقّق من اتصال الـ VPN أو أعد المحاولة بعد قليل.',
+            statusCode: statusCode,
+          );
+        }
+        rethrow;
+      } finally {
+        deadline.cancel();
+      }
 
       final token = response.data?['token'] as String?;
       final refreshToken = response.data?['refreshToken'] as String?;
