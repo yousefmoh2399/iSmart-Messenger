@@ -143,6 +143,9 @@ class TicketItem {
 }
 
 class TicketUpdateItem {
+  bool get hasStatusTransition =>
+      (kind == 'status' || kind == 'status_changed') && toStatus?.isNotEmpty == true;
+
   const TicketUpdateItem({
     required this.id,
     required this.ticketId,

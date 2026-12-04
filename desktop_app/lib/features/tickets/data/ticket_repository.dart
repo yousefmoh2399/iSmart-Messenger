@@ -117,14 +117,36 @@ class TicketRepository {
   }
 
   Future<TicketDetailsData> updateStatus({
-    required String ticketId,
+    required TicketDetailsData current,
     required String status,
   }) async {
-    await _apiClient.dio.patch<Map<String, dynamic>>(
+    final ticketId = current.ticket.id;
+    final response = await _apiClient.dio.patch<Map<String, dynamic>>(
       '/api/tickets/$ticketId/status',
       data: {'status': status},
     );
-    return fetchTicketDetails(ticketId);
+    final body = asStringKeyedMap(response.data);
+    final ticket = TicketItem.fromJson(readTicketMap(body));
+    if (ticket.id != ticketId || ticket.status != status) {
+      return fetchTicketDetails(ticketId);
+    }
+    final updateMap = readObject(body, 'update');
+    final update = looksLikeUpdateMap(updateMap)
+        ? TicketUpdateItem.fromJson(normalizeUpdateMap(updateMap))
+        : null;
+    return TicketDetailsData(
+      ticket: ticket,
+      updates: [
+        ...current.updates,
+        if (update != null &&
+            !current.updates.any((entry) => entry.id == update.id))
+          update,
+      ],
+      settings: current.settings,
+      canManage: current.canManage,
+      canChangeDepartment: current.canChangeDepartment,
+      isSystemAdmin: current.isSystemAdmin,
+    );
   }
 
   Future<TicketDetailsData> assignTicket({

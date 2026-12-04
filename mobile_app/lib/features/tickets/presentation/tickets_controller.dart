@@ -8,7 +8,9 @@ import '../data/ticket_repository.dart';
 import '../models/ticket_models.dart';
 
 class TicketsController extends AsyncNotifier<TicketOverviewData> {
-  void resetState() { state = const AsyncLoading(); }
+  void resetState() {
+    state = const AsyncLoading();
+  }
 
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   TicketRepository? _repositoryInstance;
@@ -61,6 +63,21 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
       return;
     }
     state = next;
+  }
+
+  void applyStatusUpdate(TicketItem updated) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    _refreshRevision++;
+    state = AsyncData(
+      TicketOverviewData(
+        tickets: [
+          for (final ticket in current.tickets)
+            if (ticket.id == updated.id) updated else ticket,
+        ],
+        settings: current.settings,
+      ),
+    );
   }
 
   Future<TicketItem> createTicket({
@@ -124,6 +141,8 @@ class TicketDetailsController
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   TicketRepository? _repositoryInstance;
   bool _isRefreshing = false;
+  int _detailsRevision = 0;
+  int _scopeRevision = 0;
 
   TicketRepository _repository() =>
       _repositoryInstance ?? ref.read(ticketRepositoryProvider);
@@ -134,7 +153,12 @@ class TicketDetailsController
     unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _repositoryInstance = ref.read(ticketRepositoryProvider);
     _listenToSocket(arg);
-    ref.onDispose(() => _eventsSubscription?.cancel());
+    ref.onDispose(() {
+      _scopeRevision++;
+      _detailsRevision++;
+      _isRefreshing = false;
+      _eventsSubscription?.cancel();
+    });
     return _repository().fetchTicketDetails(arg);
   }
 
@@ -156,13 +180,17 @@ class TicketDetailsController
       return;
     }
     _isRefreshing = true;
+    final revision = _detailsRevision;
+    final scope = _scopeRevision;
     try {
       final data = await _repository().fetchTicketDetails(arg);
-      state = AsyncData(data);
+      if (revision == _detailsRevision) state = AsyncData(data);
     } catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
+      if (revision == _detailsRevision && state.valueOrNull == null) {
+        state = AsyncError(error, stackTrace);
+      }
     } finally {
-      _isRefreshing = false;
+      if (scope == _scopeRevision) _isRefreshing = false;
     }
   }
 
@@ -180,17 +208,44 @@ class TicketDetailsController
     state = AsyncData(updated);
   }
 
-  Future<void> updateStatus(String status) async {
+  Future<TicketItem> updateStatus(String status) async {
     final current = state.valueOrNull;
-    if (current == null) {
-      await refresh();
-      return;
-    }
+    if (current == null) throw StateError('Ticket details are unavailable.');
+    final scope = _scopeRevision;
     final updated = await _repository().updateStatus(
-      ticketId: current.ticket.id,
+      current: current,
       status: status,
     );
-    state = AsyncData(updated);
+    if (scope == _scopeRevision) {
+      final latest = state.valueOrNull ?? current;
+      final updatedAt = updated.ticket.lastUpdateAt ?? updated.ticket.updatedAt;
+      final latestAt = latest.ticket.lastUpdateAt ?? latest.ticket.updatedAt;
+      final latestIsNewer =
+          updatedAt != null && latestAt != null && latestAt.isAfter(updatedAt);
+      final updates =
+          {
+            for (final entry in updated.updates) entry.id: entry,
+            for (final entry in latest.updates) entry.id: entry,
+          }.values.toList()..sort(
+            (a, b) => (a.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
+              b.createdAt?.millisecondsSinceEpoch ?? 0,
+            ),
+          );
+      final ticket = latestIsNewer ? latest.ticket : updated.ticket;
+      _detailsRevision++;
+      state = AsyncData(
+        TicketDetailsData(
+          ticket: ticket,
+          updates: updates,
+          settings: latest.settings,
+          canManage: latest.canManage,
+          canChangeDepartment: latest.canChangeDepartment,
+          isSystemAdmin: latest.isSystemAdmin,
+        ),
+      );
+      return ticket;
+    }
+    return updated.ticket;
   }
 
   Future<void> assignTo(String? assignedToId) async {
@@ -222,8 +277,3 @@ class TicketDetailsController
 
   Future<void> deleteTicket() => _repository().deleteTicket(arg);
 }
-
-
-
-
-
