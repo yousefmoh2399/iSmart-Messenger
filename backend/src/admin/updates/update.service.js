@@ -2117,6 +2117,7 @@ module.exports = {
   cancelAllActiveUpdates,
   reportTaskProgress,
   getReleaseDownloadInfo,
+  releaseHasDownload,
   validateReleaseDownloadAccess,
   pruneDisabledReleaseArtifact,
   checkForMobileUpdates,

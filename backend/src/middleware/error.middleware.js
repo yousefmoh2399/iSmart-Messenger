@@ -124,8 +124,15 @@ function errorHandler(error, req, res, next) {
   }
 
   if (error instanceof ApiError) {
+    let message = error.message;
+    const downloadPath = error.details?.downloadUrl;
+    if (error.statusCode === 426 && error.details?.releaseId &&
+        downloadPath === `/api/updates/version-policy/windows/download/${error.details.releaseId}` &&
+        req.get?.("host")) {
+      message = message.replace(downloadPath, `${req.protocol}://${req.get("host")}${downloadPath}`);
+    }
     const translatedMessage = translateApiErrorMessage(
-      error.message,
+      message,
       error.statusCode,
     );
 

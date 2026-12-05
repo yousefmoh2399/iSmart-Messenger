@@ -2,6 +2,9 @@ const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const test = require("node:test");
 const bcrypt = require("bcryptjs");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const pathTools = require("node:path");
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -12,6 +15,7 @@ const User = require("../src/models/user.model");
 const Role = require("../src/chat/models/role.model");
 const AuditLog = require("../src/chat/models/audit-log.model");
 const UpdateDevice = require("../src/admin/updates/device.model");
+const UpdateRelease = require("../src/admin/updates/release.model");
 const { getVersionBlock } = require("../src/admin/updates/version-policy.service");
 const { requireAuth, requireUpdateAuth } = require("../src/middleware/auth.middleware");
 const { errorHandler } = require("../src/middleware/error.middleware");
@@ -154,4 +158,44 @@ test("admin can enable and roll back a platform policy across login, refresh and
     "updates.version_policy.enabled",
     "updates.version_policy.disabled",
   ]);
+
+  const fixtureDir = await fs.mkdtemp(pathTools.join(os.tmpdir(), "ismart-installer-"));
+  const filePath = pathTools.join(fixtureDir, "iSmart Setup.exe");
+  const fileBytes = Buffer.from("fixture installer bytes");
+  await fs.writeFile(filePath, fileBytes);
+  t.after(async () => {
+    await fs.unlink(filePath);
+    await fs.rmdir(fixtureDir);
+  });
+  const releaseId = String(new mongoose.Types.ObjectId());
+  const otherId = String(new mongoose.Types.ObjectId());
+  const release = {
+    version: "1.5.0",
+    platform: "desktop_windows",
+    installerKind: "exe",
+    fileName: "iSmart Setup.exe",
+    filePath,
+    checksumSha256: "a".repeat(64),
+    isEnabled: true,
+  };
+  t.mock.method(UpdateRelease, "findById", (id) => ({
+    lean: async () => String(id) === releaseId ? release : null,
+  }));
+
+  const download = "/api/updates/version-policy/windows/download/" + releaseId;
+  assert.equal((await request(download)).status, 404);
+  const uploadedPolicy = { enabled: true, minimumVersion: "1.5.0", releaseId };
+  assert.equal((await request(path, admin, "PUT", { ...uploadedPolicy, minimumVersion: "2.0.0" })).status, 400);
+  assert.equal((await request(path, admin, "PUT", uploadedPolicy)).status, 200);
+  const outdated = await (await request("/protected", staff)).json();
+  assert.equal(outdated.details.downloadUrl, download);
+  assert.ok(outdated.message.includes(base + download));
+  assert.equal((await request("/api/updates/version-policy/windows/download/" + otherId)).status, 404);
+  assert.equal((await request("/api/updates/releases/" + releaseId + "/download")).ok, false);
+  const artifact = await request(download);
+  assert.equal(artifact.status, 200);
+  assert.match(artifact.headers.get("content-disposition"), /iSmart Setup\.exe/);
+  assert.deepEqual(Buffer.from(await artifact.arrayBuffer()), fileBytes);
+  release.isEnabled = false;
+  assert.equal((await request(download)).status, 404);
 });

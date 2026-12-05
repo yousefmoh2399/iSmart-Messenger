@@ -10,6 +10,7 @@ const {
   heartbeatDevice,
   reportTaskState,
   downloadReleaseArtifact,
+  downloadWindowsPolicyArtifact,
   checkMobileUpdates,
   listAuthenticatedBranchPeers,
 } = require("./update.controller");
@@ -59,6 +60,14 @@ router.get(
   [param("id").isMongoId().withMessage("معرّف الإصدار غير صالح.")],
   validateRequest,
   downloadReleaseArtifact,
+);
+
+router.get(
+  "/version-policy/windows/download/:id",
+  updateClientLimiter,
+  [param("id").isMongoId()],
+  validateRequest,
+  downloadWindowsPolicyArtifact,
 );
 
 router.get(

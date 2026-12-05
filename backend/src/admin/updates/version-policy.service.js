@@ -1,12 +1,14 @@
 const mongoose = require("mongoose");
 const ApiError = require("../../utils/api-error");
 const UpdateDevice = require("./device.model");
+const UpdateRelease = require("./release.model");
 
 const platforms = ["windows", "android", "ios"];
 const VersionPolicy = mongoose.model("ClientVersionPolicy", new mongoose.Schema({
   _id: { type: String, enum: platforms },
   minimumVersion: { type: String, required: true },
   downloadUrl: { type: String, required: true },
+  releaseId: { type: mongoose.Schema.Types.ObjectId, ref: "UpdateRelease", default: null },
   blockUnknown: { type: Boolean, default: false },
 }, { timestamps: true }));
 
@@ -18,9 +20,19 @@ function getVersionPolicies() {
   if (!snapshot || snapshot.expiresAt <= Date.now()) {
     const entry = { expiresAt: Date.now() + cacheTtlMs };
     entry.read = VersionPolicy.find({}).lean().then(
-      (rows) => new Map(rows.map(({ _id, minimumVersion, downloadUrl, blockUnknown }) => [
-        _id, { platform: _id, minimumVersion, downloadUrl, blockUnknown },
-      ])),
+      async (rows) => new Map(await Promise.all(rows.map(async (row) => {
+        const policy = {
+          platform: row._id,
+          minimumVersion: row.minimumVersion,
+          downloadUrl: row.downloadUrl,
+          blockUnknown: row.blockUnknown,
+        };
+        if (row.releaseId) {
+          policy.releaseId = String(row.releaseId);
+          policy.available = Boolean(await findWindowsInstaller(policy.releaseId, policy.minimumVersion));
+        }
+        return [row._id, policy];
+      }))),
     ).catch((error) => {
       if (snapshot === entry) snapshot = undefined;
       throw error;
@@ -36,10 +48,39 @@ function parseVersion(value) {
   return match && { parts: match.slice(1, 4).map(Number), prerelease: Boolean(match[4]) };
 }
 
-function validatePolicy({ minimumVersion, downloadUrl, blockUnknown }) {
+function isBelowFloor(current, minimum) {
+  const difference = current.parts.map((part, index) => part - minimum.parts[index])
+    .find((part) => part !== 0) ?? 0;
+  return difference < 0 || (difference === 0 && current.prerelease);
+}
+
+async function findWindowsInstaller(id, minimumVersion) {
+  const release = await UpdateRelease.findById(id).lean();
+  const version = parseVersion(release?.version);
+  return release?.platform === "desktop_windows" && release.isEnabled !== false &&
+    release.packageType !== "delta" && ["exe", "msi"].includes(release.installerKind) &&
+    !release.externalDownloadUrl && version && !version.prerelease &&
+    !isBelowFloor(version, parseVersion(minimumVersion)) &&
+    require("./update.service").releaseHasDownload(release)
+    ? release : null;
+}
+
+async function validatePolicy(platform, { minimumVersion, downloadUrl, blockUnknown, releaseId }) {
   const version = String(minimumVersion || "").trim();
   if (!parseVersion(version) || !/^\d+\.\d+\.\d+$/.test(version)) {
     throw new ApiError(400, "أدخل رقم إصدار ثابت مثل 1.2.3.");
+  }
+  if (releaseId) {
+    if (platform !== "windows" || !mongoose.isValidObjectId(releaseId) ||
+        !await findWindowsInstaller(releaseId, version)) {
+      throw new ApiError(400, "اختر مُثبّت Windows مرفوعًا ومفعّلًا بإصدار يساوي الحد الأدنى أو أحدث.");
+    }
+    return {
+      minimumVersion: version,
+      releaseId,
+      downloadUrl: `/api/updates/version-policy/windows/download/${releaseId}`,
+      blockUnknown: blockUnknown === true,
+    };
   }
   let url;
   try {
@@ -50,12 +91,12 @@ function validatePolicy({ minimumVersion, downloadUrl, blockUnknown }) {
   if (url.protocol !== "https:" || url.username || url.password || url.href.length > 2000) {
     throw new ApiError(400, "أدخل رابط تحديث صالحًا يبدأ بـ HTTPS.");
   }
-  return { minimumVersion: version, downloadUrl: url.href, blockUnknown: blockUnknown === true };
+  return { minimumVersion: version, downloadUrl: url.href, releaseId: null, blockUnknown: blockUnknown === true };
 }
 
 async function setVersionPolicy(platform, input) {
   if (!platforms.includes(platform)) throw new ApiError(400, "منصة التحديث غير مدعومة.");
-  const policy = input.enabled === true ? validatePolicy(input) : null;
+  const policy = input.enabled === true ? await validatePolicy(platform, input) : null;
   if (policy) {
     await VersionPolicy.updateOne({ _id: platform }, { $set: policy }, { upsert: true });
   } else {
@@ -68,13 +109,11 @@ async function setVersionPolicy(platform, input) {
 function getVersionBlock(policies, client, role) {
   if (role === "admin") return null;
   const policy = policies.get(client?.platform);
-  if (!policy) return null;
+  if (!policy || policy.available === false) return null;
   const current = parseVersion(client.appVersion);
   if (!current) return policy.blockUnknown ? policy : null;
   const minimum = parseVersion(policy.minimumVersion);
-  const difference = current.parts.map((part, index) => part - minimum.parts[index])
-    .find((part) => part !== 0) ?? 0;
-  return difference < 0 || (difference === 0 && current.prerelease) ? policy : null;
+  return isBelowFloor(current, minimum) ? policy : null;
 }
 
 async function findVersionBlock(policies, client, role) {
@@ -114,6 +153,13 @@ function versionBlockError(policy) {
   );
 }
 
+async function requireWindowsPolicyDownload(id) {
+  const policy = (await getVersionPolicies()).get("windows");
+  if (policy?.releaseId !== id || !await findWindowsInstaller(id, policy.minimumVersion)) {
+    throw new ApiError(404, "مُثبّت Windows غير متاح للتحديث الإجباري.");
+  }
+}
+
 async function requireSupportedVersion(client, role) {
   if (role === "admin" || !platforms.includes(client?.platform)) return;
   let block;
@@ -135,4 +181,5 @@ function findClientSession(user, deviceUid) {
 module.exports = {
   platforms, getVersionPolicies, setVersionPolicy, getVersionBlock,
   findVersionBlock, versionBlockError, requireSupportedVersion, findClientSession,
+  requireWindowsPolicyDownload,
 };

@@ -45,6 +45,7 @@ router.put(
     body("blockUnknown").optional().isBoolean().toBoolean(),
     body("minimumVersion").optional().isString(),
     body("downloadUrl").optional().isString(),
+    body("releaseId").optional().isMongoId(),
   ],
   validateRequest,
   asyncHandler(async (req, res) => {

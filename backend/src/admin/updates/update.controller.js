@@ -351,12 +351,26 @@ const reportTaskState = asyncHandler(async (req, res) => {
   });
 });
 
-const downloadReleaseArtifact = (req, res, next) => {
+const downloadReleaseArtifact = (req, res, next) => serveReleaseArtifact(
+  req,
+  res,
+  next,
   validateReleaseDownloadAccess({
     releaseId: req.params.id,
     actor: req.user || null,
     downloadToken: req.query.token,
-  })
+  }),
+);
+
+const downloadWindowsPolicyArtifact = (req, res, next) => serveReleaseArtifact(
+  req,
+  res,
+  next,
+  require("./version-policy.service").requireWindowsPolicyDownload(req.params.id),
+);
+
+function serveReleaseArtifact(req, res, next, access) {
+  return access
     .then(async (accessInfo) => {
       const tokenDeviceUid =
         accessInfo && typeof accessInfo === "object" && accessInfo.deviceUid
@@ -586,7 +600,7 @@ const downloadReleaseArtifact = (req, res, next) => {
       }
     })
     .catch(next);
-};
+}
 
 const checkMobileUpdates = asyncHandler(async (req, res) => {
   const result = await checkForMobileUpdates(
@@ -788,6 +802,7 @@ module.exports = {
   heartbeatDevice,
   reportTaskState,
   downloadReleaseArtifact,
+  downloadWindowsPolicyArtifact,
   checkMobileUpdates,
   listAuthenticatedBranchPeers,
   listManagedDevices,
