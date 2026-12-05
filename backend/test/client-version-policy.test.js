@@ -198,4 +198,18 @@ test("admin can enable and roll back a platform policy across login, refresh and
   assert.deepEqual(Buffer.from(await artifact.arrayBuffer()), fileBytes);
   release.isEnabled = false;
   assert.equal((await request(download)).status, 404);
+
+  const internalUrl = "http://172.17.100.218:9999/";
+  for (const rejected of [
+    "http://172.32.100.218:9999/",
+    "http://example.test/",
+    "http://172.17.100.218:9999@example.test/",
+  ]) {
+    assert.equal((await request(path, admin, "PUT", { ...policy, downloadUrl: rejected })).status, 400);
+  }
+  assert.equal((await request(path, admin, "PUT", { ...policy, downloadUrl: internalUrl })).status, 200);
+  const privateLinkBlock = await request("/protected", staff);
+  assert.equal(privateLinkBlock.status, 426);
+  assert.equal((await privateLinkBlock.json()).details.downloadUrl, internalUrl);
+  assert.equal((await request(download)).status, 404);
 });

@@ -51,13 +51,29 @@ class RequiredClientUpdate {
         minimum is! String ||
         minimum.isEmpty ||
         link == null ||
-        link.scheme != 'https' ||
-        link.host.isEmpty ||
-        link.userInfo.isNotEmpty) {
+        !isAllowedUpdateLink(link)) {
       return null;
     }
     return RequiredClientUpdate(platform, minimum, link);
   }
+}
+
+bool isAllowedUpdateLink(Uri url) {
+  if (url.host.isEmpty || url.userInfo.isNotEmpty) return false;
+  if (url.scheme == 'https') return true;
+  if (url.scheme != 'http') return false;
+
+  final host = url.host;
+  if (!RegExp(r'^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){3}$').hasMatch(host)) {
+    return false;
+  }
+  final octets = host.split('.').map(int.parse).toList();
+  if (octets.any((octet) => octet > 255)) return false;
+  final first = octets[0];
+  final second = octets[1];
+  return first == 10 ||
+      (first == 172 && second >= 16 && second <= 31) ||
+      (first == 192 && second == 168);
 }
 
 bool hasSameServer(Uri target, String baseUrl) {

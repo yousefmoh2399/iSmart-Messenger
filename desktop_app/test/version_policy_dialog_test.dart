@@ -73,10 +73,10 @@ void main() {
     expect(find.text('أدخل رقم إصدار ثابت مثل 1.2.3.'), findsOneWidget);
 
     expect(
-      find.text('اختر مُثبّت Windows من الإصدارات المرفوعة.'),
+      find.text('اختر مُثبّت Windows أو رابط تحديث مباشر.'),
       findsOneWidget,
     );
-    await tester.tap(find.text('مُثبّت Windows المرفوع'));
+    await tester.tap(find.text('مصدر تحديث Windows'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1.1.25 · iSmart Setup.exe').last);
     await tester.pumpAndSettle();
@@ -106,5 +106,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.policies, isEmpty);
     expect(repository.saves, 2);
+
+    await tester.tap(enforcement);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مصدر تحديث Windows'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رابط تحديث مباشر').last);
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.first, '1.1.25');
+    await tester.enterText(fields.last, 'http://example.test/');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.saves, 2);
+    expect(
+      find.text('أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.'),
+      findsOneWidget,
+    );
+
+    const internalUrl = 'http://172.17.100.218:9999/';
+    await tester.enterText(fields.last, internalUrl);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.policies['windows']?.downloadUrl, internalUrl);
+    expect(repository.policies['windows']?.releaseId, isNull);
   });
 }

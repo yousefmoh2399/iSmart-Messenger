@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/client_version.dart';
 import '../data/update_management_repository.dart';
 import '../models/update_management_models.dart';
 
@@ -21,6 +22,7 @@ class VersionPolicyDialog extends StatefulWidget {
 }
 
 class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
+  static const _linkOption = 'custom-link';
   static const platforms = {
     'windows': 'Windows',
     'android': 'Android',
@@ -40,6 +42,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   bool _saving = false;
   String? _feedback;
   String? _releaseId;
+  bool get _usesLink => _platform != 'windows' || _releaseId == _linkOption;
 
   Iterable<ManagedUpdateRelease> get _windowsInstallers =>
       widget.releases.where(
@@ -70,9 +73,9 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
     _platform = platform;
     _enabled = policy != null;
     _minimum.text = policy?.minimumVersion ?? '';
-    _download.text = policy?.downloadUrl ?? '';
+    _download.text = policy?.releaseId == null ? policy?.downloadUrl ?? '' : '';
     _blockUnknown = policy?.blockUnknown ?? false;
-    _releaseId = policy?.releaseId;
+    _releaseId = policy == null ? null : policy.releaseId ?? _linkOption;
   }
 
   Future<void> _load() async {
@@ -105,11 +108,9 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   String? _validateUrl(String? value) {
     final url = Uri.tryParse(value?.trim() ?? '');
     if (url == null ||
-        url.scheme != 'https' ||
-        url.host.isEmpty ||
-        url.userInfo.isNotEmpty ||
+        !isAllowedUpdateLink(url) ||
         url.toString().length > 2000) {
-      return context.tr('أدخل رابط تحديث صالحًا يبدأ بـ HTTPS.');
+      return context.tr('أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.');
     }
     return null;
   }
@@ -127,7 +128,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         minimumVersion: _minimum.text.trim(),
         downloadUrl: _download.text.trim(),
         blockUnknown: _blockUnknown,
-        releaseId: _platform == 'windows' ? _releaseId : null,
+        releaseId: _usesLink ? null : _releaseId,
       );
       if (!mounted) return;
       setState(() {
@@ -157,7 +158,9 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
 
   Widget _buildForm() {
     final installers = _windowsInstallers.toList();
-    final selectedInstaller = installers.any((item) => item.id == _releaseId)
+    final selectedInstaller =
+        _releaseId == _linkOption ||
+            installers.any((item) => item.id == _releaseId)
         ? _releaseId
         : null;
     return Form(
@@ -203,7 +206,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                 initialValue: selectedInstaller,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: context.tr('مُثبّت Windows المرفوع'),
+                  labelText: context.tr('مصدر تحديث Windows'),
                 ),
                 items: [
                   for (final release in installers)
@@ -214,15 +217,21 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                  DropdownMenuItem(
+                    value: _linkOption,
+                    child: Text(context.tr('رابط تحديث مباشر')),
+                  ),
                 ],
                 validator: (value) => value == null
-                    ? context.tr('اختر مُثبّت Windows من الإصدارات المرفوعة.')
+                    ? context.tr('اختر مُثبّت Windows أو رابط تحديث مباشر.')
                     : null,
                 onChanged: _saving
                     ? null
                     : (id) => setState(() {
                         _releaseId = id;
-                        if (_minimum.text.trim().isEmpty && id != null) {
+                        if (_minimum.text.trim().isEmpty &&
+                            id != null &&
+                            id != _linkOption) {
                           _minimum.text = installers
                               .firstWhere((release) => release.id == id)
                               .version;
@@ -235,7 +244,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                     'ارفع مُثبّت EXE أو MSI وفعّله من تبويب الإصدارات.',
                   ),
                 )
-              else
+              else if (!_usesLink)
                 Text(
                   context.tr('المُثبّت المختار متاح للتنزيل قبل تسجيل الدخول.'),
                 ),
@@ -257,7 +266,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                 hintText: '1.2.3',
               ),
             ),
-            if (_platform != 'windows') ...[
+            if (_usesLink) ...[
               const SizedBox(height: 12),
               TextFormField(
                 controller: _download,

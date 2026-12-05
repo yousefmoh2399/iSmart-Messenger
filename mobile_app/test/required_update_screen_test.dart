@@ -63,6 +63,24 @@ class _Launcher extends UrlLauncherPlatform {
 }
 
 void main() {
+  test(
+    'required update accepts a private HTTP URL and rejects public HTTP',
+    () {
+      RequiredClientUpdate? parse(String url) =>
+          RequiredClientUpdate.fromDetails({
+            'code': 'APP_UPDATE_REQUIRED',
+            'platform': 'android',
+            'minimumVersion': '1.1.25',
+            'downloadUrl': url,
+          });
+      const url = 'http://172.17.100.218:9999/';
+      expect(parse(url)?.downloadUrl.toString(), url);
+      expect(parse('http://172.32.100.218:9999/'), isNull);
+      expect(parse('http://example.test/'), isNull);
+      expect(parse('http://name:pass@172.17.100.218:9999/'), isNull);
+    },
+  );
+
   testWidgets('426 shows the update link and recheck unlocks after rollback', (
     tester,
   ) async {

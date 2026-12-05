@@ -1,7 +1,9 @@
 // Generated from fixed Arabic UI strings. Review wording in this catalog when needed.
 const Map<String, String> generatedEnglish = {
-  "مُثبّت Windows المرفوع": "Uploaded Windows installer",
-  "اختر مُثبّت Windows من الإصدارات المرفوعة.": "Choose a Windows installer from the uploaded releases.",
+  "رابط تحديث مباشر": "Direct update link",
+  "اختر مُثبّت Windows أو رابط تحديث مباشر.": "Choose a Windows installer or a direct update link.",
+  "أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.": "Enter an HTTPS link or an HTTP link with a private IP address.",
+  "مصدر تحديث Windows": "Windows update source",
   "اختر مُثبّت Windows مرفوعًا ومفعّلًا بإصدار يساوي الحد الأدنى أو أحدث.": "Choose an uploaded, enabled Windows installer that meets the minimum version.",
   "ارفع مُثبّت EXE أو MSI وفعّله من تبويب الإصدارات.": "Upload and enable an EXE or MSI installer in Releases.",
   "المُثبّت المختار متاح للتنزيل قبل تسجيل الدخول.": "The selected installer can be downloaded before sign-in.",

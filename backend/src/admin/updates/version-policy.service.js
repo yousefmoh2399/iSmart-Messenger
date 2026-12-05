@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { isIPv4 } = require("node:net");
 const ApiError = require("../../utils/api-error");
 const UpdateDevice = require("./device.model");
 const UpdateRelease = require("./release.model");
@@ -82,14 +83,22 @@ async function validatePolicy(platform, { minimumVersion, downloadUrl, blockUnkn
       blockUnknown: blockUnknown === true,
     };
   }
+  const invalidLink = "أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.";
   let url;
   try {
     url = new URL(downloadUrl);
   } catch (_) {
-    throw new ApiError(400, "أدخل رابط تحديث صالحًا يبدأ بـ HTTPS.");
+    throw new ApiError(400, invalidLink);
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.href.length > 2000) {
-    throw new ApiError(400, "أدخل رابط تحديث صالحًا يبدأ بـ HTTPS.");
+  const host = url.hostname;
+  const [first, second] = host.split(".").map(Number);
+  const privateIpv4 = isIPv4(host) &&
+    (first === 10 || (first === 172 && second >= 16 && second <= 31) ||
+     (first === 192 && second === 168));
+  const allowedProtocol = url.protocol === "https:" ||
+    (url.protocol === "http:" && privateIpv4);
+  if (!allowedProtocol || url.username || url.password || url.href.length > 2000) {
+    throw new ApiError(400, invalidLink);
   }
   return { minimumVersion: version, downloadUrl: url.href, releaseId: null, blockUnknown: blockUnknown === true };
 }
