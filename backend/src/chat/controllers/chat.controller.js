@@ -900,7 +900,7 @@ const toggleFavoriteChatMessage = asyncHandler(async (req, res) => {
 const markSeen = asyncHandler(async (req, res) => {
   const messageIds = await markConversationSeen(req.user, req.params.id);
   const io = req.app.get("io");
-  if (io) {
+  if (io && messageIds.length > 0) {
     const conversation = await getConversationById(req.params.id);
     const memberIds = (conversation?.members || []).map((m) =>
       m._id ? m._id.toString() : m.toString(),
@@ -915,6 +915,8 @@ const markSeen = asyncHandler(async (req, res) => {
       userId: req.user.id,
       messageIds,
     });
+  }
+  if (io) {
     io.to(`user:${req.user.id}`).emit("unread_count_updated", {
       conversationId: req.params.id,
       unreadCount: 0,

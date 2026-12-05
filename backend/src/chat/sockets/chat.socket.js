@@ -1334,25 +1334,24 @@ function initializeChatSocketServer(httpServer) {
           currentUser,
           payload.conversationId,
         );
-        const conversation = await getConversationById(payload.conversationId);
-        const allMemberIds = await getConversationMemberIds(conversation);
-
-        let seenTarget = io.to(getConversationRoom(payload.conversationId));
-        for (const mId of allMemberIds) {
-          seenTarget = seenTarget.to(`user:${mId}`);
-        }
-        seenTarget.emit("message_seen", {
-          conversationId: payload.conversationId,
-          userId: currentUser.id,
-          messageIds,
-        });
-        await emitUnreadCount(io, currentUser.id, payload.conversationId);
         if (messageIds.length > 0) {
+          const conversation = await getConversationById(payload.conversationId);
+          const allMemberIds = await getConversationMemberIds(conversation);
+          let seenTarget = io.to(getConversationRoom(payload.conversationId));
+          for (const mId of allMemberIds) {
+            seenTarget = seenTarget.to(`user:${mId}`);
+          }
+          seenTarget.emit("message_seen", {
+            conversationId: payload.conversationId,
+            userId: currentUser.id,
+            messageIds,
+          });
           sendDismissPushNotification({
             userId: currentUser.id,
             conversationId: payload.conversationId,
           }).catch(() => {});
         }
+        await emitUnreadCount(io, currentUser.id, payload.conversationId);
         socketAck(ack, {
           ok: true,
           success: true,
