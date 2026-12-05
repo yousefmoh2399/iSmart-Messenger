@@ -340,6 +340,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         _applySeenUpdate(
           conversationId: event.payload['conversationId']?.toString(),
           userId: event.payload['userId']?.toString(),
+          messageIds: event.receiptMessageIds,
         );
         return;
       }
@@ -348,6 +349,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         _applyDeliveredUpdate(
           conversationId: event.payload['conversationId']?.toString(),
           userId: event.payload['userId']?.toString(),
+          messageIds: event.receiptMessageIds,
         );
         return;
       }
@@ -1043,7 +1045,9 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   void _applySeenUpdate({
     required String? conversationId,
     required String? userId,
+    required Set<String> messageIds,
   }) {
+    if (messageIds.isEmpty) return;
     final current = state.valueOrNull;
     if (conversationId == null || userId == null) {
       return;
@@ -1064,12 +1068,10 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         return conversation;
       }
       var conv = conversation;
-      if (isMe) {
-        conv = conv.copyWith(unreadCount: 0);
-      }
       final last = conv.lastMessage;
       if ((!isMe || conv.isSelfChat(myId)) &&
           last != null &&
+          messageIds.contains(last.id) &&
           _isMessageFromMe(last, conv)) {
         final updatedSeenBy = [
           ...last.seenBy.where((e) => e.userId.trim() != userId.trim()),
@@ -1091,7 +1093,9 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   void _applyDeliveredUpdate({
     required String? conversationId,
     required String? userId,
+    required Set<String> messageIds,
   }) {
+    if (messageIds.isEmpty) return;
     final current = state.valueOrNull;
     if (current == null || conversationId == null || userId == null) {
       return;
@@ -1106,7 +1110,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         return conversation;
       }
       final last = conversation.lastMessage;
-      if (last != null && _isMessageFromMe(last, conversation)) {
+      if (last != null && messageIds.contains(last.id) && _isMessageFromMe(last, conversation)) {
         if (!last.isSeenByAny(myId)) {
           final updatedDelivered = [
             ...last.deliveredTo.where((e) => e.userId.trim() != userId.trim()),
@@ -1851,12 +1855,9 @@ class ConversationMessagesController
 
       if (event.type == 'message_seen' &&
           event.payload['conversationId']?.toString() == conversationId) {
-        final rawIds = event.payload['messageIds'];
-        final messageIds = (rawIds is List ? rawIds : const [])
-            .map((entry) => entry.toString())
-            .toSet();
+        final messageIds = event.receiptMessageIds;
         final userId = event.payload['userId']?.toString();
-        if (userId == null) {
+        if (userId == null || messageIds.isEmpty) {
           return;
         }
 
@@ -1864,10 +1865,7 @@ class ConversationMessagesController
         final updatedMessages = current.messages.map((message) {
           final isNotSender =
               (message.sender?.id ?? message.senderId).trim() != userId.trim();
-          final shouldMark = isNotSender &&
-              (messageIds.isNotEmpty
-                  ? messageIds.contains(message.id)
-                  : true);
+          final shouldMark = isNotSender && messageIds.contains(message.id);
           if (!shouldMark) {
             return message;
           }
@@ -1902,25 +1900,15 @@ class ConversationMessagesController
       if (event.type == 'message_delivered' &&
           event.payload['conversationId']?.toString() == conversationId) {
         final userId = event.payload['userId']?.toString();
-        final rawIds = event.payload['messageIds'];
-        final affectedIds = <String>{
-          if (event.payload['messageId'] != null)
-            event.payload['messageId'].toString(),
-          ...(rawIds is List ? rawIds : const []).map(
-            (entry) => entry.toString(),
-          ),
-        };
-        if (userId == null) {
+        final affectedIds = event.receiptMessageIds;
+        if (userId == null || affectedIds.isEmpty) {
           return;
         }
 
         final updatedMessages = current.messages.map((message) {
           final isNotSender =
               (message.sender?.id ?? message.senderId).trim() != userId.trim();
-          final shouldMark = isNotSender &&
-              (affectedIds.isNotEmpty
-                  ? affectedIds.contains(message.id)
-                  : true);
+          final shouldMark = isNotSender && affectedIds.contains(message.id);
           if (!shouldMark) {
             return message;
           }

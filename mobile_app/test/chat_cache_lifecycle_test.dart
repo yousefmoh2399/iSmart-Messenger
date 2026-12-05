@@ -152,6 +152,8 @@ class FakeChatRepository implements ChatRepository {
 class FakeChatSocketService implements ChatSocketService {
   final _controller = StreamController<ChatSocketEvent>.broadcast();
 
+  void emit(ChatSocketEvent event) => _controller.add(event);
+
   @override
   Stream<ChatSocketEvent> get events => _controller.stream;
 
@@ -217,6 +219,49 @@ void main() {
   });
 
   // ── 5. clearAll ──────────────────────────────────────────────────────────
+
+  test('a read receipt from another device only updates the messages it lists', () async {
+    final cache = ChatLocalCache();
+    final latest = _makeMsg(id: 'latest');
+    final prior = _makeMsg(id: 'prior');
+    await cache.saveMessages(
+      latest.conversationId,
+      ChatMessagesPage(
+        messages: [latest, prior],
+        nextCursor: null,
+        hasMore: false,
+        limit: 40,
+      ),
+    );
+    final socket = FakeChatSocketService();
+    final container = ProviderContainer(overrides: [
+      chatLocalCacheProvider.overrideWithValue(cache),
+      chatRepositoryProvider.overrideWithValue(FakeChatRepository(cache: cache)),
+      chatSocketServiceProvider.overrideWithValue(socket),
+      chatSocketConnectionProvider.overrideWith((ref) async {}),
+      authControllerProvider.overrideWith(FakeAuthController.new),
+      currentUserProvider.overrideWithValue(_createTestUser()),
+      authTokenProvider.overrideWith((ref) async => 'test-token'),
+    ]);
+    addTearDown(container.dispose);
+    final provider = conversationMessagesControllerProvider(latest.conversationId);
+    final active = container.listen(provider, (_, _) {});
+    addTearDown(active.close);
+    await container.read(provider.future);
+
+    for (final ids in <List<String>>[[], [prior.id]]) {
+      socket.emit(ChatSocketEvent(type: 'message_seen', payload: {
+        'conversationId': latest.conversationId,
+        'userId': 'other-user',
+        'messageIds': ids,
+      }));
+      await Future<void>.delayed(Duration.zero);
+      final messages = container.read(provider).requireValue.messages;
+      expect(messages.firstWhere((message) => message.id == latest.id).seenBy, isEmpty);
+    }
+    final messages = container.read(provider).requireValue.messages;
+    expect(messages.firstWhere((message) => message.id == prior.id).seenBy.single.userId, 'other-user');
+  });
 
   group('ChatLocalCache.clearAll (point 5)', () {
     test('clearAll removes all JSON files from chat_cache directory', () async {

@@ -8,6 +8,14 @@ class ChatSocketEvent {
 
   final String type;
   final Map<String, dynamic> payload;
+
+  Set<String> get receiptMessageIds {
+    final ids = payload['messageIds'];
+    return {
+      if (payload['messageId'] case final String id when id.isNotEmpty) id,
+      if (ids is List) ...ids.whereType<String>().where((id) => id.isNotEmpty),
+    };
+  }
 }
 
 class ChatSocketService {
@@ -281,8 +289,10 @@ class ChatSocketService {
   }
 
   void markSeen(String conversationId) {
+    final socket = _socket;
+    if (socket == null || !socket.connected) return;
     setPresenceOnline();
-    _socket?.emit('message_seen', {'conversationId': conversationId});
+    socket.volatile.emit('message_seen', {'conversationId': conversationId});
   }
 
   void markActivity() {
