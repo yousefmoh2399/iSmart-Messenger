@@ -1,0 +1,70 @@
+import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+class ClientVersion {
+  const ClientVersion(this.platform, this.version);
+
+  final String platform;
+  final String? version;
+
+  static final Future<ClientVersion> current = _read();
+
+  static Future<ClientVersion> _read() async {
+    final platform = kIsWeb ? 'web' : defaultTargetPlatform.name;
+    try {
+      final value = (await PackageInfo.fromPlatform()).version.trim();
+      return ClientVersion(platform, value.isEmpty ? null : value);
+    } catch (_) {
+      return ClientVersion(platform, null);
+    }
+  }
+
+  Map<String, String> get headers => {
+    'x-device-platform': platform,
+    if (version != null) 'x-app-version': version!,
+  };
+}
+
+class RequiredClientUpdate {
+  const RequiredClientUpdate(
+    this.platform,
+    this.minimumVersion,
+    this.downloadUrl,
+  );
+
+  final String platform;
+  final String minimumVersion;
+  final Uri downloadUrl;
+
+  static RequiredClientUpdate? fromErrorBody(Object? value) {
+    if (value is! Map) return null;
+    return fromDetails(value['details']);
+  }
+
+  static RequiredClientUpdate? fromDetails(Object? value) {
+    if (value is! Map || value['code'] != 'APP_UPDATE_REQUIRED') return null;
+    final platform = value['platform'];
+    final minimum = value['minimumVersion'];
+    final link = Uri.tryParse(value['downloadUrl']?.toString() ?? '');
+    if (platform is! String ||
+        !const {'windows', 'android', 'ios'}.contains(platform) ||
+        minimum is! String ||
+        minimum.isEmpty ||
+        link == null ||
+        link.scheme != 'https' ||
+        link.host.isEmpty ||
+        link.userInfo.isNotEmpty) {
+      return null;
+    }
+    return RequiredClientUpdate(platform, minimum, link);
+  }
+}
+
+bool hasSameServer(Uri target, String baseUrl) {
+  final server = Uri.tryParse(baseUrl);
+  return server != null &&
+      target.scheme == server.scheme &&
+      target.host == server.host &&
+      target.port == server.port &&
+      target.userInfo.isEmpty;
+}

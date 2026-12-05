@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/client_version.dart';
 import 'session_store.dart';
 
 class RefreshResult {
@@ -64,7 +65,7 @@ class RequestNotReplayableException implements Exception {
 }
 
 class AuthRefreshService {
-  AuthRefreshService({required String baseUrl, Dio? dio})
+  AuthRefreshService({required String baseUrl, Dio? dio, this.onUpdateRequired})
     : dio =
           dio ??
           Dio(
@@ -77,14 +78,17 @@ class AuthRefreshService {
           );
 
   final Dio dio;
+  final void Function(RequiredClientUpdate)? onUpdateRequired;
   static const _deviceUidKey = 'desktop_update_device_uid';
 
   Future<RefreshResult> refresh({required String refreshToken}) async {
     try {
       final deviceUid = await _loadOrCreateDeviceUid();
+      final client = await ClientVersion.current;
       final response = await dio.post<Map<String, dynamic>>(
         '/api/auth/refresh',
         data: {'refreshToken': refreshToken, 'deviceUid': deviceUid},
+        options: Options(headers: client.headers),
       );
       final accessToken = response.data?['token'] as String?;
       final newRefreshToken = response.data?['refreshToken'] as String?;
@@ -99,6 +103,10 @@ class AuthRefreshService {
         refreshToken: newRefreshToken,
       );
     } on DioException catch (error) {
+      if (error.response?.statusCode == 426) {
+        final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+        if (update != null) onUpdateRequired?.call(update);
+      }
       if (_isRefreshTokenRejected(error)) {
         throw const InvalidRefreshTokenException();
       }

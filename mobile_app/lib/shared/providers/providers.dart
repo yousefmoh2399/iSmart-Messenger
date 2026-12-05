@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/api_base_url_store.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/client_version.dart';
 import '../../core/network/media_url_resolver.dart';
 import '../../core/settings/user_preferences.dart';
 import '../../core/settings/user_preferences_store.dart';
@@ -423,11 +424,22 @@ final userPreferencesControllerProvider =
       UserPreferencesController.new,
     );
 
+final requiredClientUpdateProvider =
+    StateProvider<({String server, RequiredClientUpdate update})?>((ref) => null);
+
+void Function(RequiredClientUpdate) _reportRequiredUpdate(Ref ref, String server) {
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  return (update) => state.state = (server: server, update: update);
+}
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final baseUrl =
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
-  return ApiClient(baseUrl: baseUrl);
+  return ApiClient(
+    baseUrl: baseUrl,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final authenticatedApiClientProvider = Provider<ApiClient>((ref) {
@@ -435,7 +447,11 @@ final authenticatedApiClientProvider = Provider<ApiClient>((ref) {
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
   final authRepository = ref.read(authRepositoryProvider);
-  return ApiClient(baseUrl: baseUrl, authRepository: authRepository);
+  return ApiClient(
+    baseUrl: baseUrl,
+    authRepository: authRepository,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final localDocumentStoreProvider = Provider<LocalDocumentStore>(
@@ -523,7 +539,11 @@ final mobileItAssetsRepositoryProvider = Provider<MobileItAssetsRepository>((
 });
 
 final chatSocketServiceProvider = Provider<ChatSocketService>((ref) {
-  final service = ChatSocketService();
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  final service = ChatSocketService(
+    onUpdateRequired: (server, update) =>
+        state.state = (server: server, update: update),
+  );
   ref.onDispose(service.dispose);
   return service;
 });

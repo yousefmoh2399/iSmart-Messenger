@@ -7,11 +7,16 @@ import '../../../features/auth/data/auth_repository.dart';
 import '../../shared/services/app_error_log_service.dart';
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'client_version.dart';
 
 class ApiClient {
   static Duration serverTimeOffset = Duration.zero;
 
-  ApiClient({required String baseUrl, AuthRepository? authRepository})
+  ApiClient({
+    required String baseUrl,
+    AuthRepository? authRepository,
+    void Function(RequiredClientUpdate)? onUpdateRequired,
+  })
     : dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
@@ -65,6 +70,12 @@ class ApiClient {
               return;
             }
             options.followRedirects = false;
+            if (requestPath.startsWith('/api/')) {
+              final client = await ClientVersion.current;
+              client.headers.forEach(
+                (key, value) => options.headers.putIfAbsent(key, () => value),
+              );
+            }
           }
 
           if (_authRepository != null &&
@@ -133,6 +144,11 @@ class ApiClient {
           handler.next(response);
         },
         onError: (error, handler) async {
+          if (error.response?.statusCode == 426 &&
+              hasSameServer(error.requestOptions.uri, baseUrl)) {
+            final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+            if (update != null) onUpdateRequired?.call(update);
+          }
           _syncServerTime(error.response?.headers.value('date'));
 
           final requestOptions = error.requestOptions;

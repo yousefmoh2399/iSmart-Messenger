@@ -31,6 +31,7 @@ import '../features/chat/presentation/widgets/message_reminder_sheet.dart';
 import '../features/tickets/presentation/tickets_screen.dart';
 import '../shared/models/update_models.dart';
 import '../shared/providers/providers.dart';
+import '../shared/widgets/required_update_screen.dart';
 import '../shared/services/mobile_update_agent.dart';
 import '../shared/services/android_share_receiver.dart';
 import '../shared/widgets/loading_view.dart';
@@ -42,6 +43,9 @@ class WorkplaceMobileApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final notice = ref.watch(requiredClientUpdateProvider);
+    final currentServer = ref.watch(apiClientProvider).dio.options.baseUrl;
+    final requiredUpdate = notice?.server == currentServer ? notice?.update : null;
     final languageCode =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     AppStrings.currentLanguageCode = languageCode;
@@ -73,7 +77,9 @@ class WorkplaceMobileApp extends ConsumerWidget {
                 onInvoke: (intent) => intent.focusNode.unfocus(),
               ),
         },
-        child: child ?? const SizedBox.shrink(),
+        child: requiredUpdate != null
+            ? RequiredUpdateScreen(update: requiredUpdate)
+            : child ?? const SizedBox.shrink(),
       ),
       home: bootstrap.when(
         skipLoadingOnReload: true,

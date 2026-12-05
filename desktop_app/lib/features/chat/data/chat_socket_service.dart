@@ -3,7 +3,7 @@ import 'dart:io' as io_dart;
 import 'package:flutter/foundation.dart';
 
 import 'package:socket_io_client/socket_io_client.dart' as io;
-import '../../../core/config/app_config.dart';
+import '../../../core/network/client_version.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 
 import '../../../../shared/services/print_job_processor.dart';
@@ -24,6 +24,9 @@ class ChatSocketEvent {
 }
 
 class ChatSocketService implements PrintStatusEmitter {
+  ChatSocketService({this.onUpdateRequired});
+
+  final void Function(String, RequiredClientUpdate)? onUpdateRequired;
   final StreamController<ChatSocketEvent> _eventsController =
       StreamController<ChatSocketEvent>.broadcast();
   final Set<String> _joinedConversationIds = <String>{};
@@ -98,6 +101,8 @@ class ChatSocketService implements PrintStatusEmitter {
     _presenceStatus = electron ? 'idle' : 'online';
     _manualDisconnect = false;
 
+    final clientVersion = await ClientVersion.current;
+    if (_connectedBaseUrl != baseUrl || _connectedToken != token) return;
     final completer = Completer<void>();
     Map<String, dynamic> deviceInfo = {};
     if (kIsWeb) {
@@ -110,10 +115,9 @@ class ChatSocketService implements PrintStatusEmitter {
             'hostname': eInfo['hostName']?.toString() ?? '',
             'platform': 'win32',
             'arch': eInfo['architecture']?.toString() ?? 'x64',
-            'appVersion': eInfo['appVersion']?.toString() ?? AppConfig.fallbackAppVersion,
           };
         } catch (_) {
-          deviceInfo = {'os': 'windows', 'appVersion': AppConfig.fallbackAppVersion};
+          deviceInfo = {'os': 'windows'};
         }
         try {
           final window = await web_bridge.getElectronWindowState();
@@ -126,7 +130,7 @@ class ChatSocketService implements PrintStatusEmitter {
           }
         } catch (_) {}
       } else {
-        deviceInfo = {'os': 'web', 'appVersion': AppConfig.fallbackAppVersion};
+        deviceInfo = {'os': 'web'};
       }
     } else {
       try {
@@ -135,10 +139,10 @@ class ChatSocketService implements PrintStatusEmitter {
           'osVersion': io_dart.Platform.operatingSystemVersion,
           'hostname': io_dart.Platform.localHostname,
           'platform': io_dart.Platform.operatingSystem,
-          'appVersion': AppConfig.fallbackAppVersion,
         };
       } catch (_) {}
     }
+    deviceInfo['appVersion'] = clientVersion.version;
 
     final socket =
         socketOverride ??
@@ -158,6 +162,7 @@ class ChatSocketService implements PrintStatusEmitter {
                 'token': token,
                 'monitorOnDemand': true,
                 'clientType': clientType,
+                'appVersion': clientVersion.version,
                 if (electron) 'explicitDesktopPresence': true,
                 'deviceInfo': deviceInfo,
               })
@@ -201,7 +206,17 @@ class ChatSocketService implements PrintStatusEmitter {
         completer.complete();
       }
     }
+    socket.on('app_update_required', (data) {
+      final update = RequiredClientUpdate.fromDetails(data);
+      if (update != null) onUpdateRequired?.call(baseUrl, update);
+    });
     socket.onConnectError((error) {
+      final update = RequiredClientUpdate.fromDetails(error is Map ? error['data'] : null);
+      if (update != null) {
+        onUpdateRequired?.call(baseUrl, update);
+        stopRejectedSocket();
+        return;
+      }
       if (_isSessionExpiredError(error)) {
         _eventsController.add(
           ChatSocketEvent(

@@ -5,13 +5,13 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/client_version.dart';
 import '../../../shared/models/app_user.dart';
 
 class AuthRepository {
@@ -242,19 +242,12 @@ class AuthRepository {
       } catch (_) {}
     }
 
-    String appVersion = '1.2.9';
-    try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      if (packageInfo.version.trim().isNotEmpty) {
-        appVersion = packageInfo.version.trim();
-      }
-    } catch (_) {}
-
+    final client = await ClientVersion.current;
     return <String, String>{
       'deviceUid': deviceUid,
       'platform': platform,
       'deviceName': deviceName,
-      'appVersion': appVersion,
+      if (client.version != null) 'appVersion': client.version!,
     };
   }
 
@@ -403,7 +396,7 @@ class AuthRepository {
             'deviceUid': meta['deviceUid'],
             'deviceName': meta['deviceName'],
             'platform': meta['platform'],
-            'appVersion': meta['appVersion'],
+            if (meta.containsKey('appVersion')) 'appVersion': meta['appVersion'],
           },
         );
       } on DioException catch (error) {
@@ -573,7 +566,7 @@ class AuthRepository {
           'deviceUid': meta['deviceUid'],
           'deviceName': meta['deviceName'],
           'platform': meta['platform'],
-          'appVersion': meta['appVersion'],
+          if (meta.containsKey('appVersion')) 'appVersion': meta['appVersion'],
         },
       );
 
@@ -934,7 +927,7 @@ class AuthRepository {
             if (deviceName.isNotEmpty)
               'x-device-name': Uri.encodeComponent(deviceName),
             'x-device-platform': meta['platform'],
-            'x-app-version': meta['appVersion'],
+            if (meta.containsKey('appVersion')) 'x-app-version': meta['appVersion'],
           },
         ),
       );

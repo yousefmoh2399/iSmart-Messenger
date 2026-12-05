@@ -25,6 +25,7 @@ import '../features/chat/data/chat_socket_service.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/updates/presentation/update_center_screen.dart';
 import '../shared/providers/providers.dart';
+import '../shared/widgets/required_update_screen.dart';
 import '../shared/services/desktop_update_agent.dart'
     if (dart.library.html) '../shared/services/desktop_update_agent_web.dart';
 import '../shared/services/lan_file_transfer_service.dart';
@@ -53,6 +54,9 @@ class WorkplaceDesktopApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final notice = ref.watch(requiredClientUpdateProvider);
+    final currentServer = ref.watch(apiClientProvider).dio.options.baseUrl;
+    final requiredUpdate = notice?.server == currentServer ? notice?.update : null;
     final languageCode =
         ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
     AppStrings.currentLanguageCode = languageCode;
@@ -85,7 +89,9 @@ class WorkplaceDesktopApp extends ConsumerWidget {
       themeMode: themeMode,
       themeAnimationDuration: Duration.zero,
       builder: (context, child) {
-        final content = child ?? const SizedBox.shrink();
+        final content = requiredUpdate != null
+            ? RequiredUpdateScreen(update: requiredUpdate)
+            : child ?? const SizedBox.shrink();
         if (web_bridge.isElectron()) {
           return Directionality(
             textDirection: languageCode == 'ar'

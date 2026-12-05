@@ -8,11 +8,16 @@ import 'package:flutter/foundation.dart';
 import '../../features/auth/data/auth_session_manager.dart';
 import '../../shared/services/app_error_log_service.dart';
 import 'api_exception.dart';
+import 'client_version.dart';
 
 class ApiClient {
   static Duration serverTimeOffset = Duration.zero;
 
-  ApiClient({required String baseUrl, AuthSessionManager? sessionManager})
+  ApiClient({
+    required String baseUrl,
+    AuthSessionManager? sessionManager,
+    void Function(RequiredClientUpdate)? onUpdateRequired,
+  })
     : dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
@@ -31,6 +36,20 @@ class ApiClient {
 
           final requestPath = options.path.toLowerCase();
           options.extra['requiresAuth'] ??= !_isPublicAuthPath(requestPath);
+
+          final apiPath = options.uri.path;
+          final reportsVersion =
+              apiPath == '/api/auth/login' ||
+              (apiPath.startsWith('/api/') &&
+                  (options.headers.containsKey('Authorization') ||
+                      (_sessionManager != null &&
+                          options.extra['requiresAuth'] == true)));
+          if (reportsVersion && hasSameServer(options.uri, baseUrl)) {
+            final client = await ClientVersion.current;
+            client.headers.forEach(
+              (key, value) => options.headers.putIfAbsent(key, () => value),
+            );
+          }
 
           String? tokenFingerprint;
           if (_sessionManager != null &&
@@ -140,6 +159,11 @@ class ApiClient {
           handler.next(response);
         },
         onError: (error, handler) async {
+          if (error.response?.statusCode == 426 &&
+              hasSameServer(error.requestOptions.uri, baseUrl)) {
+            final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+            if (update != null) onUpdateRequired?.call(update);
+          }
           _syncServerTime(error.response?.headers.value('date'));
 
           final requestOptions = error.requestOptions;

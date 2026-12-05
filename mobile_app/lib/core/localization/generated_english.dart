@@ -1,5 +1,14 @@
 // Generated from fixed Arabic UI strings. Review wording in this catalog when needed.
 const Map<String, String> generatedEnglish = {
+  "التحديث مطلوب": "Update required",
+  "نسختك قديمة. حدّث التطبيق للمتابعة.": "Your app version is out of date. Update to continue.",
+  "أقل إصدار مسموح به": "Minimum supported version",
+  "فتح رابط التحديث": "Open update link",
+  "إعادة التحقق": "Check again",
+  "جارٍ التحقق من التحديث...": "Checking for updates...",
+  "التحديث ما زال مطلوبًا.": "An update is still required.",
+  "تعذّر التحقق من الخادم. حاول مرة أخرى.": "Could not reach the server. Try again.",
+  "تعذّر فتح رابط التحديث.": "Could not open the update link.",
   " • الفرع: ": "• Branch:",
   " أعضاء بالقسم": "Department members",
   " ورقة": "paper",

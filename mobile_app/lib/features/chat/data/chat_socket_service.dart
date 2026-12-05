@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../../../core/network/client_version.dart';
 
 class ChatSocketEvent {
   const ChatSocketEvent({required this.type, required this.payload});
@@ -19,6 +20,9 @@ class ChatSocketEvent {
 }
 
 class ChatSocketService {
+  ChatSocketService({this.onUpdateRequired});
+
+  final void Function(String, RequiredClientUpdate)? onUpdateRequired;
   final StreamController<ChatSocketEvent> _eventsController =
       StreamController<ChatSocketEvent>.broadcast();
   final Set<String> _joinedConversationIds = <String>{};
@@ -60,6 +64,8 @@ class ChatSocketService {
     _presenceStatus = 'online';
     _manualDisconnect = false;
 
+    final clientVersion = await ClientVersion.current;
+    if (_connectedBaseUrl != baseUrl || _connectedToken != token) return;
     final completer = Completer<void>();
     final socket = io.io(
       baseUrl,
@@ -75,10 +81,11 @@ class ChatSocketService {
             'token': token,
                 'monitorOnDemand': true,
             'clientType': clientType,
+            'appVersion': clientVersion.version,
             'deviceInfo': {
               'platform': Platform.isIOS ? 'ios' : 'android',
               'os': Platform.operatingSystem,
-              'appVersion': '1.2.9',
+              'appVersion': clientVersion.version,
             },
           })
           .setExtraHeaders({
@@ -115,7 +122,17 @@ class ChatSocketService {
         completer.complete();
       }
     });
+    socket.on('app_update_required', (data) {
+      final update = RequiredClientUpdate.fromDetails(data);
+      if (update != null) onUpdateRequired?.call(baseUrl, update);
+    });
     socket.onConnectError((error) {
+      final update = RequiredClientUpdate.fromDetails(error is Map ? error['data'] : null);
+      if (update != null) {
+        onUpdateRequired?.call(baseUrl, update);
+        stopRejectedSocket();
+        return;
+      }
       if (_isSessionExpiredError(error)) {
         _eventsController.add(
           ChatSocketEvent(
