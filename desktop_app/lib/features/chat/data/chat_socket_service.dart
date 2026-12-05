@@ -207,11 +207,13 @@ class ChatSocketService implements PrintStatusEmitter {
       }
     }
     socket.on('app_update_required', (data) {
-      final update = RequiredClientUpdate.fromDetails(data);
+      final update = RequiredClientUpdate.fromDetails(data, server: baseUrl);
       if (update != null) onUpdateRequired?.call(baseUrl, update);
     });
     socket.onConnectError((error) {
-      final update = RequiredClientUpdate.fromDetails(error is Map ? error['data'] : null);
+      final update = RequiredClientUpdate.fromDetails(
+        error is Map ? error['data'] : null, server: baseUrl,
+      );
       if (update != null) {
         onUpdateRequired?.call(baseUrl, update);
         stopRejectedSocket();

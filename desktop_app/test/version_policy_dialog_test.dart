@@ -20,6 +20,7 @@ class _Repository extends Fake implements UpdateManagementRepository {
     required String minimumVersion,
     required String downloadUrl,
     required bool blockUnknown,
+    String? releaseId,
   }) async {
     saves++;
     if (!enabled) {
@@ -31,6 +32,7 @@ class _Repository extends Fake implements UpdateManagementRepository {
       minimumVersion: minimumVersion,
       downloadUrl: downloadUrl,
       blockUnknown: blockUnknown,
+      releaseId: releaseId,
     );
   }
 }
@@ -40,12 +42,23 @@ void main() {
     tester,
   ) async {
     final repository = _Repository();
+    final release = ManagedUpdateRelease.fromJson({
+      'id': '507f1f77bcf86cd799439011',
+      'version': '1.1.25',
+      'installerKind': 'exe',
+      'fileName': 'iSmart Setup.exe',
+    });
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Scaffold(body: VersionPolicyDialog(repository: repository)),
+        home: Scaffold(
+          body: VersionPolicyDialog(
+            repository: repository,
+            releases: [release],
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -59,17 +72,20 @@ void main() {
     expect(repository.saves, 0);
     expect(find.text('أدخل رقم إصدار ثابت مثل 1.2.3.'), findsOneWidget);
 
-    final inputs = find.byType(TextFormField);
-    await tester.enterText(inputs.at(0), '1.1.25');
-    await tester.enterText(
-      inputs.at(1),
-      'https://updates.example.test/windows',
+    expect(
+      find.text('اختر مُثبّت Windows من الإصدارات المرفوعة.'),
+      findsOneWidget,
     );
+    await tester.tap(find.text('مُثبّت Windows المرفوع'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.1.25 · iSmart Setup.exe').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsOneWidget);
     await tester.tap(save);
     await tester.pumpAndSettle();
     final windows = repository.policies['windows'];
     expect(windows?.minimumVersion, '1.1.25');
-    expect(windows?.downloadUrl, 'https://updates.example.test/windows');
+    expect(windows?.releaseId, release.id);
     expect(windows?.blockUnknown, isFalse);
 
     await tester.tap(find.text('Windows'));

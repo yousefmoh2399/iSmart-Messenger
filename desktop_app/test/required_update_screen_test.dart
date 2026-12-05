@@ -14,7 +14,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 const _server = 'http://localhost:5000';
-const _link = 'https://updates.example.test/app';
+const _downloadPath =
+    '/api/updates/version-policy/windows/download/507f1f77bcf86cd799439011';
 
 class _PolicyServer implements HttpClientAdapter {
   bool enforced = true;
@@ -35,7 +36,7 @@ class _PolicyServer implements HttpClientAdapter {
           'code': 'APP_UPDATE_REQUIRED',
           'platform': 'windows',
           'minimumVersion': '1.1.25',
-          'downloadUrl': _link,
+          'downloadUrl': _downloadPath,
         },
       }),
       426,
@@ -138,7 +139,7 @@ void main() {
 
     await tester.tap(find.text('فتح رابط التحديث'));
     await tester.pumpAndSettle();
-    expect(launcher.openedUrl, _link);
+    expect(launcher.openedUrl, '$_server$_downloadPath');
 
     await tester.tap(find.text('إعادة التحقق'));
     await tester.pumpAndSettle();

@@ -104,7 +104,9 @@ class AuthRefreshService {
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 426) {
-        final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+        final update = RequiredClientUpdate.fromErrorBody(
+          error.response?.data, server: dio.options.baseUrl,
+        );
         if (update != null) onUpdateRequired?.call(update);
       }
       if (_isRefreshTokenRejected(error)) {

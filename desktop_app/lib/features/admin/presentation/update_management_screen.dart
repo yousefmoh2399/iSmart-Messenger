@@ -461,6 +461,7 @@ class _UpdateManagementScreenState
                           context: context,
                           builder: (_) => VersionPolicyDialog(
                             repository: ref.read(updateManagementRepositoryProvider),
+                            releases: _releases,
                           ),
                         ),
                         icon: const Icon(Icons.system_update),

@@ -34,6 +34,7 @@ class UpdateManagementRepository {
     required String minimumVersion,
     required String downloadUrl,
     required bool blockUnknown,
+    String? releaseId,
   }) async {
     final response = await _apiClient.dio.put<Map<String, dynamic>>(
       '/api/admin/updates/version-policies/$platform',
@@ -41,7 +42,8 @@ class UpdateManagementRepository {
         'enabled': enabled,
         if (enabled) ...{
           'minimumVersion': minimumVersion,
-          'downloadUrl': downloadUrl,
+          if (releaseId != null) 'releaseId': releaseId,
+          if (releaseId == null) 'downloadUrl': downloadUrl,
           'blockUnknown': blockUnknown,
         },
       },

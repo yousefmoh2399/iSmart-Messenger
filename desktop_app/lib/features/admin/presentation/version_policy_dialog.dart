@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../../core/network/api_exception.dart';
 import '../data/update_management_repository.dart';
 import '../models/update_management_models.dart';
 
 class VersionPolicyDialog extends StatefulWidget {
-  const VersionPolicyDialog({super.key, required this.repository});
+  const VersionPolicyDialog({
+    super.key,
+    required this.repository,
+    required this.releases,
+  });
 
   final UpdateManagementRepository repository;
+  final List<ManagedUpdateRelease> releases;
 
   @override
   State<VersionPolicyDialog> createState() => _VersionPolicyDialogState();
@@ -32,6 +39,18 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   bool _loadFailed = false;
   bool _saving = false;
   String? _feedback;
+  String? _releaseId;
+
+  Iterable<ManagedUpdateRelease> get _windowsInstallers =>
+      widget.releases.where(
+        (release) =>
+            release.isEnabled &&
+            release.platform == 'desktop_windows' &&
+            release.packageType != 'delta' &&
+            const {'exe', 'msi'}.contains(release.installerKind) &&
+            release.fileName?.isNotEmpty == true &&
+            (release.externalDownloadUrl?.isEmpty ?? true),
+      );
 
   @override
   void initState() {
@@ -53,6 +72,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
     _minimum.text = policy?.minimumVersion ?? '';
     _download.text = policy?.downloadUrl ?? '';
     _blockUnknown = policy?.blockUnknown ?? false;
+    _releaseId = policy?.releaseId;
   }
 
   Future<void> _load() async {
@@ -107,6 +127,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         minimumVersion: _minimum.text.trim(),
         downloadUrl: _download.text.trim(),
         blockUnknown: _blockUnknown,
+        releaseId: _platform == 'windows' ? _releaseId : null,
       );
       if (!mounted) return;
       setState(() {
@@ -118,6 +139,15 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         _populate(_platform);
         _feedback = 'تم حفظ سياسة التحديث.';
       });
+    } on DioException catch (error) {
+      final mapped = error.error;
+      if (mounted) {
+        setState(
+          () => _feedback = mapped is ApiException
+              ? mapped.message
+              : 'تعذّر حفظ سياسة التحديث.',
+        );
+      }
     } catch (_) {
       if (mounted) setState(() => _feedback = 'تعذّر حفظ سياسة التحديث.');
     } finally {
@@ -126,6 +156,10 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   }
 
   Widget _buildForm() {
+    final installers = _windowsInstallers.toList();
+    final selectedInstaller = installers.any((item) => item.id == _releaseId)
+        ? _releaseId
+        : null;
     return Form(
       key: _form,
       child: Column(
@@ -162,6 +196,56 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                 : (value) => setState(() => _enabled = value),
           ),
           if (_enabled) ...[
+            if (_platform == 'windows') ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey(_policies['windows']?.releaseId),
+                initialValue: selectedInstaller,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('مُثبّت Windows المرفوع'),
+                ),
+                items: [
+                  for (final release in installers)
+                    DropdownMenuItem(
+                      value: release.id,
+                      child: Text(
+                        '${release.version} · ${release.fileName}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                validator: (value) => value == null
+                    ? context.tr('اختر مُثبّت Windows من الإصدارات المرفوعة.')
+                    : null,
+                onChanged: _saving
+                    ? null
+                    : (id) => setState(() {
+                        _releaseId = id;
+                        if (_minimum.text.trim().isEmpty && id != null) {
+                          _minimum.text = installers
+                              .firstWhere((release) => release.id == id)
+                              .version;
+                        }
+                      }),
+              ),
+              if (installers.isEmpty)
+                Text(
+                  context.tr(
+                    'ارفع مُثبّت EXE أو MSI وفعّله من تبويب الإصدارات.',
+                  ),
+                )
+              else
+                Text(
+                  context.tr('المُثبّت المختار متاح للتنزيل قبل تسجيل الدخول.'),
+                ),
+              if (_policies['windows']?.available == false)
+                Text(
+                  context.tr(
+                    'المُثبّت المحفوظ غير متاح. اختر مُثبّتًا آخر لاستئناف المنع.',
+                  ),
+                ),
+            ],
             const SizedBox(height: 12),
             TextFormField(
               controller: _minimum,
@@ -173,17 +257,19 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                 hintText: '1.2.3',
               ),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _download,
-              enabled: !_saving,
-              validator: _validateUrl,
-              keyboardType: TextInputType.url,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: context.tr('رابط التحديث'),
+            if (_platform != 'windows') ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _download,
+                enabled: !_saving,
+                validator: _validateUrl,
+                keyboardType: TextInputType.url,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: context.tr('رابط التحديث'),
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 6),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

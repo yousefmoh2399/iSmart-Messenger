@@ -367,12 +367,16 @@ class ManagedVersionPolicy {
     required this.minimumVersion,
     required this.downloadUrl,
     required this.blockUnknown,
+    this.releaseId,
+    this.available = true,
   });
 
   final String platform;
   final String minimumVersion;
   final String downloadUrl;
   final bool blockUnknown;
+  final String? releaseId;
+  final bool available;
 
   factory ManagedVersionPolicy.fromJson(Map<String, dynamic> json) =>
       ManagedVersionPolicy(
@@ -380,5 +384,7 @@ class ManagedVersionPolicy {
         minimumVersion: json['minimumVersion'] as String,
         downloadUrl: json['downloadUrl'] as String,
         blockUnknown: json['blockUnknown'] == true,
+        releaseId: json['releaseId']?.toString(),
+        available: json['available'] != false,
       );
 }

@@ -161,7 +161,9 @@ class ApiClient {
         onError: (error, handler) async {
           if (error.response?.statusCode == 426 &&
               hasSameServer(error.requestOptions.uri, baseUrl)) {
-            final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+            final update = RequiredClientUpdate.fromErrorBody(
+              error.response?.data, server: baseUrl,
+            );
             if (update != null) onUpdateRequired?.call(update);
           }
           _syncServerTime(error.response?.headers.value('date'));

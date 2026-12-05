@@ -51,22 +51,31 @@ class RequiredClientUpdate {
   final String minimumVersion;
   final Uri downloadUrl;
 
-  static RequiredClientUpdate? fromErrorBody(Object? value) {
+  static RequiredClientUpdate? fromErrorBody(Object? value, {String? server}) {
     if (value is! Map) return null;
-    return fromDetails(value['details']);
+    return fromDetails(value['details'], server: server);
   }
 
-  static RequiredClientUpdate? fromDetails(Object? value) {
+  static RequiredClientUpdate? fromDetails(Object? value, {String? server}) {
     if (value is! Map || value['code'] != 'APP_UPDATE_REQUIRED') return null;
     final platform = value['platform'];
     final minimum = value['minimumVersion'];
-    final link = Uri.tryParse(value['downloadUrl']?.toString() ?? '');
+    final target = value['downloadUrl']?.toString() ?? '';
+    final hostedInstaller =
+        platform == 'windows' &&
+        RegExp(
+          r'^/api/updates/version-policy/windows/download/[a-fA-F0-9]{24}$',
+        ).hasMatch(target);
+    final link = hostedInstaller
+        ? (server == null ? null : Uri.tryParse(server)?.resolve(target))
+        : Uri.tryParse(target);
     if (platform is! String ||
         !const {'windows', 'android', 'ios'}.contains(platform) ||
         minimum is! String ||
         minimum.isEmpty ||
         link == null ||
-        link.scheme != 'https' ||
+        (link.scheme != 'https' &&
+            !(hostedInstaller && link.scheme == 'http')) ||
         link.host.isEmpty ||
         link.userInfo.isNotEmpty) {
       return null;
