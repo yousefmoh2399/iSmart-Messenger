@@ -1,25 +1,86 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../models/chat_models.dart';
 
 class ChatLocalCache {
-  ChatLocalCache();
+  ChatLocalCache() : _scope = null, _userId = null;
 
+  ChatLocalCache.forAccount({required String serverUrl, required String userId})
+    : _scope = 'offline-chat-${_hash(jsonEncode([serverUrl, userId]))}',
+      _userId = userId;
+
+  static const legacyProfileServerKey = 'desktop_cached_profile_server_v2';
   static const String _keyPrefix = 'chat_cache_';
+  static const _legacyOwnerKey = 'chat_cache_legacy_owner_v2';
+  final String? _scope;
+  final String? _userId;
+
+  static String _hash(String value) =>
+      sha256.convert(utf8.encode(value)).toString().substring(0, 48);
+
+  String _localKey(String key) =>
+      _scope == null ? '$_keyPrefix$key' : '$_keyPrefix${_scope}_$key';
+
+  String _privateKey(String key) => '${_scope!}-${_hash(key)}';
+
+  bool get _hasPrivateStorage => _scope != null && web_bridge.isElectron();
+
+  Future<void> bindLegacyCache() async {
+    await _allowsLegacyCache(await SharedPreferences.getInstance());
+  }
+
+  Future<bool> _allowsLegacyCache(SharedPreferences prefs) async {
+    final scope = _scope;
+    if (scope == null) return false;
+    final owner = prefs.getString(_legacyOwnerKey);
+    if (owner != null) return owner == scope;
+    if (prefs.containsKey(legacyProfileServerKey)) return false;
+    final storedProfile = prefs.getString('desktop_cached_authenticated_user');
+    if (storedProfile == null) return false;
+    try {
+      final profile = jsonDecode(storedProfile);
+      if (profile is! Map || profile['id']?.toString() != _userId) return false;
+      return prefs.setString(_legacyOwnerKey, scope);
+    } on FormatException {
+      return false;
+    }
+  }
 
   Future<void> saveRawJson(String key, Map<String, dynamic> data) async {
     try {
+      final encoded = jsonEncode(data);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('$_keyPrefix$key', jsonEncode(data));
+      if (_hasPrivateStorage) {
+        try {
+          if (await web_bridge.secureStoreSet(_privateKey(key), encoded)) {
+            if (prefs.containsKey(_localKey(key))) await prefs.remove(_localKey(key));
+            return;
+          }
+        } catch (_) {}
+      }
+      await prefs.setString(_localKey(key), encoded);
     } catch (_) {}
   }
 
   Future<Map<String, dynamic>?> loadRawJson(String key) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final local = prefs.getString(_localKey(key));
+      if (local != null) return jsonDecode(local) as Map<String, dynamic>;
+      if (_hasPrivateStorage) {
+        try {
+          final value = await web_bridge.secureStoreGet(_privateKey(key));
+          if (value != null) return jsonDecode(value) as Map<String, dynamic>;
+        } catch (_) {}
+      }
+      if (!await _allowsLegacyCache(prefs)) return null;
       final jsonStr = prefs.getString('$_keyPrefix$key');
       if (jsonStr == null) return null;
-      return jsonDecode(jsonStr) as Map<String, dynamic>;
+      final data = jsonDecode(jsonStr) as Map<String, dynamic>;
+      await saveRawJson(key, data);
+      return data;
     } catch (_) {
       return null;
     }
@@ -29,7 +90,9 @@ class ChatLocalCache {
   Future<void> deleteRawJson(String key) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('$_keyPrefix$key');
+      await prefs.remove(_localKey(key));
+      if (await _allowsLegacyCache(prefs)) await prefs.remove('$_keyPrefix$key');
+      if (_hasPrivateStorage) await web_bridge.secureStoreDelete(_privateKey(key));
     } catch (_) {}
   }
 
@@ -37,11 +100,13 @@ class ChatLocalCache {
   Future<void> clearAll() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final keysToRemove =
-          prefs.getKeys().where((k) => k.startsWith(_keyPrefix)).toList();
+      final scope = _scope;
+      final prefix = scope == null ? _keyPrefix : '$_keyPrefix${scope}_';
+      final keysToRemove = prefs.getKeys().where((k) => k.startsWith(prefix)).toList();
       for (final k in keysToRemove) {
         await prefs.remove(k);
       }
+      if (_hasPrivateStorage) await web_bridge.secureStoreDelete(_scope!);
     } catch (_) {}
   }
 

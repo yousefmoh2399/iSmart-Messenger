@@ -122,6 +122,15 @@ function desktopServerAddressStore() {
   return createServerAddressStore(path.join(directory, "server-address.json"));
 }
 
+// One encrypted record per chat cache entry keeps a message write from
+// rewriting the entire session store, and survives changes of renderer port.
+function offlineChatCacheDirectory() {
+  return path.join(app.getPath("userData"), "offline-chat-cache");
+}
+
+const offlineChatCacheKey = /^offline-chat-[a-f0-9]{48}-[a-f0-9]{48}$/;
+const offlineChatCacheScope = /^offline-chat-[a-f0-9]{48}$/;
+
 function debugLogPath() {
   return path.join(app.getPath("userData"), "auth-debug.log");
 }
@@ -3160,6 +3169,16 @@ ipcMain.handle("debug:log", async (_event, payload = {}) => {
 
 ipcMain.handle("secure-store:set", async (_event, payload = {}) => {
   const key = normalizeSecureKey(payload.key);
+  if (offlineChatCacheKey.test(key)) {
+    if (!isMainWindowFrame(_event) || !safeStorage.isEncryptionAvailable() ||
+        typeof payload.value !== "string") return { success: false };
+    const directory = offlineChatCacheDirectory();
+    const file = path.join(directory, key);
+    fs.mkdirSync(directory, { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, safeStorage.encryptString(payload.value));
+    fs.renameSync(`${file}.tmp`, file);
+    return { success: true };
+  }
   // Keep the IPC key compatible with existing renderers. A server URL is
   // configuration and must survive renderer port and encryption changes.
   if (key === SERVER_ADDRESS_KEY) {
@@ -3185,6 +3204,17 @@ ipcMain.handle("secure-store:set", async (_event, payload = {}) => {
 
 ipcMain.handle("secure-store:get", async (_event, keyValue) => {
   const key = normalizeSecureKey(keyValue);
+  if (offlineChatCacheKey.test(key)) {
+    if (!isMainWindowFrame(_event) || !safeStorage.isEncryptionAvailable()) {
+      return { success: false, value: null };
+    }
+    try {
+      const encrypted = fs.readFileSync(path.join(offlineChatCacheDirectory(), key));
+      return { success: true, value: safeStorage.decryptString(encrypted) };
+    } catch (error) {
+      return { success: error.code === "ENOENT", value: null };
+    }
+  }
   if (key === SERVER_ADDRESS_KEY) {
     try {
       const address = desktopServerAddressStore().read();
@@ -3226,6 +3256,20 @@ ipcMain.handle("secure-store:delete", async (_event, keyValue) => {
   const key = normalizeSecureKey(keyValue);
   if (!key) {
     return { success: false };
+  }
+  if (offlineChatCacheKey.test(key) || offlineChatCacheScope.test(key)) {
+    if (!isMainWindowFrame(_event)) return { success: false };
+    const directory = offlineChatCacheDirectory();
+    if (!fs.existsSync(directory)) return { success: true };
+    const keys = offlineChatCacheKey.test(key)
+      ? [key]
+      : fs.readdirSync(directory).filter((name) =>
+          offlineChatCacheKey.test(name) && name.startsWith(`${key}-`));
+    for (const name of keys) {
+      const file = path.join(directory, name);
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    }
+    return { success: true };
   }
   if (key === SERVER_ADDRESS_KEY) {
     // An explicit reset must take precedence over a previously encrypted URL.

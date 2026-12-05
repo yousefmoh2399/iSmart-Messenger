@@ -56,6 +56,10 @@ class FakeSessionManager implements AuthSessionManager {
 }
 
 class LogoutDio extends DioMixin implements Dio {
+  LogoutDio() {
+    options = BaseOptions(baseUrl: 'https://test.example');
+  }
+
   bool postCalled = false;
   Object? pendingError;
   bool sessionClearedAtPostTime = false;

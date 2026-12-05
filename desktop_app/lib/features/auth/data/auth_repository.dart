@@ -12,6 +12,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/models/app_user.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
+import '../../chat/data/chat_local_cache.dart';
 import 'auth_session_manager.dart';
 import 'session_store.dart';
 
@@ -31,19 +32,29 @@ class AuthRepository {
   final VoidCallback? onSessionCleared;
   DateTime? _lastSuccessfulRefreshAt;
   String? _lastSuccessfulRefreshAccessToken;
+  String? _cachedAccountUserId;
 
   static const _deviceUidKey = 'desktop_update_device_uid';
   static const _cachedUserKey = 'desktop_cached_authenticated_user';
 
   String? get currentToken => _sessionManager.accessToken;
 
+  ChatLocalCache _accountCache(String userId) => ChatLocalCache.forAccount(
+    serverUrl: _apiClient.dio.options.baseUrl,
+    userId: userId,
+  );
+
   Future<void> _clearSession({bool notifySessionCleared = true}) async {
+    final storedSession = await _sessionStore.readSession().catchError((_) => null);
+    final userId = storedSession?.userId.isNotEmpty == true
+        ? storedSession!.userId
+        : _cachedAccountUserId;
     try {
       await _sessionManager.clearSessionOnce(reason: 'auth_repository_clear');
     } finally {
       // Chat data is user-sensitive. It must never survive logout, including
       // when the server logout request or session cleanup fails.
-      await _clearUserSpecificCaches();
+      await _clearUserSpecificCaches(userId: userId);
       await _clearCachedUser();
       if (notifySessionCleared) {
         onSessionCleared?.call();
@@ -78,16 +89,24 @@ class AuthRepository {
     final token = _sessionManager.accessToken;
     if (token == null || token.isEmpty) return null;
     final cachedUser = await loadCachedUser();
+    final cancel = cachedUser == null ? null : CancelToken();
+    final deadline = cancel == null
+        ? null
+        : Timer(const Duration(seconds: 4), () => cancel.cancel('Offline cache fallback'));
 
     try {
       final user = await fetchCurrentUser(
         token: token,
         generation: _sessionManager.tokenGeneration,
+        cancelToken: cancel,
       );
-      await _saveCachedUser(user);
       return user;
     } catch (error) {
       final mapped = _apiClient.mapError(error);
+      if (mapped.statusCode == 403) {
+        await _clearSession();
+        return null;
+      }
       if (mapped.isUnauthorized) {
         try {
           final refreshed = await refreshToken();
@@ -97,7 +116,6 @@ class AuthRepository {
               token: refreshedToken,
               generation: _sessionManager.tokenGeneration,
             );
-            await _saveCachedUser(user);
             return user;
           }
         } catch (refreshError) {
@@ -120,6 +138,8 @@ class AuthRepository {
         return cachedUser;
       }
       throw mapped;
+    } finally {
+      deadline?.cancel();
     }
   }
 
@@ -216,6 +236,7 @@ class AuthRepository {
       }
 
       final previousUser = await loadCachedUser();
+      final previousUserId = (await _sessionStore.readSession())?.userId;
 
       // Atomic Session Swap
       await _sessionManager.updateTokens(
@@ -228,11 +249,10 @@ class AuthRepository {
       final user = AppUser.fromJson(
         response.data?['user'] as Map<String, dynamic>,
       );
-      await _saveCachedUser(user);
-
-      if (previousUser != null && previousUser.id != user.id) {
-        await _clearUserSpecificCaches();
+      if ((previousUser?.id ?? previousUserId) != user.id) {
+        await _clearUserSpecificCaches(userId: previousUserId);
       }
+      await _saveCachedUser(user);
 
       await web_bridge.electronDebugLog('auth', 'login:success', {
         'userId': user.id,
@@ -250,11 +270,15 @@ class AuthRepository {
     }
   }
 
-  Future<void> _clearUserSpecificCaches() async {
+  Future<void> _clearUserSpecificCaches({String? userId}) async {
     try {
+      if (userId != null && userId.isNotEmpty) {
+        await _accountCache(userId).clearAll();
+      }
       final prefs = await SharedPreferences.getInstance();
       final keys = prefs.getKeys();
       for (final key in keys) {
+        if (key.startsWith('chat_cache_offline-chat-')) continue;
         if (key.startsWith('chat_cache_') ||
             key.startsWith('chat_pref_') ||
             key.startsWith('printer_pref_') ||
@@ -377,6 +401,7 @@ class AuthRepository {
     String? token,
     int? generation,
     String requestSource = 'appBootstrap',
+    CancelToken? cancelToken,
   }) async {
     final resolvedToken = token ?? await getToken();
     final normalizedToken = resolvedToken?.trim();
@@ -395,6 +420,7 @@ class AuthRepository {
         ));
     final response = await _apiClient.dio.get<Map<String, dynamic>>(
       '/api/users/me',
+      cancelToken: cancelToken,
       options: Options(
         headers: {'Authorization': 'Bearer $normalizedToken'},
         extra: {
@@ -526,27 +552,55 @@ class AuthRepository {
   }
 
   Future<void> _saveCachedUser(AppUser user) async {
+    _cachedAccountUserId = user.id;
     final prefs = await SharedPreferences.getInstance();
+    final cache = _accountCache(user.id);
+    await cache.bindLegacyCache();
+    await prefs.setString(ChatLocalCache.legacyProfileServerKey, _apiClient.dio.options.baseUrl);
     await prefs.setString(_cachedUserKey, jsonEncode(user.toJson()));
+    if (user.id.isNotEmpty) {
+      await cache.saveRawJson('signed_in_user', user.toJson());
+    }
   }
 
   Future<void> _clearCachedUser() async {
+    _cachedAccountUserId = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_cachedUserKey);
+    await prefs.remove(ChatLocalCache.legacyProfileServerKey);
   }
 
   Future<AppUser?> loadCachedUser() async {
+    final session = await _sessionStore.readSession();
+    final userId = session?.userId;
+    if (userId == null || userId.isEmpty || session!.accessToken.isEmpty) {
+      return null;
+    }
+    final durable = await _accountCache(userId).loadRawJson('signed_in_user');
+    if (durable?['id']?.toString() == userId) {
+      try {
+        final user = AppUser.fromJson(durable!);
+        _cachedAccountUserId = userId;
+        return user;
+      } catch (_) {}
+    }
     final prefs = await SharedPreferences.getInstance();
+    final legacyServer = prefs.getString(ChatLocalCache.legacyProfileServerKey);
+    if (legacyServer != null && legacyServer != _apiClient.dio.options.baseUrl) {
+      return null;
+    }
     final raw = prefs.getString(_cachedUserKey);
     if (raw == null || raw.trim().isEmpty) {
       return null;
     }
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) {
+      if (decoded is! Map<String, dynamic> || decoded['id']?.toString() != userId) {
         return null;
       }
-      return AppUser.fromJson(decoded);
+      final user = AppUser.fromJson(decoded);
+      await _saveCachedUser(user);
+      return user;
     } catch (_) {
       return null;
     }
