@@ -12,6 +12,7 @@ import '../../../shared/providers/providers.dart';
 import '../models/update_management_models.dart';
 import '../../chat/models/chat_models.dart';
 import 'update_distribution_topology_screen.dart';
+import 'version_policy_dialog.dart';
 
 class UpdateManagementScreen extends ConsumerStatefulWidget {
   const UpdateManagementScreen({super.key});
@@ -424,6 +425,7 @@ class _UpdateManagementScreenState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAdmin = ref.watch(currentUserProvider.select((user) => user?.isAdmin == true));
 
     if (_loading && _releases.isEmpty && _devices.isEmpty) {
       return Directionality(
@@ -450,6 +452,22 @@ class _UpdateManagementScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 children: [
                   _buildHeader(isDark),
+                  if (isAdmin) ...[
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => VersionPolicyDialog(
+                            repository: ref.read(updateManagementRepositoryProvider),
+                          ),
+                        ),
+                        icon: const Icon(Icons.system_update),
+                        label: const AppText('التحديث الإجباري'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   _buildMetricsStrip(isDark),
                   const SizedBox(height: 18),

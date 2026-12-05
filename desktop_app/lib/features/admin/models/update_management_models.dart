@@ -361,3 +361,24 @@ class PendingUpdateTask {
     );
   }
 }
+class ManagedVersionPolicy {
+  const ManagedVersionPolicy({
+    required this.platform,
+    required this.minimumVersion,
+    required this.downloadUrl,
+    required this.blockUnknown,
+  });
+
+  final String platform;
+  final String minimumVersion;
+  final String downloadUrl;
+  final bool blockUnknown;
+
+  factory ManagedVersionPolicy.fromJson(Map<String, dynamic> json) =>
+      ManagedVersionPolicy(
+        platform: json['platform'] as String,
+        minimumVersion: json['minimumVersion'] as String,
+        downloadUrl: json['downloadUrl'] as String,
+        blockUnknown: json['blockUnknown'] == true,
+      );
+}

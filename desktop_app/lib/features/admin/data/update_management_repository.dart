@@ -19,6 +19,37 @@ class UpdateManagementRepository {
 
   Future<String?> getAccessToken() => _authRepository.getToken();
 
+  Future<List<ManagedVersionPolicy>> listVersionPolicies() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/api/admin/updates/version-policies',
+    );
+    return _extractList(_extractData(response.data), 'policies')
+        .map(ManagedVersionPolicy.fromJson)
+        .toList();
+  }
+
+  Future<ManagedVersionPolicy?> saveVersionPolicy({
+    required String platform,
+    required bool enabled,
+    required String minimumVersion,
+    required String downloadUrl,
+    required bool blockUnknown,
+  }) async {
+    final response = await _apiClient.dio.put<Map<String, dynamic>>(
+      '/api/admin/updates/version-policies/$platform',
+      data: {
+        'enabled': enabled,
+        if (enabled) ...{
+          'minimumVersion': minimumVersion,
+          'downloadUrl': downloadUrl,
+          'blockUnknown': blockUnknown,
+        },
+      },
+    );
+    final policy = _extractData(response.data)['policy'];
+    return policy is Map<String, dynamic> ? ManagedVersionPolicy.fromJson(policy) : null;
+  }
+
   Map<String, dynamic> _extractData(Map<String, dynamic>? data) {
     return (data?['data'] as Map<String, dynamic>?) ?? (data ?? const {});
   }
