@@ -47,6 +47,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
 
   @override
   Widget build(BuildContext context) {
+    final livePresence = ref.watch(chatPresenceAvailableProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
@@ -71,7 +72,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
     final accent = conversationTypeAccent(widget.conversation.type);
     final title = widget.conversation.displayTitle(widget.currentUserId);
     final preview =
-        widget.typingPreviewText ?? _previewText(widget.conversation, widget.currentUserId);
+        (livePresence ? widget.typingPreviewText : null) ?? _previewText(widget.conversation, widget.currentUserId);
     final avatarLabel = (peer?.displayName ?? title).trim();
     final String tooltipMessage = (peer?.jobTitle.trim().isNotEmpty == true)
         ? '$title\n💼 ${peer!.jobTitle.trim()}'
@@ -82,7 +83,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
     final selectionColor = colorScheme.primary.withValues(alpha: 0.14);
     final hoverColor = colorScheme.onSurface.withValues(alpha: 0.04);
     final inactiveColor = colorScheme.surfaceContainerHighest;
-    final isTypingPreview = widget.typingPreviewText != null;
+    final isTypingPreview = livePresence && widget.typingPreviewText != null;
 
     final lastMessage = widget.conversation.lastMessage;
     final myId = widget.currentUserId.trim();
@@ -248,7 +249,7 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                                 width: 10,
                                 height: 10,
                                 decoration: BoxDecoration(
-                                  color: presenceColor(peer.presenceStatus),
+                                  color: presenceColor(peer.presenceStatus, live: livePresence),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
                                     color: colorScheme.surface,
@@ -444,12 +445,12 @@ class _ChatListItemState extends ConsumerState<ChatListItem> {
                             if (peer != null) ...[
                               const SizedBox(height: 3),
                               AppText(
-                                formatPresenceLabel(peer),
+                                formatPresenceLabel(peer, live: livePresence),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
-                                      color: presenceColor(peer.presenceStatus),
+                                      color: presenceColor(peer.presenceStatus, live: livePresence),
                                     ),
                               ),
                             ],

@@ -128,6 +128,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
   final _showScrollToBottomButton = ValueNotifier(false);
   int _unreadBelowCount = 0;
   String? _lastSeenMessageId;
+  String? _pendingSeenMessageId;
   String? _lastLatestMessageId;
   BranchPeerDevice? _remotePeerDevice;
   bool _isResolvingRemotePeer = false;
@@ -233,7 +234,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       final controller = ref.read(
         conversationMessagesControllerProvider(_conversationId).notifier,
       );
-      controller.markSeen();
       controller.refresh(skipIfFresh: true);
       _messageFocusNode.requestFocus();
       if (widget.initialTargetMessageId != null) {
@@ -273,6 +273,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       _focusedMessageId = widget.initialTargetMessageId;
       _showScrollToBottomButton.value = false;
       _lastSeenMessageId = null;
+      _pendingSeenMessageId = null;
       _lastLatestMessageId = null;
       _unreadBelowCount = 0;
       _messageKeys.clear();
@@ -282,7 +283,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
         final controller = ref.read(
           conversationMessagesControllerProvider(_conversationId).notifier,
         );
-        controller.markSeen();
         controller.refresh(skipIfFresh: true);
         _messageFocusNode.requestFocus();
         if (widget.initialTargetMessageId != null) {
@@ -456,11 +456,6 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
       }
       if (conversationId != _conversationId) return;
 
-      if (event.type == 'receive_message') {
-        unawaited(_markSeenIfConversationIsVisible());
-        return;
-      }
-
       if (event.type == 'typing') {
         final userId = event.payload['userId']?.toString().trim();
         final fullName = event.payload['fullName']?.toString().trim();
@@ -607,7 +602,7 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
         if (state != null) {
           final isVisible = state['isVisible'] != false;
           final isMinimized = state['isMinimized'] == true;
-          return isVisible && !isMinimized;
+          return isVisible && !isMinimized && state['isForeground'] != false;
         }
       }
       return web_bridge.isPageVisible();
@@ -627,45 +622,49 @@ class ChatScreenState extends ConsumerState<ChatScreen> {
     return true;
   }
 
-  Future<void> _markSeenIfConversationIsVisible() async {
-    if (!mounted) {
+  void _markConversationSeenForLatestMessage(List<ChatMessage> messages) {
+    final userId = widget.currentUser?.id;
+    final conversationId = _conversationId;
+    if (userId == null || userId.isEmpty || _pendingSeenMessageId != null ||
+        !ref.read(chatReadReceiptAllowedProvider(conversationId))) {
       return;
     }
-    final activeConversationId = ref.read(activeConversationIdProvider);
-    if (activeConversationId != _conversationId) {
-      return;
-    }
-    final isActuallyVisible = await _isConversationActuallyVisible();
-    if (!mounted || !isActuallyVisible) {
-      return;
-    }
-    await ref
-        .read(conversationMessagesControllerProvider(_conversationId).notifier)
-        .markSeen();
-  }
-
-  void _markConversationSeenForLatestMessage(
-    List<ChatMessage> messages, {
-    bool force = false,
-  }) {
-    if (messages.isEmpty) {
-      return;
-    }
-    final currentUserId = widget.currentUser?.id;
-    if (currentUserId == null || currentUserId.isEmpty) {
-      return;
-    }
-    final latestMessage = messages.first;
-    if (!force &&
-        (latestMessage.sender?.id == currentUserId ||
-            latestMessage.id == _lastSeenMessageId)) {
-      return;
-    }
-
-    _lastSeenMessageId = latestMessage.id;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_markSeenIfConversationIsVisible()),
-    );
+    final unread = messages.where((message) =>
+        !message.isDeleted &&
+        !message.isScheduled &&
+        !message.id.startsWith('temp_') &&
+        (message.sender?.id ?? message.senderId) != userId &&
+        !message.seenBy.any((receipt) => receipt.userId == userId)).firstOrNull;
+    if (unread == null || unread.id == _lastSeenMessageId) return;
+    final messageId = unread.id;
+    _pendingSeenMessageId = messageId;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        bool canRead() => mounted &&
+            _conversationId == conversationId &&
+            _scrollController.hasClients &&
+            _isNearBottom() &&
+            _searchController.text.trim().isEmpty &&
+            ModalRoute.of(context)?.isCurrent != false &&
+            ref.read(chatReadReceiptAllowedProvider(conversationId));
+        if (!canRead() || !await _isConversationActuallyVisible() || !canRead()) {
+          return;
+        }
+        final sent = await ref
+            .read(conversationMessagesControllerProvider(conversationId).notifier)
+            .markSeen();
+        if (mounted && sent && _conversationId == conversationId) {
+          _lastSeenMessageId = messageId;
+        }
+      } catch (_) {
+        // The next visible update or reconnect can retry the read receipt.
+      } finally {
+        if (mounted && _conversationId == conversationId &&
+            _pendingSeenMessageId == messageId) {
+          _pendingSeenMessageId = null;
+        }
+      }
+    });
   }
 
   Future<void> _openRemoteDesktopForPeer() async {
@@ -4581,10 +4580,10 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
     );
   }
 
-  String _statusText(ChatConversation conversation) {
+  String _statusText(ChatConversation conversation, {required bool livePresence}) {
     if (_isBlockedFromSending(conversation)) return 'تم تقييدك: قراءة فقط';
     if (!conversation.isActive) return 'الغرفة معطّلة من قِبل المسؤول';
-    if (_typingUsers.isNotEmpty) {
+    if (livePresence && _typingUsers.isNotEmpty) {
       if (_typingUsers.length == 1) return '${_typingUsers.first} يكتب...';
       return '${_typingUsers.length} أعضاء يكتبون...';
     }
@@ -4601,13 +4600,13 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         .cast<ChatDirectoryUser?>()
         .firstWhere((_) => true, orElse: () => null);
     if (peer == null) return 'محادثة خاصة';
-    return formatPresenceLabel(peer);
+    return formatPresenceLabel(peer, live: livePresence);
   }
 
-  Color _statusColor(ChatConversation conversation) {
+  Color _statusColor(ChatConversation conversation, {required bool livePresence}) {
     if (_isBlockedFromSending(conversation)) return const Color(0xFFF59E0B);
     if (!conversation.isActive) return const Color(0xFFF59E0B);
-    if (_typingUsers.isNotEmpty) return const Color(0xFF3390EC);
+    if (livePresence && _typingUsers.isNotEmpty) return const Color(0xFF3390EC);
     if (conversation.type != 'direct') {
       return Theme.of(context).colorScheme.onSurfaceVariant;
     }
@@ -4616,7 +4615,7 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         .cast<ChatDirectoryUser?>()
         .firstWhere((_) => true, orElse: () => null);
     if (peer == null) return Theme.of(context).colorScheme.onSurfaceVariant;
-    return presenceColor(peer.presenceStatus);
+    return presenceColor(peer.presenceStatus, live: livePresence);
   }
 
   List<ChatMessage> _applySearch(List<ChatMessage> source) {
@@ -4780,6 +4779,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
         if (t.isDownload && t.isRunning && t.messageId != null) t.messageId!: t,
     };
 
+    final livePresence = ref.watch(chatPresenceAvailableProvider);
+    final isNearLatest = _isNearBottom();
     if (messages.length != _lastMessageCount) {
       final isInitial = _lastMessageCount == 0;
       final isNear = _isNearBottom();
@@ -4810,12 +4811,15 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
       if (isNear) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          _markConversationSeenForLatestMessage(messages);
           if (shouldScroll) {
             _scrollToBottom();
           }
         });
       }
+    }
+
+    if (ref.watch(chatReadReceiptAllowedProvider(_conversationId)) && isNearLatest) {
+      _markConversationSeenForLatestMessage(messages);
     }
 
     ref.watch(desktopMessageRemindersProvider);
@@ -4862,8 +4866,8 @@ if ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
                 currentUserId: widget.currentUser?.id ?? '',
                 statusText: _selectionMode
                     ? '${_selectedMessageIds.length} محددة'
-                    : _statusText(liveConversation),
-                statusColor: _statusColor(liveConversation),
+                    : _statusText(liveConversation, livePresence: livePresence),
+                statusColor: _statusColor(liveConversation, livePresence: livePresence),
                 onToggleInfoPanel: widget.onToggleRightPanel,
                 onCloseConversation: widget.onCloseConversation,
                 onToggleConversationList: widget.onToggleConversationList,

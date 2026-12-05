@@ -628,6 +628,33 @@ final chatSectionVisibleProvider = StateProvider<bool>((ref) => true);
 
 final activeConversationIdProvider = StateProvider<String?>((ref) => null);
 
+final desktopNetworkOnlineProvider = StreamProvider<bool>((ref) {
+  final events = StreamController<bool>();
+  events.add(web_bridge.isLocalNetworkOnline());
+  final online = web_bridge.onWindowOnline?.listen((_) => events.add(true));
+  final offline = web_bridge.onWindowOffline?.listen((_) => events.add(false));
+  ref.onDispose(() {
+    online?.cancel();
+    offline?.cancel();
+    events.close();
+  });
+  return events.stream;
+});
+
+final chatPresenceAvailableProvider = Provider<bool>((ref) {
+  final online = ref.watch(desktopNetworkOnlineProvider).valueOrNull ??
+      web_bridge.isLocalNetworkOnline();
+  return online && ref.watch(chatRealtimeControllerProvider.select((state) => state.isConnected));
+});
+
+final chatReadReceiptAllowedProvider = Provider.family<bool, String>((ref, id) {
+  return ref.watch(activeConversationIdProvider) == id &&
+      ref.watch(chatSectionVisibleProvider) &&
+      ref.watch(chatAppVisibilityProvider) &&
+      ref.watch(chatAppForegroundProvider) &&
+      ref.watch(chatPresenceAvailableProvider);
+});
+
 final chatSocketConnectionProvider = FutureProvider<void>((ref) async {
   ref.watch(appSettingsSocketSyncProvider);
   final authUserId = ref.watch(

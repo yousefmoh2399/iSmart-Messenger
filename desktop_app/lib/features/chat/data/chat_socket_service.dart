@@ -13,6 +13,14 @@ class ChatSocketEvent {
 
   final String type;
   final Map<String, dynamic> payload;
+
+  Set<String> get receiptMessageIds {
+    final ids = payload['messageIds'];
+    return {
+      if (payload['messageId'] case final String id when id.isNotEmpty) id,
+      if (ids is List) ...ids.whereType<String>().where((id) => id.isNotEmpty),
+    };
+  }
 }
 
 class ChatSocketService implements PrintStatusEmitter {
@@ -402,8 +410,19 @@ class ChatSocketService implements PrintStatusEmitter {
     _socket?.emit('stop_typing', {'conversationId': conversationId});
   }
 
-  void markSeen(String conversationId) {
-    _socket?.emit('message_seen', {'conversationId': conversationId});
+  Future<bool> markSeen(String conversationId) async {
+    final socket = _socket;
+    if (socket == null || !socket.connected) return false;
+    try {
+      // A read receipt describes the open view now and must not be replayed.
+      final ack = await socket.volatile.timeout(4000).emitWithAckAsync(
+        'message_seen',
+        {'conversationId': conversationId},
+      );
+      return ack is Map && ack['ok'] == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void markActivity() {

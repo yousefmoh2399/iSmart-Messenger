@@ -121,6 +121,8 @@ Future<void> setElectronWindowLanguage(String language) async {}
 Future<bool> setElectronWindowTheme(String mode) async => false;
 
 Stream<dynamic>? get onWindowOnline => null;
+Stream<dynamic>? get onWindowOffline => null;
+bool isLocalNetworkOnline() => true;
 
 Future<List<Map<String, dynamic>>?> pickElectronFiles({
   bool allowMultiple = true,

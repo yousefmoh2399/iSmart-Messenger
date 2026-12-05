@@ -728,7 +728,7 @@ class _SectionHeader extends StatelessWidget {
 }
 
 // ── Member tile ────────────────────────────────────────────────────────────────
-class _MemberTile extends StatelessWidget {
+class _MemberTile extends ConsumerWidget {
   const _MemberTile({
     required this.member,
     required this.isDark,
@@ -740,7 +740,8 @@ class _MemberTile extends StatelessWidget {
   final String? roleBadge;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final livePresence = ref.watch(chatPresenceAvailableProvider);
     final nameColor = isDark ? Colors.white : const Color(0xFF1C2B3A);
     final subColor = isDark ? Colors.white38 : const Color(0xFF708499);
 
@@ -777,7 +778,7 @@ class _MemberTile extends StatelessWidget {
                   width: 9,
                   height: 9,
                   decoration: BoxDecoration(
-                    color: presenceColor(member.presenceStatus),
+                    color: presenceColor(member.presenceStatus, live: livePresence),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark ? const Color(0xFF212121) : Colors.white,
@@ -825,7 +826,7 @@ class _MemberTile extends StatelessWidget {
             ],
           ),
           subtitle: AppText(
-            formatPresenceLabel(member),
+            formatPresenceLabel(member, live: livePresence),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11, color: subColor),

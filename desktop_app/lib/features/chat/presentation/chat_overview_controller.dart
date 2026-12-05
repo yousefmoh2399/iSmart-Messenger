@@ -503,6 +503,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         _applySeenUpdate(
           conversationId: event.payload['conversationId']?.toString(),
           userId: event.payload['userId']?.toString(),
+          messageIds: event.receiptMessageIds,
         );
         return;
       }
@@ -511,6 +512,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         _applyDeliveredUpdate(
           conversationId: event.payload['conversationId']?.toString(),
           userId: event.payload['userId']?.toString(),
+          messageIds: event.receiptMessageIds,
         );
         return;
       }
@@ -1038,20 +1040,11 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
       return;
     }
 
-    final activeConversationId = ref.read(activeConversationIdProvider);
-    final isAppVisible = ref.read(chatAppVisibilityProvider);
-    final isChatSectionVisible = ref.read(chatSectionVisibleProvider);
-    final isActiveConversation =
-        activeConversationId == message.conversationId &&
-        isAppVisible &&
-        isChatSectionVisible;
     final updated = [...current.conversations];
     final existing = updated[index];
     updated[index] = existing.copyWith(
       lastMessage: _buildLastMessage(message),
-      unreadCount: isFromCurrentUser || isActiveConversation
-          ? 0
-          : existing.unreadCount + 1,
+      unreadCount: isFromCurrentUser ? existing.unreadCount : existing.unreadCount + 1,
       updatedAt: message.createdAt,
     );
 
@@ -1062,18 +1055,6 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
       ),
     );
 
-    if (isActiveConversation && !isFromCurrentUser) {
-      Future<void>.microtask(() async {
-        if (_disposed) {
-          return;
-        }
-        try {
-          await _repository().markConversationSeen(message.conversationId);
-        } catch (_) {
-          _chatSocketService?.markSeen(message.conversationId);
-        }
-      });
-    }
   }
 
   void _applyMessageUpdated(ChatMessage message) {
@@ -1241,7 +1222,9 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   void _applySeenUpdate({
     required String? conversationId,
     required String? userId,
+    required Set<String> messageIds,
   }) {
+    if (messageIds.isEmpty) return;
     final current = state.valueOrNull;
     if (current == null || conversationId == null || userId == null) {
       return;
@@ -1255,12 +1238,10 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         return conversation;
       }
       var conv = conversation;
-      if (isMe) {
-        conv = conv.copyWith(unreadCount: 0);
-      }
       final last = conv.lastMessage;
       if ((!isMe || conv.isSelfChat(myId)) &&
           last != null &&
+          messageIds.contains(last.id) &&
           _isMessageFromMe(last, conv)) {
         final updatedSeenBy = [
           ...last.seenBy.where((e) => e.userId.trim() != userId.trim()),
@@ -1282,7 +1263,9 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   void _applyDeliveredUpdate({
     required String? conversationId,
     required String? userId,
+    required Set<String> messageIds,
   }) {
+    if (messageIds.isEmpty) return;
     final current = state.valueOrNull;
     if (current == null || conversationId == null || userId == null) {
       return;
@@ -1297,7 +1280,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
         return conversation;
       }
       final last = conversation.lastMessage;
-      if (last != null && _isMessageFromMe(last, conversation)) {
+      if (last != null && messageIds.contains(last.id) && _isMessageFromMe(last, conversation)) {
         if (!last.isSeenByAny(myId)) {
           final updatedDelivered = [
             ...last.deliveredTo.where((e) => e.userId.trim() != userId.trim()),
@@ -2153,22 +2136,16 @@ class ConversationMessagesController
 
       if (event.type == 'message_seen' &&
           event.payload['conversationId']?.toString() == conversationId) {
-        final rawIds = event.payload['messageIds'];
-        final messageIds = (rawIds is List ? rawIds : const [])
-            .map((entry) => entry.toString())
-            .toSet();
+        final messageIds = event.receiptMessageIds;
         final userId = event.payload['userId']?.toString();
-        if (userId == null) {
+        if (userId == null || messageIds.isEmpty) {
           return;
         }
 
         final updatedMessages = current.messages.map((message) {
           final isNotSender =
               (message.sender?.id ?? message.senderId).trim() != userId.trim();
-          final shouldMark = isNotSender &&
-              (messageIds.isNotEmpty
-                  ? messageIds.contains(message.id)
-                  : true);
+          final shouldMark = isNotSender && messageIds.contains(message.id);
           if (!shouldMark) {
             return message;
           }
@@ -2193,25 +2170,15 @@ class ConversationMessagesController
       if (event.type == 'message_delivered' &&
           event.payload['conversationId']?.toString() == conversationId) {
         final userId = event.payload['userId']?.toString();
-        final rawIds = event.payload['messageIds'];
-        final affectedIds = <String>{
-          if (event.payload['messageId'] != null)
-            event.payload['messageId'].toString(),
-          ...(rawIds is List ? rawIds : const []).map(
-            (entry) => entry.toString(),
-          ),
-        };
-        if (userId == null) {
+        final affectedIds = event.receiptMessageIds;
+        if (userId == null || affectedIds.isEmpty) {
           return;
         }
 
         final updatedMessages = current.messages.map((message) {
           final isNotSender =
               (message.sender?.id ?? message.senderId).trim() != userId.trim();
-          final shouldMark = isNotSender &&
-              (affectedIds.isNotEmpty
-                  ? affectedIds.contains(message.id)
-                  : true);
+          final shouldMark = isNotSender && affectedIds.contains(message.id);
           if (!shouldMark) {
             return message;
           }
@@ -3273,15 +3240,9 @@ class ConversationMessagesController
     );
   }
 
-  Future<void> markSeen() async {
-    if (_disposed) {
-      return;
-    }
-    try {
-      await _repository().markConversationSeen(arg);
-    } catch (_) {
-      _socketService?.markSeen(arg);
-    }
+  Future<bool> markSeen() async {
+    if (_disposed || !ref.read(chatReadReceiptAllowedProvider(arg))) return false;
+    return await _socketService?.markSeen(arg) ?? false;
   }
 
   void sendTyping() => _socketService?.sendTyping(arg);

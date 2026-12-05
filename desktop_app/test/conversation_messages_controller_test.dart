@@ -188,7 +188,7 @@ class FakeChatSocketService implements ChatSocketService {
   void markActivity() {}
 
   @override
-  void markSeen(String conversationId) {}
+  Future<bool> markSeen(String conversationId) async => true;
 
   @override
   void sendTyping(String conversationId) {}

@@ -1379,7 +1379,7 @@ class _NewConversationDialogState
             ),
             child: Column(
               children: [
-                _buildInfoRow('الحالة', formatPresenceLabel(user), isDark),
+                _buildInfoRow('الحالة', formatPresenceLabel(user, live: ref.watch(chatPresenceAvailableProvider)), isDark),
                 if (user.jobTitle.isNotEmpty)
                   _buildInfoRow('المسمى الوظيفي', user.jobTitle, isDark),
                 if (deptName != null)

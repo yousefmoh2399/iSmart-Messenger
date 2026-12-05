@@ -55,7 +55,8 @@ String formatConversationTime(ChatConversation conversation) {
   return DateFormat('dd/MM').format(stamp.toLocal());
 }
 
-String formatPresenceLabel(ChatDirectoryUser user) {
+String formatPresenceLabel(ChatDirectoryUser user, {bool live = true}) {
+  if (!live) return 'حالة الاتصال غير متاحة';
   if (user.isOnline && user.presenceStatus == 'online') {
     return 'متصل الآن';
   }
@@ -78,7 +79,7 @@ String formatPresenceLabel(ChatDirectoryUser user) {
   return 'آخر ظهور ${formatEgyptDateTime(lastSeen, datePattern: 'dd/MM', separator: ' ')}';
 }
 
-Color presenceColor(String status) => switch (status) {
+Color presenceColor(String status, {bool live = true}) => switch (live ? status : 'unknown') {
   'online' => const Color(0xFF27AE60),
   'meeting' => const Color(0xFFE67E22),
   'lunch' => const Color(0xFFF59E0B),

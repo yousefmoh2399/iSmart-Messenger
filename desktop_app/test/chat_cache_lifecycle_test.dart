@@ -11,6 +11,7 @@ import 'package:desktop_app/features/chat/data/chat_local_cache.dart';
 import 'package:desktop_app/features/chat/models/chat_models.dart';
 import 'package:desktop_app/features/chat/data/chat_repository.dart';
 import 'package:desktop_app/features/chat/data/chat_socket_service.dart';
+import 'package:desktop_app/features/chat/presentation/widgets/chat_ui_helpers.dart';
 import 'package:desktop_app/shared/providers/providers.dart';
 import 'package:desktop_app/features/auth/presentation/auth_controller.dart';
 import 'package:desktop_app/shared/models/app_user.dart';
@@ -129,6 +130,9 @@ class FakeChatRepository implements ChatRepository {
 
 class FakeChatSocketService implements ChatSocketService {
   final _controller = StreamController<ChatSocketEvent>.broadcast();
+  final seenRequests = <String>[];
+
+  void emit(ChatSocketEvent event) => _controller.add(event);
 
   @override
   Stream<ChatSocketEvent> get events => _controller.stream;
@@ -143,7 +147,10 @@ class FakeChatSocketService implements ChatSocketService {
   void markActivity() {}
 
   @override
-  void markSeen(String conversationId) {}
+  Future<bool> markSeen(String conversationId) async {
+    seenRequests.add(conversationId);
+    return true;
+  }
 
   @override
   void sendTyping(String conversationId) {}
@@ -181,6 +188,108 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('reconnect receipts never mark unlisted messages as read', () async {
+    final cache = ChatLocalCache();
+    final latest = _makeMsg(id: 'latest');
+    final previous = _makeMsg(id: 'previous');
+    await cache.saveConversations([
+      ChatConversation.fromJson({
+        'id': 'conv_1',
+        'type': 'direct',
+        'unreadCount': 2,
+        'lastMessage': {
+          'id': latest.id,
+          'content': latest.content,
+          'senderId': latest.senderId,
+        },
+      }),
+    ]);
+    await cache.saveMessages(
+      'conv_1',
+      ChatMessagesPage(
+        messages: [latest, previous],
+        nextCursor: null,
+        hasMore: false,
+        limit: 40,
+      ),
+    );
+    final socket = FakeChatSocketService();
+    final network = StateProvider<bool>((ref) => false);
+    final container = ProviderContainer(overrides: [
+      chatLocalCacheProvider.overrideWithValue(cache),
+      chatSocketServiceProvider.overrideWithValue(socket),
+      chatSocketConnectionProvider.overrideWith((ref) async {}),
+      authControllerProvider.overrideWith(FakeAuthController.new),
+      chatPresenceAvailableProvider.overrideWith((ref) => ref.watch(network)),
+      authTokenProvider.overrideWith((ref) async => null),
+      chatRepositoryProvider.overrideWithValue(FakeChatRepository(
+        cache: cache,
+        initialMessages: [latest, previous],
+      )),
+    ]);
+    addTearDown(container.dispose);
+    final messagesProvider = conversationMessagesControllerProvider('conv_1');
+    await container.read(chatOverviewControllerProvider.future);
+    await container.read(messagesProvider.future);
+
+    Future<void> receive(String type, List<String> ids) async {
+      socket.emit(ChatSocketEvent(type: type, payload: {
+        'conversationId': 'conv_1',
+        'userId': 'user_2',
+        'messageIds': ids,
+      }));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    ChatLastMessage latestPreview() => container
+        .read(chatOverviewControllerProvider)
+        .requireValue.conversations.single.lastMessage!;
+    ChatMessage message(String id) => container.read(messagesProvider)
+        .requireValue.messages.firstWhere((item) => item.id == id);
+
+    await receive('message_seen', []);
+    await receive('message_seen', [previous.id]);
+    expect(message(previous.id).seenBy.single.userId, 'user_2');
+    expect(message(latest.id).seenBy, isEmpty);
+    expect(latestPreview().isSeenByAny('user_1'), isFalse);
+    await receive('message_delivered', [latest.id]);
+    expect(latestPreview().isDeliveredToAny('user_1'), isTrue);
+    expect(latestPreview().isSeenByAny('user_1'), isFalse);
+    await receive('message_seen', [latest.id]);
+    expect(latestPreview().isSeenByAny('user_1'), isTrue);
+
+    final controller = container.read(messagesProvider.notifier);
+    container.read(activeConversationIdProvider.notifier).state = 'conv_1';
+    expect(await controller.markSeen(), isFalse);
+    container.read(network.notifier).state = true;
+    container.read(chatAppForegroundProvider.notifier).state = false;
+    expect(await controller.markSeen(), isFalse);
+    container.read(chatAppForegroundProvider.notifier).state = true;
+    container.read(chatSectionVisibleProvider.notifier).state = false;
+    expect(await controller.markSeen(), isFalse);
+    container.read(chatSectionVisibleProvider.notifier).state = true;
+    container.read(activeConversationIdProvider.notifier).state = null;
+    expect(await controller.markSeen(), isFalse);
+    expect(socket.seenRequests, isEmpty);
+    container.read(activeConversationIdProvider.notifier).state = 'conv_1';
+    expect(await controller.markSeen(), isTrue);
+    expect(socket.seenRequests, ['conv_1']);
+  });
+
+  test('cached online and idle statuses are shown as unknown without a live connection', () {
+    for (final status in ['online', 'idle']) {
+      final user = ChatDirectoryUser.fromJson({
+        'id': 'peer',
+        'username': 'peer',
+        'isOnline': true,
+        'presenceStatus': status,
+      });
+      expect(formatPresenceLabel(user, live: false), 'حالة الاتصال غير متاحة');
+      expect(presenceColor(status, live: false), presenceColor('unknown'));
+      expect(user.presenceStatus, status);
+    }
   });
 
   test('cached overview and messages open before online token validation', () async {

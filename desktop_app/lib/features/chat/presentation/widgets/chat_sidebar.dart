@@ -6,6 +6,7 @@ import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/models/app_user.dart';
+import '../../../../shared/providers/providers.dart';
 import '../../../../shared/widgets/safe_network_avatar.dart';
 import '../../models/chat_models.dart';
 import '../../providers/chat_folders_provider.dart';
@@ -1891,7 +1892,7 @@ class _SidebarDepartmentBlock extends StatelessWidget {
   }
 }
 
-class _SidebarUserTile extends StatelessWidget {
+class _SidebarUserTile extends ConsumerWidget {
   const _SidebarUserTile({
     required this.user,
     required this.accent,
@@ -1909,7 +1910,9 @@ class _SidebarUserTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final livePresence = ref.watch(chatPresenceAvailableProvider);
+    final presence = AppStrings.text(context, formatPresenceLabel(user, live: livePresence));
     final hasConversation = existingConversation != null;
 
     return Material(
@@ -1950,7 +1953,7 @@ class _SidebarUserTile extends StatelessWidget {
                       width: 11,
                       height: 11,
                       decoration: BoxDecoration(
-                        color: presenceColor(user.presenceStatus),
+                        color: presenceColor(user.presenceStatus, live: livePresence),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isDark
@@ -1996,8 +1999,8 @@ class _SidebarUserTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     AppText(
                       user.jobTitle.trim().isNotEmpty
-                          ? '${user.jobTitle.trim()} • ${formatPresenceLabel(user)}'
-                          : '@${user.username} • ${formatPresenceLabel(user)}',
+                          ? '${user.jobTitle.trim()} • $presence'
+                          : '@${user.username} • $presence',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

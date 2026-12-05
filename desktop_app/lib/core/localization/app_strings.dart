@@ -14,6 +14,7 @@ class AppStrings {
   static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
 
   static const _english = <String, String>{
+    'حالة الاتصال غير متاحة': 'Availability unknown',
     'الحالة الحالية': 'Current status',
     'حفظ الحالة': 'Save status',
     'جارٍ حفظ الحالة': 'Saving status',

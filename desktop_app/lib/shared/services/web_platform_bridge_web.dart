@@ -342,6 +342,8 @@ Future<bool> setElectronWindowTheme(String mode) async {
 }
 
 Stream<dynamic>? get onWindowOnline => html.window.onOnline;
+Stream<dynamic>? get onWindowOffline => html.window.onOffline;
+bool isLocalNetworkOnline() => html.window.navigator.onLine != false;
 
 Future<List<Map<String, dynamic>>?> pickElectronFiles({
   bool allowMultiple = true,
