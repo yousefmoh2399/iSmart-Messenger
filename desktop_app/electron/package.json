@@ -25,6 +25,7 @@
                   "files":  [
                                 "main.js",
                                 "desktop-availability.js",
+                                "server-address-store.js",
                                 "updater_helpers.js",
                                 "preload.js",
                                 "receive-preload.js",

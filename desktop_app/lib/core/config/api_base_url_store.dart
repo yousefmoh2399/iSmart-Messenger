@@ -10,9 +10,9 @@ class ApiBaseUrlStore {
   static const _localHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
 
   Future<String> load() async {
-    final prefs = await SharedPreferences.getInstance();
     final desktopOverride = await _loadDesktopOverride();
     if (desktopOverride != null) return desktopOverride;
+    final prefs = await SharedPreferences.getInstance();
     final savedValue = prefs.getString(_apiBaseUrlKey);
     final adminDefault = prefs.getString(_adminDefaultBaseUrlKey);
     final overrideFlag = prefs.getBool(_apiBaseUrlOverrideKey);

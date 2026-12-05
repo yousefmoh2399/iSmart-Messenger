@@ -16,6 +16,7 @@ const {
   safeStorage,
 } = require("electron");
 const { createDesktopAvailability } = require("./desktop-availability");
+const { createServerAddressStore } = require("./server-address-store");
 const { describeLanReceiveError, receiveLanFile, validateLanSaveDirectory } = require("./lan-file-receive");
 let desktopAvailability;
 const { execFile, spawn } = require("child_process");
@@ -111,6 +112,14 @@ function transferStorePath() {
 
 function secureStorePath() {
   return path.join(app.getPath("userData"), "secure-store.json");
+}
+
+const SERVER_ADDRESS_KEY = "desktop_api_base_url_v2";
+
+function desktopServerAddressStore() {
+  const directory = app.getPath("userData");
+  fs.mkdirSync(directory, { recursive: true });
+  return createServerAddressStore(path.join(directory, "server-address.json"));
 }
 
 function debugLogPath() {
@@ -3150,14 +3159,20 @@ ipcMain.handle("debug:log", async (_event, payload = {}) => {
 });
 
 ipcMain.handle("secure-store:set", async (_event, payload = {}) => {
+  const key = normalizeSecureKey(payload.key);
+  // Keep the IPC key compatible with existing renderers. A server URL is
+  // configuration and must survive renderer port and encryption changes.
+  if (key === SERVER_ADDRESS_KEY) {
+    desktopServerAddressStore().write(String(payload.value || ""));
+    return { success: true };
+  }
   appendDebugLog("secure-store", "set", {
-    key: normalizeSecureKey(payload.key),
+    key,
     encryptionAvailable: safeStorage.isEncryptionAvailable(),
   });
   if (!safeStorage.isEncryptionAvailable()) {
     return { success: false, message: "Secure storage is not available." };
   }
-  const key = normalizeSecureKey(payload.key);
   if (!key) {
     return { success: false, message: "Secure storage key is required." };
   }
@@ -3169,14 +3184,22 @@ ipcMain.handle("secure-store:set", async (_event, payload = {}) => {
 });
 
 ipcMain.handle("secure-store:get", async (_event, keyValue) => {
+  const key = normalizeSecureKey(keyValue);
+  if (key === SERVER_ADDRESS_KEY) {
+    try {
+      const address = desktopServerAddressStore().read();
+      if (address !== undefined) return { success: true, value: address };
+    } catch (error) {
+      appendDebugLog("server-settings", "read failed", { code: error.code });
+    }
+  }
   appendDebugLog("secure-store", "get", {
-    key: normalizeSecureKey(keyValue),
+    key,
     encryptionAvailable: safeStorage.isEncryptionAvailable(),
   });
   if (!safeStorage.isEncryptionAvailable()) {
     return { success: false, value: null };
   }
-  const key = normalizeSecureKey(keyValue);
   if (!key) {
     return { success: false, value: null };
   }
@@ -3186,6 +3209,13 @@ ipcMain.handle("secure-store:get", async (_event, keyValue) => {
   }
   try {
     const value = safeStorage.decryptString(Buffer.from(encrypted, "base64"));
+    if (key === SERVER_ADDRESS_KEY) {
+      try {
+        desktopServerAddressStore().write(value);
+      } catch (error) {
+        appendDebugLog("server-settings", "migration failed", { code: error.code });
+      }
+    }
     return { success: true, value };
   } catch (_) {
     return { success: false, value: null };
@@ -3196,6 +3226,11 @@ ipcMain.handle("secure-store:delete", async (_event, keyValue) => {
   const key = normalizeSecureKey(keyValue);
   if (!key) {
     return { success: false };
+  }
+  if (key === SERVER_ADDRESS_KEY) {
+    // An explicit reset must take precedence over a previously encrypted URL.
+    desktopServerAddressStore().write(null);
+    return { success: true };
   }
   const store = readSecureStore();
   delete store[key];
