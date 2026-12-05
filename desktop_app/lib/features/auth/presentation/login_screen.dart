@@ -12,6 +12,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../../../shared/widgets/button_loading_indicator.dart';
+import '../../../shared/widgets/server_settings_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
@@ -197,148 +198,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _showApiBaseUrlDialog(String currentBaseUrl) async {
     if (_serverSettingsOpen) return;
     _serverSettingsOpen = true;
-    var enteredAddress = currentBaseUrl;
-    String? dialogError;
-    bool isChecking = false;
-
-    final apiBaseUrlCtrl = ref.read(apiBaseUrlControllerProvider.notifier);
-    final serverConnCtrl = ref.read(serverConnectionControllerProvider.notifier);
-    final authRepository = ref.read(authRepositoryProvider);
-    final store = ref.read(apiBaseUrlStoreProvider);
-    Future<void> saveAddress(
-      BuildContext dialogContext,
-      StateSetter setDialogState, {
-      bool reset = false,
-    }) async {
-      setDialogState(() {
-        isChecking = true;
-        dialogError = null;
+    try {
+      final saved = await ServerSettingsDialog.show(context, initialUrl: currentBaseUrl);
+      if (!mounted || saved != true) return;
+      setState(() {
+        _errorMessage = null;
+        _loginServiceFailed = false;
       });
-      var didSave = false;
-      try {
-        final candidate = reset ? await store.loadDefault() : enteredAddress;
-        final status = await serverConnCtrl.probe(candidate);
-        if (!dialogContext.mounted || !mounted) return;
-        if (!status.isConnected) {
-          setDialogState(() => dialogError = status.message);
-          return;
-        }
-        if (status.baseUrl != currentBaseUrl) {
-          await authRepository.clearLocalSessionForServerChange();
-        }
-        if (reset) {
-          await apiBaseUrlCtrl.reset();
-        } else {
-          await apiBaseUrlCtrl.save(status.baseUrl);
-        }
-        didSave = true;
-        if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-      } catch (_) {
-        if (dialogContext.mounted) {
-          setDialogState(() => dialogError = 'تعذر حفظ عنوان الخادم. حاول مرة أخرى.');
-        }
-      } finally {
-        if (!didSave && dialogContext.mounted) {
-          setDialogState(() => isChecking = false);
-        }
-      }
+    } finally {
+      _serverSettingsOpen = false;
     }
-
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          final dialogWidth = (MediaQuery.sizeOf(dialogContext).width - 48)
-              .clamp(320.0, 480.0)
-              .toDouble();
-          final dialog = AlertDialog(
-            title: AppText(dialogContext.tr('إعدادات الخادم')),
-            content: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: dialogWidth),
-              child: SizedBox(
-                width: dialogWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextFormField(
-                      initialValue: currentBaseUrl,
-                      enabled: !isChecking,
-                      autofocus: true,
-                      keyboardType: TextInputType.url,
-                      decoration: InputDecoration(
-                        labelText: dialogContext.tr(AppStrings.current('عنوان API')),
-                        hintText: 'http://172.17.100.253:5000',
-                      ),
-                      onChanged: (value) {
-                        enteredAddress = value;
-                        if (dialogError != null) {
-                          setDialogState(() => dialogError = null);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    AppText(dialogContext.tr('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.')),
-                    if (dialogError != null) ...[
-                      const SizedBox(height: 12),
-                      AppText(
-                        dialogError!,
-                        style: const TextStyle(
-                          color: Color(0xFFB91C1C),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: isChecking
-                    ? null
-                    : () => saveAddress(dialogContext, setDialogState, reset: true),
-                child: AppText(dialogContext.tr('إعادة الافتراضي')),
-              ),
-              TextButton(
-                onPressed: isChecking
-                    ? null
-                    : () => Navigator.pop(dialogContext),
-                child: AppText(dialogContext.tr('إلغاء')),
-              ),
-              FilledButton(
-                onPressed: isChecking
-                    ? null
-                    : () => saveAddress(dialogContext, setDialogState),
-                child: isChecking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: ButtonLoadingIndicator(),
-                      )
-                    : AppText(dialogContext.tr('حفظ')),
-              ),
-            ],
-          );
-          return PopScope(canPop: !isChecking, child: dialog);
-        },
-      ),
-    );
-
-    _serverSettingsOpen = false;
-    if (saved != true || !mounted) return;
-    setState(() {
-      _errorMessage = null;
-      _loginServiceFailed = false;
-    });
-    ref.read(serverRecoveryRevisionProvider.notifier).state++;
-    ref.invalidate(authControllerProvider);
-    ref.invalidate(documentsControllerProvider);
-    ref.invalidate(adminDocumentsControllerProvider);
-    ref.invalidate(usersControllerProvider);
-    await serverConnCtrl.refresh();
-
   }
 
   Widget _buildHeroPanel({required bool centered}) {

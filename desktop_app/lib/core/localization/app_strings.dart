@@ -48,6 +48,14 @@ class AppStrings {
     "تعديل نطاق وتوزيع الفروع لهذا الإصدار": "Edit branch rollout for this release",
     "اضغط على \"إضافة سيرفر جديد\" لإضافة عنوان سيرفر وبورتات الخدمة الخاصة به.": "Click “Add server” to enter a server address and its service ports.",
     'إعدادات الخادم': 'Server settings',
+    'جارٍ فحص الاتصال بالخادم…': 'Checking the server connection…',
+    'جارٍ حفظ عنوان الخادم…': 'Saving the server address…',
+    'تعذّر فحص الاتصال بالخادم.': 'Could not check the server connection.',
+    'تعذّر إنهاء الجلسة الحالية لتغيير الخادم.':
+        'Could not clear the current session to switch servers.',
+    'تعذّر تخزين عنوان الخادم على هذا الجهاز.':
+        'Could not store the server address on this device.',
+    'تم حفظ عنوان الخادم.': 'Server address saved.',
     'تعذر حفظ عنوان الخادم. حاول مرة أخرى.':
         'Could not save the server address. Try again.',
     'الخادم أعاد خطأ في تسجيل الدخول. حاول مرة أخرى بعد قليل.':

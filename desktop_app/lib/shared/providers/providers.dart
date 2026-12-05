@@ -153,9 +153,12 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         );
       } on DioException catch (error) {
         final host = Uri.parse(normalized).host;
-        final message = error.type == DioExceptionType.badCertificate
-            ? 'تعذّر التحقق من شهادة السيرفر $host.'
-            : 'تعذّر الوصول إلى $host. بعد اتصال OpenVPN، تأكّد إن عنوان ومنفذ السيرفر متاحين عبر النفق.';
+        final message = switch (error.type) {
+          DioExceptionType.badCertificate => 'تعذّر التحقق من شهادة الخادم $host.',
+          DioExceptionType.connectionTimeout || DioExceptionType.receiveTimeout =>
+            'انتهت مهلة الاتصال بالخادم $host.',
+          _ => 'تعذّر الوصول إلى الخادم $host. تحقّق من العنوان والمنفذ والاتصال بالشبكة.',
+        };
         return ServerConnectionState(isConnected: false, message: message, baseUrl: normalized);
       } finally {
         client.close(force: true);

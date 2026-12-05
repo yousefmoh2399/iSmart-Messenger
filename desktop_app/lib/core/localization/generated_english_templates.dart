@@ -1,5 +1,9 @@
 // Generated translations for Arabic UI text with interpolated values.
 const List<(String, String)> generatedEnglishTemplates = [
+  ("تعذّر التحقق من شهادة الخادم {{0}}.", "Could not verify the certificate for {{0}}."),
+  ("انتهت مهلة الاتصال بالخادم {{0}}.", "The connection to {{0}} timed out."),
+  ("تعذّر الوصول إلى الخادم {{0}}. تحقّق من العنوان والمنفذ والاتصال بالشبكة.", "Could not reach {{0}}. Check the address, port, and network connection."),
+  ("العنوان ردّ بحالة HTTP {{0}} بدون نتيجة فحص صالحة. راجع عنوان السيرفر والمنفذ.", "The address returned HTTP {{0}} without a valid health response. Check the server address and port."),
   ("تم نقل التذكرة من قسم {{0}} إلى قسم {{1}}، وأصبحت في قائمة التذاكر غير المسندة.", "The ticket was moved from {{0}} to {{1}} and is now in the unassigned queue."),
   ("هل تريد حذف التذكرة {{0}}؟ ستختفي من قوائم التذاكر.", "Delete ticket {{0}}? It will disappear from ticket lists."),
   ("ذاكرة Node.js المستخدمة: {{0}}", "Node.js heap used: {{0}}"),

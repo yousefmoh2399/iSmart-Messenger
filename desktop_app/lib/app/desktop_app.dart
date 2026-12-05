@@ -1,4 +1,5 @@
 import '../shared/widgets/server_recovery_bar.dart';
+import '../shared/widgets/server_settings_dialog.dart';
 import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:async';
 import 'dart:math';
@@ -14,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:lottie/lottie.dart';
 
-import '../core/config/app_config.dart';
 import '../core/settings/app_language_controller.dart';
 import '../core/settings/user_preferences.dart';
 import '../core/theme/app_theme.dart';
@@ -511,65 +511,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _changeServerBaseUrl() async {
-    final currentBaseUrl =
-        ref.read(apiBaseUrlControllerProvider).valueOrNull ??
-        AppConfig.defaultApiBaseUrl;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => _DesktopChangeServerBaseUrlDialog(
-        initialUrl: currentBaseUrl,
-      ),
-    );
-    if (!mounted || result == null) {
-      return;
-    }
-
-    final settings = ref.read(apiBaseUrlControllerProvider.notifier);
-    final repository = ref.read(authRepositoryProvider);
-    try {
-      final reset = result == '__reset__';
-      final candidate = reset
-          ? await ref.read(apiBaseUrlStoreProvider).loadDefault()
-          : result.trim();
-      if (!mounted) return;
-      final status = await ref
-          .read(serverConnectionControllerProvider.notifier)
-          .probe(candidate);
-      if (!mounted) return;
-      if (!status.isConnected) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText(status.message)),
-        );
-        return;
-      }
-      if (reset) {
-        await settings.reset();
-      } else {
-        await settings.save(status.baseUrl);
-      }
-      if (status.baseUrl == currentBaseUrl) {
-        await _retryServerConnection();
-        return;
-      }
-      await repository.clearLocalSessionForServerChange();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('تعذر حفظ عنوان الخادم. حاول مرة أخرى.')),
-        );
-      }
-      return;
-    }
-
-    if (!mounted) return;
-    ref.read(serverRecoveryRevisionProvider.notifier).state++;
-    ref.invalidate(authControllerProvider);
-    ref.invalidate(documentsControllerProvider);
-    ref.invalidate(adminDocumentsControllerProvider);
-    ref.invalidate(usersControllerProvider);
-    ref.invalidate(ticketsControllerProvider);
-    ref.invalidate(printerControllerProvider);
-    await _retryServerConnection();
+    final saved = await ServerSettingsDialog.show(context);
+    if (mounted && saved == true) await _retryServerConnection();
   }
 
   @override
@@ -2124,67 +2067,6 @@ class _GlobalAnnouncementOverlayState
           ),
         );
       },
-    );
-  }
-}
-
-
-class _DesktopChangeServerBaseUrlDialog extends StatefulWidget {
-  const _DesktopChangeServerBaseUrlDialog({required this.initialUrl});
-
-  final String initialUrl;
-
-  @override
-  State<_DesktopChangeServerBaseUrlDialog> createState() =>
-      _DesktopChangeServerBaseUrlDialogState();
-}
-
-class _DesktopChangeServerBaseUrlDialogState
-    extends State<_DesktopChangeServerBaseUrlDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialUrl);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const AppText('تغيير رابط الخادم'),
-      content: SizedBox(
-        width: 460,
-        child: TextField(
-          controller: _controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'API Base URL',
-            hintText: 'http://192.168.1.10:5000',
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop('__reset__'),
-          child: const AppText('الافتراضي'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const AppText('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_controller.text.trim()),
-          child: const AppText('حفظ ومحاولة الاتصال'),
-        ),
-      ],
     );
   }
 }
