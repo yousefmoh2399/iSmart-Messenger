@@ -183,6 +183,90 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('cached overview and messages open before online token validation', () async {
+    final cache = ChatLocalCache.forAccount(
+      serverUrl: 'https://offline.example',
+      userId: 'user_1',
+    );
+    await cache.saveConversations([
+      ChatConversation.fromJson({
+        'id': 'conv_1',
+        'type': 'group',
+        'name': 'Cached team',
+      }),
+    ]);
+    await cache.saveMessages(
+      'conv_1',
+      ChatMessagesPage(
+        messages: [_makeMsg(id: 'saved-message')],
+        nextCursor: null,
+        hasMore: false,
+        limit: 40,
+      ),
+    );
+
+    final reconnect = Completer<String?>();
+    final socket = FakeChatSocketService();
+    final container = ProviderContainer(overrides: [
+      chatLocalCacheProvider.overrideWithValue(cache),
+      chatRepositoryProvider.overrideWithValue(FakeChatRepository(cache: cache)),
+      chatSocketServiceProvider.overrideWithValue(socket),
+      chatSocketConnectionProvider.overrideWith((ref) async {
+        throw StateError('Server offline');
+      }),
+      authControllerProvider.overrideWith(FakeAuthController.new),
+      authTokenProvider.overrideWith((ref) => reconnect.future),
+    ]);
+    addTearDown(container.dispose);
+
+    final overview = await container.read(chatOverviewControllerProvider.future);
+    final messages = await container.read(
+      conversationMessagesControllerProvider('conv_1').future,
+    );
+    expect(overview.conversations.single.id, 'conv_1');
+    expect(messages.messages.single.id, 'saved-message');
+    expect(reconnect.isCompleted, isFalse);
+    reconnect.complete(null);
+  });
+
+  test('persistent cache is isolated by account and server', () async {
+    const server = 'https://one.example';
+    final one = ChatLocalCache.forAccount(serverUrl: server, userId: 'one');
+    final two = ChatLocalCache.forAccount(serverUrl: server, userId: 'two');
+    final otherServer = ChatLocalCache.forAccount(
+      serverUrl: 'https://two.example',
+      userId: 'one',
+    );
+    await one.saveRawJson('conversations', {'data': 'Account one'});
+    await two.saveRawJson('conversations', {'data': 'Account two'});
+    expect(
+      await ChatLocalCache.forAccount(serverUrl: server, userId: 'one')
+          .loadRawJson('conversations'),
+      {'data': 'Account one'},
+    );
+    expect(await otherServer.loadRawJson('conversations'), isNull);
+    await one.clearAll();
+    expect(await one.loadRawJson('conversations'), isNull);
+    expect(await two.loadRawJson('conversations'), {'data': 'Account two'});
+  });
+
+  test('migrates the saved history of the account that owns the legacy cache', () async {
+    SharedPreferences.setMockInitialValues({
+      'desktop_cached_authenticated_user': '{"id":"user_1"}',
+      'chat_cache_conversations': '{"conversations":[{"id":"legacy"}]}',
+    });
+    final cache = ChatLocalCache.forAccount(
+      serverUrl: 'https://one.example',
+      userId: 'user_1',
+    );
+    expect((await cache.loadConversations())?.single.id, 'legacy');
+    final other = ChatLocalCache.forAccount(
+      serverUrl: 'https://two.example',
+      userId: 'user_1',
+    );
+    expect(await other.loadConversations(), isNull);
+  });
+
   // ── 5. clearAll removes all chat cache keys ──────────────────────────────
 
   group('ChatLocalCache.clearAll (point 5)', () {

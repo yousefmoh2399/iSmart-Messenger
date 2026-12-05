@@ -89,6 +89,14 @@ class ChatRepository {
     return parsed;
   }
 
+  bool _canReadOfflineCache(Object error) {
+    if (error is! DioException || error.type == DioExceptionType.cancel) {
+      return false;
+    }
+    final status = error.response?.statusCode;
+    return status == null || status >= 500;
+  }
+
   Future<List<ChatConversation>> fetchConversations() async {
     try {
       final response = await _apiClient.dio.get<Map<String, dynamic>>(
@@ -102,7 +110,7 @@ class ChatRepository {
       }
       return list;
     } catch (e) {
-      if (e is DioException) {
+      if (_canReadOfflineCache(e)) {
         final cached = await _cache.loadRawJson('conversations');
         if (cached != null) {
           return _parseConversationsSafely(
@@ -326,7 +334,7 @@ class ChatRepository {
         limit: meta['limit'] as int? ?? limit,
       );
     } catch (e) {
-      if (e is DioException && cursor == null && !isScheduled) {
+      if (_canReadOfflineCache(e) && cursor == null && !isScheduled) {
         final cached = await _cache.loadRawJson('messages_$conversationId');
         if (cached != null) {
           final meta = cached['meta'] as Map<String, dynamic>? ?? const {};

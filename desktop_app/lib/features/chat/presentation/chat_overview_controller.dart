@@ -104,13 +104,13 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     }
   }
 
-  Future<bool> _waitForAuthenticatedSession({bool listen = false}) {
-    return waitForAuthenticatedSession(ref, listen: listen);
-  }
-
   @override
   Future<ChatOverviewData> build() async {
-    final hasSession = await _waitForAuthenticatedSession(listen: true);
+    final hasSession = await waitForAuthenticatedSession(
+      ref,
+      listen: true,
+      allowOfflineCache: true,
+    );
     if (!hasSession) {
       return const ChatOverviewData(
         conversations: [],
@@ -124,7 +124,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     // The overview must be able to render cached conversations while the
     // socket is offline. Socket connection/reconnection is independent from
     // the REST/cache loading path.
-    unawaited(ref.read(chatSocketConnectionProvider.future));
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _chatRepository = ref.read(chatRepositoryProvider);
     _chatSocketService = ref.read(chatSocketServiceProvider);
     _chatOutboxService = ref.read(chatOutboxServiceProvider);
@@ -145,7 +145,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
   }
 
   Future<ChatOverviewData> _loadOverview({bool forceNetwork = false}) async {
-    final hasSession = await _waitForAuthenticatedSession(listen: false);
+    final hasSession = await waitForAuthenticatedSession(ref, allowOfflineCache: true);
     if (!hasSession) {
       return const ChatOverviewData(
         conversations: [],
@@ -419,7 +419,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     if (current == null || !_hasMoreUsers || _loadingMoreUsers) {
       return;
     }
-    if (!await _waitForAuthenticatedSession()) {
+    if (!await waitForAuthenticatedSession(ref)) {
       return;
     }
     _loadingMoreUsers = true;
@@ -1464,7 +1464,7 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     if (existing != null && !showLoader) {
       return existing;
     }
-    final future = _performRefresh(showLoader: showLoader);
+    final future = _performRefresh();
     _refreshInFlight = future;
     return future.whenComplete(() {
       if (identical(_refreshInFlight, future)) {
@@ -1473,16 +1473,16 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     });
   }
 
-  Future<void> _performRefresh({bool showLoader = false}) async {
+  Future<void> _performRefresh() async {
     if (_disposed) {
       return;
     }
-    if (!await _waitForAuthenticatedSession()) {
+    if (!await waitForAuthenticatedSession(ref, allowOfflineCache: true)) {
       return;
     }
     _lastSocketRefreshAt = DateTime.now();
     final previous = state.valueOrNull;
-    if (showLoader || previous == null) {
+    if (previous == null) {
       state = const AsyncLoading();
     }
     final next = await AsyncValue.guard(
@@ -1965,7 +1965,11 @@ class ConversationMessagesController
   }
 
   Future<ConversationMessagesState> _buildInitialState(String arg) async {
-    final hasSession = await _waitForAuthenticatedSession(listen: true);
+    final hasSession = await waitForAuthenticatedSession(
+      ref,
+      listen: true,
+      allowOfflineCache: true,
+    );
     if (!hasSession) {
       return const ConversationMessagesState(
         messages: [],
@@ -1977,7 +1981,7 @@ class ConversationMessagesController
     // Do not block cached messages on the socket connection. The socket will
     // reconnect in the background and realtime updates will be applied when
     // it becomes available.
-    unawaited(ref.read(chatSocketConnectionProvider.future));
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _socketService = ref.read(chatSocketServiceProvider);
     _chatRepository = ref.read(chatRepositoryProvider);
     _chatOutboxService = ref.read(chatOutboxServiceProvider);
@@ -2008,7 +2012,7 @@ class ConversationMessagesController
 
     final cached = await _repository().getCachedMessages(arg);
     if (cached != null) {
-      Future.microtask(() => refresh(skipIfFresh: true));
+      unawaited(Future<void>(() => refresh(skipIfFresh: true)));
       return ConversationMessagesState.initial(
         _dedupePage(_markPendingAsFailed(cached)),
       );

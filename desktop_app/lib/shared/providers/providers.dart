@@ -444,7 +444,12 @@ final announcementRepositoryProvider = Provider<AnnouncementRepository>((ref) {
 });
 
 final chatLocalCacheProvider = Provider<ChatLocalCache>((ref) {
-  return ChatLocalCache();
+  final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+  final serverUrl = ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
+      AppConfig.defaultApiBaseUrl;
+  return userId == null || userId.isEmpty
+      ? ChatLocalCache()
+      : ChatLocalCache.forAccount(serverUrl: serverUrl, userId: userId);
 });
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -761,12 +766,22 @@ final authTokenProvider = FutureProvider<String?>((ref) async {
 Future<bool> waitForAuthenticatedSession(
   Ref ref, {
   bool listen = false,
+  bool allowOfflineCache = false,
 }) async {
   final authUserId = listen
       ? ref.watch(currentUserProvider.select((u) => u?.id))
       : ref.read(currentUserProvider)?.id;
   if (authUserId == null || authUserId.isEmpty) {
     return false;
+  }
+  if (allowOfflineCache) {
+    final auth = ref.read(authControllerProvider);
+    final token = auth.session?.accessToken.trim();
+    if (auth.status == AuthStatus.authenticated &&
+        auth.session?.userId == authUserId &&
+        token != null && token.isNotEmpty && token.toLowerCase() != 'null') {
+      return true;
+    }
   }
   final token = await ref.read(authTokenProvider.future);
   if (token == null ||
