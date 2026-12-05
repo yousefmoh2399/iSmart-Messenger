@@ -22,6 +22,10 @@ const {
 const { getEffectivePermissionsForUser } = require("../services/role.service");
 const { AUTH_USER_PROJECTION } = require("../../middleware/auth.middleware");
 const {
+  findClientSession, getVersionPolicies, findVersionBlock, versionBlockError,
+  requireSupportedVersion,
+} = require("../../admin/updates/version-policy.service");
+const {
   getUnreadCountsForUser,
   getConversationState,
 } = require("../services/chat-member-state.service");
@@ -424,6 +428,15 @@ async function resolveSocketUser(socket) {
     "unknown";
 
   const deviceInfo = socket.handshake.auth?.deviceInfo || {};
+  const session = findClientSession(user, payload.did);
+  const versionClient = session && {
+    platform: session.platform,
+    appVersion: socket.handshake.auth?.appVersion || session.appVersion ||
+      (session.platform === "windows" ? deviceInfo.appVersion : null),
+    deviceUid: session.deviceUid,
+    userId: user._id,
+  };
+  await requireSupportedVersion(versionClient, user.role);
   const deviceUid =
     payload.did ||
     socket.handshake.auth?.deviceUid ||
@@ -443,6 +456,7 @@ async function resolveSocketUser(socket) {
     clientType: normalizeClientType(clientType),
     deviceUid: deviceUid ? String(deviceUid).trim() : null,
     deviceInfo,
+    versionClient,
     ipAddress,
   };
 }
@@ -847,11 +861,37 @@ function initializeChatSocketServer(httpServer) {
     reconcileInterval.unref();
   }
 
+  async function disconnectOutdatedClients() {
+    const policies = await getVersionPolicies();
+    if (policies.size === 0) return;
+    for (const socket of io.of("/").sockets.values()) {
+      const block = await findVersionBlock(policies, socket.user?.versionClient, socket.user?.role);
+      if (!block) continue;
+      const error = versionBlockError(block);
+      socket.emit("app_update_required", error.details);
+      socket.disconnect(true);
+    }
+  }
+
+  let versionPolicyCheckInFlight = false;
+  const versionPolicyInterval = setInterval(() => {
+    if (versionPolicyCheckInFlight || io.of("/").sockets.size === 0) return;
+    versionPolicyCheckInFlight = true;
+    disconnectOutdatedClients().catch((error) => {
+      logger.warn("chat.version_policy.check_failed", { message: error.message });
+    }).finally(() => {
+      versionPolicyCheckInFlight = false;
+    });
+  }, 10_000);
+  versionPolicyInterval.unref();
+  httpServer.once("close", () => clearInterval(versionPolicyInterval));
+
   io.use(async (socket, next) => {
     try {
       socket.user = await resolveSocketUser(socket);
       next();
     } catch (error) {
+      if (error.statusCode === 426) error.data = error.details;
       next(error);
     }
   });

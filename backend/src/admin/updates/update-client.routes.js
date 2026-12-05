@@ -1,7 +1,9 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { body, param, query } = require("express-validator");
-const { requireAuth, optionalAuth } = require("../../middleware/auth.middleware");
+const { requireAuth, requireUpdateAuth, optionalAuth } = require("../../middleware/auth.middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { platforms, requireSupportedVersion } = require("./version-policy.service");
 const validateRequest = require("../../middleware/validate.middleware");
 const { createRateLimitStore } = require("../../config/rate-limit-store");
 const {
@@ -59,10 +61,24 @@ router.get(
   downloadReleaseArtifact,
 );
 
-router.use(requireAuth);
+router.get(
+  "/version-policy/:platform",
+  updateClientLimiter,
+  [param("platform").isIn(platforms), query("version").optional().isString()],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    await requireSupportedVersion({
+      platform: req.params.platform,
+      appVersion: req.query.version,
+    });
+    res.status(204).end();
+  }),
+);
 
 router.post(
   "/devices/heartbeat",
+  requireUpdateAuth,
   updateClientLimiter,
   [
     body("deviceUid")
@@ -100,6 +116,7 @@ router.post(
 
 router.post(
   "/tasks/:taskId/progress",
+  requireUpdateAuth,
   updateProgressLimiter,
   [
     param("taskId").isMongoId().withMessage("معرّف المهمة غير صالح."),
@@ -131,6 +148,7 @@ router.post(
 
 router.post(
   "/mobile/check",
+  requireUpdateAuth,
   updateClientLimiter,
   [
     body("deviceUid")
@@ -148,6 +166,7 @@ router.post(
 
 router.get(
   "/branch-peers",
+  requireAuth,
   [
     query("branchCode").optional().isString(),
     query("userId").optional().isMongoId(),

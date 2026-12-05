@@ -5,6 +5,7 @@ const { jwtSecret } = require("../config/env");
 const User = require("../models/user.model");
 const UpdateDevice = require("../admin/updates/device.model");
 const ApiError = require("../utils/api-error");
+const { requireSupportedVersion } = require("../admin/updates/version-policy.service");
 const { getEffectivePermissionsForUser } = require("../chat/services/role.service");
 const {
   getUserConnectedSocketsSnapshot,
@@ -34,7 +35,7 @@ function inferPlatform({ platform, deviceUid, userAgent } = {}) {
   const rawPlatform = String(platform || "")
     .trim()
     .toLowerCase();
-  if (rawPlatform.includes("windows") || rawPlatform === "desktop") {
+  if (rawPlatform.includes("windows") || ["desktop", "desktop_electron", "electron", "win32"].includes(rawPlatform)) {
     return "windows";
   }
   if (rawPlatform.includes("android") || rawPlatform === "mobile") {
@@ -199,6 +200,9 @@ async function loginUser({
     ipAddress,
     userAgent,
   });
+  await requireSupportedVersion({
+    ...meta, deviceUid: normalizedDeviceUid, userId: user._id,
+  }, user.role);
   const refreshNonce = crypto.randomBytes(16).toString("hex");
   const now = new Date();
   await User.updateOne(
@@ -324,14 +328,6 @@ async function refreshAccessToken(
       throw new ApiError(401, "Invalid refresh token");
     }
 
-    if (isGracePeriodMatch) {
-      // Return fresh access token and existing active refresh token without re-rotating
-      return {
-        token: buildToken(user, resolvedDeviceUid),
-        refreshToken: buildRefreshToken(user, storedSessionRn, resolvedDeviceUid),
-      };
-    }
-
     const meta = normalizeSessionMetadata({
       deviceUid: resolvedDeviceUid,
       deviceName: deviceName || currentSession?.deviceName,
@@ -340,6 +336,17 @@ async function refreshAccessToken(
       ipAddress: ipAddress || currentSession?.ipAddress,
       userAgent: userAgent || currentSession?.userAgent,
     });
+    await requireSupportedVersion({
+      ...meta, deviceUid: resolvedDeviceUid, userId: user._id,
+    }, user.role);
+
+    if (isGracePeriodMatch) {
+      // Return fresh access token and existing active refresh token without re-rotating
+      return {
+        token: buildToken(user, resolvedDeviceUid),
+        refreshToken: buildRefreshToken(user, storedSessionRn, resolvedDeviceUid),
+      };
+    }
 
     const newNonce = crypto.randomBytes(16).toString("hex");
     // 30 days grace period for previous nonce to ensure weak/offline mobile devices never get locked out

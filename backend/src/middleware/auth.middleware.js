@@ -4,6 +4,7 @@ const User = require("../models/user.model");
 const ApiError = require("../utils/api-error");
 const asyncHandler = require("../utils/async-handler");
 const { getEffectivePermissionsForUser } = require("../chat/services/role.service");
+const { requireSupportedVersion, findClientSession } = require("../admin/updates/version-policy.service");
 
 function resolveTokenVersion(value) {
   return Number.isInteger(value) && value > 0 ? value : 1;
@@ -103,7 +104,7 @@ const optionalAuth = asyncHandler(async (req, res, next) => {
   next();
 });
 
-const requireAuth = asyncHandler(async (req, res, next) => {
+const authenticated = ({ allowOutdatedClient = false } = {}) => asyncHandler(async (req, res, next) => {
   const authorizationHeader = req.headers.authorization || '';
   const token = resolveRequestToken(req, authorizationHeader);
 
@@ -140,15 +141,33 @@ const requireAuth = asyncHandler(async (req, res, next) => {
     throw new ApiError(403, 'This account is inactive.');
   }
 
+  if (!allowOutdatedClient) {
+    const session = findClientSession(user, payload.did);
+    const appVersion = req.headers["x-app-version"];
+    await requireSupportedVersion(
+      session && {
+        platform: session.platform,
+        appVersion: appVersion || session.appVersion,
+        deviceUid: session.deviceUid,
+        userId: user._id,
+      },
+      user.role,
+    );
+  }
+
   const permissions = await getEffectivePermissionsForUser(user);
   req.user = buildUserPayload(user, permissions, payload.did || null);
 
   next();
 });
 
+const requireAuth = authenticated();
+const requireUpdateAuth = authenticated({ allowOutdatedClient: true });
+
 module.exports = {
   AUTH_USER_PROJECTION,
   requireAuth,
+  requireUpdateAuth,
   optionalAuth,
   authenticateRequest,
   buildUserPayload,
