@@ -42,14 +42,14 @@ void main() {
     );
   });
 
-  test('keeps public URLs and downgrades private HTTPS URLs', () {
+  test('retains TLS for both public and branch media URLs', () {
     expect(
       resolveMediaUrl('https://cdn.example.com/images/logo.png'),
       'https://cdn.example.com/images/logo.png',
     );
     expect(
       resolveMediaUrl('https://192.168.1.25/media/file.png'),
-      'http://192.168.1.25/media/file.png',
+      'https://192.168.1.25/media/file.png',
     );
   });
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,7 +39,17 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
     if (existing == null || existing.trim().isEmpty) {
       await prefs.setString(MobileUpdateAgent.deviceUidStorageKey, deviceUid);
     }
-    final info = await PackageInfo.fromPlatform();
+    PackageInfo info;
+    try {
+      info = await PackageInfo.fromPlatform();
+    } catch (_) {
+      info = PackageInfo(
+        appName: 'iSmart Messenger',
+        packageName: 'com.ismart.messenger',
+        version: '1.2.9',
+        buildNumber: '11',
+      );
+    }
     if (!mounted) {
       return;
     }
@@ -75,7 +86,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
         _statusMessage =
             response.requiresUpdate && response.availableRelease != null
             ? 'تم العثور على إصدار ${response.availableRelease!.version}.'
-            : 'أنت على آخر إصدار متاح حاليًا.';
+            : 'لا يوجد تحديث متاح لهذا الجهاز.';
       });
       if (response.requiresUpdate && response.availableRelease != null) {
         await UpdateDialog.show(
@@ -102,7 +113,8 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
         return;
       }
       setState(() {
-        _statusMessage = error.toString();
+        _lastResponse = null;
+        _statusMessage = 'تعذّر فحص التحديثات. تحقق من الاتصال ثم أعد المحاولة.';
       });
     } finally {
       if (mounted) {
@@ -118,7 +130,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
     final release = _lastResponse?.availableRelease;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('التحديثات')),
+      appBar: AppBar(title: const AppText('التحديثات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -153,7 +165,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2.2),
                   )
                 : const Icon(Icons.system_update_alt_rounded),
-            label: Text(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات الآن'),
+            label: AppText(_isChecking ? 'جارٍ الفحص...' : 'فحص التحديثات الآن'),
           ),
           if (_statusMessage != null) ...[
             const SizedBox(height: 12),
@@ -170,7 +182,7 @@ class _UpdateCenterScreenState extends ConsumerState<UpdateCenterScreen> {
                   ).colorScheme.primary.withValues(alpha: 0.18),
                 ),
               ),
-              child: Text(_statusMessage!),
+              child: AppText(_statusMessage!),
             ),
           ],
         ],
@@ -198,7 +210,7 @@ class _UpdateInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             title,
             style: Theme.of(
               context,
@@ -208,7 +220,7 @@ class _UpdateInfoCard extends StatelessWidget {
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(line),
+              child: AppText(line),
             ),
         ],
       ),

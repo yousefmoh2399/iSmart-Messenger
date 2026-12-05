@@ -61,13 +61,15 @@ class TicketRepository {
       readObject(asStringKeyedMap(settingsResponse.data), 'settings'),
     );
     final meta = readMeta(body);
-    final canManage = meta['canManage'] == true || settings.canManage;
+    final canManage = meta['canManage'] == true;
 
     return TicketDetailsData(
       ticket: ticket,
       updates: updates,
       settings: settings,
       canManage: canManage,
+      canChangeDepartment: meta['canChangeDepartment'] == true,
+      isSystemAdmin: meta['isSystemAdmin'] == true,
     );
   }
 
@@ -109,14 +111,36 @@ class TicketRepository {
   }
 
   Future<TicketDetailsData> updateStatus({
-    required String ticketId,
+    required TicketDetailsData current,
     required String status,
   }) async {
-    await _apiClient.dio.patch<Map<String, dynamic>>(
+    final ticketId = current.ticket.id;
+    final response = await _apiClient.dio.patch<Map<String, dynamic>>(
       '/api/tickets/$ticketId/status',
       data: {'status': status},
     );
-    return fetchTicketDetails(ticketId);
+    final body = asStringKeyedMap(response.data);
+    final ticket = TicketItem.fromJson(readTicketMap(body));
+    if (ticket.id != ticketId || ticket.status != status) {
+      return fetchTicketDetails(ticketId);
+    }
+    final updateMap = readObject(body, 'update');
+    final update = looksLikeUpdateMap(updateMap)
+        ? TicketUpdateItem.fromJson(normalizeUpdateMap(updateMap))
+        : null;
+    return TicketDetailsData(
+      ticket: ticket,
+      updates: [
+        ...current.updates,
+        if (update != null &&
+            !current.updates.any((entry) => entry.id == update.id))
+          update,
+      ],
+      settings: current.settings,
+      canManage: current.canManage,
+      canChangeDepartment: current.canChangeDepartment,
+      isSystemAdmin: current.isSystemAdmin,
+    );
   }
 
   Future<TicketDetailsData> assignTicket({
@@ -128,6 +152,21 @@ class TicketRepository {
       data: {'assignedToId': assignedToId},
     );
     return fetchTicketDetails(ticketId);
+  }
+
+  Future<TicketDetailsData> changeTicketDepartment({
+    required String ticketId,
+    required String departmentId,
+  }) async {
+    await _apiClient.dio.patch<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/department',
+      data: {'departmentId': departmentId},
+    );
+    return fetchTicketDetails(ticketId);
+  }
+
+  Future<void> deleteTicket(String ticketId) async {
+    await _apiClient.dio.delete<Map<String, dynamic>>('/api/tickets/$ticketId');
   }
 
   Future<TicketSettingsData> fetchSettings() async {
@@ -160,11 +199,16 @@ class TicketRepository {
   }
 
   Future<TicketSettingsData> updateSupportAgents(
-    List<String> supportAgentIds,
-  ) async {
+    List<String> supportAgentIds, {
+    Map<String, List<String>>? exportPermissionsByUserId,
+  }) async {
     final response = await _apiClient.dio.put<Map<String, dynamic>>(
       '/api/tickets/settings',
-      data: {'supportAgentIds': supportAgentIds},
+      data: {
+        'supportAgentIds': supportAgentIds,
+        if (exportPermissionsByUserId != null)
+          'exportPermissionsByUserId': exportPermissionsByUserId,
+      },
     );
     return TicketSettingsData.fromJson(
       response.data?['settings'] as Map<String, dynamic>?,

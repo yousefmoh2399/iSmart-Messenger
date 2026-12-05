@@ -9,7 +9,14 @@ Future<String?> downloadBytes({
   required String fileName,
   String? mimeType,
   String? preferredDirectoryPath,
+  String? targetFilePath,
 }) async {
+  if (targetFilePath != null && targetFilePath.trim().isNotEmpty) {
+    final targetFile = File(targetFilePath.trim());
+    await targetFile.parent.create(recursive: true);
+    await targetFile.writeAsBytes(bytes, flush: true);
+    return targetFile.path;
+  }
   final targetFile = await _resolveDownloadFile(
     fileName,
     preferredDirectoryPath: preferredDirectoryPath,
@@ -20,6 +27,8 @@ Future<String?> downloadBytes({
 }
 
 bool isElectron() => false;
+
+bool usesSoftwareRendering() => false;
 
 Future<String?> getElectronStorageRoot() async => null;
 
@@ -36,27 +45,39 @@ Future<bool> appendElectronErrorLog({
 
 Future<bool> electronFileExists(String filePath) async => false;
 
+Future<bool> revealElectronLocalFile(String filePath) async => false;
+
 Future<bool> openElectronLocalFile(String filePath) async => false;
 
 Future<void> archiveElectronChatAttachment({
   required String messageId,
   required String sha256Hex,
   required String fileName,
-  required Uint8List bytes,
+  Uint8List? bytes,
+  String? sourcePath,
   String? preferredDirectoryPath,
 }) async {}
 
-Future<void> cacheElectronChatAttachment({
+Future<String?> getElectronCachedAttachmentPath({
+  required String messageId,
+  required String fileName,
+  String? preferredDirectoryPath,
+  int? expectedSize,
+}) async => null;
+
+Future<String?> cacheElectronChatAttachment({
   required String messageId,
   required String fileName,
   required Uint8List bytes,
   String? preferredDirectoryPath,
-}) async {}
+  int? expectedSize,
+}) async => null;
 
 Future<Uint8List?> readElectronCachedChatAttachment({
   required String messageId,
   required String fileName,
   String? preferredDirectoryPath,
+  int? expectedSize,
 }) async => null;
 
 Future<Uint8List?> readElectronArchivedChatAttachment({
@@ -77,6 +98,8 @@ Future<void> electronDebugLog(
   Map<String, Object?>? details,
 ]) async {}
 
+Future<void> setTaskbarBadgeCount(int count) async {}
+
 void setElectronTrayActionHandler(void Function(String action)? handler) {}
 
 Future<Map<String, dynamic>> getElectronDeviceInfo() async {
@@ -91,7 +114,34 @@ Future<Map<String, dynamic>?> getElectronWindowState() async {
   return null;
 }
 
+Future<void> setElectronCompactWindowAllowed(bool allowed) async {}
+
+Future<void> setElectronWindowLanguage(String language) async {}
+
 Future<bool> setElectronWindowTheme(String mode) async => false;
+
+Stream<dynamic>? get onWindowOnline => null;
+Stream<dynamic>? get onWindowOffline => null;
+bool isLocalNetworkOnline() => true;
+
+Future<List<Map<String, dynamic>>?> pickElectronFiles({
+  bool allowMultiple = true,
+  bool isImageOnly = false,
+  String? title,
+}) async => null;
+
+Future<bool> cancelElectronDownload(String transferId) async => false;
+
+Future<String?> copyElectronAttachment({
+  required String sourcePath,
+  required String destinationPath,
+  required bool uniqueName,
+}) async => null;
+
+Future<String?> pickElectronSavePath({
+  required String defaultFileName,
+  String? title,
+}) async => null;
 
 Future<String?> pickElectronDirectory({
   String? title,
@@ -138,13 +188,14 @@ Future<void> printUrl(
   throw UnsupportedError('Browser printing is only available on web.');
 }
 
-Future<void> printBytes({
+Future<Map<String, dynamic>> printBytes({
   required Uint8List bytes,
   required String fileName,
   String? mimeType,
   String? printerName,
   String? jobId,
   bool? disableAdobeFallback,
+  bool showPrintDialog = false,
 }) async {
   throw UnsupportedError('Browser printing is only available on web.');
 }
@@ -154,15 +205,19 @@ Future<void> showBrowserNotification({
   required String body,
   bool silent = true,
   String? soundAssetPath,
+  String? conversationId,
+  String? recipientId,
 }) async {}
 
 bool isPageVisible() => false;
 
 Future<bool> isElectronWindowForegroundVisible() async => false;
 
+void showBrowserAttention(String title) {}
+
 void clearBrowserAttention() {}
 
-Future<void> playBrowserAudioAsset(String assetPath) async {}
+Future<void> playBrowserAudioAsset(String assetPath, {double volume = 1.0}) async {}
 
 Future<void> playElectronAudioAsset(String assetPath) async {}
 
@@ -254,12 +309,21 @@ Future<Map<String, dynamic>> startElectronUpdate({
   required String downloadUrl,
   String? token,
   String? checksumSha256,
+  String? fileName,
+  String? silentInstallArgs,
+  String? installerKind,
+  String? branchCode,
+  String? deviceUid,
 }) async {
   throw UnsupportedError('Electron is not available on this platform.');
 }
 
-Future<Map<String, dynamic>> applyElectronUpdate() async {
+Future<Map<String, dynamic>> applyElectronUpdate([Map<String, dynamic>? options]) async {
   throw UnsupportedError('Electron is not available on this platform.');
+}
+
+Future<Map<String, dynamic>> getPreparedElectronUpdate([Map<String, dynamic>? options]) async {
+  return const <String, dynamic>{'prepared': false};
 }
 
 Future<File> _resolveDownloadFile(
@@ -316,3 +380,50 @@ Future<String?> electronCaptureWindow(int windowId) async => null;
 Future<String?> electronCaptureScreen() async => null;
 
 Future<bool> electronOpenRdp(String ip) async => false;
+
+Future<bool> electronOpenPing(String ip) async => false;
+
+Future<Map<String, dynamic>> electronProbePeerStatus(String ip) async =>
+    const <String, dynamic>{
+      'success': false,
+      'message': 'Not supported on this platform.',
+    };
+
+Future<Map<String, dynamic>> electronGetStorageBreakdown({String? directoryPath}) async =>
+    const <String, dynamic>{'success': false};
+
+Future<bool> electronClearStorageCache({required String category, String? directoryPath}) async =>
+    false;
+
+Future<Map<String, dynamic>> electronReadClipboardFiles() async =>
+    const <String, dynamic>{
+      'success': false,
+      'hasFiles': false,
+      'files': <Map<String, dynamic>>[],
+    };
+Future<Map<String, dynamic>> uploadElectronChatAttachment({
+  required String url,
+  required String filePath,
+  String? token,
+  required String conversationId,
+  String? content,
+  String? replyToMessageId,
+  String? fileName,
+  Map<String, dynamic>? metadata,
+  String? transferId,
+  void Function(int sent, int total)? onProgress,
+}) async => const <String, dynamic>{'success': false, 'error': 'Not supported'};
+
+Future<Map<String, dynamic>> cancelElectronUpload(String transferId) async =>
+    const <String, dynamic>{'success': false, 'error': 'Not supported'};
+
+Future<Map<String, dynamic>> downloadElectronChatAttachment({
+  required String url,
+  required String destinationPath,
+  bool uniqueName = false,
+  String? token,
+  String? transferId,
+  void Function(int received, int total)? onProgress,
+}) async => const <String, dynamic>{'success': false, 'error': 'Not supported'};
+
+Future<String> calculateElectronFileSha256(String filePath) async => '';

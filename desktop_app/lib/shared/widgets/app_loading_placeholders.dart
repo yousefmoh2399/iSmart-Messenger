@@ -1,4 +1,6 @@
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 
 import 'shimmer_skeleton.dart';
 
@@ -134,8 +136,8 @@ class AppDownloadProgressBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'جاري تنزيل ${fileName ?? 'الملف'}',
+                  AppText(
+                    'جاري تنزيل ${fileName ?? AppStrings.current('الملف')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(

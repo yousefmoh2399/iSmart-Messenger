@@ -1,7 +1,10 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io' as io_dart;
+import 'package:flutter/foundation.dart';
 
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../../../core/network/client_version.dart';
+import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 
 import '../../../../shared/services/print_job_processor.dart';
 
@@ -10,9 +13,20 @@ class ChatSocketEvent {
 
   final String type;
   final Map<String, dynamic> payload;
+
+  Set<String> get receiptMessageIds {
+    final ids = payload['messageIds'];
+    return {
+      if (payload['messageId'] case final String id when id.isNotEmpty) id,
+      if (ids is List) ...ids.whereType<String>().where((id) => id.isNotEmpty),
+    };
+  }
 }
 
 class ChatSocketService implements PrintStatusEmitter {
+  ChatSocketService({this.onUpdateRequired});
+
+  final void Function(String, RequiredClientUpdate)? onUpdateRequired;
   final StreamController<ChatSocketEvent> _eventsController =
       StreamController<ChatSocketEvent>.broadcast();
   final Set<String> _joinedConversationIds = <String>{};
@@ -27,9 +41,38 @@ class ChatSocketService implements PrintStatusEmitter {
 
   Stream<ChatSocketEvent> get events => _eventsController.stream;
 
+  io.Socket? get socket => _socket;
+
   bool get isConnected => _socket?.connected == true;
 
   String? get socketId => _socket?.id;
+
+  /// Updates the handshake token stored for future auto-reconnects without
+  /// disconnecting an already-healthy socket connection during silent refresh.
+  void updateAuthToken(String token) {
+    final normalized = token.trim();
+    if (normalized.isEmpty || _connectedToken == normalized) {
+      return;
+    }
+    _connectedToken = normalized;
+    final socket = _socket;
+    if (socket == null) {
+      return;
+    }
+    try {
+      final options = socket.io.options;
+      if (options is Map) {
+        final auth = options['auth'];
+        if (auth is Map) {
+          auth['token'] = normalized;
+        }
+        final headers = options['extraHeaders'];
+        if (headers is Map) {
+          headers['Authorization'] = 'Bearer $normalized';
+        }
+      }
+    } catch (_) {}
+  }
 
   bool _isSessionExpiredError(Object? error) {
     final message = error?.toString().toLowerCase() ?? '';
@@ -51,39 +94,76 @@ class ChatSocketService implements PrintStatusEmitter {
       return;
     }
 
-    disconnect();
+    disconnect(clearJoined: false);
     _connectedBaseUrl = baseUrl;
     _connectedToken = token;
-    _presenceStatus = 'online';
+    final electron = kIsWeb && web_bridge.isElectron();
+    _presenceStatus = electron ? 'idle' : 'online';
     _manualDisconnect = false;
 
+    final clientVersion = await ClientVersion.current;
+    if (_connectedBaseUrl != baseUrl || _connectedToken != token) return;
     final completer = Completer<void>();
     Map<String, dynamic> deviceInfo = {};
-    if (!const bool.fromEnvironment('dart.library.html')) {
+    if (kIsWeb) {
+      if (web_bridge.isElectron()) {
+        try {
+          final eInfo = await web_bridge.getElectronDeviceInfo();
+          deviceInfo = {
+            'os': eInfo['osName'] ?? 'windows',
+            'osVersion': eInfo['osVersion']?.toString() ?? '',
+            'hostname': eInfo['hostName']?.toString() ?? '',
+            'platform': 'win32',
+            'arch': eInfo['architecture']?.toString() ?? 'x64',
+          };
+        } catch (_) {
+          deviceInfo = {'os': 'windows'};
+        }
+        try {
+          final window = await web_bridge.getElectronWindowState();
+          if (window != null &&
+              window['systemAvailable'] != false &&
+              window['isForeground'] == true &&
+              window['isVisible'] == true &&
+              window['isMinimized'] != true) {
+            _presenceStatus = 'online';
+          }
+        } catch (_) {}
+      } else {
+        deviceInfo = {'os': 'web'};
+      }
+    } else {
       try {
         deviceInfo = {
           'os': io_dart.Platform.operatingSystem,
           'osVersion': io_dart.Platform.operatingSystemVersion,
           'hostname': io_dart.Platform.localHostname,
+          'platform': io_dart.Platform.operatingSystem,
         };
       } catch (_) {}
     }
+    deviceInfo['appVersion'] = clientVersion.version;
 
     final socket =
         socketOverride ??
         io.io(
             Uri.parse(baseUrl).origin,
           io.OptionBuilder()
-              .setTransports(['websocket'])
+              .setTransports(['websocket', 'polling'])
               .setPath('/socket.io')
               .enableForceNew()
               .disableAutoConnect()
               .enableReconnection()
-              .setReconnectionDelay(1200)
-              .setReconnectionDelayMax(4000)
+              .setReconnectionDelay(2000)
+              .setReconnectionDelayMax(30000)
+              .setReconnectionAttempts(999999)
+              .setRandomizationFactor(0.4)
               .setAuth({
-                'token': token, 
+                'token': token,
+                'monitorOnDemand': true,
                 'clientType': clientType,
+                'appVersion': clientVersion.version,
+                if (electron) 'explicitDesktopPresence': true,
                 'deviceInfo': deviceInfo,
               })
               .setExtraHeaders({
@@ -111,8 +191,8 @@ class ChatSocketService implements PrintStatusEmitter {
 
     socket.onConnect((_) {
       _manualDisconnect = false;
-      _rejoinConversations();
       _emitPresenceStatus(_presenceStatus);
+      _rejoinConversations();
       _eventsController.add(
         const ChatSocketEvent(type: 'socket_connected', payload: {}),
       );
@@ -126,14 +206,19 @@ class ChatSocketService implements PrintStatusEmitter {
         completer.complete();
       }
     }
-    socket.onReconnect((_) {
-      _manualDisconnect = false;
-      _rejoinConversations();
-      _eventsController.add(
-        const ChatSocketEvent(type: 'socket_connected', payload: {}),
-      );
+    socket.on('app_update_required', (data) {
+      final update = RequiredClientUpdate.fromDetails(data, server: baseUrl);
+      if (update != null) onUpdateRequired?.call(baseUrl, update);
     });
     socket.onConnectError((error) {
+      final update = RequiredClientUpdate.fromDetails(
+        error is Map ? error['data'] : null, server: baseUrl,
+      );
+      if (update != null) {
+        onUpdateRequired?.call(baseUrl, update);
+        stopRejectedSocket();
+        return;
+      }
       if (_isSessionExpiredError(error)) {
         _eventsController.add(
           ChatSocketEvent(
@@ -156,11 +241,6 @@ class ChatSocketService implements PrintStatusEmitter {
             },
           ),
         );
-        Future.delayed(const Duration(seconds: 4), () {
-          if (!_manualDisconnect && socket.disconnected) {
-            socket.connect();
-          }
-        });
         return;
       }
       _eventsController.add(
@@ -259,6 +339,7 @@ class ChatSocketService implements PrintStatusEmitter {
     }
 
     bind('receive_message');
+    bind('scheduled_message_sent');
     bind('typing');
     bind('stop_typing');
     bind('message_seen');
@@ -267,6 +348,7 @@ class ChatSocketService implements PrintStatusEmitter {
     bind('unread_count_updated');
     bind('message_deleted');
     bind('message_updated');
+    bind('message_nudge');
     bind('message_reaction_added');
     bind('conversation_deleted');
     bind('conversation_state_changed');
@@ -276,6 +358,7 @@ class ChatSocketService implements PrintStatusEmitter {
     bind('announcements_updated');
     bind('app_settings_updated');
     bind('updates_updated');
+    bind('update_telemetry');
     bind('departments_updated');
     bind('branches_updated');
     bind('users_updated');
@@ -296,6 +379,13 @@ class ChatSocketService implements PrintStatusEmitter {
     bind('ticket_updated');
     bind('tickets_updated');
     bind('ticket_settings_updated');
+    bind('stickers_updated');
+    bind('clipboard_synced');
+    bind('clipboard_history_updated');
+    bind('quick_replies_updated');
+    bind('reminders_updated');
+    bind('workspace_docs_updated');
+    bind('api_request_telemetry');
 
     socket.connect();
     _socket = socket;
@@ -320,7 +410,6 @@ class ChatSocketService implements PrintStatusEmitter {
 
   void joinConversation(String conversationId) {
     _joinedConversationIds.add(conversationId);
-    setPresenceOnline();
     _socket?.emit('join_conversation', {'conversationId': conversationId});
   }
 
@@ -338,9 +427,19 @@ class ChatSocketService implements PrintStatusEmitter {
     _socket?.emit('stop_typing', {'conversationId': conversationId});
   }
 
-  void markSeen(String conversationId) {
-    setPresenceOnline();
-    _socket?.emit('message_seen', {'conversationId': conversationId});
+  Future<bool> markSeen(String conversationId) async {
+    final socket = _socket;
+    if (socket == null || !socket.connected) return false;
+    try {
+      // A read receipt describes the open view now and must not be replayed.
+      final ack = await socket.volatile.timeout(4000).emitWithAckAsync(
+        'message_seen',
+        {'conversationId': conversationId},
+      );
+      return ack is Map && ack['ok'] == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void markActivity() {
@@ -348,6 +447,7 @@ class ChatSocketService implements PrintStatusEmitter {
   }
 
   void setPresenceOnline() {
+    if (kIsWeb && web_bridge.isElectron()) return;
     setPresenceStatus('online');
   }
 
@@ -384,7 +484,9 @@ class ChatSocketService implements PrintStatusEmitter {
   }
 
   void _emitPresenceStatus(String status) {
-    _socket?.emit('presence:activity', {'status': status});
+    if (isConnected) {
+      _socket?.emit('presence:activity', {'status': status});
+    }
   }
 
   @override
@@ -465,14 +567,16 @@ class ChatSocketService implements PrintStatusEmitter {
     }
   }
 
-  void disconnect() {
+  void disconnect({bool clearJoined = true}) {
     _manualDisconnect = true;
     _presenceStatus = 'offline';
     final socket = _socket;
     if (socket == null) {
       _connectedBaseUrl = null;
       _connectedToken = null;
-      _joinedConversationIds.clear();
+      if (clearJoined) {
+        _joinedConversationIds.clear();
+      }
       _exactHandlers.clear();
       return;
     }
@@ -494,7 +598,9 @@ class ChatSocketService implements PrintStatusEmitter {
     _socket = null;
     _connectedBaseUrl = null;
     _connectedToken = null;
-    _joinedConversationIds.clear();
+    if (clearJoined) {
+      _joinedConversationIds.clear();
+    }
   }
 
   void reportClientError({

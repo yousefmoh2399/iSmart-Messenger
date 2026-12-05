@@ -45,6 +45,45 @@ class NotificationTone {
   }
 }
 
+enum NotificationDisplayMode {
+  all(
+    id: 'all',
+    label: 'إظهار الإشعار كاملاً',
+    description:
+        'صوت التنبيه مع ظهور اسم الراسل ومحتوى الرسالة على جانب الشاشة.',
+  ),
+  hideDetails(
+    id: 'hide_details',
+    label: 'إخفاء تفاصيل الرسالة',
+    description: 'صوت التنبيه مع إشعار مختصر (رسالة جديدة) بدون الاسم أو النص.',
+  ),
+  soundOnly(
+    id: 'sound_only',
+    label: 'صوت التنبيه فقط (بدون ظهور في الجنب)',
+    description:
+        'تشغيل صوت التنبيه فقط دون ظهور أي رسائل منبثقة على جانب الشاشة.',
+  );
+
+  const NotificationDisplayMode({
+    required this.id,
+    required this.label,
+    required this.description,
+  });
+
+  final String id;
+  final String label;
+  final String description;
+
+  static const defaultMode = NotificationDisplayMode.all;
+
+  static NotificationDisplayMode fromId(String? id) {
+    for (final mode in values) {
+      if (mode.id == id) return mode;
+    }
+    return defaultMode;
+  }
+}
+
 class UserPreferences {
   const UserPreferences({
     required this.enterSendsMessage,
@@ -52,7 +91,10 @@ class UserPreferences {
     required this.scanSaveDirectoryPath,
     required this.localStorageDirectoryPath,
     required this.preferredPrinterName,
+    this.notificationVolume = 1.0,
     required this.notificationToneId,
+    this.groupToneId,
+    this.notificationDisplayModeId = 'all',
   });
 
   factory UserPreferences.defaults() {
@@ -63,6 +105,7 @@ class UserPreferences {
       localStorageDirectoryPath: null,
       preferredPrinterName: null,
       notificationToneId: 'default',
+      notificationDisplayModeId: 'all',
     );
   }
 
@@ -71,10 +114,19 @@ class UserPreferences {
   final String? scanSaveDirectoryPath;
   final String? localStorageDirectoryPath;
   final String? preferredPrinterName;
+  final double notificationVolume;
   final String notificationToneId;
+  final String? groupToneId;
+  final String notificationDisplayModeId;
+
+  NotificationDisplayMode get notificationDisplayMode =>
+      NotificationDisplayMode.fromId(notificationDisplayModeId);
 
   NotificationTone get notificationTone =>
       NotificationTone.fromId(notificationToneId);
+
+  NotificationTone get groupTone =>
+      NotificationTone.fromId(groupToneId ?? notificationToneId);
 
   UserPreferences copyWith({
     bool? enterSendsMessage,
@@ -85,7 +137,10 @@ class UserPreferences {
     bool clearLocalStorageDirectoryPath = false,
     String? preferredPrinterName,
     bool clearPreferredPrinterName = false,
+    double? notificationVolume,
     String? notificationToneId,
+    String? groupToneId,
+    String? notificationDisplayModeId,
   }) {
     return UserPreferences(
       enterSendsMessage: enterSendsMessage ?? this.enterSendsMessage,
@@ -99,7 +154,11 @@ class UserPreferences {
       preferredPrinterName: clearPreferredPrinterName
           ? null
           : (preferredPrinterName ?? this.preferredPrinterName),
+      notificationVolume: notificationVolume ?? this.notificationVolume,
       notificationToneId: notificationToneId ?? this.notificationToneId,
+      groupToneId: groupToneId ?? this.groupToneId,
+      notificationDisplayModeId:
+          notificationDisplayModeId ?? this.notificationDisplayModeId,
     );
   }
 }

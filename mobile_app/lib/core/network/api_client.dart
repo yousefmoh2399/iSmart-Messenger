@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -8,11 +7,16 @@ import '../../../features/auth/data/auth_repository.dart';
 import '../../shared/services/app_error_log_service.dart';
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'client_version.dart';
 
 class ApiClient {
   static Duration serverTimeOffset = Duration.zero;
 
-  ApiClient({required String baseUrl, AuthRepository? authRepository})
+  ApiClient({
+    required String baseUrl,
+    AuthRepository? authRepository,
+    void Function(RequiredClientUpdate)? onUpdateRequired,
+  })
     : dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
@@ -29,16 +33,50 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final requestPath = options.path.toLowerCase();
+          final requestPath = options.uri.path.toLowerCase();
+          final isAuthEndpoint = const {
+            '/api/auth/login',
+            '/api/auth/logout',
+            '/api/auth/refresh',
+          }.contains(requestPath);
           final isPublic =
-              requestPath.contains('/api/auth/login') ||
-              requestPath.contains('/api/auth/refresh') ||
-              requestPath.contains('/api/app-settings') ||
-              requestPath.contains('/health');
+              isAuthEndpoint ||
+              requestPath == '/api/app-settings' ||
+              requestPath.startsWith('/api/app-settings/') ||
+              requestPath == '/health';
 
           options.extra['requiresAuth'] ??= !isPublic;
-
-          String? tokenFingerprint;
+          final carriesCredentials =
+              isAuthEndpoint ||
+              options.headers.containsKey('Authorization') ||
+              (_authRepository != null &&
+                  options.extra['requiresAuth'] == true);
+          if (carriesCredentials) {
+            final server = Uri.tryParse(options.baseUrl);
+            final target = options.uri;
+            if (server == null ||
+                target.scheme != server.scheme ||
+                target.host != server.host ||
+                target.port != server.port ||
+                target.userInfo.isNotEmpty) {
+              handler.reject(
+                _apiExceptionDioError(
+                  options,
+                  const ApiException(
+                    'تم حظر إرسال بيانات الجلسة إلى خادم مختلف.',
+                  ),
+                ),
+              );
+              return;
+            }
+            options.followRedirects = false;
+            if (requestPath.startsWith('/api/')) {
+              final client = await ClientVersion.current;
+              client.headers.forEach(
+                (key, value) => options.headers.putIfAbsent(key, () => value),
+              );
+            }
+          }
 
           if (_authRepository != null &&
               options.extra['requiresAuth'] == true) {
@@ -59,45 +97,45 @@ class ApiClient {
               options.headers['Authorization'] = 'Bearer $token';
               final generation = await _authRepository.getGeneration();
               options.extra['tokenGenerationUsed'] = generation;
-              tokenFingerprint =
-                  '${token.length}:${token.substring(max(0, token.length - 6))}';
             } catch (error) {
-              final mapped = error is ApiException
-                  ? error
-                  : mapError(error);
+              final mapped = error is ApiException ? error : mapError(error);
               handler.reject(_apiExceptionDioError(options, mapped));
               return;
             }
           }
 
-          if (tokenFingerprint == null &&
-              options.headers.containsKey('Authorization')) {
-            final authHeader = options.headers['Authorization'] as String?;
-            if (authHeader != null && authHeader.startsWith('Bearer ')) {
-              final tokenVal = authHeader.substring(7).trim();
-              if (tokenVal.isNotEmpty && tokenVal.toLowerCase() != 'null') {
-                tokenFingerprint =
-                    '${tokenVal.length}:${tokenVal.substring(max(0, tokenVal.length - 6))}';
-              }
-            }
+          final isTransferEndpoint =
+              options.data is FormData ||
+              options.extra['isTransfer'] == true ||
+              requestPath.contains('/transfers') ||
+              requestPath.contains('/upload') ||
+              requestPath.contains('/download') ||
+              requestPath.contains('/releases') ||
+              requestPath.contains('/updates') ||
+              requestPath.contains('/chat/messages') ||
+              requestPath.contains('/documents');
+          final isFastEndpoint =
+              requestPath.contains('/auth/login') ||
+              requestPath.contains('/auth/register') ||
+              requestPath.contains('/health');
+          if (options.extra['boundedUpdateRequest'] == true) {
+            options.connectTimeout = const Duration(seconds: 8);
+            options.receiveTimeout = const Duration(seconds: 12);
+            if (!kIsWeb) options.sendTimeout = const Duration(seconds: 12);
+          } else if (isFastEndpoint) {
+            options.connectTimeout = const Duration(seconds: 10);
+            options.receiveTimeout = const Duration(seconds: 15);
+            options.sendTimeout = const Duration(seconds: 15);
+          } else if (isTransferEndpoint) {
+            // Generous timeouts for large files, uploads, and downloads over slow branch VPNs and mobile networks
+            options.connectTimeout = const Duration(seconds: 45);
+            options.receiveTimeout = const Duration(minutes: 30);
+            options.sendTimeout = const Duration(minutes: 30);
+          } else {
+            // Fast failure for normal queries so slow networks don't freeze UI
+            options.receiveTimeout = const Duration(seconds: 20);
+            options.sendTimeout = const Duration(seconds: 20);
           }
-
-          final time = DateTime.now().toIso8601String();
-          final source = options.extra['requestSource'] ?? 'unknown';
-          final hasAuth = options.headers.containsKey('Authorization');
-          final retryCount = (options.extra['authRetryCount'] as int?) ?? 0;
-          final gen = options.extra['tokenGenerationUsed'] ?? 'null';
-
-          debugPrint(
-            '[API]\n'
-            'time=$time\n'
-            'source=$source\n'
-            '${options.method} ${options.path}\n'
-            'auth=$hasAuth\n'
-            'token=$tokenFingerprint\n'
-            'generation=$gen\n'
-            'authRetryCount=$retryCount',
-          );
 
           handler.next(options);
         },
@@ -106,6 +144,11 @@ class ApiClient {
           handler.next(response);
         },
         onError: (error, handler) async {
+          if (error.response?.statusCode == 426 &&
+              hasSameServer(error.requestOptions.uri, baseUrl)) {
+            final update = RequiredClientUpdate.fromErrorBody(error.response?.data);
+            if (update != null) onUpdateRequired?.call(update);
+          }
           _syncServerTime(error.response?.headers.value('date'));
 
           final requestOptions = error.requestOptions;
@@ -114,12 +157,20 @@ class ApiClient {
           final isRefreshRequest = requestOptions.path.contains(
             '/api/auth/refresh',
           );
+          final isLogoutRequest =
+              requestOptions.path.contains('/api/auth/logout') ||
+              requestOptions.extra['requestSource'] == 'auth.logout';
+          final isLoginRequest = requestOptions.path.contains(
+            '/api/auth/login',
+          );
 
           // Handle 401 errors by attempting token refresh once per request.
           if (error.response?.statusCode == 401 &&
               _authRepository != null &&
               !alreadyRetried &&
-              !isRefreshRequest) {
+              !isRefreshRequest &&
+              !isLogoutRequest &&
+              !isLoginRequest) {
             try {
               final refreshed = await _refreshAccessToken();
               final token = await _authRepository.getToken();
@@ -152,7 +203,11 @@ class ApiClient {
               requestOptions.path.toLowerCase().contains('/transfers') ||
               requestOptions.path.toLowerCase().contains('/upload');
 
-          if (isNetworkError && !alreadyRetriedNetwork && !isTransferEndpoint) {
+          final method = requestOptions.method.toUpperCase();
+          if (isNetworkError &&
+              !alreadyRetriedNetwork &&
+              !isTransferEndpoint &&
+              (method == 'GET' || method == 'HEAD')) {
             requestOptions.extra['retriedNetwork'] = true;
             await Future.delayed(const Duration(seconds: 2));
             try {
@@ -237,18 +292,32 @@ class ApiClient {
       final requestPath = error.requestOptions.path.toLowerCase();
       final isLoginRequest = requestPath.contains('/api/auth/login');
 
+      if (payload is Map<String, dynamic>) {
+        if (payload['details'] is List) {
+          final detailsList = (payload['details'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map((d) => (d['message'] ?? d['msg'])?.toString().trim())
+              .whereType<String>()
+              .where((m) => m.isNotEmpty)
+              .toList();
+          if (detailsList.isNotEmpty) {
+            return ApiException(detailsList.join('\n'), statusCode: statusCode);
+          }
+        }
+      }
       if (payload is Map<String, dynamic> && payload['message'] is String) {
         final rawMessage = (payload['message'] as String).trim();
-        final lowerMessage = rawMessage.toLowerCase();
-        if (statusCode == 401 &&
-            (isLoginRequest ||
-                lowerMessage.contains('invalid username or password'))) {
-          return const ApiException(
-            'اسم المستخدم أو كلمة المرور غير صحيحة.',
-            statusCode: 401,
-          );
-        }
         if (statusCode == 401) {
+          if (rawMessage.isNotEmpty) {
+            return ApiException(
+              _translateServerMessage(
+                rawMessage,
+                statusCode: statusCode,
+                requestPath: requestPath,
+              ),
+              statusCode: 401,
+            );
+          }
           return const ApiException(
             'انتهت صلاحية الجلسة أو فشل التحقق. سجل الدخول مرة أخرى.',
             statusCode: 401,
@@ -302,15 +371,28 @@ class ApiClient {
         );
       }
 
-      if (error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout) {
-        return const ApiException(
-          'الخادم غير متاح حاليا. جاري العمل على الإصلاح، وسيتم تحديث البيانات تلقائيا عند عودة الاتصال.',
-        );
+      if (error.type == DioExceptionType.cancel) {
+        return const ApiException('تم إلغاء العملية.');
       }
 
-      if (error.type == DioExceptionType.connectionError) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.connectionError) {
+        final reqPath = error.requestOptions.path.toLowerCase();
+        final isTransfer =
+            error.requestOptions.data is FormData ||
+            error.requestOptions.extra['isTransfer'] == true ||
+            reqPath.contains('/download') ||
+            reqPath.contains('/upload') ||
+            reqPath.contains('/transfers') ||
+            reqPath.contains('/chat/messages') ||
+            reqPath.contains('/documents');
+        if (isTransfer) {
+          return const ApiException(
+            'تعذر استكمال نقل الملف بسبب ضعف أو انقطاع الاتصال بالشبكة. يرجى التحقق من الاتصال وإعادة المحاولة.',
+          );
+        }
         return const ApiException(
           'الخادم غير متاح حاليا. جاري العمل على الإصلاح، وسيتم تحديث البيانات تلقائيا عند عودة الاتصال.',
         );

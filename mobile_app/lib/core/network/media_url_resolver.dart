@@ -50,28 +50,13 @@ String? resolveMediaUrl(String? rawUrl) {
         .toString();
   }
 
-  if (rawUri.scheme == 'https' && _isPrivateHost(rawUri.host)) {
-    return rawUri.replace(scheme: 'http').toString();
-  }
-
   return value;
 }
 
 bool _hostsDiffer(Uri left, Uri right) {
-  if (left.host.toLowerCase() != right.host.toLowerCase()) {
-    return true;
-  }
-  final leftPort = left.hasPort
-      ? left.port
-      : _defaultPortForScheme(left.scheme);
-  final rightPort = right.hasPort
-      ? right.port
-      : _defaultPortForScheme(right.scheme);
-  return leftPort != rightPort;
-}
-
-int _defaultPortForScheme(String scheme) {
-  return scheme.toLowerCase() == 'https' ? 443 : 80;
+  return left.scheme != right.scheme ||
+      left.host != right.host ||
+      left.port != right.port;
 }
 
 String? _normalizeBaseUrl(String? value) {
@@ -85,18 +70,4 @@ String? _normalizeBaseUrl(String? value) {
     return sanitized;
   }
   return null;
-}
-
-bool _isPrivateHost(String host) {
-  if (host == 'localhost') return true;
-  final parts = host.split('.');
-  if (parts.length != 4) return false;
-  final numbers = parts.map(int.tryParse).toList();
-  if (numbers.any((entry) => entry == null)) return false;
-  final a = numbers[0]!;
-  final b = numbers[1]!;
-  return a == 10 ||
-      a == 127 ||
-      (a == 172 && b >= 16 && b <= 31) ||
-      (a == 192 && b == 168);
 }

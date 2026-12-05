@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import '../../../shared/models/app_user.dart';
 import '../models/chat_models.dart';
@@ -46,14 +47,14 @@ class RoomsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       'المجموعات والإعلانات',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       '${conversations.length} مساحة نشطة بين المجموعات والغرف والقنوات الإعلانية.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
@@ -72,9 +73,7 @@ class RoomsScreen extends StatelessWidget {
             : const Color(0xFF4A90E2);
         return InkWell(
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ConversationScreen(conversation: conversation),
-            ),
+            ConversationScreen.route(context, conversation: conversation,),
           ),
           borderRadius: BorderRadius.circular(24),
           child: Ink(
@@ -103,14 +102,14 @@ class RoomsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         conversation.displayTitle(currentUser?.id ?? ''),
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         conversation.type == 'broadcast'
                             ? 'إعلان عام'
                             : 'غرفة جماعية',
@@ -128,7 +127,7 @@ class RoomsScreen extends StatelessWidget {
                           color: accent.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
+                        child: AppText(
                           conversation.type == 'broadcast'
                               ? 'قناة للإعلانات'
                               : '${conversation.members.length} عضو',
@@ -151,7 +150,7 @@ class RoomsScreen extends StatelessWidget {
                   CircleAvatar(
                     radius: 13,
                     backgroundColor: accent,
-                    child: Text(
+                    child: AppText(
                       '${conversation.unreadCount}',
                       style: const TextStyle(
                         color: Colors.white,
@@ -202,14 +201,14 @@ class _RoomsEmptyState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
+              AppText(
                 'لا توجد غرف أو إعلانات حتى الآن',
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              Text(
+              AppText(
                 'بمجرد إنشاء غرفة جماعية أو قناة إعلانية ستظهر هنا لتصل إليها بسرعة.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(

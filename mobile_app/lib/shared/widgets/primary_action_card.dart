@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 class PrimaryActionCard extends StatelessWidget {
   const PrimaryActionCard({
@@ -65,7 +66,7 @@ class PrimaryActionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         title,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: Colors.white,
@@ -73,7 +74,7 @@ class PrimaryActionCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

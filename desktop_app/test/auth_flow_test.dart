@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:desktop_app/core/network/api_client.dart';
+import 'package:desktop_app/features/auth/data/auth_repository.dart';
 import 'package:desktop_app/features/auth/data/auth_session_manager.dart';
 import 'package:desktop_app/features/auth/data/session_store.dart';
+import 'package:desktop_app/features/chat/data/chat_local_cache.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,6 +118,32 @@ Future<void> ignoreRequestFailure(Future<Response<dynamic>> future) async {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('cold start uses the saved identity on server outage but rejects a revoked account', () async {
+    const url = 'https://offline.example';
+    final adapter = MockAdapter();
+    final harness = await buildHarness(adapter);
+    await harness.store.writeSession(const StoredAuthSession(
+      accessToken: 'saved-token',
+      refreshToken: 'saved-refresh',
+      userId: 'previous-user',
+      generation: 1,
+    ));
+    final cache = ChatLocalCache.forAccount(serverUrl: url, userId: 'previous-user');
+    await cache.saveRawJson('signed_in_user', {
+      'id': 'previous-user',
+      'username': 'previous_user',
+    });
+    final api = ApiClient(baseUrl: url)..dio.httpClientAdapter = adapter;
+    final repository = AuthRepository(api, harness.store, sessionManager: harness.manager);
+    adapter.fetchDelegate = (_) async => ResponseBody.fromString('Unavailable', 503);
+    expect((await repository.restoreSession())?.id, 'previous-user');
+
+    adapter.fetchDelegate = (_) async => ResponseBody.fromString('Forbidden', 403);
+    expect(await repository.restoreSession(), isNull);
+    expect(await cache.loadRawJson('signed_in_user'), isNull);
+    expect(await harness.store.readSession(), isNull);
   });
 
   test('Concurrent 401s in one ApiClient trigger one refresh', () async {

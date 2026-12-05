@@ -126,9 +126,25 @@ function createPdfPrintService({
     });
   }
 
+  async function printPdfWithDialog(filePath) {
+    validatePdfFile(filePath);
+    const resolved = await resolver.resolvePdfPrintTool({ disableAdobeFallback: true });
+    if (resolved?.tool !== "SumatraPDF") return false;
+
+    return new Promise((resolve, reject) => {
+      _execFile(
+        resolved.path,
+        ["-print-dialog", "-exit-when-done", filePath],
+        { windowsHide: false },
+        (error) => error ? reject(error) : resolve(true)
+      );
+    });
+  }
+
   return {
     validatePdfFile,
-    printPdfNative
+    printPdfNative,
+    printPdfWithDialog
   };
 }
 

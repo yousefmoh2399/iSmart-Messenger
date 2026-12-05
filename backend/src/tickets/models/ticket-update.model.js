@@ -10,7 +10,7 @@ const ticketUpdateSchema = new mongoose.Schema(
     },
     kind: {
       type: String,
-      enum: ["created", "comment", "status", "assignment", "note"],
+      enum: ["created", "comment", "status", "assignment", "department", "note"],
       required: true,
       index: true,
     },

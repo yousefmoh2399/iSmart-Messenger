@@ -1,6 +1,11 @@
 const express = require("express");
 const { body, param, query } = require("express-validator");
 const { requireAuth } = require("../../middleware/auth.middleware");
+const asyncHandler = require("../../utils/async-handler");
+const ApiError = require("../../utils/api-error");
+const logger = require("../../utils/logger");
+const { logAuditEvent } = require("../../chat/services/audit.service");
+const { platforms, getVersionPolicies, setVersionPolicy } = require("./version-policy.service");
 const { requirePermission } = require("../../middleware/permission.middleware");
 const validateRequest = require("../../middleware/validate.middleware");
 const { releaseUpload } = require("./release-upload");
@@ -15,11 +20,52 @@ const {
   listManagedUpdateJobs,
   getManagedUpdateJob,
   cancelManagedUpdateJob,
+  cancelAllManagedUpdates,
 } = require("./update.controller");
 
 const router = express.Router();
 
 router.use(requireAuth, requirePermission("canManageUpdates"));
+
+function requireSystemAdmin(req, res, next) {
+  next(req.user.role === "admin" ? undefined : new ApiError(403, "Permission denied."));
+}
+
+router.get("/version-policies", requireSystemAdmin, asyncHandler(async (req, res) => {
+  const policies = await getVersionPolicies();
+  res.json({ data: { policies: [...policies.values()] } });
+}));
+
+router.put(
+  "/version-policies/:platform",
+  requireSystemAdmin,
+  [
+    param("platform").isIn(platforms),
+    body("enabled").isBoolean().toBoolean(),
+    body("blockUnknown").optional().isBoolean().toBoolean(),
+    body("minimumVersion").optional().isString(),
+    body("downloadUrl").optional().isString(),
+    body("releaseId").optional().isMongoId(),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const policy = await setVersionPolicy(req.params.platform, req.body);
+    await logAuditEvent({
+      actorId: req.user.id,
+      action: policy ? "updates.version_policy.enabled" : "updates.version_policy.disabled",
+      entityType: "client_version_policy",
+      entityId: req.params.platform,
+      payload: policy,
+    }).catch((error) => {
+      logger.error("updates.version_policy.audit_failed", {
+        actorId: req.user.id,
+        platform: req.params.platform,
+        message: error.message,
+      });
+    });
+    res.json({ data: { policy } });
+  }),
+);
 
 router.get(
   "/devices",
@@ -75,6 +121,8 @@ router.post(
     body("targetArchitecture").optional().isString(),
     body("minWindowsBuild").optional().isString(),
     body("rolloutPercentage").optional().isInt({ min: 1, max: 100 }),
+    body("targetType").optional().isIn(["all", "branch", "job_only"]),
+    body("targetBranches").optional(),
     body("checksumSha256").optional().isString(),
     body("externalDownloadUrl").optional().isString(),
   ],
@@ -99,6 +147,8 @@ router.patch(
     body("targetArchitecture").optional().isString(),
     body("minWindowsBuild").optional().isString(),
     body("rolloutPercentage").optional().isInt({ min: 1, max: 100 }),
+    body("targetType").optional().isIn(["all", "branch", "job_only"]),
+    body("targetBranches").optional(),
   ],
   validateRequest,
   patchManagedRelease
@@ -154,5 +204,7 @@ router.post(
   validateRequest,
   cancelManagedUpdateJob
 );
+
+router.post("/stop-all", cancelAllManagedUpdates);
 
 module.exports = router;

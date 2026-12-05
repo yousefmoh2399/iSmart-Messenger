@@ -56,6 +56,7 @@ const appSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    allowAndroidSelfDeletion: { type: Boolean, default: true },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

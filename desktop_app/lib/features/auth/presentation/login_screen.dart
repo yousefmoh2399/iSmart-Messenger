@@ -1,14 +1,18 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 
 import '../../../app/desktop_workspace_shell.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../../../shared/widgets/button_loading_indicator.dart';
+import '../../../shared/widgets/server_settings_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
@@ -24,7 +28,8 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -32,11 +37,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _rememberUsername = false;
   bool _isSubmitting = false;
   bool _didOpenServerSettingsOnStart = false;
+  bool _loginServiceFailed = false;
+  bool _checkingConnection = false;
+  bool _serverSettingsOpen = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _errorMessage = widget.initialErrorMessage;
     _restoreRememberedUsername();
     if (widget.openServerSettingsOnStart) {
@@ -55,9 +64,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Recheck when the user switches back after connecting OpenVPN.
+    if (state == AppLifecycleState.resumed && !_isSubmitting &&
+        !_serverSettingsOpen) {
+      _recheckConnection();
+    }
+  }
+
+  Future<void> _recheckConnection() async {
+    if (!mounted || _checkingConnection) return;
+    setState(() => _checkingConnection = true);
+    try {
+      final result = await ref
+          .read(serverConnectionControllerProvider.notifier)
+          .refresh();
+      if (!mounted) return;
+      if (result.isConnected && result.loginReady != false &&
+          _loginServiceFailed) {
+        setState(() {
+          _loginServiceFailed = false;
+          _errorMessage = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checkingConnection = false);
+    }
   }
 
   Future<void> _restoreRememberedUsername() async {
@@ -69,7 +108,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     setState(() {
       _rememberUsername = rememberEnabled;
-      if ((rememberedUsername ?? '').trim().isNotEmpty) {
+      if (_usernameController.text.isEmpty &&
+          (rememberedUsername ?? '').trim().isNotEmpty) {
         _usernameController.text = rememberedUsername!.trim();
       }
     });
@@ -81,6 +121,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     setState(() {
       _errorMessage = null;
+      _loginServiceFailed = false;
       _isSubmitting = true;
     });
 
@@ -94,7 +135,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = _friendlyLoginError(error));
+      setState(() {
+        _errorMessage = _friendlyLoginError(error);
+        _loginServiceFailed = error is LoginServiceUnavailableException;
+      });
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -103,12 +147,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   String _friendlyLoginError(Object error) {
+    if (error is ApiException) {
+      return error.message;
+    }
+
     final raw = error.toString();
     final text = raw.toLowerCase();
 
     if (text.contains('invalid') &&
         (text.contains('password') || text.contains('credentials'))) {
-      return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+      return 'كلمة المرور غير صحيحة.';
+    }
+    if (text.contains('invalid') && text.contains('username')) {
+      return 'اسم المستخدم غير مسجل.';
     }
     if (text.contains('disabled') ||
         text.contains('blocked') ||
@@ -127,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         text.contains('attempt')) {
       return 'تم تجاوز عدد محاولات تسجيل الدخول. حاول مرة أخرى بعد قليل.';
     }
-    if (text.contains('500') || text.contains('server')) {
+    if (text.contains('500') || text.contains('server error') || text.contains('internal server')) {
       return 'الخادم يواجه مشكلة مؤقتة. حاول مرة أخرى بعد قليل.';
     }
     if (text.contains('socket') ||
@@ -136,171 +187,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         text.contains('timeout')) {
       return 'تعذر الاتصال بالخادم. تحقق من عنوان الخادم واتصال الشبكة ثم أعد المحاولة.';
     }
-    if (text.contains('host') ||
-        text.contains('dns') ||
-        text.contains('api') ||
-        text.contains('failed host lookup')) {
+    if (text.contains('failed host lookup') ||
+        text.contains('connection refused') ||
+        text.contains('network is unreachable')) {
       return 'عنوان الخادم غير صحيح أو الخادم غير متاح حاليًا. عدّل الإعدادات ثم أعد المحاولة.';
     }
     return raw.trim().isEmpty ? 'فشل تسجيل الدخول. حاول مرة أخرى.' : raw;
   }
 
   Future<void> _showApiBaseUrlDialog(String currentBaseUrl) async {
-    final controller = TextEditingController(text: currentBaseUrl);
-    String? dialogError;
-    bool isChecking = false;
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          final dialogWidth = (MediaQuery.sizeOf(dialogContext).width - 48)
-              .clamp(320.0, 480.0)
-              .toDouble();
-          return AlertDialog(
-            title: const Text('إعدادات الخادم'),
-            content: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: dialogWidth),
-              child: SizedBox(
-                width: dialogWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: controller,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'عنوان API',
-                        hintText: 'http://172.17.100.253',
-                      ),
-                      onChanged: (_) {
-                        if (dialogError != null) {
-                          setDialogState(() => dialogError = null);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('سيتم فحص الاتصال بالخادم قبل حفظ العنوان.'),
-                    if (dialogError != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        dialogError!,
-                        style: const TextStyle(
-                          color: Color(0xFFB91C1C),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: isChecking
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          dialogError = null;
-                          isChecking = true;
-                        });
-                        final status = await ref
-                            .read(serverConnectionControllerProvider.notifier)
-                            .probe(AppConfig.defaultApiBaseUrl);
-                        if (!dialogContext.mounted) {
-                          return;
-                        }
-                        if (!status.isConnected) {
-                          setDialogState(() {
-                            dialogError = status.message;
-                            isChecking = false;
-                          });
-                          return;
-                        }
-                        Navigator.pop(dialogContext, '__reset__');
-                      },
-                child: const Text('إعادة الافتراضي'),
-              ),
-              TextButton(
-                onPressed: isChecking
-                    ? null
-                    : () => Navigator.pop(dialogContext),
-                child: const Text('إلغاء'),
-              ),
-              FilledButton(
-                onPressed: isChecking
-                    ? null
-                    : () async {
-                        final candidate = controller.text.trim();
-                        if (candidate.isEmpty) {
-                          setDialogState(() {
-                            dialogError = 'أدخل عنوان خادم صحيح أولًا.';
-                          });
-                          return;
-                        }
-                        setDialogState(() {
-                          dialogError = null;
-                          isChecking = true;
-                        });
-                        final status = await ref
-                            .read(serverConnectionControllerProvider.notifier)
-                            .probe(candidate);
-                        if (!dialogContext.mounted) {
-                          return;
-                        }
-                        if (!status.isConnected) {
-                          setDialogState(() {
-                            dialogError = status.message;
-                            isChecking = false;
-                          });
-                          return;
-                        }
-                        Navigator.pop(dialogContext, candidate);
-                      },
-                child: isChecking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: ButtonLoadingIndicator(),
-                      )
-                    : const Text('حفظ'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-
-    if (result == null || !mounted) return;
-
-    if (result == '__reset__') {
-      await ref.read(apiBaseUrlControllerProvider.notifier).reset();
-      try {
-        final defaults = await ref
-            .read(publicAppSettingsServiceProvider)
-            .fetchDefaults();
-        final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
-        if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
-          await ref
-              .read(apiBaseUrlControllerProvider.notifier)
-              .applyAdminDefault(desktopBaseUrl);
-        }
-      } catch (_) {}
-    } else if (result.isNotEmpty) {
-      await ref.read(apiBaseUrlControllerProvider.notifier).save(result);
+    if (_serverSettingsOpen) return;
+    _serverSettingsOpen = true;
+    try {
+      final saved = await ServerSettingsDialog.show(context, initialUrl: currentBaseUrl);
+      if (!mounted || saved != true) return;
+      setState(() {
+        _errorMessage = null;
+        _loginServiceFailed = false;
+      });
+    } finally {
+      _serverSettingsOpen = false;
     }
-
-    await ref.read(authRepositoryProvider).clearLocalSessionForServerChange();
-    ref.read(serverRecoveryRevisionProvider.notifier).state++;
-    ref.invalidate(authControllerProvider);
-    ref.invalidate(documentsControllerProvider);
-    ref.invalidate(adminDocumentsControllerProvider);
-    ref.invalidate(usersControllerProvider);
-    await ref.read(serverConnectionControllerProvider.notifier).refresh();
-
-    if (!mounted) return;
-    setState(() => _errorMessage = null);
   }
 
   Widget _buildHeroPanel({required bool centered}) {
@@ -329,7 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           const SizedBox(height: 28),
-          Text(
+          AppText(
             'iSmart Messenger',
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
@@ -340,8 +247,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.',
+          AppText(
+            context.tr('واجهة مكتبية حديثة لإدارة الملفات، متابعة المحادثات الداخلية، والوصول السريع إلى كل ما يخص حسابك من مكان واحد.'),
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: const TextStyle(
               color: Color(0xFFD9E6FF),
@@ -354,13 +261,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             alignment: centered ? WrapAlignment.center : WrapAlignment.start,
             spacing: 12,
             runSpacing: 12,
-            children: const [
+            children: [
               _HeroPill(
                 icon: Iconsax.mobile_programming,
-                label: 'تطبيق موبايل',
+                label: context.tr('تطبيق موبايل'),
               ),
-              _HeroPill(icon: Iconsax.document, label: 'ملفات PDF'),
-              _HeroPill(icon: Iconsax.message, label: 'شات داخلي'),
+              _HeroPill(icon: Iconsax.document, label: context.tr('ملفات PDF')),
+              _HeroPill(icon: Iconsax.message, label: context.tr('شات داخلي')),
             ],
           ),
         ],
@@ -381,8 +288,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           color: isDark
-              ? const Color(0xFF1F2C38).withValues(alpha: 0.65)
-              : Colors.white.withValues(alpha: 0.8),
+              ? const Color(0xFF1E2834)
+              : Colors.white,
           border: Border.all(
             color: isDark
                 ? const Color(0xFF314555).withValues(alpha: 0.45)
@@ -398,18 +305,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Padding(
-              padding: EdgeInsets.all(compact ? 22 : 28),
-              child: Form(
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 22 : 28),
+            child: Form(
                 key: _formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'تسجيل الدخول',
+                    AppText(
+                      context.tr('تسجيل الدخول'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(
@@ -418,8 +323,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'استخدم حسابك للوصول إلى الملفات والمحادثات.',
+                    AppText(
+                      context.tr('استخدم حسابك للوصول إلى الملفات والمحادثات.'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: isDark
@@ -430,13 +335,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _usernameController,
-                      decoration: const InputDecoration(
-                        labelText: 'اسم المستخدم',
+                      decoration: InputDecoration(
+                        labelText: context.tr(AppStrings.current('اسم المستخدم')),
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'اسم المستخدم مطلوب'
+                          ? context.tr('اسم المستخدم مطلوب')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -444,7 +349,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'كلمة المرور',
+                        labelText: context.tr(AppStrings.current('كلمة المرور')),
                         prefixIcon: const Icon(Iconsax.lock),
                         suffixIcon: IconButton(
                           onPressed: () {
@@ -458,7 +363,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       validator: (value) => value == null || value.isEmpty
-                          ? 'كلمة المرور مطلوبة'
+                          ? context.tr('كلمة المرور مطلوبة')
                           : null,
                     ),
                     const SizedBox(height: 8),
@@ -466,9 +371,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       value: _rememberUsername,
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text('تذكر اسم المستخدم'),
-                      subtitle: const Text(
-                        'سنملأه تلقائيًا عند فتح التطبيق مرة أخرى.',
+                      title: AppText(context.tr('تذكر اسم المستخدم')),
+                      subtitle: AppText(
+                        context.tr('سنملأه تلقائيًا عند فتح التطبيق مرة أخرى.'),
                       ),
                       onChanged: _isSubmitting
                           ? null
@@ -494,8 +399,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
-                                _errorMessage!,
+                              child: AppText(
+                                context.tr(_errorMessage!),
                                 style: const TextStyle(
                                   color: Color(0xFFB91C1C),
                                 ),
@@ -514,7 +419,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               height: 20,
                               child: ButtonLoadingIndicator(radius: 10),
                             )
-                          : const Text('تسجيل الدخول'),
+                          : AppText(context.tr('تسجيل الدخول')),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -522,11 +427,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : () => _showApiBaseUrlDialog(currentBaseUrl),
                       icon: const Icon(Icons.settings_ethernet),
-                      label: const Text('إعدادات الخادم'),
+                      label: AppText(context.tr('إعدادات الخادم')),
                     ),
                     const SizedBox(height: 14),
                     SelectableText(
-                      'الخادم الحالي: $currentBaseUrl',
+                      AppStrings.text(context, 'الخادم الحالي: $currentBaseUrl'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: const Color(0xFF64748B),
@@ -534,10 +439,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     _ServerConnectionIndicator(
-                      state: serverConnection,
-                      onRetry: () => ref
-                          .read(serverConnectionControllerProvider.notifier)
-                          .refresh(),
+                      state: _checkingConnection
+                          ? const AsyncLoading<ServerConnectionState>()
+                          : serverConnection,
+                      loginServiceFailed: _loginServiceFailed,
+                      onRetry: _recheckConnection,
                     ),
                   ],
                 ),
@@ -545,8 +451,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
   @override
@@ -612,7 +517,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ],
                           ),
                         const SizedBox(height: 25),
-                        const Text(
+                        const AppText(
                           'Copyright © 2026 Yousef Mohamed. All rights reserved',
                         ),
                       ],
@@ -632,14 +537,18 @@ class _ServerConnectionIndicator extends StatelessWidget {
   const _ServerConnectionIndicator({
     required this.state,
     required this.onRetry,
+    required this.loginServiceFailed,
   });
 
   final AsyncValue<ServerConnectionState> state;
   final Future<void> Function() onRetry;
+  final bool loginServiceFailed;
 
   @override
   Widget build(BuildContext context) {
     final (Color color, IconData icon, String text, bool checking) = state.when(
+      skipLoadingOnRefresh: false,
+      skipLoadingOnReload: false,
       loading: () => (
         const Color(0xFFF59E0B),
         Icons.cloud_sync_rounded,
@@ -652,10 +561,20 @@ class _ServerConnectionIndicator extends StatelessWidget {
         error.toString(),
         false,
       ),
-      data: (value) => (
+      data: (value) => value.isConnected &&
+              (value.loginReady == false || loginServiceFailed)
+          ? (
+              const Color(0xFFF59E0B),
+              Icons.cloud_queue_rounded,
+              'الخادم بيرد، لكن تسجيل الدخول غير متاح حاليًا.',
+              false,
+            )
+          : (
         value.isConnected ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
         value.isConnected ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-        value.message,
+        value.isConnected && value.loginReady == null
+            ? 'تم الوصول إلى الخادم.'
+            : value.message,
         false,
       ),
     );
@@ -675,7 +594,7 @@ class _ServerConnectionIndicator extends StatelessWidget {
             Icon(icon, color: color, size: 20),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 text,
                 style: TextStyle(color: color, fontWeight: FontWeight.w700),
               ),
@@ -687,7 +606,10 @@ class _ServerConnectionIndicator extends StatelessWidget {
                 child: ButtonLoadingIndicator(),
               )
             else
-              Icon(Iconsax.refresh, color: color, size: 18),
+              Tooltip(
+                message: context.tr('إعادة فحص الاتصال'),
+                child: Icon(Iconsax.refresh, color: color, size: 18),
+              ),
           ],
         ),
       ),
@@ -714,7 +636,7 @@ class _HeroPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: Colors.white),
           const SizedBox(width: 8),
-          Text(
+          AppText(
             label,
             style: const TextStyle(
               color: Colors.white,

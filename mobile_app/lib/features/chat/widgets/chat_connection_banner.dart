@@ -1,60 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/providers/providers.dart';
 import '../presentation/chat_realtime_controller.dart';
 
-class ChatConnectionBanner extends StatelessWidget {
-  const ChatConnectionBanner({super.key, required this.state});
-
-  final ChatRealtimeState state;
+class ChatConnectionBanner extends ConsumerWidget {
+  const ChatConnectionBanner({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final (background, foreground, icon) = switch (state.status) {
-      ChatConnectionStatus.connected => (
-        colorScheme.primaryContainer,
-        colorScheme.onPrimaryContainer,
-        Icons.wifi,
-      ),
-      ChatConnectionStatus.connecting => (
-        colorScheme.secondaryContainer,
-        colorScheme.onSecondaryContainer,
-        Icons.cloud_sync_outlined,
-      ),
-      ChatConnectionStatus.reconnecting => (
-        const Color(0xFFFFF3E0),
-        const Color(0xFF7A4B00),
-        Icons.sync_problem_outlined,
-      ),
-      ChatConnectionStatus.disconnected => (
-        colorScheme.errorContainer,
-        colorScheme.onErrorContainer,
-        Icons.portable_wifi_off_outlined,
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(
+      chatRealtimeControllerProvider.select((state) => state.status),
+    );
+    if (status == ChatConnectionStatus.connected)
+      return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final offline = status == ChatConnectionStatus.disconnected;
+    final label = switch (status) {
+      ChatConnectionStatus.connecting => 'جارٍ الاتصال بالشات',
+      ChatConnectionStatus.reconnecting => 'جارٍ إعادة الاتصال',
+      ChatConnectionStatus.disconnected => 'الاتصال بالشات متوقف',
+      ChatConnectionStatus.connected => '',
     };
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: foreground, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              state.message ?? 'حالة الاتصال غير معروفة',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: foreground,
-                fontWeight: FontWeight.w700,
+    final ink = offline ? colors.onErrorContainer : colors.onSecondaryContainer;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+      child: Material(
+        color: offline ? colors.errorContainer : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+          child: Row(
+            children: [
+              Icon(
+                offline ? Icons.cloud_off_outlined : Icons.sync_rounded,
+                size: 18,
+                color: ink,
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: AppText(
+                    label,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelLarge?.copyWith(color: ink),
+                  ),
+                ),
+              ),
+              if (offline || status == ChatConnectionStatus.reconnecting)
+                TextButton(
+                  onPressed: () => ref.invalidate(chatSocketConnectionProvider),
+                  style: TextButton.styleFrom(foregroundColor: ink),
+                  child: const AppText('إعادة المحاولة'),
+                )
+              else
+                const SizedBox(height: 40),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

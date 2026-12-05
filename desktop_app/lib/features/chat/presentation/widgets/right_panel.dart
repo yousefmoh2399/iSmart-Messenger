@@ -1,376 +1,21 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:intl/intl.dart';
-
-// import '../../../../shared/models/app_user.dart';
-// import '../../../../shared/providers/providers.dart';
-// import '../../models/chat_models.dart';
-// import 'chat_ui_helpers.dart';
-
-// class RightPanel extends ConsumerWidget {
-//   const RightPanel({
-//     super.key,
-//     required this.conversation,
-//     required this.currentUser,
-//     required this.onClose,
-//     required this.onTogglePinned,
-//     required this.onToggleMuted,
-//     required this.onToggleArchived,
-//     required this.onDeleteConversation,
-//     required this.onOpenGroupManagement,
-//   });
-
-//   final ChatConversation conversation;
-//   final AppUser? currentUser;
-//   final VoidCallback onClose;
-//   final VoidCallback onTogglePinned;
-//   final VoidCallback onToggleMuted;
-//   final VoidCallback onToggleArchived;
-//   final VoidCallback onDeleteConversation;
-//   final VoidCallback onOpenGroupManagement;
-
-//   @override
-//   Widget build(BuildContext context, WidgetRef ref) {
-//     final messages =
-//         ref
-//             .watch(conversationMessagesControllerProvider(conversation.id))
-//             .valueOrNull
-//             ?.messages ??
-//         const <ChatMessage>[];
-//     final sharedFiles = messages
-//         .where((message) => message.hasAttachment && !message.isDeleted)
-//         .toList()
-//         .reversed
-//         .take(10)
-//         .toList();
-
-//     final isOwner = conversation.createdBy == currentUser?.id;
-//     final isConversationAdmin = conversation.admins.any(
-//       (entry) => entry.id == currentUser?.id,
-//     );
-//     final canManage =
-//         isOwner || isConversationAdmin || currentUser?.role == 'admin';
-
-//     return Container(
-//       color: Theme.of(context).colorScheme.surface,
-//       child: Column(
-//         children: [
-//           Padding(
-//             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-//             child: Row(
-//               children: [
-//                 Expanded(
-//                   child: Text(
-//                     'Info',
-//                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-//                       fontWeight: FontWeight.w700,
-//                     ),
-//                   ),
-//                 ),
-//                 IconButton(
-//                   tooltip: 'Close',
-//                   onPressed: onClose,
-//                   icon: const Icon(Icons.close_rounded),
-//                 ),
-//               ],
-//             ),
-//           ),
-//           const Divider(height: 1),
-//           Expanded(
-//             child: ListView(
-//               padding: const EdgeInsets.all(12),
-//               children: [
-//                 _SectionCard(
-//                   title: conversation.displayTitle(currentUser?.id ?? ''),
-//                   subtitle: conversation.description.isEmpty
-//                       ? _conversationSubtitle(conversation.type)
-//                       : conversation.description,
-//                   trailing: CircleAvatar(
-//                     radius: 18,
-//                     backgroundColor: conversationTypeAccent(
-//                       conversation.type,
-//                     ).withValues(alpha: 0.18),
-//                     child: Icon(
-//                       conversationTypeIcon(conversation.type),
-//                       color: conversationTypeAccent(conversation.type),
-//                     ),
-//                   ),
-//                 ),
-//                 const SizedBox(height: 12),
-//                 _SectionTitle(
-//                   title: 'Members (${conversation.members.length})',
-//                   trailing: canManage && conversation.type == 'group'
-//                       ? TextButton(
-//                           onPressed: onOpenGroupManagement,
-//                           child: const Text('Manage'),
-//                         )
-//                       : null,
-//                 ),
-//                 const SizedBox(height: 8),
-//                 ...conversation.members.map(
-//                   (member) => _MemberTile(member: member),
-//                 ),
-//                 const SizedBox(height: 14),
-//                 _SectionTitle(title: 'Shared files'),
-//                 const SizedBox(height: 8),
-//                 if (sharedFiles.isEmpty)
-//                   const Text('No files shared yet')
-//                 else
-//                   ...sharedFiles.map((message) => _FileTile(message: message)),
-//                 if (canManage) ...[
-//                   const SizedBox(height: 14),
-//                   _SectionTitle(title: 'Conversation controls'),
-//                   const SizedBox(height: 8),
-//                   _ActionTile(
-//                     icon: conversation.isPinned
-//                         ? Icons.push_pin_rounded
-//                         : Icons.push_pin_outlined,
-//                     label: conversation.isPinned
-//                         ? 'Unpin conversation'
-//                         : 'Pin conversation',
-//                     onTap: onTogglePinned,
-//                   ),
-//                   _ActionTile(
-//                     icon: conversation.isMuted
-//                         ? Icons.volume_up_outlined
-//                         : Icons.volume_off_outlined,
-//                     label: conversation.isMuted
-//                         ? 'Unmute conversation'
-//                         : 'Mute conversation',
-//                     onTap: onToggleMuted,
-//                   ),
-//                   _ActionTile(
-//                     icon: conversation.isArchived
-//                         ? Icons.unarchive_outlined
-//                         : Icons.archive_outlined,
-//                     label: conversation.isArchived
-//                         ? 'Unarchive conversation'
-//                         : 'Archive conversation',
-//                     onTap: onToggleArchived,
-//                   ),
-//                   _ActionTile(
-//                     icon: Icons.delete_outline_rounded,
-//                     label: 'Delete conversation',
-//                     danger: true,
-//                     onTap: onDeleteConversation,
-//                   ),
-//                 ],
-//               ],
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-// class _SectionCard extends StatelessWidget {
-//   const _SectionCard({
-//     required this.title,
-//     required this.subtitle,
-//     required this.trailing,
-//   });
-
-//   final String title;
-//   final String subtitle;
-//   final Widget trailing;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: const EdgeInsets.all(10),
-//       decoration: BoxDecoration(
-//         color: const Color(0xFFF6F9FC),
-//         borderRadius: BorderRadius.circular(12),
-//         border: Border.all(color: const Color(0xFFDDE5EE)),
-//       ),
-//       child: Row(
-//         children: [
-//           Expanded(
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 Text(
-//                   title,
-//                   style: Theme.of(
-//                     context,
-//                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-//                 ),
-//                 const SizedBox(height: 4),
-//                 Text(
-//                   subtitle,
-//                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-//                     color: Theme.of(context).colorScheme.onSurfaceVariant,
-//                   ),
-//                 ),
-//               ],
-//             ),
-//           ),
-//           const SizedBox(width: 10),
-//           trailing,
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-// class _SectionTitle extends StatelessWidget {
-//   const _SectionTitle({required this.title, this.trailing});
-
-//   final String title;
-//   final Widget? trailing;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Row(
-//       children: [
-//         Expanded(
-//           child: Text(
-//             title,
-//             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-//               fontWeight: FontWeight.w700,
-//               color: const Color(0xFF425466),
-//             ),
-//           ),
-//         ),
-//         if (trailing != null) trailing!,
-//       ],
-//     );
-//   }
-// }
-
-// class _MemberTile extends StatelessWidget {
-//   const _MemberTile({required this.member});
-
-//   final ChatDirectoryUser member;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return ListTile(
-//       dense: true,
-//       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-//       leading: Stack(
-//         children: [
-//           CircleAvatar(
-//             radius: 16,
-//             backgroundColor: const Color(0xFFDDE8F5),
-//             backgroundImage:
-//                 member.avatarUrl != null && member.avatarUrl!.isNotEmpty
-//                 ? NetworkImage(member.avatarUrl!)
-//                 : null,
-//             child: member.avatarUrl != null && member.avatarUrl!.isNotEmpty
-//                 ? null
-//                 : Text(_firstCharacter(member.displayName).toUpperCase()),
-//           ),
-//           Positioned(
-//             bottom: 0,
-//             left: 0,
-//             child: Container(
-//               width: 9,
-//               height: 9,
-//               decoration: BoxDecoration(
-//                 color: presenceColor(member.presenceStatus),
-//                 borderRadius: BorderRadius.circular(999),
-//                 border: Border.all(color: Colors.white, width: 1.8),
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//       title: Text(
-//         member.displayName,
-//         maxLines: 1,
-//         overflow: TextOverflow.ellipsis,
-//       ),
-//       subtitle: Text(
-//         formatPresenceLabel(member),
-//         maxLines: 1,
-//         overflow: TextOverflow.ellipsis,
-//       ),
-//     );
-//   }
-// }
-
-// String _firstCharacter(String value) {
-//   final trimmed = value.trim();
-//   if (trimmed.isEmpty) {
-//     return '?';
-//   }
-//   return trimmed.substring(0, 1);
-// }
-
-// class _FileTile extends StatelessWidget {
-//   const _FileTile({required this.message});
-
-//   final ChatMessage message;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final isPdf = message.messageType == 'pdf';
-//     return ListTile(
-//       dense: true,
-//       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-//       leading: Icon(
-//         isPdf ? Icons.picture_as_pdf_outlined : Icons.attach_file_rounded,
-//       ),
-//       title: Text(
-//         message.fileName ?? 'Attachment',
-//         maxLines: 1,
-//         overflow: TextOverflow.ellipsis,
-//       ),
-//       subtitle: Text(
-//         DateFormat('dd/MM/yyyy HH:mm').format(message.createdAt.toLocal()),
-//       ),
-//     );
-//   }
-// }
-
-// class _ActionTile extends StatelessWidget {
-//   const _ActionTile({
-//     required this.icon,
-//     required this.label,
-//     required this.onTap,
-//     this.danger = false,
-//   });
-
-//   final IconData icon;
-//   final String label;
-//   final VoidCallback onTap;
-//   final bool danger;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     final color = danger ? const Color(0xFFC0392B) : const Color(0xFF2D3E50);
-//     return ListTile(
-//       dense: true,
-//       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-//       leading: Icon(icon, color: color),
-//       title: Text(label, style: TextStyle(color: color)),
-//       onTap: onTap,
-//     );
-//   }
-// }
-
-// String _conversationSubtitle(String type) => switch (type) {
-//   'direct' => 'Private conversation',
-//   'group' => 'Group chat',
-//   'department' => 'Department room',
-//   'broadcast' => 'Announcement channel',
-//   _ => 'Conversation',
-// };
+import 'dart:async';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
-import 'package:open_filex/open_filex.dart';
 
 import '../../../../shared/models/app_user.dart';
 import '../../../../shared/providers/providers.dart';
 import '../../../../shared/widgets/safe_network_avatar.dart';
 import '../../models/chat_models.dart';
+import '../download_action_snackbar.dart';
+import '../chat_transfer_manager.dart';
 import 'authenticated_attachment_image.dart';
 import 'chat_ui_helpers.dart';
 
@@ -410,8 +55,6 @@ class RightPanel extends ConsumerWidget {
         .where(
           (m) => m.hasAttachment && !m.isDeleted && m.messageType == 'image',
         )
-        .toList()
-        .reversed
         .take(12)
         .toList();
 
@@ -419,8 +62,6 @@ class RightPanel extends ConsumerWidget {
         .where(
           (m) => m.hasAttachment && !m.isDeleted && m.messageType != 'image',
         )
-        .toList()
-        .reversed
         .toList();
     final sharedFiles = allSharedFiles.take(5).toList();
 
@@ -450,7 +91,7 @@ class RightPanel extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     'معلومات المحادثة',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -461,7 +102,7 @@ class RightPanel extends ConsumerWidget {
                 ),
                 _TgIconBtn(
                   icon: Icons.close_rounded,
-                  tooltip: 'إغلاق',
+                  tooltip: AppStrings.current('إغلاق'),
                   isDark: isDark,
                   onPressed: onClose,
                 ),
@@ -485,9 +126,13 @@ class RightPanel extends ConsumerWidget {
 
                 // ── Members ─────────────────────────────────────────────────
                 _SectionHeader(
-                  label: 'الأعضاء (${conversation.members.length})',
+                  label: conversation.type == 'broadcast'
+                      ? 'المشتركون (${conversation.members.length})'
+                      : 'الأعضاء (${conversation.members.length})',
                   isDark: isDark,
-                  action: canManage && conversation.type == 'group'
+                  action: canManage &&
+                          (conversation.type == 'group' ||
+                              conversation.type == 'broadcast')
                       ? _TgTextButton(
                           label: 'إدارة',
                           onPressed: onOpenGroupManagement,
@@ -495,7 +140,25 @@ class RightPanel extends ConsumerWidget {
                       : null,
                 ),
                 ...conversation.members.map(
-                  (member) => _MemberTile(member: member, isDark: isDark),
+                  (member) {
+                    final isMemberOwner = member.id == conversation.createdBy;
+                    final isMemberAdmin = conversation.admins.any(
+                          (e) => e.id == member.id,
+                        ) ||
+                        isMemberOwner;
+                    final roleBadge = isMemberOwner
+                        ? 'المالك'
+                        : (isMemberAdmin
+                            ? (conversation.type == 'broadcast'
+                                ? 'ناشر / مشرف'
+                                : 'مشرف')
+                            : null);
+                    return _MemberTile(
+                      member: member,
+                      isDark: isDark,
+                      roleBadge: roleBadge,
+                    );
+                  },
                 ),
 
                 _Divider(isDark: isDark),
@@ -504,7 +167,7 @@ class RightPanel extends ConsumerWidget {
                 if (sharedImages.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
+                    child: AppText(
                       'لا توجد صور مشتركة بعد',
                       style: TextStyle(
                         fontSize: 13,
@@ -595,7 +258,7 @@ class RightPanel extends ConsumerWidget {
                 if (sharedFiles.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
+                    child: AppText(
                       'لا توجد ملفات مشتركة بعد',
                       style: TextStyle(
                         fontSize: 13,
@@ -615,7 +278,7 @@ class RightPanel extends ConsumerWidget {
                         if (!m.attachmentDownloadAllowed) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('هذا الملف للعرض فقط داخل الشات.'),
+                              content: AppText('هذا الملف للعرض فقط داخل الشات.'),
                             ),
                           );
                           return;
@@ -636,7 +299,7 @@ class RightPanel extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
+                      child: AppText(
                         'يعرض ${sharedFiles.length} من أصل ${allSharedFiles.length} ملفًا.',
                         style: TextStyle(
                           fontSize: 12,
@@ -652,6 +315,18 @@ class RightPanel extends ConsumerWidget {
                 if (canManage) ...[
                   _Divider(isDark: isDark),
                   _SectionHeader(label: 'إعدادات المحادثة', isDark: isDark),
+                  if (conversation.type == 'group' ||
+                      conversation.type == 'broadcast')
+                    _ActionTile(
+                      icon: conversation.type == 'broadcast'
+                          ? Icons.cell_tower_rounded
+                          : Icons.group_outlined,
+                      label: conversation.type == 'broadcast'
+                          ? 'إدارة قناة البث'
+                          : 'إدارة المجموعة',
+                      isDark: isDark,
+                      onTap: onOpenGroupManagement,
+                    ),
                   _ActionTile(
                     icon: conversation.isPinned
                         ? Icons.push_pin_rounded
@@ -663,10 +338,10 @@ class RightPanel extends ConsumerWidget {
                     onTap: onTogglePinned,
                   ),
                   _ActionTile(
-                    icon: conversation.isMuted
+                    icon: conversation.isCurrentlyMuted
                         ? Icons.volume_up_outlined
                         : Icons.volume_off_outlined,
-                    label: conversation.isMuted
+                    label: conversation.isCurrentlyMuted
                         ? 'تفعيل الإشعارات'
                         : 'كتم الإشعارات',
                     isDark: isDark,
@@ -717,6 +392,7 @@ Future<void> _showImagePreview(
               child: AuthenticatedAttachmentImage(
                 message: message,
                 fit: BoxFit.contain,
+                isFullScreen: true,
               ),
             ),
           ),
@@ -757,22 +433,62 @@ Future<void> _downloadAttachmentFromPanel(
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
+        content: AppText('هذا المرفق للعرض فقط. المرسل منع التحميل.'),
       ),
     );
     return;
   }
+  if (openAfterDownload) {
+    final transferManager = ref.read(chatTransferManagerProvider.notifier);
+    unawaited(
+      transferManager.startDownload(
+        message: message,
+        openAfterDownload: true,
+        onCompleted: (savedPath) {
+          if (!context.mounted) return;
+          final fileName = p.basename(savedPath);
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            buildDownloadActionSnackBar(
+              content: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF34C759),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppText(
+                      'تم حفظ $fileName في مجلد الملفات وفتحه بنجاح',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              actionLabel: 'عرض في المجلد',
+              onAction: () =>
+                  ChatTransferManager.showSavedFile(context, savedPath, reveal: true),
+            ),
+          );
+        },
+        onError: (errMsg) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: AppText(errMsg)),
+          );
+        },
+      ),
+    );
+    return;
+  }
+
   try {
-    final localPath = await ref
-        .read(chatRepositoryProvider)
-        .downloadAttachment(message);
+    final repo = ref.read(chatRepositoryProvider);
+    final savedPath = await repo.saveAttachmentToLocalStorage(message);
 
     if (!context.mounted) {
-      return;
-    }
-
-    if (openAfterDownload) {
-      await OpenFilex.open(localPath);
       return;
     }
 
@@ -787,14 +503,23 @@ Future<void> _downloadAttachmentFromPanel(
       return;
     }
 
-    await File(localPath).copy(destinationPath);
+    if (kIsWeb) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText('تم حفظ ${message.fileName ?? AppStrings.current('المرفق')} بنجاح')),
+        );
+      }
+      return;
+    }
+
+    await File(savedPath).copy(destinationPath);
 
     if (!context.mounted) {
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم حفظ ${message.fileName ?? 'المرفق'} بنجاح')),
+      SnackBar(content: AppText('تم حفظ ${message.fileName ?? AppStrings.current('المرفق')} بنجاح')),
     );
   } catch (error) {
     if (!context.mounted) {
@@ -802,7 +527,7 @@ Future<void> _downloadAttachmentFromPanel(
     }
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(error.toString())));
+    ).showSnackBar(SnackBar(content: AppText(error.toString())));
   }
 }
 
@@ -827,13 +552,13 @@ Future<void> _showSharedFilesGallery(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           'معرض الملفات المشتركة',
                           style: Theme.of(dialogContext).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        AppText(
                           '${files.length} ملفًا داخل هذه المحادثة',
                           style: Theme.of(dialogContext).textTheme.bodySmall
                               ?.copyWith(
@@ -868,7 +593,7 @@ Future<void> _showSharedFilesGallery(
                       if (!message.attachmentDownloadAllowed) {
                         ScaffoldMessenger.of(dialogContext).showSnackBar(
                           const SnackBar(
-                            content: Text('هذا الملف للعرض فقط داخل الشات.'),
+                            content: AppText('هذا الملف للعرض فقط داخل الشات.'),
                           ),
                         );
                         return;
@@ -915,35 +640,29 @@ class _IdentityCard extends StatelessWidget {
         ? _conversationSubtitle(conversation.type)
         : conversation.description;
     final accent = conversationTypeAccent(conversation.type);
+    final peer = conversation.type == 'direct'
+        ? conversation.members.where((u) => u.id != currentUser?.id).firstOrNull
+        : null;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
         children: [
           // Telegram-style large avatar for info panel
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [accent.withValues(alpha: 0.9), accent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              conversationTypeIcon(conversation.type),
-              color: Colors.white,
-              size: 26,
-            ),
+          SafeNetworkAvatar(
+            radius: 26,
+            backgroundColor: accent,
+            imageUrl: (conversation.type == 'direct' ? peer?.avatarUrl : conversation.avatarUrl) ?? conversation.avatarUrl ?? peer?.avatarUrl,
+            fallbackIcon: conversationTypeIcon(conversation.type),
+            fallbackIconSize: 26,
+            fallbackIconColor: Colors.white,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -954,7 +673,7 @@ class _IdentityCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                AppText(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -991,7 +710,7 @@ class _SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: AppText(
               label,
               style: const TextStyle(
                 fontSize: 12,
@@ -1009,14 +728,20 @@ class _SectionHeader extends StatelessWidget {
 }
 
 // ── Member tile ────────────────────────────────────────────────────────────────
-class _MemberTile extends StatelessWidget {
-  const _MemberTile({required this.member, required this.isDark});
+class _MemberTile extends ConsumerWidget {
+  const _MemberTile({
+    required this.member,
+    required this.isDark,
+    this.roleBadge,
+  });
 
   final ChatDirectoryUser member;
   final bool isDark;
+  final String? roleBadge;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final livePresence = ref.watch(chatPresenceAvailableProvider);
     final nameColor = isDark ? Colors.white : const Color(0xFF1C2B3A);
     final subColor = isDark ? Colors.white38 : const Color(0xFF708499);
 
@@ -1053,7 +778,7 @@ class _MemberTile extends StatelessWidget {
                   width: 9,
                   height: 9,
                   decoration: BoxDecoration(
-                    color: presenceColor(member.presenceStatus),
+                    color: presenceColor(member.presenceStatus, live: livePresence),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark ? const Color(0xFF212121) : Colors.white,
@@ -1064,18 +789,44 @@ class _MemberTile extends StatelessWidget {
               ),
             ],
           ),
-          title: Text(
-            member.displayName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: nameColor,
-            ),
+          title: Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  member.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: nameColor,
+                  ),
+                ),
+              ),
+              if (roleBadge != null)
+                Container(
+                  margin: const EdgeInsetsDirectional.only(start: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3390EC).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: AppText(
+                    roleBadge!,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF3390EC),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          subtitle: Text(
-            formatPresenceLabel(member),
+          subtitle: AppText(
+            formatPresenceLabel(member, live: livePresence),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11, color: subColor),
@@ -1151,7 +902,7 @@ class _FileTile extends StatelessWidget {
                     size: 18,
                   ),
                 ),
-          title: Text(
+          title: AppText(
             message.fileName ?? 'مرفق',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1161,7 +912,7 @@ class _FileTile extends StatelessWidget {
               color: isDark ? Colors.white : const Color(0xFF1C2B3A),
             ),
           ),
-          subtitle: Text(
+          subtitle: AppText(
             DateFormat(
               'dd/MM/yyyy • HH:mm',
             ).format(message.createdAt.toLocal()),
@@ -1172,7 +923,7 @@ class _FileTile extends StatelessWidget {
           ),
           trailing: IconButton(
             onPressed: allowDownload ? onDownload : null,
-            tooltip: allowDownload ? 'تنزيل' : 'عرض فقط',
+            tooltip: allowDownload ? AppStrings.current('تنزيل') : AppStrings.current('عرض فقط'),
             icon: Icon(
               allowDownload ? Icons.download_rounded : Icons.lock_rounded,
               size: 18,
@@ -1225,7 +976,7 @@ class _ActionTile extends StatelessWidget {
           ),
           hoverColor: hoverBg,
           leading: Icon(icon, color: color, size: 20),
-          title: Text(
+          title: AppText(
             label,
             style: TextStyle(
               fontSize: 13,
@@ -1267,7 +1018,7 @@ class _TgTextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onPressed,
-      child: Text(
+      child: AppText(
         label,
         style: const TextStyle(
           fontSize: 13,

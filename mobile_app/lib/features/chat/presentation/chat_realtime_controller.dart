@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../data/chat_socket_service.dart';
 import '../models/chat_models.dart';
+import 'widgets/instant_clipboard_sync_sheet.dart';
 
 enum ChatConnectionStatus { connecting, connected, reconnecting, disconnected }
 
@@ -107,14 +108,15 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               message.metadata?['mentions'] is List &&
               (message.metadata!['mentions'] as List).contains(authUser?.id);
 
+          final senderId = message.sender?.id ?? message.senderId;
           if (authUser == null ||
-              message.sender?.id == authUser.id ||
+              senderId == authUser.id ||
               (message.conversationId == activeConversationId &&
                   isAppVisible)) {
             break;
           }
 
-          if (targetConversation?.isMuted == true && !isMentioned) {
+          if (targetConversation?.isEffectivelyMuted == true && !isMentioned) {
             break;
           }
 
@@ -127,12 +129,16 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
             body: body,
             payload: <String, dynamic>{
               'type': 'chat',
+              'recipientUserId': authUser.id,
               'conversationId': message.conversationId,
               'messageId': message.id,
               'senderId': message.senderId,
+              'conversationType': targetConversation?.type ??
+                  event.payload['conversationType'],
             },
           );
           break;
+        case 'message_nudge':
         case 'message_reaction_added':
           final authUser = ref.read(authControllerProvider).valueOrNull;
           if (authUser == null) {
@@ -141,7 +147,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final conversationId =
               event.payload['conversationId']?.toString() ?? '';
           final reactorName =
-              event.payload['reactorName']?.toString() ?? 'تفاعل جديد';
+              (event.payload['reactorName'] ?? event.payload['title'])?.toString() ?? 'تفاعل جديد';
           final emoji = event.payload['emoji']?.toString() ?? '❤️';
           final activeConversationId = ref.read(activeConversationIdProvider);
           final isAppVisible = ref.read(chatAppVisibilityProvider);
@@ -155,7 +161,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               }
             }
           }
-          if (targetConversation?.isMuted == true) {
+          if (targetConversation?.isEffectivelyMuted == true) {
             break;
           }
           if (conversationId.isNotEmpty &&
@@ -165,12 +171,14 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
-            body: 'تفاعل على رسالتك: $emoji',
+            body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',
             payload: <String, dynamic>{
-              'type': 'chat_reaction',
+              'type': event.type == 'message_nudge' ? 'chat' : 'chat_reaction',
               'conversationId': conversationId,
               'messageId': event.payload['messageId']?.toString() ?? '',
               'emoji': emoji,
+              'conversationType': targetConversation?.type ??
+                  event.payload['conversationType'],
             },
           );
           break;
@@ -249,7 +257,56 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           break;
         case 'force_logout':
           try {
+            final targetUid = event.payload['targetDeviceUid']
+                ?.toString()
+                .trim();
+            final excludeUid = event.payload['excludeDeviceUid']
+                ?.toString()
+                .trim();
+            if ((targetUid != null && targetUid.isNotEmpty) ||
+                (excludeUid != null && excludeUid.isNotEmpty)) {
+              final myUid = await ref
+                  .read(authRepositoryProvider)
+                  .getDeviceUid();
+              if (excludeUid != null &&
+                  excludeUid.isNotEmpty &&
+                  myUid == excludeUid) {
+                break;
+              }
+              if (targetUid != null &&
+                  targetUid.isNotEmpty &&
+                  myUid != targetUid) {
+                break;
+              }
+            }
             await ref.read(authControllerProvider.notifier).logout();
+          } catch (_) {}
+          break;
+        case 'clipboard_synced':
+          try {
+            final item = await ref
+                .read(instantClipboardSyncControllerProvider.notifier)
+                .handleIncomingSyncEvent(event.payload);
+            if (item != null && item.isFromDesktop) {
+              final preview = item.text.length > 90
+                  ? '${item.text.substring(0, 90)}...'
+                  : item.text;
+              await notifications.showIncomingMessage(
+                title: '📋 تم نسخ نص من الكمبيوتر إلى حافظتك',
+                body: preview,
+                payload: <String, dynamic>{
+                  'type': 'clipboard_sync',
+                  'clipId': item.id,
+                },
+              );
+            }
+          } catch (_) {}
+          break;
+        case 'clipboard_history_updated':
+          try {
+            await ref
+                .read(instantClipboardSyncControllerProvider.notifier)
+                .handleHistoryUpdatedEvent(event.payload);
           } catch (_) {}
           break;
       }

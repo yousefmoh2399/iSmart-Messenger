@@ -158,6 +158,18 @@ test("relative and stored upload paths are normalized safely", () => {
   );
   assert.equal(storagePaths.resolveStoredUploadPath(filePath), filePath);
   assert.equal(
+    storagePaths.resolveStoredUploadPath("C:\\old-server\\uploads\\chat\\file.pdf"),
+    filePath,
+  );
+  assert.equal(
+    storagePaths.resolveStoredUploadPath("/old-server/uploads/chat/file.pdf"),
+    filePath,
+  );
+  assert.equal(
+    storagePaths.resolveStoredUploadPath("C:\\old-server\\uploads\\..\\file.pdf"),
+    null,
+  );
+  assert.equal(
     storagePaths.resolveStoredUploadPath(
       path.join(os.tmpdir(), "legacy", "uploads-root", "chat", "file.pdf"),
     ),

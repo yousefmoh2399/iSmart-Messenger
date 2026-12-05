@@ -92,6 +92,8 @@ const messageSchema = new mongoose.Schema(
       type: [receiptSchema],
       default: [],
     },
+    lastNudgedAt: Date,
+    hiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     isDeleted: {
       type: Boolean,
       default: false,
@@ -122,6 +124,8 @@ const messageSchema = new mongoose.Schema(
 );
 
 messageSchema.index({ conversationId: 1, createdAt: -1 });
+messageSchema.index({ conversationId: 1, isDeleted: 1, createdAt: -1 });
+messageSchema.index({ conversationId: 1, isDeleted: 1, "deliveredTo.userId": 1 });
 messageSchema.index(
   { senderId: 1, clientMessageId: 1 },
   {

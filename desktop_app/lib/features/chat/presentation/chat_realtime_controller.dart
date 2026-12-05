@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/providers/providers.dart';
 import '../data/chat_socket_service.dart';
 import '../models/chat_models.dart';
+import 'widgets/instant_clipboard_sync_dialog.dart';
 
 enum ChatConnectionStatus { connecting, connected, reconnecting, disconnected }
 
@@ -49,7 +50,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
         case 'socket_connected':
           state = ChatRealtimeState(
             status: ChatConnectionStatus.connected,
-            message: 'متصل الآن',
+            message: 'متصل بالخادم',
             lastChangedAt: DateTime.now(),
           );
           break;
@@ -110,11 +111,12 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               message.metadata?['mentions'] is List &&
               (message.metadata!['mentions'] as List).contains(authUser.id);
 
-          if (message.sender?.id == authUser.id) {
+          final senderId = message.sender?.id ?? message.senderId;
+          if (senderId == authUser.id) {
             break;
           }
 
-          if (targetConversation?.isMuted == true && !isMentioned) {
+          if (targetConversation?.isCurrentlyMuted == true && !isMentioned) {
             break;
           }
 
@@ -130,8 +132,16 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final body = message.content.isNotEmpty
               ? message.content
               : (message.fileName ?? 'تم إرسال مرفق');
-          await notifications.showIncomingMessage(title: title, body: body);
+          await notifications.showIncomingMessage(
+            title: title,
+            body: body,
+            conversationId: message.conversationId,
+            recipientId: authUser.id,
+            isGroup: _usesGroupTone(targetConversation?.type ??
+                event.payload['conversationType']?.toString()),
+          );
           break;
+        case 'message_nudge':
         case 'message_reaction_added':
           final authUser = ref.read(authControllerProvider).valueOrNull;
           if (authUser == null) {
@@ -140,7 +150,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           final conversationId =
               event.payload['conversationId']?.toString() ?? '';
           final reactorName =
-              event.payload['reactorName']?.toString() ?? 'تفاعل جديد';
+              (event.payload['reactorName'] ?? event.payload['title'])?.toString() ?? 'تفاعل جديد';
           final emoji = event.payload['emoji']?.toString() ?? '❤️';
           final activeConversationId = ref.read(activeConversationIdProvider);
           final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
@@ -153,7 +163,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
               }
             }
           }
-          if (targetConversation?.isMuted == true) {
+          if (targetConversation?.isCurrentlyMuted == true) {
             break;
           }
           final isChatVisible = ref.read(chatSectionVisibleProvider);
@@ -168,7 +178,11 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           }
           await notifications.showIncomingMessage(
             title: reactorName,
-            body: 'تفاعل على رسالتك: $emoji',
+            conversationId: conversationId,
+            recipientId: authUser.id,
+            isGroup: _usesGroupTone(targetConversation?.type ??
+                event.payload['conversationType']?.toString()),
+            body: event.type == 'message_nudge' ? 'يذكّرك برسالة لم تقرأها بعد' : 'تفاعل على رسالتك: $emoji',
           );
           break;
         case 'ticket_updated':
@@ -234,7 +248,52 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
           break;
         case 'force_logout':
           try {
+            final targetUid = event.payload['targetDeviceUid']
+                ?.toString()
+                .trim();
+            final excludeUid = event.payload['excludeDeviceUid']
+                ?.toString()
+                .trim();
+            if ((targetUid != null && targetUid.isNotEmpty) ||
+                (excludeUid != null && excludeUid.isNotEmpty)) {
+              final myUid = await ref
+                  .read(authRepositoryProvider)
+                  .getDeviceUid();
+              if (excludeUid != null &&
+                  excludeUid.isNotEmpty &&
+                  myUid == excludeUid) {
+                break;
+              }
+              if (targetUid != null &&
+                  targetUid.isNotEmpty &&
+                  myUid != targetUid) {
+                break;
+              }
+            }
             await ref.read(authControllerProvider.notifier).logout();
+          } catch (_) {}
+          break;
+        case 'clipboard_synced':
+          try {
+            final item = await ref
+                .read(desktopClipboardSyncControllerProvider.notifier)
+                .handleIncomingSyncEvent(event.payload);
+            if (item != null && item.isFromMobile) {
+              final preview = item.text.length > 90
+                  ? '${item.text.substring(0, 90)}...'
+                  : item.text;
+              await notifications.showIncomingMessage(
+                title: '📋 تم نسخ نص من الموبايل إلى حافظة الكمبيوتر',
+                body: preview,
+              );
+            }
+          } catch (_) {}
+          break;
+        case 'clipboard_history_updated':
+          try {
+            await ref
+                .read(desktopClipboardSyncControllerProvider.notifier)
+                .handleHistoryUpdatedEvent(event.payload);
           } catch (_) {}
           break;
       }
@@ -244,7 +303,7 @@ class ChatRealtimeController extends Notifier<ChatRealtimeState> {
       status: socketService.isConnected
           ? ChatConnectionStatus.connected
           : ChatConnectionStatus.connecting,
-      message: socketService.isConnected ? 'متصل الآن' : 'جاري الاتصال...',
+      message: socketService.isConnected ? 'متصل بالخادم' : 'جاري الاتصال...',
       lastChangedAt: DateTime.now(),
     );
   }
@@ -287,3 +346,6 @@ String _ticketNotificationFallbackBody(Object? ticket) {
 
   return title.trim().isEmpty ? '$prefix: يوجد تحديث جديد' : '$prefix: $title';
 }
+
+bool _usesGroupTone(String? type) =>
+    type == 'group' || type == 'department' || type == 'broadcast';

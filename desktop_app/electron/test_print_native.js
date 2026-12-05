@@ -125,12 +125,13 @@ async function runTests() {
   console.log("Test 1 passed.");
 
   console.log("Starting Test 2: PDF Validation checks...");
+  let resolvedTool = { tool: "SumatraPDF", path: "sumatra.exe" };
   const pdfService = pdfServiceModule.createPdfPrintService({
     fsOverride: mockFs,
     pathOverride: mockPath,
     execFileOverride: mockExecFile,
     resolverOverride: {
-      resolvePdfPrintTool: () => Promise.resolve({ tool: "SumatraPDF", path: "sumatra.exe" })
+      resolvePdfPrintTool: async () => resolvedTool
     },
     loggerOverride: mockLogger
   });
@@ -211,12 +212,20 @@ async function runTests() {
   };
 
   let htmlPrintCalled = 0;
+  let htmlPrinterName;
+  let preview;
+  let htmlPrintResult = { success: true };
   handlerModule.registerPrintIpcHandlers({
     ipcMain: mockIpcMain,
     pdfPrintService: pdfService,
     htmlPrintService: async (target, printer, options) => {
       htmlPrintCalled++;
-      return { success: true };
+      htmlPrinterName = printer;
+      return htmlPrintResult;
+    },
+    openPdfPreview: async (filePath, onClosed) => {
+      assert.strictEqual(mockFs.existsSync(filePath), true);
+      preview = { filePath, onClosed };
     },
     app: mockApp,
     downloadFileAndValidate: async (url, dest, token) => {
@@ -386,6 +395,71 @@ async function runTests() {
   execFileCallback(null, "", "");
   await p6;
   console.log("Assertion passed: Content-Type: text/html + %PDF- signature => Native PDF print.");
+
+  // Case D: Base64 Image print => HTML print wrapper
+  execFileCalled = 0;
+  htmlPrintCalled = 0;
+  const pngB64Data = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString("base64");
+  const p7 = await ipcHandlers["print:base64"](null, {
+    base64: pngB64Data,
+    fileName: "image.png",
+    mimeType: "image/png",
+    jobId: "img-job-1"
+  });
+  assert.strictEqual(htmlPrintCalled, 1, "htmlPrint calls must be 1 for Image");
+  assert.strictEqual(execFileCalled, 0, "nativePdfPrint calls must be 0 for Image");
+  assert.strictEqual(p7.success, true);
+  console.log("Assertion passed: Base64 PNG image uses HTML print wrapper.");
+
+  execFileCalled = 0;
+  const interactivePdf = ipcHandlers["print:base64"](null, {
+    base64: pdfBase64,
+    fileName: "تقرير.pdf",
+    printerName: "OldPrinter",
+    showPrintDialog: true
+  });
+  await waitForExecFile();
+  assert.deepStrictEqual(execFileArgs.slice(0, 2), ["-print-dialog", "-exit-when-done"]);
+  assert.strictEqual(execFileArgs.length, 3);
+  assert.strictEqual(execFileTimeout, undefined);
+  const dialogFile = execFileArgs[2];
+  assert.strictEqual(mockFs.existsSync(dialogFile), true);
+  execFileCallback(null, "", "");
+  assert.strictEqual((await interactivePdf).executionState, "dialog_closed");
+  assert.strictEqual(mockFs.existsSync(dialogFile), false);
+
+  resolvedTool = null;
+  execFileCalled = 0;
+  const previewResult = await ipcHandlers["print:base64"](null, {
+    base64: pdfBase64,
+    fileName: "تقرير",
+    showPrintDialog: true
+  });
+  assert.strictEqual(previewResult.executionState, "preview_opened");
+  assert.strictEqual(execFileCalled, 0);
+  assert.match(preview.filePath, /\.pdf$/);
+  assert.strictEqual(mockFs.existsSync(preview.filePath), true);
+  preview.onClosed();
+  assert.strictEqual(mockFs.existsSync(preview.filePath), false);
+
+  htmlPrintResult = { success: true, executionState: "cancelled" };
+  const cancelledImage = await ipcHandlers["print:base64"](null, {
+    base64: pngB64Data,
+    fileName: "photo #1.png",
+    printerName: "OldPrinter",
+    showPrintDialog: true
+  });
+  assert.strictEqual(htmlPrinterName, null);
+  assert.strictEqual(cancelledImage.executionState, "cancelled");
+  assert.strictEqual(mockFs.existsSync(cancelledImage.savedPath), false);
+
+  const invalid = await ipcHandlers["print:base64"](null, {
+    base64: htmlBodyB64,
+    mimeType: "application/pdf",
+    showPrintDialog: true
+  });
+  assert.strictEqual(invalid.success, false);
+  assert.strictEqual(invalid.code, "INVALID_PDF_SIGNATURE");
 
   console.log("All Electron native print unit tests passed successfully!");
 }

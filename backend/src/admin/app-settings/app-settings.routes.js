@@ -24,6 +24,7 @@ router.put(
     body("serverTargets.*.baseUrl").optional().isString(),
     body("serverTargets.*.ports").optional().isArray(),
     body("showServersShortcut").optional().isBoolean(),
+    body("allowAndroidSelfDeletion").optional().custom((value) => typeof value === "boolean"),
   ],
   validateRequest,
   updateAppSettingsHandler,

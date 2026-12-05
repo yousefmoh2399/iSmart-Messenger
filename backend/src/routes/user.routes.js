@@ -3,7 +3,10 @@ const { body, param } = require("express-validator");
 const ApiError = require("../utils/api-error");
 const {
   getUsers,
+  exportUsersHandler,
   createManagedUser,
+  batchGenerateBranchUsersHandler,
+  getBatchJobTemplatesHandler,
   updateManagedUser,
   updateManagedUserStatus,
   resetManagedUserPassword,
@@ -15,6 +18,7 @@ const {
   downloadAvatar,
   logoutUserAllHandler,
   deleteUserHandler,
+  deleteMyAccountHandler,
 } = require("../controllers/user.controller");
 const { requireAuth } = require("../middleware/auth.middleware");
 const { requirePermission } = require("../middleware/permission.middleware");
@@ -65,6 +69,7 @@ router.put(
       .trim()
       .isLength({ min: 2, max: 120 })
       .withMessage("الاسم يجب أن يكون بين 2 و120 حرفًا."),
+    body("jobTitle").optional().isString().trim().isLength({ max: 150 }),
     body("password")
       .optional()
       .isLength({ min: 6 })
@@ -72,8 +77,11 @@ router.put(
     body("chatPreferences").optional().isObject(),
     body("chatPreferences.themeId").optional().isString(),
     body("chatPreferences.wallpaperId").optional().isString(),
+    body("chatPreferences.doodles").optional().isBoolean(),
+    body("chatPreferences.unreadBadgeColorHex").optional().isString(),
     body("chatPreferences.customTheme").optional().isObject(),
     body("chatPreferences.customTheme.accentColorHex").optional().isString(),
+    body("chatPreferences.customTheme.unreadBadgeColorHex").optional().isString(),
     body("chatPreferences.customTheme.incomingBubbleColorHex")
       .optional()
       .isString(),
@@ -105,10 +113,20 @@ router.post(
     body("deviceId").optional().isString(),
     body("deviceName").optional().isString(),
     body("appVersion").optional().isString(),
+    body("groupNotificationToneId")
+      .optional()
+      .isIn(["default", "chime", "alert", "silent"])
+      .withMessage("نغمة المجموعات غير صالحة."),
     body("notificationToneId")
       .optional()
       .isIn(["default", "chime", "alert", "silent"])
       .withMessage("نغمة الإشعارات غير صالحة."),
+    body(["androidChannelId", "groupAndroidChannelId"])
+      .optional({ values: "null" })
+      .isString()
+      .matches(/^[a-z0-9_]{1,64}$/)
+      .withMessage("قناة الإشعارات غير صالحة."),
+    body(["iosSystemSound", "groupIosSystemSound"]).optional().isBoolean(),
   ],
   validateRequest,
   registerMyPushDevice,
@@ -117,17 +135,41 @@ router.post(
 router.delete(
   "/me/push-devices",
   [
-    body("token")
-      .isString()
-      .trim()
-      .notEmpty()
-      .withMessage("رمز الإشعارات مطلوب."),
+    body("token").optional().isString().trim(),
+    body("deviceId").optional().isString().trim(),
+    body().custom((value, { req }) => {
+      const token = String(req.body?.token || "").trim();
+      const deviceId = String(req.body?.deviceId || "").trim();
+      if (!token && !deviceId) {
+        throw new Error("رمز الإشعارات أو معرّف الجهاز مطلوب.");
+      }
+      return true;
+    }),
   ],
   validateRequest,
   unregisterMyPushDevice,
 );
 
+router.delete("/me", deleteMyAccountHandler);
+
+router.get("/export", requireUserManagementRead, exportUsersHandler);
+router.get("/batch-templates", requireUserManagementRead, getBatchJobTemplatesHandler);
 router.get("/", requireUserManagementRead, getUsers);
+
+router.post(
+  "/batch-generate",
+  requirePermission("canCreateUsers"),
+  [
+    body("branchId").isMongoId().withMessage("معرّف الفرع غير صالح."),
+    body("items").isArray().withMessage("قائمة الوظائف والأعداد يجب أن تكون مصفوفة."),
+    body("defaultPassword")
+      .optional()
+      .isLength({ min: 6 })
+      .withMessage("كلمة المرور يجب ألا تقل عن 6 أحرف."),
+  ],
+  validateRequest,
+  batchGenerateBranchUsersHandler,
+);
 
 router.post(
   "/",

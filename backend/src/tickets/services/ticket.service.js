@@ -939,13 +939,9 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
   ];
 
   if (format === "pdf" || format === "xlsx") {
-    const {
-      buildCustomPdfReport,
-      buildCustomExcelReport,
-      formatDate,
-    } = require("./ticket-custom-reports.service");
+    const { formatDate } = require("./ticket-custom-reports.service");
 
-    const reportData = tickets.map((ticket) => {
+    const reportData = tickets.map((ticket, idx) => {
       const isResolved =
         ticket.status === "resolved" || ticket.status === "closed";
       const resolvedBy = isResolved
@@ -956,11 +952,13 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
         : "";
 
       return {
+        index: idx + 1,
         ticketNumber: ticket.ticketNumber || "",
         title: ticket.title || "",
         status: STATUS_AR[ticket.status] || ticket.status,
         priority: PRIORITY_AR[ticket.priority] || ticket.priority,
-        department: ticket.branchDepartmentId?.name || "",
+        department: ticket.targetDepartmentId?.name || ticket.branchDepartmentId?.name || "",
+        branch: ticket.branchDepartmentId?.name || "",
         createdBy:
           ticket.createdBy?.fullName || ticket.createdBy?.username || "",
         assignedTo:
@@ -973,30 +971,46 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
         lastUpdateAt: formatDate(ticket.lastUpdateAt),
         resolvedAt: formatDate(ticket.resolvedAt),
         closedAt: formatDate(ticket.closedAt),
-        minutesBetween: minutesBetween(
+        durationMinutes: minutesBetween(
           ticket.createdAt,
           ticket.resolvedAt || ticket.closedAt,
         ),
         updatesCount: countsByTicket.get(ticket._id.toString()) || 0,
         rating: ticket.rating ? `${ticket.rating} نجوم` : "لم يقيم",
-        lastPublicMessage: ticket.lastPublicMessage || "",
+        lastMessage: ticket.lastPublicMessage || "",
+        description: ticket.description || "",
+        ticketType: ticket.ticketType === 'complaint' ? 'شكوى' : ticket.ticketType === 'suggestion' ? 'مقترح' : 'تذكرة',
       };
     });
 
-    const reportTitle = `تقرير ${ticketType === "complaint" ? "الشكاوي" : ticketType === "suggestion" ? "المقترحات" : "التذاكر"}`;
+    const reportTitle = `تقرير ${ticketType === "complaint" ? "الشكاوى" : ticketType === "suggestion" ? "المقترحات" : "التذاكر"}`;
 
-    if (format === "pdf") {
-      return await buildCustomPdfReport(
-        reportData,
-        "tickets-report",
-        reportTitle,
-      );
-    } else {
-      return await buildCustomExcelReport(
-        reportData,
-        "tickets-report",
-        reportTitle,
-      );
+    try {
+      const { getActiveTemplate } = require("../../reports/services/report-template.service");
+      const { buildDynamicPdfReport, buildDynamicExcelReport } = require("../../reports/services/report-generator.service");
+      const template = await getActiveTemplate("tickets", filters.templateId);
+
+      if (format === "pdf") {
+        return await buildDynamicPdfReport({
+          template,
+          data: reportData,
+          reportTitle,
+        });
+      } else {
+        return await buildDynamicExcelReport({
+          template,
+          data: reportData,
+          reportTitle,
+        });
+      }
+    } catch (err) {
+      console.error("Dynamic ticket report generation error, using fallback:", err);
+      const { buildCustomPdfReport, buildCustomExcelReport } = require("./ticket-custom-reports.service");
+      if (format === "pdf") {
+        return await buildCustomPdfReport(reportData, "tickets-report", reportTitle);
+      } else {
+        return await buildCustomExcelReport(reportData, "tickets-report", reportTitle);
+      }
     }
   }
 
@@ -1030,6 +1044,8 @@ function ticketNotificationTitle(action, ticket) {
   if (action === "comment_added") return `رد جديد على ${typeLabel}`;
   if (action === "status_updated") return `تغيير حالة ${typeLabel}`;
   if (action === "assignee_updated") return `تحديث إسناد ${typeLabel}`;
+  if (action === "department_changed") return `نقل ${typeLabel} إلى قسم آخر`;
+  if (action === "deleted") return `حذف ${typeLabel}`;
   return `تحديث ${typeLabel}`;
 }
 
@@ -1050,6 +1066,10 @@ function ticketPushBody(action, ticket, update = null) {
       ? `${number}: تم الإسناد إلى ${assignee}`
       : `${number}: تم إلغاء الإسناد`;
   }
+  if (action === "department_changed") {
+    return `${number}: تم نقلها إلى قسم ${ticket?.targetDepartmentName || "آخر"}`;
+  }
+  if (action === "deleted") return `${number}: تم حذف التذكرة بواسطة مدير النظام`;
   return `${number}: يوجد تحديث جديد`;
 }
 
@@ -1059,6 +1079,7 @@ async function getTicketDetails(currentUser, ticketId) {
 
   const support = await isSupportAgent(currentUser.id);
   const canManage = await canManageTicket(currentUser, ticket);
+  const canChangeDepartment = await canChangeTicketDepartment(currentUser, ticket);
 
   const updates = await TicketUpdate.find({ ticketId: ticket._id })
     .sort({ createdAt: 1 })
@@ -1074,8 +1095,122 @@ async function getTicketDetails(currentUser, ticketId) {
     meta: {
       canManage,
       isSupportAgent: support,
+      canChangeDepartment,
+      isSystemAdmin: currentUser.role === "admin",
     },
   };
+}
+
+async function canChangeTicketDepartment(currentUser, ticket) {
+  if (["closed", "resolved"].includes(ticket.status)) return false;
+  if (currentUser.role === "admin") return true;
+  if (resolveUserRefId(ticket.createdBy) !== String(currentUser.id)) return false;
+
+  // Let requesters correct the destination until a staff member has replied.
+  const staffReply = await TicketUpdate.exists({
+    ticketId: ticket._id,
+    kind: "comment",
+    visibility: "public",
+    createdBy: { $ne: currentUser.id },
+  });
+  return !staffReply;
+}
+
+async function changeTicketDepartment(currentUser, ticketId, departmentId) {
+  const ticket = await loadTicketForAccess(ticketId);
+  if (!(await canChangeTicketDepartment(currentUser, ticket))) {
+    throw new ApiError(403, "لا يمكن تغيير قسم هذه التذكرة.");
+  }
+  const nextDepartmentId = toNullableString(departmentId);
+  if (!nextDepartmentId) throw new ApiError(400, "يجب اختيار القسم الجديد.");
+  const nextDepartment = await Department.findOne({
+    _id: nextDepartmentId,
+    deletedAt: null,
+  }).select("_id name code").lean();
+  if (!nextDepartment) throw new ApiError(404, "القسم الجديد غير موجود.");
+
+  const previousDepartmentId = resolveDepartmentRefId(ticket.targetDepartmentId);
+  if (previousDepartmentId === nextDepartment._id.toString()) {
+    return {
+      ticket: serializeTicket(ticket),
+      update: null,
+      notifyUserIds: await buildNotifyUserIds(ticket),
+    };
+  }
+
+  const oldNotifyUserIds = await buildNotifyUserIds(ticket);
+  const previousDepartmentName = ticket.targetDepartmentId?.name || "غير محدد";
+  const previousAssigneeId = resolveUserRefId(ticket.assignedTo);
+  ticket.targetDepartmentId = nextDepartment._id;
+  ticket.assignedTo = null;
+  ticket.status = "open";
+  ticket.resolvedAt = null;
+  ticket.closedAt = null;
+  ticket.lastUpdateAt = new Date();
+  await ticket.save();
+
+  const update = await TicketUpdate.create({
+    ticketId: ticket._id,
+    kind: "department",
+    message: `تم نقل التذكرة من قسم ${previousDepartmentName} إلى قسم ${nextDepartment.name}، وأصبحت في قائمة التذاكر غير المسندة.`,
+    visibility: "public",
+    createdBy: currentUser.id,
+    createdByName: currentUser.fullName || currentUser.username,
+    createdByRole: currentUser.role || "user",
+    metadata: {
+      fromDepartmentId: previousDepartmentId,
+      fromDepartmentName: previousDepartmentName,
+      toDepartmentId: nextDepartment._id.toString(),
+      toDepartmentName: nextDepartment.name,
+    },
+  });
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.department.changed",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      fromDepartmentId: previousDepartmentId,
+      toDepartmentId: nextDepartment._id.toString(),
+      fromAssigneeId: previousAssigneeId,
+    },
+  });
+
+  const hydrated = await loadTicketForAccess(ticket._id);
+  const notifyUserIds = await buildNotifyUserIds(hydrated);
+  const remainingRecipients = new Set(notifyUserIds);
+  return {
+    ticket: serializeTicket(hydrated),
+    update: serializeTicketUpdate(update.toObject()),
+    notifyUserIds,
+    invalidateUserIds: oldNotifyUserIds.filter((id) => !remainingRecipients.has(id)),
+  };
+}
+
+async function deleteTicket(currentUser, ticketId) {
+  if (currentUser.role !== "admin") {
+    throw new ApiError(403, "حذف التذاكر متاح لمدير النظام فقط.");
+  }
+  const ticket = await loadTicketForAccess(ticketId);
+  const notifyUserIds = await buildNotifyUserIds(ticket);
+  ticket.deletedAt = new Date();
+  ticket.lastUpdateAt = ticket.deletedAt;
+  await ticket.save();
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.deleted",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      ticketNumber: ticket.ticketNumber,
+      ticketType: ticket.ticketType || "ticket",
+      title: ticket.title,
+    },
+  });
+
+  return { ticket: serializeTicket(ticket), notifyUserIds };
 }
 
 async function createTicket(currentUser, payload) {
@@ -1922,6 +2057,8 @@ module.exports = {
   listTickets,
   getTicketDetails,
   createTicket,
+  changeTicketDepartment,
+  deleteTicket,
   addTicketComment,
   updateTicketStatus,
   assignTicket,

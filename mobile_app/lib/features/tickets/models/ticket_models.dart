@@ -143,6 +143,9 @@ class TicketItem {
 }
 
 class TicketUpdateItem {
+  bool get hasStatusTransition =>
+      (kind == 'status' || kind == 'status_changed') && toStatus?.isNotEmpty == true;
+
   const TicketUpdateItem({
     required this.id,
     required this.ticketId,
@@ -212,6 +215,7 @@ class TicketSupportUser {
     required this.role,
     required this.departmentId,
     required this.isSupportAgent,
+    this.exportTicketTypes = const <String>[],
   });
 
   final String id;
@@ -220,6 +224,7 @@ class TicketSupportUser {
   final String role;
   final String? departmentId;
   final bool isSupportAgent;
+  final List<String> exportTicketTypes;
 
   String get displayName => fullName.trim().isNotEmpty ? fullName : username;
 
@@ -231,6 +236,10 @@ class TicketSupportUser {
       role: json['role']?.toString() ?? 'user',
       departmentId: json['departmentId']?.toString(),
       isSupportAgent: json['isSupportAgent'] == true,
+      exportTicketTypes: ((json['exportTicketTypes'] as List<dynamic>?) ??
+              const <dynamic>[])
+          .map((item) => item.toString())
+          .toList(),
     );
   }
 }
@@ -271,12 +280,16 @@ class TicketDetailsData {
     required this.updates,
     required this.settings,
     required this.canManage,
+    this.canChangeDepartment = false,
+    this.isSystemAdmin = false,
   });
 
   final TicketItem ticket;
   final List<TicketUpdateItem> updates;
   final TicketSettingsData settings;
   final bool canManage;
+  final bool canChangeDepartment;
+  final bool isSystemAdmin;
 }
 
 class TicketSupportUsersData {

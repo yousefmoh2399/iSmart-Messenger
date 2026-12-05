@@ -1,7 +1,13 @@
+import '../shared/widgets/server_recovery_bar.dart';
+import '../shared/widgets/server_settings_dialog.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
 import 'dart:async';
+import 'dart:math';
+import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -9,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:lottie/lottie.dart';
 
-import '../core/config/app_config.dart';
+import '../core/settings/app_language_controller.dart';
 import '../core/settings/user_preferences.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -17,15 +23,30 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/chat/data/chat_socket_service.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/updates/presentation/update_center_screen.dart';
 import '../shared/providers/providers.dart';
+import '../shared/widgets/required_update_screen.dart';
 import '../shared/services/desktop_update_agent.dart'
     if (dart.library.html) '../shared/services/desktop_update_agent_web.dart';
 import '../shared/services/lan_file_transfer_service.dart';
 import '../shared/services/print_job_processor.dart';
 import '../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../shared/widgets/loading_indicator.dart';
+import '../shared/widgets/desktop_workspace_sidebar.dart' show DesktopWorkspaceSection;
 import 'desktop_workspace_shell.dart';
 
+
+class AppDesktopScrollBehavior extends MaterialScrollBehavior {
+  const AppDesktopScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
 
 class WorkplaceDesktopApp extends ConsumerWidget {
   const WorkplaceDesktopApp({super.key});
@@ -33,6 +54,13 @@ class WorkplaceDesktopApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final notice = ref.watch(requiredClientUpdateProvider);
+    final currentServer = ref.watch(apiClientProvider).dio.options.baseUrl;
+    final requiredUpdate = notice?.server == currentServer ? notice?.update : null;
+    final languageCode =
+        ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
+    AppStrings.currentLanguageCode = languageCode;
+    unawaited(web_bridge.setElectronWindowLanguage(languageCode));
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final platformBrightness =
@@ -46,9 +74,10 @@ class WorkplaceDesktopApp extends ConsumerWidget {
     unawaited(web_bridge.setElectronWindowTheme(effectiveWindowTheme));
 
     return MaterialApp(
+      scrollBehavior: const AppDesktopScrollBehavior(),
       debugShowCheckedModeBanner: false,
       title: "iSmart Messenger",
-      locale: const Locale('ar'),
+      locale: Locale(languageCode),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -60,20 +89,26 @@ class WorkplaceDesktopApp extends ConsumerWidget {
       themeMode: themeMode,
       themeAnimationDuration: Duration.zero,
       builder: (context, child) {
+        final content = requiredUpdate != null
+            ? RequiredUpdateScreen(update: requiredUpdate)
+            : child ?? const SizedBox.shrink();
         if (web_bridge.isElectron()) {
           return Directionality(
-            textDirection: TextDirection.rtl,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 34),
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ],
+            textDirection: languageCode == 'ar'
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 34),
+              child: web_bridge.usesSoftwareRendering()
+                  ? MediaQuery(
+                      data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                      child: content,
+                    )
+                  : content,
             ),
           );
         }
-        return child ?? const SizedBox.shrink();
+        return content;
       },
       home: bootstrap.when(
         loading: () =>
@@ -132,10 +167,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   String? _lastConnectionErrorMessage;
   bool _serverRefreshInFlight = false;
   bool _hasConfirmedServerDisconnect = false;
+  bool _isServerRecoveryBarDismissed = false;
   bool _serverRestoreRefreshInFlight = false;
   int _serverFailureStreak = 0;
   bool _lastKnownWindowVisible = true;
   bool _lastKnownWindowMinimized = false;
+  String? _manualPresenceStatus;
+
+  Timer? _updatesCheckTimer;
+  String? _lastNotifiedUpdateVersion;
+  Timer? _updateBannerAutoDismissTimer;
 
   // Event-driven connection flag.
   // True while the app is still establishing/re-establishing its connection.
@@ -154,9 +195,14 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(SnackBar(content: Text(error.toString())));
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          content: AppText(error.toString()),
+        ),
+      );
     }
   }
 
@@ -167,9 +213,14 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(SnackBar(content: Text(error.toString())));
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          content: AppText(error.toString()),
+        ),
+      );
     }
   }
 
@@ -200,18 +251,21 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       final map = Map<Object?, Object?>.from(result);
       final isVisible = map['isVisible'] == true;
       final isMinimized = map['isMinimized'] == true;
-      final isForeground = map['isForeground'] == true;
+      final systemAvailable = map['systemAvailable'] != false;
+      final isForeground = map['isForeground'] == true && systemAvailable;
       final isChatVisible = isVisible && !isMinimized;
       final wasUnavailable =
           !_lastKnownWindowVisible || _lastKnownWindowMinimized;
       final restoredFromMinimized = wasUnavailable && isChatVisible;
       _lastKnownWindowVisible = isVisible;
       _lastKnownWindowMinimized = isMinimized;
-      if (restoredFromMinimized) {
+      if (restoredFromMinimized &&
+          !ref.read(chatSocketServiceProvider).isConnected) {
         _markConnectionEstablishing();
       }
 
-      _setChatVisibility(isChatVisible);
+      _setChatVisibility(isChatVisible && systemAvailable);
+      ref.read(chatAppForegroundProvider.notifier).state = isForeground;
 
       if (!updatePresence) {
         return;
@@ -222,7 +276,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
 
-      _setPresenceStatus(isChatVisible && isForeground ? 'online' : 'idle');
+      _applyAutomaticPresence(isChatVisible && isForeground, systemAvailable);
     } catch (_) {}
   }
 
@@ -231,11 +285,13 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     if (auth.status == AuthStatus.unauthenticated) {
+      _manualPresenceStatus = null;
       _lastPresenceUserId = null;
       _lastConnectionErrorMessage = null;
       _updateAgentUserId = null;
       _isEstablishingConnection = true;
       _connectionEstablishTimer?.cancel();
+      _updatesCheckTimer?.cancel();
       _isUpdateInProgress = false;
       _isUpdateDialogMinimized = false;
       _isPendingRestart = false;
@@ -250,6 +306,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       _setTrayStatus('offline');
       _setChatVisibility(false);
       ref.read(chatSocketServiceProvider).disconnect();
+      unawaited(web_bridge.setTaskbarBadgeCount(0));
       return;
     }
 
@@ -259,6 +316,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         _lastPresenceUserId = user.id;
         unawaited(_syncWindowVisibilityState());
       }
+      ref.read(desktopUpdateAgentProvider).attachUser(user);
       if (_updateAgentUserId != user.id) {
         _updateAgentUserId = user.id;
         if (_hasDesktopCapabilities) {
@@ -275,18 +333,25 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _syncAdminServerDefaults() async {
+    if (!mounted) return;
     try {
-      final defaults = await ref
-          .read(appSettingsServiceProvider)
-          .fetchDefaults();
+      final currentBaseUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+      final appSettingsService = ref.read(appSettingsServiceProvider);
+      final apiBaseUrlCtrl = ref.read(apiBaseUrlControllerProvider.notifier);
+      final serverConnCtrl = ref.read(
+        serverConnectionControllerProvider.notifier,
+      );
+      final defaults = await appSettingsService.fetchDefaults();
       final desktopUrl = defaults.desktopBaseUrl?.trim();
-      if (desktopUrl == null || desktopUrl.isEmpty) {
+      if (desktopUrl == null || desktopUrl.isEmpty || !mounted) {
         return;
       }
-      await ref
-          .read(apiBaseUrlControllerProvider.notifier)
-          .applyAdminDefault(desktopUrl);
-      await ref.read(serverConnectionControllerProvider.notifier).refresh();
+      await apiBaseUrlCtrl.applyAdminDefault(desktopUrl);
+      if (!mounted) return;
+      final nextBaseUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+      if (nextBaseUrl != currentBaseUrl) {
+        await serverConnCtrl.refresh();
+      }
     } catch (_) {}
   }
 
@@ -342,10 +407,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (_serverFailureStreak >= 2) {
         _hasConfirmedServerDisconnect = true;
         setState(() {});
-        _showConnectionSnackBar(
-          _buildServerUnavailableMessage(result.message),
-          isError: true,
-        );
       }
       return;
     }
@@ -354,10 +415,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     if (_hasConfirmedServerDisconnect) {
       if (quiet || !recoverVisibleDisconnect) {
         _hasConfirmedServerDisconnect = false;
+        _isServerRecoveryBarDismissed = false;
         _lastConnectionErrorMessage = null;
       } else {
         unawaited(_refreshDataAfterServerRestored());
-        _showConnectionSnackBar('تمت استعادة الاتصال بالخادم.', isError: false);
       }
     } else if (_lastConnectionErrorMessage != null) {
       // A transient/minimized-window probe failed earlier. Clear the stale
@@ -365,24 +426,33 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       _lastConnectionErrorMessage = null;
     }
     _hasConfirmedServerDisconnect = false;
+    _isServerRecoveryBarDismissed = false;
     _lastConnectionErrorMessage = null;
     _serverFailureStreak = 0;
     setState(() {});
   }
 
   Future<void> _refreshDataAfterServerRestored() async {
-    if (_serverRestoreRefreshInFlight) {
+    if (_serverRestoreRefreshInFlight || !mounted) {
       return;
     }
     _serverRestoreRefreshInFlight = true;
     try {
-      ref.read(serverRecoveryRevisionProvider.notifier).state++;
       ref.invalidate(chatSocketConnectionProvider);
       try {
         await ref.read(authControllerProvider.notifier).refreshCurrentUser();
       } catch (_) {}
       if (!mounted) {
         return;
+      }
+      try {
+        ref.read(chatOverviewControllerProvider.notifier).refresh(showLoader: false);
+      } catch (_) {}
+      final activeConversationId = ref.read(activeConversationIdProvider);
+      if (activeConversationId != null && activeConversationId.isNotEmpty) {
+        try {
+          ref.read(conversationMessagesControllerProvider(activeConversationId).notifier).refresh();
+        } catch (_) {}
       }
       unawaited(_ensureLanTransferServiceRunning());
     } finally {
@@ -411,7 +481,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       ..showSnackBar(
         SnackBar(
           backgroundColor: isError ? const Color(0xFFB42318) : null,
-          content: Text(message),
+          content: AppText(message),
         ),
       );
   }
@@ -425,75 +495,30 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _retryServerConnection() async {
+    if (!mounted) return;
     try {
-      await ref.read(serverConnectionControllerProvider.notifier).refresh();
-      ref.read(serverRecoveryRevisionProvider.notifier).state++;
+      final result = await ref.read(serverConnectionControllerProvider.notifier).refresh();
+      if (!mounted || !result.isConnected) return;
       ref.invalidate(chatSocketConnectionProvider);
       try {
         await ref.read(authControllerProvider.notifier).refreshCurrentUser();
       } catch (_) {}
+      if (!mounted) return;
+      try {
+        ref.read(chatOverviewControllerProvider.notifier).refresh(showLoader: false);
+      } catch (_) {}
+      final activeConversationId = ref.read(activeConversationIdProvider);
+      if (activeConversationId != null && activeConversationId.isNotEmpty) {
+        try {
+          ref.read(conversationMessagesControllerProvider(activeConversationId).notifier).refresh();
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 
   Future<void> _changeServerBaseUrl() async {
-    final currentBaseUrl =
-        ref.read(apiBaseUrlControllerProvider).valueOrNull ??
-        AppConfig.defaultApiBaseUrl;
-    final controller = TextEditingController(text: currentBaseUrl);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('تغيير رابط الخادم'),
-        content: SizedBox(
-          width: 460,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'API Base URL',
-              hintText: 'http://192.168.1.10:5000',
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop('__reset__'),
-            child: const Text('الافتراضي'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('حفظ ومحاولة الاتصال'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (!mounted || result == null) {
-      return;
-    }
-
-    if (result == '__reset__') {
-      await ref.read(apiBaseUrlControllerProvider.notifier).reset();
-    } else if (result.trim().isNotEmpty) {
-      await ref.read(apiBaseUrlControllerProvider.notifier).save(result.trim());
-    } else {
-      return;
-    }
-
-    await ref.read(authRepositoryProvider).clearLocalSessionForServerChange();
-    ref.read(serverRecoveryRevisionProvider.notifier).state++;
-    ref.invalidate(authControllerProvider);
-    ref.invalidate(documentsControllerProvider);
-    ref.invalidate(adminDocumentsControllerProvider);
-    ref.invalidate(usersControllerProvider);
-    ref.invalidate(ticketsControllerProvider);
-    ref.invalidate(printerControllerProvider);
-    await _retryServerConnection();
+    final saved = await ServerSettingsDialog.show(context);
+    if (mounted && saved == true) await _retryServerConnection();
   }
 
   @override
@@ -528,6 +553,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
   @override
   void dispose() {
+    _updateBannerAutoDismissTimer?.cancel();
+    _updatesCheckTimer?.cancel();
     _desktopEventsSubscription?.cancel();
     _updateAgentEventsSubscription?.cancel();
     _lanIncomingSubscription?.cancel();
@@ -627,30 +654,23 @@ class _AuthGateState extends ConsumerState<_AuthGate>
             !serverConnection.isConnected;
         return Stack(
           children: [
-            const DesktopWorkspaceShell(),
+            ServerConnectionWorkspace(
+              recoveryBar: showServerBanner
+                  ? ServerRecoveryBar(
+                      message: _buildServerUnavailableMessage(
+                        serverConnection.message,
+                      ),
+                      isCollapsed: _isServerRecoveryBarDismissed,
+                      onRetry: _retryServerConnection,
+                      onChangeServer: _changeServerBaseUrl,
+                      onToggleCollapsed: () => setState(() {
+                        _isServerRecoveryBarDismissed = !_isServerRecoveryBarDismissed;
+                      }),
+                    )
+                  : null,
+              child: const DesktopWorkspaceShell(),
+            ),
             const GlobalAnnouncementOverlay(),
-            if (showServerBanner)
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: SafeArea(
-                  bottom: false,
-                  child: _ServerStatusBanner(
-                    message: _buildServerUnavailableMessage(
-                      serverConnection.message,
-                    ),
-                  ),
-                ),
-              ),
-            if (showServerBanner)
-              _ServerRecoveryBar(
-                message: _buildServerUnavailableMessage(
-                  serverConnection.message,
-                ),
-                onRetry: _retryServerConnection,
-                onChangeServer: _changeServerBaseUrl,
-              ),
             if (_isUpdateInProgress && !_isUpdateDialogMinimized)
               _UpdateProgressOverlay(
                 message: _updateStatusMessage,
@@ -671,6 +691,13 @@ class _AuthGateState extends ConsumerState<_AuthGate>
                   isPendingRestart: _isPendingRestart,
                   onTap: () {
                     setState(() => _isUpdateDialogMinimized = false);
+                  },
+                  onDismiss: () {
+                    _updateBannerAutoDismissTimer?.cancel();
+                    setState(() {
+                      _isUpdateInProgress = false;
+                      _isUpdateDialogMinimized = false;
+                    });
                   },
                   onRestartNow: _isPendingRestart
                       ? _restartPreparedUpdate
@@ -695,18 +722,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           context: context,
           barrierDismissible: false,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('تحديث قيد التقدم'),
-            content: const Text(
+            title: const AppText('تحديث قيد التقدم'),
+            content: const AppText(
               'التطبيق قيد التحديث الآن. هل تريد الإغلاق الآن أم السماح للتحديث بالاستمرار في الخلفية والإغلاق لاحقاً؟',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('استمر التحديث لاحقاً'),
+                child: const AppText('استمر التحديث لاحقاً'),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('أغلق الآن'),
+                child: const AppText('أغلق الآن'),
               ),
             ],
           ),
@@ -748,7 +775,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
 
     _setChatVisibility(isChatVisible);
-    _setPresenceStatus(isChatVisible && isForeground ? 'online' : 'idle');
+    ref.read(chatAppForegroundProvider.notifier).state = isForeground;
+    _applyAutomaticPresence(isChatVisible && isForeground, true);
 
     return null;
   }
@@ -764,6 +792,22 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
 
     if (action == 'open') {
+      return;
+    }
+    if (action == 'window_state_changed') {
+      await _syncWindowVisibilityState();
+      return;
+    }
+    if (action.startsWith('chat-notification:')) {
+      final parts = action.split(':');
+      if (parts.length != 3 || parts[2].isEmpty ||
+          ref.read(authControllerProvider).valueOrNull?.id != parts[1]) {
+        return;
+      }
+      ref.read(activeSectionProvider.notifier).state = DesktopWorkspaceSection.chat;
+      ref.read(chatSectionVisibleProvider.notifier).state = true;
+      ref.read(pendingNotificationChatProvider.notifier).state =
+          (conversationId: parts[2], recipientId: parts[1]);
       return;
     }
     if (action == 'settings' || action == 'profile') {
@@ -782,7 +826,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     if (action.startsWith('status:')) {
       final status = action.replaceFirst('status:', '').trim();
       if (status.isNotEmpty) {
-        _setPresenceStatus(status, forceEmit: true);
+        _manualPresenceStatus = status == 'online' ? null : status;
+        if (kIsWeb && web_bridge.isElectron()) {
+          await _syncWindowVisibilityState();
+        } else {
+          _setPresenceStatus(status, forceEmit: true);
+        }
       }
       return;
     }
@@ -794,7 +843,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       final messenger = ScaffoldMessenger.maybeOf(context);
       messenger?.showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             enabled
                 ? 'Startup at Windows login enabled.'
                 : 'Startup at Windows login disabled.',
@@ -802,6 +851,16 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         ),
       );
     }
+  }
+
+  void _applyAutomaticPresence(bool foreground, bool systemAvailable) {
+    final manual = _manualPresenceStatus;
+    final status = manual == 'offline'
+        ? 'offline'
+        : !systemAvailable
+        ? 'idle'
+        : manual ?? (foreground ? 'online' : 'idle');
+    _setPresenceStatus(status);
   }
 
   void _setPresenceStatus(String status, {bool forceEmit = false}) {
@@ -825,7 +884,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     _desktopEventsSubscription = socket.events.listen((event) {
       if (event.type == 'socket_connected') {
         final recoverOnSocketConnected = !(kIsWeb && web_bridge.isElectron());
-        _setTrayStatus('online');
+        unawaited(_syncWindowVisibilityState());
         if (_hasDesktopCapabilities) {
           _publishPrinterCatalog();
           _publishDesktopStorageConfig();
@@ -835,14 +894,11 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         _markConnectionEstablished();
         if (_hasConfirmedServerDisconnect && recoverOnSocketConnected) {
           unawaited(_refreshDataAfterServerRestored());
-          _showConnectionSnackBar(
-            'تمت استعادة الاتصال بالخادم.',
-            isError: false,
-          );
         } else if (_lastConnectionErrorMessage != null) {
           _lastConnectionErrorMessage = null;
         }
         _hasConfirmedServerDisconnect = false;
+        _isServerRecoveryBarDismissed = false;
         _lastConnectionErrorMessage = null;
         _serverFailureStreak = 0;
         setState(() {});
@@ -864,9 +920,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       if (event.type == 'updates_updated') {
-        unawaited(_refreshServerConnectionState());
+        final action = (event.payload['action'] ?? '').toString().trim();
+        if (action == 'telemetry') {
+          return;
+        }
         if (!kIsWeb || web_bridge.isElectron()) {
-          unawaited(ref.read(desktopUpdateAgentProvider).checkNow());
+          _updatesCheckTimer?.cancel();
+          final jitterMs = 5000 + Random().nextInt(30001);
+          _updatesCheckTimer = Timer(Duration(milliseconds: jitterMs), () {
+            if (!mounted) return;
+            if (ref.read(currentUserProvider) == null) return;
+            unawaited(ref.read(desktopUpdateAgentProvider).checkNow());
+          });
         }
         return;
       }
@@ -903,6 +968,69 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           if (!mounted) {
             return;
           }
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          if (event.type == 'update_available') {
+            if (_lastNotifiedUpdateVersion == event.version) {
+              return;
+            }
+            _lastNotifiedUpdateVersion = event.version;
+            messenger?.hideCurrentSnackBar();
+            messenger?.showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFF1E293B),
+                duration: const Duration(seconds: 5),
+                behavior: SnackBarBehavior.floating,
+                dismissDirection: DismissDirection.horizontal,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                content: Row(
+                  children: [
+                    const Icon(Icons.system_update_rounded, color: Color(0xFF38BDF8), size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppText(
+                        event.message,
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                      tooltip: AppStrings.current('إغلاق'),
+                      onPressed: () {
+                        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                      },
+                    ),
+                  ],
+                ),
+                action: SnackBarAction(
+                  label: 'عرض التحديث',
+                  textColor: const Color(0xFF38BDF8),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const UpdateCenterScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+            return;
+          }
+          if (event.type == 'clear') {
+            _lastNotifiedUpdateVersion = null;
+            _updateBannerAutoDismissTimer?.cancel();
+            messenger?.hideCurrentSnackBar();
+            setState(() {
+              _isUpdateInProgress = false;
+              _isUpdateDialogMinimized = false;
+              _isPendingRestart = false;
+              _updateStatusMessage = '';
+              _updateProgress = 0;
+            });
+            return;
+          }
           if (event.type == 'status') {
             setState(() {
               _isUpdateInProgress = true;
@@ -919,24 +1047,60 @@ class _AuthGateState extends ConsumerState<_AuthGate>
               _updateStatusMessage = event.message;
               _updateProgress = event.progress ?? 100;
             });
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            messenger?.hideCurrentSnackBar();
+            messenger?.showSnackBar(
               SnackBar(
-                content: Text(
-                  event.message.isEmpty
-                      ? 'اكتمل تنزيل التحديث. يمكنك إعادة تشغيل التطبيق عندما يناسبك.'
-                      : event.message,
+                backgroundColor: const Color(0xFF0F172A),
+                duration: const Duration(seconds: 5),
+                behavior: SnackBarBehavior.floating,
+                dismissDirection: DismissDirection.horizontal,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                content: Row(
+                  children: [
+                    const Icon(Icons.restart_alt_rounded, color: Color(0xFF4ADE80), size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppText(
+                        event.message.isEmpty
+                            ? 'اكتمل تنزيل التحديث. يمكنك إعادة تشغيل التطبيق عندما يناسبك.'
+                            : event.message,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                      tooltip: AppStrings.current('إغلاق'),
+                      onPressed: () {
+                        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                      },
+                    ),
+                  ],
                 ),
                 action: SnackBarAction(
                   label: 'إعادة التشغيل',
+                  textColor: const Color(0xFF4ADE80),
                   onPressed: () {
                     unawaited(_restartPreparedUpdate());
                   },
                 ),
               ),
             );
+            // Auto-dismiss the floating corner banner after 10s so it doesn't stay stuck
+            _updateBannerAutoDismissTimer?.cancel();
+            _updateBannerAutoDismissTimer = Timer(const Duration(seconds: 10), () {
+              if (mounted && _isPendingRestart) {
+                setState(() {
+                  _isUpdateInProgress = false;
+                });
+              }
+            });
             return;
           }
           if (event.type == 'completed') {
+            _updateBannerAutoDismissTimer?.cancel();
+            messenger?.hideCurrentSnackBar();
             setState(() {
               _isUpdateInProgress = false;
               _isUpdateDialogMinimized = false;
@@ -944,9 +1108,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
               _updateStatusMessage = '';
               _updateProgress = 100;
             });
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            messenger?.showSnackBar(
               SnackBar(
-                content: Text(
+                duration: const Duration(seconds: 4),
+                behavior: SnackBarBehavior.floating,
+                dismissDirection: DismissDirection.horizontal,
+                content: AppText(
                   event.message.isEmpty
                       ? 'تم تثبيت التحديث بنجاح.'
                       : event.message,
@@ -956,6 +1123,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
             return;
           }
           if (event.type == 'failed') {
+            _updateBannerAutoDismissTimer?.cancel();
+            messenger?.hideCurrentSnackBar();
             final message = event.message.trim();
             setState(() {
               _isUpdateInProgress = false;
@@ -964,9 +1133,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
               _updateStatusMessage = '';
               _updateProgress = 0;
             });
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            messenger?.showSnackBar(
               SnackBar(
-                content: Text(
+                duration: const Duration(seconds: 5),
+                behavior: SnackBarBehavior.floating,
+                dismissDirection: DismissDirection.horizontal,
+                content: AppText(
                   message.isEmpty
                       ? 'فشل تحديث التطبيق.'
                       : 'فشل التحديث: $message',
@@ -1002,17 +1174,23 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       if (event.stage == 'completed') {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
           SnackBar(
-            content: Text(
-              'تم استلام ${event.fileName} من ${event.peerIp ?? 'جهاز على الشبكة'} بنجاح.',
+            duration: const Duration(seconds: 4),
+            content: AppText(
+              'تم استلام ${event.fileName} من ${event.peerIp ?? AppStrings.current('جهاز على الشبكة')} بنجاح.',
             ),
           ),
         );
       } else if (event.stage == 'failed') {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
           SnackBar(
-            content: Text(
+            duration: const Duration(seconds: 4),
+            content: AppText(
               event.message?.trim().isNotEmpty == true
                   ? event.message!
                   : 'فشل استقبال ملف عبر الشبكة المحلية.',
@@ -1024,16 +1202,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _ensureLanTransferServiceRunning() async {
+    if (!mounted) return;
     try {
-      await ref.read(lanFileTransferServiceProvider).start();
-      await ref.read(lanFileTransferServiceProvider).refreshLocalIpv4s();
+      final lanService = ref.read(lanFileTransferServiceProvider);
+      await lanService.start();
+      await lanService.refreshLocalIpv4s();
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text('تعذر تشغيل استقبال ملفات الشبكة المحلية: $error'),
+          content: AppText('تعذر تشغيل استقبال ملفات الشبكة المحلية: $error'),
         ),
       );
     }
@@ -1051,26 +1231,26 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('استقبال ملف عبر الشبكة'),
+        title: const AppText('استقبال ملف عبر الشبكة'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('المرسل: ${request.senderName}'),
+            AppText('المرسل: ${request.senderName}'),
             const SizedBox(height: 6),
-            Text('عنوان الجهاز: ${request.senderIp}'),
+            AppText('عنوان الجهاز: ${request.senderIp}'),
             const SizedBox(height: 6),
-            Text('الملف: ${request.fileName}'),
+            AppText('الملف: ${request.fileName}'),
             const SizedBox(height: 6),
-            Text('الحجم: ${formatFileSize(request.fileSizeBytes)}'),
+            AppText('الحجم: ${formatFileSize(request.fileSizeBytes)}'),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'يمكنك الحفظ مباشرة في المجلد الافتراضي أو اختيار مكان مختلف لهذا الملف فقط.',
               style: Theme.of(dialogContext).textTheme.bodySmall,
             ),
             if (prefs?.scanSaveDirectoryPath?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 10),
-              Text(
+              AppText(
                 'سيتم الحفظ في:\n${prefs!.scanSaveDirectoryPath}',
                 style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
@@ -1081,20 +1261,20 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           TextButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(_LanIncomingSaveChoice.reject),
-            child: const Text('رفض'),
+            child: const AppText('رفض'),
           ),
           OutlinedButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_LanIncomingSaveChoice.chooseLocation),
-            child: const Text('اختيار المكان'),
+            child: const AppText('اختيار المكان'),
           ),
           if (prefs?.scanSaveDirectoryPath?.trim().isNotEmpty == true)
             FilledButton(
               onPressed: () => Navigator.of(
                 dialogContext,
               ).pop(_LanIncomingSaveChoice.useDefault),
-              child: const Text('حفظ في الافتراضي'),
+              child: const AppText('حفظ في الافتراضي'),
             ),
         ],
       ),
@@ -1123,11 +1303,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _publishPrinterCatalog() async {
+    if (!mounted) return;
     try {
-      final catalog = await ref
-          .read(desktopPrintServiceProvider)
-          .getPrinterCatalog();
-      await ref.read(chatSocketServiceProvider).emitWithAck('printers:update', {
+      final printService = ref.read(desktopPrintServiceProvider);
+      final socketService = ref.read(chatSocketServiceProvider);
+      final catalog = await printService.getPrinterCatalog();
+      await socketService.emitWithAck('printers:update', {
         'printers': catalog.printers,
         'defaultPrinter': catalog.defaultPrinter,
       });
@@ -1135,6 +1316,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _publishDesktopStorageConfig() async {
+    if (!mounted) return;
     try {
       final prefs = ref.read(userPreferencesControllerProvider).valueOrNull;
       await ref.read(chatSocketServiceProvider).emitWithAck(
@@ -1145,6 +1327,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _handlePrintJob(Map<String, dynamic> payload) async {
+    if (!mounted) return;
     final prefs = ref.read(userPreferencesControllerProvider).valueOrNull;
     final processor = ref.read(printJobProcessorProvider);
     final result = await processor.process(
@@ -1163,7 +1346,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
     messenger?.showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           isSuccess
               ? 'تمت طباعة الملف بنجاح.'
               : 'فشل الطباعة: ${result.message}',
@@ -1173,7 +1356,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _handleFileSaveJob(Map<String, dynamic> payload) async {
+    if (!mounted) return;
     final prefs = ref.read(userPreferencesControllerProvider).valueOrNull;
+    final socketService = ref.read(chatSocketServiceProvider);
     final preferredDirectoryPath = _preferredDirectoryForFileSave(
       payload,
       prefs,
@@ -1190,20 +1375,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
                 required String message,
                 String? savedPath,
               }) {
-                ref
-                    .read(chatSocketServiceProvider)
-                    .emitEvent('file_save_progress', {
-                      'jobId': payload['jobId']?.toString(),
-                      'stage': stage,
-                      'progress': progress,
-                      'message': message,
-                      if (savedPath != null && savedPath.trim().isNotEmpty)
-                        'savedPath': savedPath,
-                    });
+                socketService.emitEvent('file_save_progress', {
+                  'jobId': payload['jobId']?.toString(),
+                  'stage': stage,
+                  'progress': progress,
+                  'message': message,
+                  if (savedPath != null && savedPath.trim().isNotEmpty)
+                    'savedPath': savedPath,
+                });
               },
         );
 
-    ref.read(chatSocketServiceProvider).emitEvent('file_save_result', {
+    socketService.emitEvent('file_save_result', {
       'jobId': payload['jobId']?.toString(),
       'success': result.success,
       'message': result.message,
@@ -1216,7 +1399,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.showSnackBar(
       SnackBar(
-        content: Text(
+        content: AppText(
           result.success
               ? 'تم حفظ ملف جديد من الموبايل على الكمبيوتر.'
               : 'فشل حفظ الملف الوارد: ${result.message}',
@@ -1239,10 +1422,6 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return prefs!.scanSaveDirectoryPath!.trim();
     }
 
-    if (prefs?.localStorageDirectoryPath?.trim().isNotEmpty == true) {
-      return prefs!.localStorageDirectoryPath!.trim();
-    }
-
     return null;
   }
 }
@@ -1263,7 +1442,7 @@ class _LoadingScreen extends StatelessWidget {
           children: [
             const AppLoadingIndicator(size: 28),
             const SizedBox(height: 16),
-            Text(message),
+            AppText(AppStrings.text(context, message)),
           ],
         ),
       ),
@@ -1314,7 +1493,7 @@ class _UpdateProgressOverlay extends StatelessWidget {
                           constraints: const BoxConstraints(),
                           onPressed: onMinimize,
                           icon: const Icon(Iconsax.close_circle),
-                          tooltip: 'إخفاء التحديث',
+                          tooltip: AppStrings.current('إخفاء التحديث'),
                         ),
                       ],
                     ),
@@ -1350,7 +1529,7 @@ class _UpdateProgressOverlay extends StatelessWidget {
 
                     const SizedBox(height: 20),
 
-                    Text(
+                    AppText(
                       isPendingRestart
                           ? 'التحديث جاهز للتثبيت'
                           : 'جاري تحديث التطبيق',
@@ -1360,7 +1539,7 @@ class _UpdateProgressOverlay extends StatelessWidget {
 
                     const SizedBox(height: 12),
 
-                    Text(
+                    AppText(
                       message.isEmpty
                           ? isPendingRestart
                                 ? 'تم تنزيل التحديث في الخلفية. يمكنك إعادة تشغيل التطبيق في الوقت المناسب لك.'
@@ -1372,7 +1551,7 @@ class _UpdateProgressOverlay extends StatelessWidget {
                     const SizedBox(height: 12),
 
                     /// نسبة التحميل
-                    Text(
+                    AppText(
                       '$safeProgress%',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -1382,114 +1561,12 @@ class _UpdateProgressOverlay extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: onRestartNow,
                         icon: const Icon(Icons.restart_alt),
-                        label: const Text('إعادة التشغيل الآن'),
+                        label: const AppText('إعادة التشغيل الآن'),
                       ),
                     ],
                   ],
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ServerStatusBanner extends StatelessWidget {
-  const _ServerStatusBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(16),
-      color: const Color(0xFFB42318),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            const Icon(Iconsax.cloud, color: Colors.white),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ServerRecoveryBar extends StatelessWidget {
-  const _ServerRecoveryBar({
-    required this.message,
-    required this.onRetry,
-    required this.onChangeServer,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-  final VoidCallback onChangeServer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: 16,
-      child: SafeArea(
-        top: false,
-        child: Material(
-          elevation: 14,
-          color: const Color(0xFF7F1D1D),
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                const Icon(Iconsax.cloud_cross, color: Colors.white),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: onChangeServer,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
-                  ),
-                  icon: const Icon(Icons.settings_ethernet, size: 18),
-                  label: const Text('تغيير الرابط'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF7F1D1D),
-                  ),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('إعادة الاتصال'),
-                ),
-              ],
             ),
           ),
         ),
@@ -1524,17 +1601,17 @@ class _ServerUnavailableDialog extends StatelessWidget {
                       size: 42,
                     ),
                     const SizedBox(height: 16),
-                    Text(
+                    AppText(
                       'الخادم غير متاح حاليا',
                       style: Theme.of(context).textTheme.titleLarge,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
-                    Text(message, textAlign: TextAlign.center),
+                    AppText(message, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     const AppLoadingIndicator(size: 24),
                     const SizedBox(height: 10),
-                    Text(
+                    AppText(
                       'سيتم تحديث الصفحات عند استعادة الاتصال.',
                       style: Theme.of(context).textTheme.bodySmall,
                       textAlign: TextAlign.center,
@@ -1557,6 +1634,7 @@ class _UpdateProgressBanner extends StatelessWidget {
     required this.isPendingRestart,
     required this.onTap,
     required this.onRestartNow,
+    this.onDismiss,
   });
 
   final String message;
@@ -1564,6 +1642,7 @@ class _UpdateProgressBanner extends StatelessWidget {
   final bool isPendingRestart;
   final VoidCallback onTap;
   final VoidCallback? onRestartNow;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -1611,7 +1690,7 @@ class _UpdateProgressBanner extends StatelessWidget {
                       ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         isPendingRestart ? 'ريستارت' : 'جاري التحديث',
                         style: const TextStyle(
                           color: Colors.white,
@@ -1622,6 +1701,21 @@ class _UpdateProgressBanner extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (onDismiss != null)
+                      Tooltip(
+                        message: AppStrings.current('إغلاق الإشعار'),
+                        child: GestureDetector(
+                          onTap: onDismiss,
+                          child: const Padding(
+                            padding: EdgeInsets.only(left: 4),
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1639,7 +1733,7 @@ class _UpdateProgressBanner extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(
+                    AppText(
                       '$safeProgress%',
                       style: const TextStyle(
                         color: Colors.white,
@@ -1649,7 +1743,7 @@ class _UpdateProgressBanner extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         message,
                         style: const TextStyle(
                           color: Colors.white70,
@@ -1669,13 +1763,13 @@ class _UpdateProgressBanner extends StatelessWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
+                        child: const AppText(
                           'إعادة التشغيل',
                           style: TextStyle(fontSize: 10),
                         ),
                       )
                     else
-                      const Text(
+                      const AppText(
                         'انقر للعودة',
                         style: TextStyle(
                           color: Colors.white,
@@ -1827,7 +1921,7 @@ class _GlobalAnnouncementOverlayState
                           minHeight: 16,
                         ),
                         child: Center(
-                          child: Text(
+                          child: AppText(
                             '${active.length}',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1890,7 +1984,7 @@ class _GlobalAnnouncementOverlayState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          AppText(
                             announcement.title,
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
@@ -1902,7 +1996,7 @@ class _GlobalAnnouncementOverlayState
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxHeight: 150),
                             child: SingleChildScrollView(
-                              child: Text(
+                              child: AppText(
                                 announcement.message,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
@@ -1931,7 +2025,7 @@ class _GlobalAnnouncementOverlayState
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8.0,
                                   ),
-                                  child: Text(
+                                  child: AppText(
                                     '${_currentIndex + 1} من ${active.length}',
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(

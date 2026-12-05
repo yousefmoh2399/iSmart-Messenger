@@ -89,6 +89,7 @@ function serializeSettings(settings) {
         }))
       : [],
     showServersShortcut: settings.showServersShortcut !== false,
+    allowAndroidSelfDeletion: settings.allowAndroidSelfDeletion !== false,
     updatedAt: settings.updatedAt || null,
     updatedBy: settings.updatedBy?.toString?.() || settings.updatedBy || null,
   };
@@ -119,6 +120,7 @@ async function updateAppSettings(currentUser, payload = {}) {
         snipeitUrl,
         serverTargets,
         showServersShortcut,
+        ...(typeof payload.allowAndroidSelfDeletion === "boolean" ? { allowAndroidSelfDeletion: payload.allowAndroidSelfDeletion } : {}),
         updatedBy: currentUser.id,
       },
     },

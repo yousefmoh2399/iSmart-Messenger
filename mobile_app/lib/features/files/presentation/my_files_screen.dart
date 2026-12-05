@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'package:mobile_app/core/localization/app_strings.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/share_origin.dart';
 import '../../../shared/models/document_folder.dart';
 import '../../../shared/models/remote_document.dart';
 import '../../../shared/providers/providers.dart';
@@ -44,6 +48,7 @@ class _PrinterSelectionResult {
 }
 
 enum _DocumentMenuAction {
+  open,
   print,
   sendToDesktop,
   sendToChat,
@@ -61,6 +66,8 @@ enum _PendingMenuAction {
   sendToChat,
   share,
   open,
+  moveToFolder,
+  removeFromFolder,
   delete,
 }
 
@@ -87,6 +94,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
   // ── Folder navigation ──────────────────────────────────────────────────────
   /// null = root (no folder selected)
   String? _currentFolderId;
+  int _selectedFilterIndex = 0; // 0: الكل, 1: المجلدات, 2: PDF, 3: صور, 4: محلية
 
   // ── Drag-to-folder selection ──────────────────────────────────────────────
 
@@ -103,10 +111,10 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
   @override
   void initState() {
     super.initState();
-    // تحديث قائمة الملفات عند كل دخول للشاشة (سواء أول مرة أو عودة من شاشة أخرى)
+    // تحديث قائمة الملفات بسلاسة عند كل دخول للشاشة
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.invalidate(remoteDocumentsControllerProvider);
+        ref.read(remoteDocumentsControllerProvider.notifier).refresh();
       }
     });
     if (widget.launchDesktopSendPickerOnOpen) {
@@ -139,12 +147,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('فولدر جديد'),
+        title: const AppText('فولدر جديد'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'اسم الفولدر',
+          decoration:  InputDecoration(
+            hintText: AppStrings.current('اسم الفولدر'),
             prefixIcon: Icon(Icons.folder_outlined),
           ),
           textInputAction: TextInputAction.done,
@@ -153,12 +161,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('إنشاء'),
+            child: const AppText('إنشاء'),
           ),
         ],
       ),
@@ -174,23 +182,23 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إعادة تسمية الفولدر'),
+        title: const AppText('إعادة تسمية الفولدر'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'اسم الفولدر'),
+          decoration:  InputDecoration(hintText: AppStrings.current('اسم الفولدر')),
           textInputAction: TextInputAction.done,
           onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -206,20 +214,20 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الفولدر'),
-        content: Text(
+        title: const AppText('حذف الفولدر'),
+        content: AppText(
           'سيتم حذف الفولدر «${folder.name}» والملفات ستعود للقائمة الرئيسية.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -243,7 +251,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       // No folders yet — offer to create one first
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('أنشئ فولدراً أولاً باستخدام زر +'),
+          content: const AppText('أنشئ فولدراً أولاً باستخدام زر +'),
           action: SnackBarAction(
             label: 'إنشاء',
             onPressed: () async {
@@ -269,7 +277,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Text(
+              child: AppText(
                 'اختر الفولدر',
                 style: TextStyle(
                     fontWeight: FontWeight.w800, fontSize: 16),
@@ -279,8 +287,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               (f) => ListTile(
                 leading: const Icon(Icons.folder_rounded,
                     color: Color(0xFFF59E0B)),
-                title: Text(f.name),
-                subtitle: Text('${f.documentIds.length} ملف'),
+                title: AppText(f.name),
+                subtitle: AppText('${f.documentIds.length} ملف'),
                 onTap: () => Navigator.pop(ctx, f.id),
               ),
             ),
@@ -296,7 +304,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         .moveDocumentToFolder(documentId, targetFolderId);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم نقل الملف إلى الفولدر')),
+        const SnackBar(content: AppText('تم نقل الملف إلى الفولدر')),
       );
     }
   }
@@ -307,7 +315,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         .removeDocumentFromFolder(documentId);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم نقل الملف إلى الرئيسية')),
+        const SnackBar(content: AppText('تم نقل الملف إلى الرئيسية')),
       );
     }
   }
@@ -317,20 +325,20 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('إعادة تسمية الملف'),
+        title: const AppText('إعادة تسمية الملف'),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(labelText: 'اسم الملف'),
+          decoration:  InputDecoration(labelText: AppStrings.current('اسم الملف')),
           autofocus: true,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('حفظ'),
+            child: const AppText('حفظ'),
           ),
         ],
       ),
@@ -348,13 +356,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم تحديث اسم الملف')));
+        ).showSnackBar(const SnackBar(content: AppText('تم تحديث اسم الملف')));
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -364,16 +372,16 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الملف'),
-            content: Text('هل تريد حذف "${document.fileName}" نهائيًا؟'),
+            title: const AppText('حذف الملف'),
+            content: AppText('هل تريد حذف "${document.fileName}" نهائيًا؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -392,13 +400,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم حذف الملف')));
+        ).showSnackBar(const SnackBar(content: AppText('تم حذف الملف')));
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -430,7 +438,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -460,7 +468,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  const AppText(
                     'اختيار الطابعة',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
@@ -468,14 +476,14 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   RadioListTile<String?>(
                     value: null,
                     groupValue: selected,
-                    title: const Text('الطابعة الافتراضية'),
+                    title: const AppText('الطابعة الافتراضية'),
                     onChanged: (value) => setModalState(() => selected = value),
                   ),
                   ...catalog.printers.map(
                     (printer) => RadioListTile<String?>(
                       value: printer,
                       groupValue: selected,
-                      title: Text(printer),
+                      title: AppText(printer),
                       onChanged: (value) =>
                           setModalState(() => selected = value),
                     ),
@@ -491,7 +499,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               printerName: null,
                             ),
                           ),
-                          child: const Text('إلغاء'),
+                          child: const AppText('إلغاء'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -503,7 +511,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               printerName: selected,
                             ),
                           ),
-                          child: const Text('تأكيد'),
+                          child: const AppText('تأكيد'),
                         ),
                       ),
                     ],
@@ -550,7 +558,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -579,7 +587,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -615,7 +623,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -640,7 +648,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -686,7 +694,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب للطباعة.'),
           ),
         );
         return;
@@ -710,7 +718,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -750,7 +758,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -777,7 +785,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -804,7 +812,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -834,7 +842,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -865,7 +873,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
+            content: AppText('لا يوجد تطبيق كمبيوتر متصل بنفس الحساب حاليًا.'),
           ),
         );
         return;
@@ -893,7 +901,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+      ).showSnackBar(SnackBar(content: AppText(result.message)));
     } finally {
       if (mounted) {
         setState(() {
@@ -914,6 +922,10 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         return 'جاري قراءة الملف...';
       case 'encoding':
         return 'جاري تجهيز الملف للإرسال...';
+      case 'uploading':
+        return progress.message.trim().isNotEmpty
+            ? progress.message
+            : 'جاري رفع الملف للسيرفر...';
       case 'sending':
         return 'جاري إرسال الطلب إلى الكمبيوتر...';
       case 'waiting_desktop':
@@ -956,7 +968,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Text(
+                child: AppText(
                   'اختر المحادثة',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
@@ -973,8 +985,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                             ? Icons.person_outline
                             : Icons.groups_outlined,
                       ),
-                      title: Text(conversation.displayTitle(authUserId)),
-                      subtitle: Text(
+                      title: AppText(conversation.displayTitle(authUserId)),
+                      subtitle: AppText(
                         conversation.type == 'direct'
                             ? 'محادثة مباشرة'
                             : 'مجموعة/غرفة',
@@ -1012,7 +1024,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تم إرسال ${document.fileName} إلى ${target.displayTitle(ref.read(authControllerProvider).valueOrNull?.id ?? '')}',
           ),
         ),
@@ -1021,7 +1033,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -1051,7 +1063,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تم إرسال ${upload.fileName} إلى ${target.displayTitle(ref.read(authControllerProvider).valueOrNull?.id ?? '')}',
           ),
         ),
@@ -1060,7 +1072,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     } finally {
       if (mounted) {
@@ -1082,12 +1094,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('تم الرفع بنجاح')));
+      ).showSnackBar(const SnackBar(content: AppText('تم الرفع بنجاح')));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -1097,16 +1109,16 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('حذف الملف المحلي'),
-            content: Text('هل تريد حذف "${upload.fileName}" من الموبايل؟'),
+            title: const AppText('حذف الملف المحلي'),
+            content: AppText('هل تريد حذف "${upload.fileName}" من الموبايل؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
+                child: const AppText('إلغاء'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('حذف'),
+                child: const AppText('حذف'),
               ),
             ],
           ),
@@ -1120,31 +1132,41 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('تم حذف الملف المحلي')));
+    ).showSnackBar(const SnackBar(content: AppText('تم حذف الملف المحلي')));
   }
 
   Future<void> _shareDocument(RemoteDocument document) async {
     try {
+      final shareOrigin = resolveSharePositionOrigin(context);
       final localPath = await ref
           .read(documentRepositoryProvider)
           .downloadDocument(document);
       final xFile = XFile(localPath, mimeType: 'application/pdf');
-      await Share.shareXFiles([xFile], text: document.fileName);
+      await Share.shareXFiles(
+        [xFile],
+        text: document.fileName,
+        sharePositionOrigin: shareOrigin,
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
 
   Future<void> _sharePendingUpload(PendingUpload upload) async {
     try {
+      final shareOrigin = resolveSharePositionOrigin(context);
       final file = File(upload.filePath);
       if (await file.exists()) {
         final xFile = XFile(upload.filePath, mimeType: 'application/pdf');
-        await Share.shareXFiles([xFile], text: upload.fileName);
+        await Share.shareXFiles(
+          [xFile],
+          text: upload.fileName,
+          sharePositionOrigin: shareOrigin,
+        );
       } else {
         throw Exception('الملف غير موجود.');
       }
@@ -1152,7 +1174,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: AppText(error.toString())));
       }
     }
   }
@@ -1162,6 +1184,9 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     RemoteDocument document,
   ) async {
     switch (action) {
+      case _DocumentMenuAction.open:
+        await _downloadAndOpen(document);
+        return;
       case _DocumentMenuAction.print:
         await _printDocument(document);
         return;
@@ -1210,7 +1235,42 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         await _sharePendingUpload(upload);
         return;
       case _PendingMenuAction.open:
-        await OpenFilex.open(upload.filePath);
+        try {
+          final file = File(upload.filePath);
+          if (!await file.exists()) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: AppText('الملف غير موجود على مساحة التخزين المحلية.'),
+              ),
+            );
+            return;
+          }
+          final result = await OpenFilex.open(upload.filePath);
+          if (result.type != ResultType.done && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: AppText('تعذر فتح الملف، تأكد من تثبيت تطبيق يدعم هذا الملف على هاتفك.'),
+              ),
+            );
+          }
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              content: AppText('حدث خطأ أثناء فتح الملف: $e'),
+            ),
+          );
+        }
+        return;
+      case _PendingMenuAction.moveToFolder:
+        await _showMoveFolderPicker(upload.id);
+        return;
+      case _PendingMenuAction.removeFromFolder:
+        await _removeDocumentFromFolder(upload.id);
         return;
       case _PendingMenuAction.delete:
         await _deletePendingUpload(upload);
@@ -1235,7 +1295,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         children: [
           Icon(icon, size: 14, color: colorScheme.primary),
           const SizedBox(width: 6),
-          Text(
+          AppText(
             label,
             style: Theme.of(
               context,
@@ -1246,9 +1306,125 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     );
   }
 
-  Widget _buildPendingCard(BuildContext context, PendingUpload pendingUpload) {
+  Widget _buildDragFeedbackPill(BuildContext context, String fileName) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(14),
+      color: isDark ? const Color(0xFF2C2C2E) : Colors.white,
+      child: Container(
+        width: 240,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.picture_as_pdf_rounded,
+              color: Color(0xFFDC2626),
+              size: 24,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppText(
+                fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingCard(
+    BuildContext context,
+    PendingUpload pendingUpload, {
+    bool isInFolder = false,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bodyContent = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => UploadSummaryScreen(pendingUpload: pendingUpload),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.phone_iphone_rounded,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      pendingUpload.fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.pages_outlined,
+                          size: 14,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: AppText(
+                            'محلي - ${pendingUpload.pageCount} صفحة • ${formatFileSize(pendingUpload.fileSize)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -1264,122 +1440,70 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           left: BorderSide(color: colorScheme.primary, width: 4),
         ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    UploadSummaryScreen(pendingUpload: pendingUpload),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.phone_iphone_rounded,
-                    color: colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pendingUpload.fileName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.pages_outlined,
-                            size: 14,
-                            color: colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'محلي - ${pendingUpload.pageCount} صفحة',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(width: 12),
-                          Icon(
-                            Icons.data_usage_rounded,
-                            size: 14,
-                            color: Theme.of(context).textTheme.bodySmall?.color,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            formatFileSize(pendingUpload.fileSize),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuButton<_PendingMenuAction>(
-                  icon: Icon(
-                    Icons.more_horiz,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  tooltip: 'الخيارات',
-                  onSelected: (action) {
-                    unawaited(_handlePendingMenuAction(action, pendingUpload));
-                  },
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(
-                      value: _PendingMenuAction.upload,
-                      child: Text('رفع للسيرفر'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.print,
-                      child: Text('طباعة'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.sendToDesktop,
-                      child: Text('إرسال للكمبيوتر'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.sendToChat,
-                      child: Text('إرسال للشات'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.share,
-                      child: Text('مشاركة / حفظ في الهاتف'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.open,
-                      child: Text('فتح محليًا'),
-                    ),
-                    PopupMenuItem(
-                      value: _PendingMenuAction.delete,
-                      child: Text('حذف', style: TextStyle(color: Colors.red)),
-                    ),
-                  ],
-                ),
-              ],
+      child: Row(
+        children: [
+          Expanded(
+            child: LongPressDraggable<String>(
+              delay: const Duration(milliseconds: 450),
+              hapticFeedbackOnStart: true,
+              data: pendingUpload.id,
+              feedback: _buildDragFeedbackPill(context, pendingUpload.fileName),
+              childWhenDragging: Opacity(opacity: 0.35, child: bodyContent),
+              child: bodyContent,
             ),
           ),
-        ),
+          PopupMenuButton<_PendingMenuAction>(
+            icon: Icon(
+              Icons.more_horiz,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            tooltip: AppStrings.current('الخيارات'),
+            onSelected: (action) {
+              unawaited(_handlePendingMenuAction(action, pendingUpload));
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: _PendingMenuAction.open,
+                child: AppText('فتح محليًا'),
+              ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.upload,
+                child: AppText('رفع للسيرفر'),
+              ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.print,
+                child: AppText('طباعة'),
+              ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.sendToDesktop,
+                child: AppText('إرسال للكمبيوتر'),
+              ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.sendToChat,
+                child: AppText('إرسال للشات'),
+              ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.share,
+                child: AppText('مشاركة / حفظ في الهاتف'),
+              ),
+              if (isInFolder)
+                const PopupMenuItem(
+                  value: _PendingMenuAction.removeFromFolder,
+                  child: AppText('إزالة من الفولدر'),
+                )
+              else
+                const PopupMenuItem(
+                  value: _PendingMenuAction.moveToFolder,
+                  child: AppText('نقل إلى فولدر'),
+                ),
+              const PopupMenuItem(
+                value: _PendingMenuAction.delete,
+                child: AppText('حذف', style: TextStyle(color: Colors.red)),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
     );
   }
@@ -1390,11 +1514,20 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       bool isInFolder) {
     return [
       const PopupMenuItem(
+        value: _DocumentMenuAction.open,
+        child: ListTile(
+          dense: true,
+          leading: Icon(Icons.open_in_new_rounded, size: 20),
+          title: AppText('فتح الملف'),
+          contentPadding: EdgeInsets.zero,
+        ),
+      ),
+      const PopupMenuItem(
         value: _DocumentMenuAction.print,
         child: ListTile(
           dense: true,
           leading: Icon(Icons.print_outlined, size: 20),
-          title: Text('طباعة'),
+          title: AppText('طباعة'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1403,7 +1536,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.computer_rounded, size: 20),
-          title: Text('إرسال للكمبيوتر'),
+          title: AppText('إرسال للكمبيوتر'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1412,7 +1545,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.chat_bubble_outline, size: 20),
-          title: Text('إرسال للشات'),
+          title: AppText('إرسال للشات'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1421,7 +1554,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.share_outlined, size: 20),
-          title: Text('مشاركة / حفظ في الهاتف'),
+          title: AppText('مشاركة / حفظ في الهاتف'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1430,7 +1563,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.drive_file_rename_outline, size: 20),
-          title: Text('إعادة تسمية'),
+          title: AppText('إعادة تسمية'),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1440,7 +1573,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.folder_off_outlined, size: 20),
-            title: Text('إزالة من الفولدر'),
+            title: AppText('إزالة من الفولدر'),
             contentPadding: EdgeInsets.zero,
           ),
         )
@@ -1450,7 +1583,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           child: ListTile(
             dense: true,
             leading: Icon(Icons.drive_file_move_outline, size: 20),
-            title: Text('نقل إلى فولدر'),
+            title: AppText('نقل إلى فولدر'),
             contentPadding: EdgeInsets.zero,
           ),
         ),
@@ -1460,7 +1593,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: ListTile(
           dense: true,
           leading: Icon(Icons.delete_outline, size: 20, color: Colors.red),
-          title: Text('حذف', style: TextStyle(color: Colors.red)),
+          title: AppText('حذف', style: TextStyle(color: Colors.red)),
           contentPadding: EdgeInsets.zero,
         ),
       ),
@@ -1474,94 +1607,99 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final card = InkWell(
-      onTap: () => _downloadAndOpen(document),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-          border: Border(
-            bottom: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-              width: 0.5,
-            ),
+    final mainContent = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _downloadAndOpen(document),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF2C2C2E)
+                      : const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.picture_as_pdf_rounded,
+                  color: Color(0xFFDC2626),
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      document.fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AppText(
+                      '${formatDate(document.createdAt)} • ${formatFileSize(document.fileSize)} • ${document.pageCount} صفحة',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF2C2C2E)
-                    : const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.picture_as_pdf_rounded,
-                color: Color(0xFFDC2626),
-                size: 28,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    document.fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${formatDate(document.createdAt)} • ${formatFileSize(document.fileSize)} • ${document.pageCount} صفحة',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuButton<_DocumentMenuAction>(
-              icon: Icon(
-                Icons.more_horiz,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              tooltip: 'الخيارات',
-              onSelected: (action) {
-                unawaited(_handleDocumentMenuAction(action, document));
-              },
-              itemBuilder: (_) => _buildDocumentMenuItems(isInFolder),
-            ),
-          ],
         ),
       ),
     );
 
-    return LongPressDraggable<String>(delay: const Duration(milliseconds: 100),
-      data: document.id,
-      feedback: Material(
-        color: Colors.transparent,
-        child: Opacity(
-          opacity: 0.8,
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width - 32,
-            child: card,
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+            width: 0.5,
           ),
         ),
       ),
-      childWhenDragging: Opacity(
-        opacity: 0.3,
-        child: card,
+      child: Row(
+        children: [
+          Expanded(
+            child: LongPressDraggable<String>(
+              delay: const Duration(milliseconds: 450),
+              hapticFeedbackOnStart: true,
+              data: document.id,
+              feedback: _buildDragFeedbackPill(context, document.fileName),
+              childWhenDragging: Opacity(
+                opacity: 0.3,
+                child: mainContent,
+              ),
+              child: mainContent,
+            ),
+          ),
+          PopupMenuButton<_DocumentMenuAction>(
+            icon: Icon(
+              Icons.more_horiz,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            tooltip: AppStrings.current('الخيارات'),
+            onSelected: (action) {
+              unawaited(_handleDocumentMenuAction(action, document));
+            },
+            itemBuilder: (_) => _buildDocumentMenuItems(isInFolder),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
-      child: card,
     );
   }
 
@@ -1571,92 +1709,104 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final card = GestureDetector(
-      onTap: () => _downloadAndOpen(document),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+    final cardBody = Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.07)
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.07)
-                : const Color(0xFFE2E8F0),
+          onTap: () => _downloadAndOpen(document),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDC2626).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.picture_as_pdf_rounded,
+                    color: Color(0xFFDC2626),
+                    size: 34,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: AppText(
+                    document.fileName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : Colors.black,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                AppText(
+                  formatFileSize(document.fileSize),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDC2626).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.picture_as_pdf_rounded,
-                color: Color(0xFFDC2626),
-                size: 34,
-              ),
+      ),
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: LongPressDraggable<String>(
+            delay: const Duration(milliseconds: 450),
+            hapticFeedbackOnStart: true,
+            data: document.id,
+            feedback: _buildDragFeedbackPill(context, document.fileName),
+            childWhenDragging: Opacity(
+              opacity: 0.3,
+              child: cardBody,
             ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(
-                document.fileName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatFileSize(document.fileSize),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 4),
-            PopupMenuButton<_DocumentMenuAction>(
+            child: cardBody,
+          ),
+        ),
+        Positioned(
+          bottom: 2,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: PopupMenuButton<_DocumentMenuAction>(
               icon: Icon(
                 Icons.more_horiz,
                 size: 18,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-              tooltip: 'الخيارات',
+              tooltip: AppStrings.current('الخيارات'),
               onSelected: (action) {
                 unawaited(_handleDocumentMenuAction(action, document));
               },
               itemBuilder: (_) => _buildDocumentMenuItems(isInFolder),
             ),
-          ],
-        ),
-      ),
-    );
-
-    return LongPressDraggable<String>(delay: const Duration(milliseconds: 100),
-      data: document.id,
-      feedback: Material(
-        color: Colors.transparent,
-        child: Opacity(
-          opacity: 0.8,
-          child: SizedBox(
-            width: (MediaQuery.of(context).size.width - 32 - 10) / 2, // half screen roughly
-            child: card,
           ),
         ),
-      ),
-      childWhenDragging: Opacity(
-        opacity: 0.3,
-        child: card,
-      ),
-      child: card,
+      ],
     );
   }
 
@@ -1678,7 +1828,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content:
-                    Text('تم نقل الملف إلى ${folder.name} بنجاح')),
+                    AppText('تم نقل الملف إلى ${folder.name} بنجاح')),
           );
         }
       },
@@ -1728,7 +1878,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                             color: theme.colorScheme.primary,
                             borderRadius: BorderRadius.circular(99),
                           ),
-                          child: Text(
+                          child: AppText(
                             '$docCount',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1743,7 +1893,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
+                  child: AppText(
                     folder.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -1755,7 +1905,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                AppText(
                   '$docCount ملف',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1769,7 +1919,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                     size: 18,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  tooltip: 'خيارات الفولدر',
+                  tooltip: AppStrings.current('خيارات الفولدر'),
                   onSelected: (action) {
                     if (action == 'rename') {
                       unawaited(_renameFolder(folder));
@@ -1784,7 +1934,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         dense: true,
                         leading:
                             Icon(Icons.drive_file_rename_outline, size: 20),
-                        title: Text('إعادة تسمية'),
+                        title: AppText('إعادة تسمية'),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -1795,7 +1945,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                         dense: true,
                         leading: Icon(Icons.delete_outline,
                             size: 20, color: Colors.red),
-                        title: Text('حذف الفولدر',
+                        title: AppText('حذف الفولدر',
                             style: TextStyle(color: Colors.red)),
                         contentPadding: EdgeInsets.zero,
                       ),
@@ -1828,7 +1978,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content:
-                    Text('تم نقل الملف إلى ${folder.name} بنجاح')),
+                    AppText('تم نقل الملف إلى ${folder.name} بنجاح')),
           );
         }
       },
@@ -1867,7 +2017,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         folder.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1877,7 +2027,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                           color: isDark ? Colors.white : Colors.black,
                         ),
                       ),
-                      Text(
+                      AppText(
                         '$docCount ملف',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1889,7 +2039,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 PopupMenuButton<String>(
                   icon: Icon(Icons.more_horiz,
                       color: theme.colorScheme.onSurfaceVariant),
-                  tooltip: 'خيارات الفولدر',
+                  tooltip: AppStrings.current('خيارات الفولدر'),
                   onSelected: (action) {
                     if (action == 'rename') unawaited(_renameFolder(folder));
                     if (action == 'delete') unawaited(_deleteFolder(folder));
@@ -1897,11 +2047,11 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                   itemBuilder: (_) => [
                     const PopupMenuItem(
                       value: 'rename',
-                      child: Text('إعادة تسمية الفولدر'),
+                      child: AppText('إعادة تسمية الفولدر'),
                     ),
                     const PopupMenuItem(
                       value: 'delete',
-                      child: Text('حذف الفولدر',
+                      child: AppText('حذف الفولدر',
                           style: TextStyle(color: Colors.red)),
                     ),
                   ],
@@ -1965,8 +2115,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                 Icon(Icons.print_rounded, size: 18, color: colorScheme.primary),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    'جار إرسال ${_printingFileName ?? 'الملف'} للطباعة...',
+                  child: AppText(
+                    'جار إرسال ${_printingFileName ?? AppStrings.current('الملف')} للطباعة...',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -1986,7 +2136,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
+            AppText('إرسال ${_sendingFileName ?? AppStrings.current('الملف')} إلى الكمبيوتر',
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             LinearProgressIndicator(
@@ -1996,12 +2146,12 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             ),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: Text(
+              Expanded(child: AppText(
                 _desktopSendStageMessage ?? 'جاري الإرسال...',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
               )),
               const SizedBox(width: 12),
-              Text(
+              AppText(
                 '${(_desktopSendProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                 style: Theme.of(context).textTheme.labelLarge,
               ),
@@ -2021,8 +2171,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
             Row(children: [
               Icon(Icons.send_rounded, size: 18, color: colorScheme.primary),
               const SizedBox(width: 10),
-              Expanded(child: Text(
-                'جار إرسال ${_sendingChatFileName ?? 'الملف'} إلى الشات...',
+              Expanded(child: AppText(
+                'جار إرسال ${_sendingChatFileName ?? AppStrings.current('الملف')} إلى الشات...',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
               )),
             ]),
@@ -2032,178 +2182,257 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         ),
     ];
 
-    // ── Header action card ────────────────────────────────────────────────────
-    final headerCard = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: isDark ? colorScheme.surfaceContainer : Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: isDark
-                ? colorScheme.outlineVariant.withValues(alpha: 0.4)
-                : const Color(0xFFF1F5F9),
-          ),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: _sendLocalFileToDesktop,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              backgroundColor: colorScheme.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-            ),
-            icon: const Icon(Icons.computer_rounded),
-            label: const Text('إرسال ملف إلى الكمبيوتر'),
-          ),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _printLocalFileFromDevice,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                ),
-                icon: const Icon(Icons.print_outlined),
-                label: const Text('طباعة من الجهاز'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: refreshDocuments,
-                style: OutlinedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                ),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('تحديث الملفات'),
-              ),
-            ),
-          ]),
-        ]),
-      ),
-    );
-
-    // ── Search field ──────────────────────────────────────────────────────────
+    // ── Apple Top Control Bar (Search + Categories + Quick Actions) ─────────
     final searchField = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Container(
+        height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: isDark
-              ? colorScheme.surfaceContainer
-              : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark
-                ? colorScheme.outlineVariant.withValues(alpha: 0.2)
-                : const Color(0xFFE2E8F0),
-          ),
+          color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'ابحث باسم الملف',
-            hintStyle: TextStyle(
-              color: isDark ? Colors.white54 : colorScheme.onSurfaceVariant,
+        child: Row(
+          children: [
+            Icon(
+              CupertinoIcons.search,
+              size: 18,
+              color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
             ),
-            prefixIcon: Icon(Icons.search, color: colorScheme.primary),
-            suffixIcon: _searchController.text.trim().isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'مسح',
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                    },
-                    icon: const Icon(Icons.close_rounded),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+                decoration: InputDecoration(
+                  hintText: AppStrings.current('البحث في الملفات والمجلدات...'),
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white38 : const Color(0xFF8E8E93),
                   ),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-          ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+            if (_searchController.text.trim().isNotEmpty)
+              GestureDetector(
+                onTap: () {
+                  _searchController.clear();
+                  setState(() {});
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black26,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                ),
+              ),
+          ],
         ),
       ),
     );
 
-    // ── Toolbar: grid/list toggle + folder breadcrumb ─────────────────────────
+    // ── Category Filter Pills ──────────────────────────────────────────────
+    final filterChips = [
+      {'label': 'الكل', 'icon': CupertinoIcons.square_grid_2x2},
+      {'label': 'المجلدات (${visibleFolders.length})', 'icon': CupertinoIcons.folder_fill},
+      {'label': 'مستندات PDF', 'icon': CupertinoIcons.doc_text_fill},
+      {'label': 'الصور', 'icon': CupertinoIcons.photo_fill},
+      {'label': 'المحلية (${pendingDocs.length})', 'icon': CupertinoIcons.archivebox_fill},
+    ];
+
+    final categoryFilterBar = SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: filterChips.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, idx) {
+          final isSelected = _selectedFilterIndex == idx;
+          final chip = filterChips[idx];
+          return GestureDetector(
+            onTap: () => setState(() => _selectedFilterIndex = idx),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFF007AFF)
+                    : (isDark ? const Color(0xFF1C1C1E) : Colors.white),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFF007AFF)
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.black.withValues(alpha: 0.08)),
+                  width: 0.5,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    chip['icon'] as IconData,
+                    size: 14,
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark ? Colors.white70 : const Color(0xFF6E6E73)),
+                  ),
+                  const SizedBox(width: 6),
+                  AppText(
+                    chip['label'] as String,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected
+                          ? Colors.white
+                          : (isDark ? Colors.white : const Color(0xFF1C1C1E)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    // ── Compact Quick Action Bar ───────────────────────────────────────────
     final currentFolder = _currentFolderId == null
         ? null
         : allFolders.where((f) => f.id == _currentFolderId).firstOrNull;
 
-    final toolbar = Padding(
+    final actionToolbar = Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       child: Row(
         children: [
-          // Breadcrumb / folder name
+          // Folder breadcrumb or root label
           if (currentFolder != null) ...[
             GestureDetector(
               onTap: _goBack,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 14, color: colorScheme.primary),
-                const SizedBox(width: 4),
-                Text('رجوع',
-                    style: TextStyle(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13)),
-              ]),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: Color(0xFF007AFF)),
+                  const SizedBox(width: 4),
+                  const AppText(
+                    'رجوع',
+                    style: TextStyle(color: Color(0xFF007AFF), fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right_rounded, size: 16,
-                color: colorScheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_left_rounded, size: 16, color: isDark ? Colors.white38 : Colors.black38),
             const SizedBox(width: 4),
-            Icon(Icons.folder_rounded, size: 16,
-                color: const Color(0xFFF59E0B)),
-            const SizedBox(width: 4),
+            Icon(CupertinoIcons.folder_fill, size: 16, color: const Color(0xFFF59E0B)),
+            const SizedBox(width: 6),
             Expanded(
-              child: Text(
+              child: AppText(
                 currentFolder.name,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ] else
             Expanded(
-              child: Text('ملفاتي',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700)),
+              child: Row(
+                children: [
+                  AppText(
+                    'كافة المستندات',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: AppText(
+                      '${remoteDocs.length + pendingDocs.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
-          // Grid / List toggle
+          // Action 1: Send to Desktop
+          Tooltip(
+            message: AppStrings.current('إرسال ملف إلى الكمبيوتر'),
+            child: InkWell(
+              onTap: _sendLocalFileToDesktop,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08),
+                    width: 0.5,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(CupertinoIcons.device_laptop, size: 14, color: const Color(0xFF5856D6)),
+                    const SizedBox(width: 5),
+                    const AppText('للكمبيوتر', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Action 2: View toggle (Grid / List)
           Container(
             decoration: BoxDecoration(
-              color: isDark ? colorScheme.surfaceContainer : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
+              color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              _ViewToggleButton(
-                icon: Icons.view_list_rounded,
-                selected: !_isGridView,
-                onTap: () => setState(() => _isGridView = false),
-              ),
-              _ViewToggleButton(
-                icon: Icons.grid_view_rounded,
-                selected: _isGridView,
-                onTap: () => setState(() => _isGridView = true),
-              ),
-            ]),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ViewToggleButton(
+                  icon: CupertinoIcons.list_bullet,
+                  selected: !_isGridView,
+                  onTap: () => setState(() => _isGridView = false),
+                ),
+                _ViewToggleButton(
+                  icon: CupertinoIcons.square_grid_2x2,
+                  selected: _isGridView,
+                  onTap: () => setState(() => _isGridView = true),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
 
-    // ── Build list/grid content ───────────────────────────────────────────────
+    // ── Build Content ──────────────────────────────────────────────────────
     Widget buildContent() {
       final isLoading = documentsState.isLoading || pendingState.isLoading;
       if (isLoading &&
@@ -2212,59 +2441,113 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         return ListView(
           padding: const EdgeInsets.only(bottom: 80),
           children: [
-            headerCard, ...banners, searchField, toolbar,
-            ...List.generate(6, (_) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: const Card(child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ShimmerSkeleton(width: 180, height: 14),
-                  SizedBox(height: 10),
-                  ShimmerSkeleton(width: 260, height: 12),
-                  SizedBox(height: 8),
-                  ShimmerSkeleton(width: 220, height: 12),
-                ]),
-              )),
+            searchField,
+            const SizedBox(height: 8),
+            categoryFilterBar,
+            actionToolbar,
+            ...banners,
+            ...List.generate(5, (_) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ShimmerSkeleton(width: 180, height: 14),
+                    SizedBox(height: 10),
+                    ShimmerSkeleton(width: 240, height: 12),
+                  ],
+                ),
+              ),
             )),
           ],
         );
       }
 
-      if (documentsState.hasError) {
+      if (documentsState.hasError && !documentsState.hasValue) {
         return ListView(
           padding: const EdgeInsets.only(bottom: 80),
           children: [
-            headerCard, ...banners, searchField, toolbar,
+            searchField,
+            const SizedBox(height: 8),
+            categoryFilterBar,
+            actionToolbar,
+            ...banners,
             Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(child: Text(documentsState.error.toString())),
+              padding: const EdgeInsets.all(40),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      CupertinoIcons.folder_badge_minus,
+                      size: 48,
+                      color: isDark ? Colors.white38 : Colors.black38,
+                    ),
+                    const SizedBox(height: 12),
+                    const AppText('تعذر تحميل الملفات', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: refreshDocuments,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const AppText('إعادة المحاولة'),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         );
       }
 
       final query = _searchController.text.trim().toLowerCase();
+      final isInsideFolder = _currentFolderId != null && currentFolder != null;
 
-      
-      // ── UNIFIED VIEW ────────────────────────────────────────────────────────
+      // Filter base
       List<RemoteDocument> filteredRemote;
+      List<PendingUpload> filteredPending;
       List<DocumentFolder> filteredFolders;
 
       if (query.isNotEmpty) {
         filteredRemote = remoteDocs.where((d) => d.fileName.toLowerCase().contains(query)).toList();
+        filteredPending = pendingDocs.where((d) => d.fileName.toLowerCase().contains(query)).toList();
         filteredFolders = allFolders.where((f) => f.name.toLowerCase().contains(query)).toList();
-      } else if (_currentFolderId != null && currentFolder != null) {
+      } else if (isInsideFolder) {
         final folderDocIds = currentFolder.documentIds.toSet();
         filteredRemote = remoteDocs.where((d) => folderDocIds.contains(d.id)).toList();
+        filteredPending = pendingDocs.where((d) => folderDocIds.contains(d.id)).toList();
         filteredFolders = allFolders.where((f) => f.parentId == _currentFolderId).toList();
       } else {
         filteredRemote = remoteDocs.where((d) => !allFolderDocIds.contains(d.id)).toList();
+        filteredPending = pendingDocs.where((d) => !allFolderDocIds.contains(d.id)).toList();
         filteredFolders = allFolders.where((f) => f.parentId == null).toList();
       }
 
-      final filteredPending = (_currentFolderId == null && query.isEmpty) || query.isNotEmpty
-          ? pendingDocs.where((d) => query.isEmpty || d.fileName.toLowerCase().contains(query)).toList()
-          : <PendingUpload>[];
+      // Apply category filter
+      if (_selectedFilterIndex == 1) {
+        // Folders only
+        filteredRemote = [];
+        filteredPending = [];
+      } else if (_selectedFilterIndex == 2) {
+        // PDF only
+        filteredFolders = [];
+        filteredRemote = filteredRemote.where((d) => d.fileName.toLowerCase().endsWith('.pdf') || d.mimeType.contains('pdf')).toList();
+        filteredPending = filteredPending.where((d) => d.fileName.toLowerCase().endsWith('.pdf')).toList();
+      } else if (_selectedFilterIndex == 3) {
+        // Images only
+        filteredFolders = [];
+        final imageExts = ['.png', '.jpg', '.jpeg', '.webp', '.heic'];
+        filteredRemote = filteredRemote.where((d) => imageExts.any((ext) => d.fileName.toLowerCase().endsWith(ext)) || d.mimeType.contains('image')).toList();
+        filteredPending = filteredPending.where((d) => imageExts.any((ext) => d.fileName.toLowerCase().endsWith(ext))).toList();
+      } else if (_selectedFilterIndex == 4) {
+        // Local only
+        filteredFolders = [];
+        filteredRemote = [];
+      }
 
       final merged = <dynamic>[...filteredPending, ...filteredRemote];
       merged.sort((a, b) {
@@ -2280,100 +2563,217 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         child: _isGridView
             ? CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(child: Column(children: [
-                    headerCard, ...banners, searchField, toolbar,
-                  ])),
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        searchField,
+                        const SizedBox(height: 8),
+                        categoryFilterBar,
+                        actionToolbar,
+                        ...banners,
+                      ],
+                    ),
+                  ),
                   if (isEmpty)
-                    const SliverToBoxAdapter(child: Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(child: Text('لا توجد ملفات')),
-                    ))
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(50),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(
+                                CupertinoIcons.tray,
+                                size: 48,
+                                color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
+                              ),
+                              const SizedBox(height: 12),
+                              AppText(
+                                'لا توجد مستندات تطابق الفلتر المحدد',
+                                style: TextStyle(
+                                  color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                       sliver: SliverGrid(
                         delegate: SliverChildBuilderDelegate(
                           (ctx, i) {
-                            // Folders first
                             if (i < filteredFolders.length) {
-                              return _buildFolderCard(
-                                  ctx, filteredFolders[i], remoteDocs);
+                              return _buildFolderCard(ctx, filteredFolders[i], remoteDocs);
                             }
                             final doc = merged[i - filteredFolders.length];
                             if (doc is PendingUpload) {
-                              return _buildPendingCard(ctx, doc);
+                              return _buildPendingCard(ctx, doc, isInFolder: isInsideFolder);
                             }
-                            return _buildDocumentGridCard(
-                                ctx, doc as RemoteDocument);
+                            return _buildDocumentGridCard(ctx, doc as RemoteDocument, isInFolder: isInsideFolder);
                           },
                           childCount: filteredFolders.length + merged.length,
                         ),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
-                          childAspectRatio: 0.85,
+                          childAspectRatio: 0.88,
                         ),
                       ),
                     ),
                 ],
               )
             : ListView(
-                padding: const EdgeInsets.only(bottom: 80),
+                padding: const EdgeInsets.only(bottom: 100),
                 children: [
-                  headerCard, ...banners, searchField, toolbar,
+                  searchField,
+                  const SizedBox(height: 8),
+                  categoryFilterBar,
+                  actionToolbar,
+                  ...banners,
+
                   if (isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Center(child: Text('لا توجد ملفات')),
+                    Padding(
+                      padding: const EdgeInsets.all(60),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              CupertinoIcons.tray,
+                              size: 48,
+                              color: isDark ? Colors.white30 : const Color(0xFFC7C7CC),
+                            ),
+                            const SizedBox(height: 12),
+                            AppText(
+                              'لا توجد مستندات في هذا العرض',
+                              style: TextStyle(
+                                color: isDark ? Colors.white54 : const Color(0xFF8E8E93),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     )
                   else ...[
-                    // ── Folders section ──
-                    if (filteredFolders.isNotEmpty)
+                    // ── Folders Section ──
+                    if (filteredFolders.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                        child: AppText(
+                          'المجلدات (${filteredFolders.length})',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white54 : const Color(0xFF6E6E73),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Container(
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+                              width: 0.5,
+                            ),
                           ),
-                          child: Column(children: filteredFolders
-                              .map((f) => _buildFolderListTile(context, f))
-                              .toList()),
+                          child: Column(
+                            children: List.generate(filteredFolders.length, (idx) {
+                              final f = filteredFolders[idx];
+                              final isLast = idx == filteredFolders.length - 1;
+                              return Column(
+                                children: [
+                                  _buildFolderListTile(context, f),
+                                  if (!isLast)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(start: 64.0),
+                                      child: Divider(
+                                        height: 0.5,
+                                        thickness: 0.5,
+                                        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            }),
+                          ),
                         ),
                       ),
-                    // ── Files section ──
-                    if (merged.isNotEmpty)
+                      const SizedBox(height: 12),
+                    ],
+
+                    // ── Files Section ──
+                    if (merged.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                        child: AppText(
+                          'المستندات والملفات (${merged.length})',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white54 : const Color(0xFF6E6E73),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Container(
                           clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+                              width: 0.5,
+                            ),
                           ),
-                          child: Column(children: merged.map((doc) {
-                            if (doc is PendingUpload) {
-                              return _buildPendingCard(context, doc);
-                            }
-                            return _buildDocumentCard(
-                                context, doc as RemoteDocument);
-                          }).toList()),
+                          child: Column(
+                            children: List.generate(merged.length, (idx) {
+                              final doc = merged[idx];
+                              final isLast = idx == merged.length - 1;
+                              Widget card = doc is PendingUpload
+                                  ? _buildPendingCard(context, doc, isInFolder: isInsideFolder)
+                                  : _buildDocumentCard(context, doc as RemoteDocument, isInFolder: isInsideFolder);
+
+                              return Column(
+                                children: [
+                                  card,
+                                  if (!isLast)
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(start: 64.0),
+                                      child: Divider(
+                                        height: 0.5,
+                                        thickness: 0.5,
+                                        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            }),
+                          ),
                         ),
                       ),
-                  ],
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: OutlinedButton.icon(
-                      onPressed: () => ref
-                          .read(remoteDocumentsControllerProvider.notifier)
-                          .loadMore(),
-                      icon: const Icon(Icons.expand_more_rounded),
-                      label: const Text('تحميل المزيد'),
+                    ],
+
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Center(
+                        child: TextButton.icon(
+                          onPressed: () => ref.read(remoteDocumentsControllerProvider.notifier).loadMore(),
+                          icon: const Icon(Icons.expand_more_rounded, size: 18),
+                          label: const AppText('تحميل المزيد من الملفات القديمة'),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
       );
@@ -2381,8 +2781,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
 
     // ── AppBar title ──────────────────────────────────────────────────────────
     final appBarTitle = currentFolder != null
-        ? Text(currentFolder.name)
-        : const Text('الملفات');
+        ? AppText(currentFolder.name)
+        : const AppText('الملفات');
 
     return Scaffold(
       appBar: AppBar(
@@ -2390,12 +2790,19 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
         leading: currentFolder != null
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                tooltip: AppStrings.current('رجوع للمجلد الرئيسي'),
                 onPressed: _goBack,
               )
-            : null,
+            : (Navigator.canPop(context)
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    tooltip: AppStrings.current('رجوع'),
+                    onPressed: () => Navigator.of(context).pop(),
+                  )
+                : null),
         actions: [
           IconButton(
-            tooltip: 'طباعة ملف من الجهاز',
+            tooltip: AppStrings.current('طباعة ملف من الجهاز'),
             onPressed: _printLocalFileFromDevice,
             icon: const Icon(Icons.print_outlined),
           ),
@@ -2407,7 +2814,7 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'create_folder_fab',
-        tooltip: 'فولدر جديد',
+        tooltip: AppStrings.current('فولدر جديد'),
         onPressed: _createFolder,
         child: const Icon(Icons.create_new_folder_rounded),
       ),
@@ -2434,8 +2841,8 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                                 Icon(Icons.computer_rounded,
                                     color: colorScheme.primary),
                                 const SizedBox(width: 10),
-                                Expanded(child: Text(
-                                  'إرسال ${_sendingFileName ?? 'الملف'} إلى الكمبيوتر',
+                                Expanded(child: AppText(
+                                  'إرسال ${_sendingFileName ?? AppStrings.current('الملف')} إلى الكمبيوتر',
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w700),
@@ -2451,13 +2858,13 @@ class _MyFilesScreenState extends ConsumerState<MyFilesScreen> {
                               ),
                               const SizedBox(height: 12),
                               Row(children: [
-                                Expanded(child: Text(
+                                Expanded(child: AppText(
                                   _desktopSendStageMessage ?? 'جاري الإرسال...',
                                   maxLines: 2, overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 )),
                                 const SizedBox(width: 12),
-                                Text(
+                                AppText(
                                   '${(_desktopSendProgress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w800),

@@ -1,4 +1,6 @@
 const fs = require("fs");
+const path = require("path");
+const { Types } = require("mongoose");
 const logger = require("../utils/logger");
 const ConversationMemberState = require("../chat/models/conversation-member-state.model");
 
@@ -42,10 +44,41 @@ function loadServiceAccountFromEnv() {
     return JSON.parse(fs.readFileSync(rawPath, "utf8"));
   }
 
+  // Check fallback locations: DATA_DIR, exe directory, working directory
+  const candidateDirs = [
+    process.env.DATA_DIR,
+    path.dirname(process.execPath || ""),
+    process.cwd(),
+    path.resolve(__dirname, "../..")
+  ].filter(Boolean);
+
+  const candidateFilenames = [
+    "ismart-messenger-firebase-adminsdk-fbsvc-4ab072fea4.json",
+    "firebase-service-account.json"
+  ];
+
+  for (const dir of candidateDirs) {
+    for (const filename of candidateFilenames) {
+      const fullCandidate = path.join(dir, filename);
+      if (fs.existsSync(fullCandidate)) {
+        try {
+          return JSON.parse(fs.readFileSync(fullCandidate, "utf8"));
+        } catch (_) {}
+      }
+    }
+  }
+
+  try {
+    return require("../../ismart-messenger-firebase-adminsdk-fbsvc-4ab072fea4.json");
+  } catch (err) {
+    // ignore
+  }
+
   return null;
 }
 
 function getMessaging() {
+  if (process.env.PUSH_NOTIFICATIONS_ENABLED === "false") return null;
   if (cachedMessaging) {
     return cachedMessaging;
   }
@@ -83,7 +116,7 @@ function getMessaging() {
 }
 
 function buildChatBody(message) {
-  const content = String(message?.content || "").trim();
+  const content = String(message?.content || "").replace(/[\r\n]+/g, " ").trim();
   if (content) {
     return content.slice(0, 160);
   }
@@ -122,7 +155,83 @@ function androidChannelIdForToneId(toneId) {
   }
 }
 
-function groupPushDevicesByAndroidChannel(devices = []) {
+const CUSTOM_CHANNEL_PATTERN = /^[a-z0-9_]{1,64}$/;
+
+// Resolves the sound for one device. conversationType null means a
+// non-chat push (ticket, reminder), which always uses the message tone.
+function chatSoundSettings(device = {}, conversationType = null) {
+  const groupChat =
+    conversationType != null &&
+    ["group", "department", "broadcast"].includes(conversationType);
+  const useGroup = groupChat && Boolean(device.groupNotificationToneId);
+  const toneId = normalizeNotificationToneId(
+    useGroup ? device.groupNotificationToneId : device.notificationToneId,
+  );
+  const customChannel = String(
+    (useGroup ? device.groupAndroidChannelId : device.androidChannelId) || "",
+  ).trim();
+  const androidChannelId = CUSTOM_CHANNEL_PATTERN.test(customChannel)
+    ? customChannel
+    : androidChannelIdForToneId(toneId);
+  const systemSound = useGroup
+    ? device.groupIosSystemSound === true
+    : device.iosSystemSound === true;
+  const apnsSound =
+    toneId === "silent" ? null : systemSound ? "default" : iosSoundForToneId(toneId);
+  return { androidChannelId, apnsSound };
+}
+
+function iosSoundForToneId(toneId) {
+  switch (normalizeNotificationToneId(toneId)) {
+    case "chime":
+      return "chime_tone.caf";
+    case "alert":
+      return "alert_tone.caf";
+    case "silent":
+      return null;
+    default:
+      return "default_tone.caf";
+  }
+}
+
+function buildApnsPayload({ toneId, sound = iosSoundForToneId(toneId), threadId, collapseId, category, badge } = {}) {
+  const aps = {
+    ...(threadId ? { threadId } : {}),
+    ...(category ? { category } : {}),
+    ...(Number.isInteger(badge) ? { badge } : {}),
+    ...(sound ? { sound } : {}),
+  };
+  const headers = {
+    "apns-push-type": "alert",
+    "apns-priority": "10",
+    ...(collapseId ? { "apns-collapse-id": collapseId } : {}),
+  };
+  return { headers, payload: { aps } };
+}
+
+async function getUnreadBadgeCounts(userIds) {
+  const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
+  if (ids.length === 0) return new Map();
+  try {
+    const totals = await ConversationMemberState.aggregate([
+      { $match: {
+        userId: { $in: ids.map((id) => new Types.ObjectId(id)) },
+        isDeleted: { $ne: true },
+        membershipStatus: { $in: ["active", null] },
+        unreadCount: { $gt: 0 },
+      } },
+      { $group: { _id: "$userId", total: { $sum: "$unreadCount" } } },
+    ]);
+    const counts = new Map(ids.map((id) => [id, 0]));
+    for (const { _id, total } of totals) counts.set(String(_id), total);
+    return counts;
+  } catch (error) {
+    logger.warn("Could not load unread counts for push notifications", { message: error?.message });
+    return new Map();
+  }
+}
+
+function groupPushDevicesByAndroidChannel(devices = [], conversationType, perRecipient = false) {
   const grouped = new Map();
   for (const entry of devices) {
     const token = String(entry?.token || "").trim();
@@ -130,10 +239,14 @@ function groupPushDevicesByAndroidChannel(devices = []) {
       continue;
     }
     const platform = normalizePlatform(entry?.platform);
-    const bucketKey =
-      platform === "android"
-        ? `android:${androidChannelIdForToneId(entry?.notificationToneId)}`
-        : `other:${platform}`;
+    const { androidChannelId, apnsSound } = chatSoundSettings(entry, conversationType);
+    let bucketKey = `other:${platform}`;
+    if (platform === "android") {
+      bucketKey = `android:${androidChannelId}`;
+    } else if (platform === "ios") {
+      const recipient = perRecipient ? normalizeUserId(entry.userId) : "";
+      bucketKey = `ios:${apnsSound || "silent"}:${recipient}`;
+    }
     const bucket = grouped.get(bucketKey) || [];
     bucket.push(entry);
     grouped.set(bucketKey, bucket);
@@ -204,11 +317,13 @@ async function sendChatPushNotifications({
 
   if (allowedUserIds.length > 0 && conversation && message) {
     const mentions = message.metadata?.mentions || [];
+    const now = new Date();
     const memberStates = await ConversationMemberState.find(
       {
         conversationId: conversation._id || conversation.id,
         userId: { $in: allowedUserIds },
         isMuted: true,
+        $or: [{ mutedUntil: null }, { mutedUntil: { $gt: now } }],
       },
       "userId"
     ).lean();
@@ -236,41 +351,20 @@ async function sendChatPushNotifications({
     {
       userId: { $in: allowedUserIds },
       isActive: true,
+      isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId isLoggedOut unreadSinceLogout"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
-  const loggedInDevices = [];
-  
-  for (const device of devices) {
-    if (device.isLoggedOut) {
-      const newUnreadCount = (device.unreadSinceLogout || 0) + 1;
-      if (newUnreadCount >= 5) {
-        try {
-          await messaging.send({
-            token: device.token,
-            notification: {
-              title: "لديك رسائل غير مقروءة",
-              body: "سجل الدخول لمشاهدة الرسائل الجديدة والمهمة.",
-            },
-            data: { type: "logged_out_alert" }
-          });
-        } catch (e) {
-          // ignore
-        }
-        await PushDevice.updateOne({ _id: device._id }, { $set: { unreadSinceLogout: 0 } });
-      } else {
-        await PushDevice.updateOne({ _id: device._id }, { $inc: { unreadSinceLogout: 1 } });
-      }
-    } else {
-      loggedInDevices.push(device);
-    }
-  }
-
-  const deviceGroups = groupPushDevicesByAndroidChannel(loggedInDevices);
+  const conversationType = conversation?.type || "direct";
+  const iosUserIds = devices
+    .filter((device) => normalizePlatform(device.platform) === "ios")
+    .map((device) => normalizeUserId(device.userId));
+  const badgeCounts = await getUnreadBadgeCounts(iosUserIds);
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType, true);
   const uniqueTokens = [
-    ...new Set(loggedInDevices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
+    ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
   ];
   if (uniqueTokens.length === 0) {
     return {
@@ -289,10 +383,11 @@ async function sendChatPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const iosRecipientId = normalizePlatform(firstDevice.platform) === "ios"
+      ? normalizeUserId(firstDevice.userId) : "";
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice, conversationType);
+
+    const convId = String(message?.conversationId || conversation?.id || "").trim();
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -304,33 +399,33 @@ async function sendChatPushNotifications({
         },
         data: {
           type: "chat",
-          conversationId:
-            String(message?.conversationId || conversation?.id || "").trim(),
+          conversationType,
+          conversationId: convId,
           messageId: String(message?.id || "").trim(),
           senderId: String(message?.senderId || "").trim(),
+          ...(iosRecipientId ? { recipientUserId: iosRecipientId } : {}),
         },
         android: {
           priority: "high",
+          collapseKey: `chat_${convId}`,
           notification: {
             channelId: androidChannelId || "chat_messages_default_v1",
             priority: "high",
+            tag: `chat_${convId}`,
           },
         },
-        apns: {
-          headers: {
-            "apns-priority": "10",
-          },
-          payload: {
-            aps: {
-              sound: "default",
-              contentAvailable: true,
-            },
-          },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: convId ? `chat_${convId}` : undefined,
+          collapseId: convId ? `chat_${convId}` : undefined,
+          category: "chat_reply_category",
+          badge: badgeCounts.get(iosRecipientId),
+        }),
       });
 
       successCount += response.successCount || 0;
       failureCount += response.failureCount || 0;
+      const providerErrors = new Set();
       response.responses.forEach((entry, responseIndex) => {
         if (entry.success) {
           return;
@@ -341,8 +436,17 @@ async function sendChatPushNotifications({
           code === "messaging/invalid-registration-token"
         ) {
           invalidTokens.push(batch[responseIndex]);
+        } else if (code) {
+          providerErrors.add(code);
         }
       });
+      if (providerErrors.size > 0) {
+        logger.warn("chat.push.provider_rejected", {
+          platform: normalizePlatform(firstDevice.platform),
+          codes: [...providerErrors],
+          failureCount: response.failureCount,
+        });
+      }
     }
   }
 
@@ -359,6 +463,7 @@ async function sendChatPushNotifications({
 async function sendChatReactionPushNotifications({
   recipientUserIds = [],
   conversationId = "",
+  conversationType = "direct",
   messageId = "",
   emoji = "",
   reactorName = "",
@@ -389,10 +494,10 @@ async function sendChatReactionPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
-  const deviceGroups = groupPushDevicesByAndroidChannel(devices);
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices, conversationType);
   const uniqueTokens = [
     ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
   ];
@@ -415,10 +520,7 @@ async function sendChatReactionPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice, conversationType);
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -430,6 +532,7 @@ async function sendChatReactionPushNotifications({
         },
         data: {
           type: "chat_reaction",
+          conversationType,
           conversationId: String(conversationId || "").trim(),
           messageId: String(messageId || "").trim(),
           emoji: String(emoji || "").trim().slice(0, 16),
@@ -439,19 +542,14 @@ async function sendChatReactionPushNotifications({
           notification: {
             channelId: androidChannelId || "chat_messages_default_v1",
             priority: "high",
+            tag: `chat_${String(conversationId || "").trim()}`,
           },
         },
-        apns: {
-          headers: {
-            "apns-priority": "10",
-          },
-          payload: {
-            aps: {
-              sound: "default",
-              contentAvailable: true,
-            },
-          },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: conversationId ? `chat_${String(conversationId).trim()}` : undefined,
+          category: "chat_reply_category",
+        }),
       });
 
       successCount += response.successCount || 0;
@@ -505,7 +603,7 @@ async function sendTicketPushNotifications({
       isLoggedOut: { $ne: true },
       token: { $ne: null },
     },
-    "userId token platform notificationToneId"
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
   ).lean();
 
   const deviceGroups = groupPushDevicesByAndroidChannel(devices);
@@ -527,10 +625,7 @@ async function sendTicketPushNotifications({
       ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
     ];
     const firstDevice = deviceGroup[0] || {};
-    const androidChannelId =
-      normalizePlatform(firstDevice.platform) === "android"
-        ? androidChannelIdForToneId(firstDevice.notificationToneId)
-        : null;
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice);
 
     for (let index = 0; index < groupTokens.length; index += 500) {
       const batch = groupTokens.slice(index, index + 500);
@@ -553,12 +648,13 @@ async function sendTicketPushNotifications({
           notification: {
             channelId: androidChannelId || "chat_messages_default_v1",
             priority: "high",
+            tag: `ticket_${ticketId}`,
           },
         },
-        apns: {
-          headers: { "apns-priority": "10" },
-          payload: { aps: { sound: "default", contentAvailable: true } },
-        },
+        apns: buildApnsPayload({
+          sound: apnsSound,
+          threadId: ticketId ? `ticket_${ticketId}` : undefined,
+        }),
       });
 
       successCount += response.successCount || 0;
@@ -578,6 +674,11 @@ async function sendTicketPushNotifications({
 
   await disableInvalidTokens(invalidTokens);
   return { enabled: true, sentCount: successCount, skippedCount: 0, failureCount };
+}
+
+function normalizeChannelId(value) {
+  const text = String(value || "").trim();
+  return CUSTOM_CHANNEL_PATTERN.test(text) ? text : null;
 }
 
 async function registerPushDevice(actor, payload = {}) {
@@ -615,6 +716,13 @@ async function registerPushDevice(actor, payload = {}) {
         notificationToneId: normalizeNotificationToneId(
           payload.notificationToneId
         ),
+        ...(payload.groupNotificationToneId != null ? {
+          groupNotificationToneId: normalizeNotificationToneId(payload.groupNotificationToneId),
+        } : {}),
+        androidChannelId: normalizeChannelId(payload.androidChannelId),
+        groupAndroidChannelId: normalizeChannelId(payload.groupAndroidChannelId),
+        iosSystemSound: payload.iosSystemSound === true,
+        groupIosSystemSound: payload.groupIosSystemSound === true,
         isActive: true,
         isLoggedOut: false,
         unreadSinceLogout: 0,
@@ -631,17 +739,21 @@ async function registerPushDevice(actor, payload = {}) {
 
 async function unregisterPushDevice(actor, payload = {}) {
   const token = String(payload.token || "").trim();
-  if (!token) {
+  const deviceId = String(payload.deviceId || "").trim();
+  const query = { userId: actor.id };
+  if (token) {
+    query.token = token;
+  } else if (deviceId) {
+    query.deviceId = deviceId;
+  } else {
     return false;
   }
 
   await PushDevice.updateMany(
-    {
-      userId: actor.id,
-      token,
-    },
+    query,
     {
       $set: {
+        isActive: false,
         isLoggedOut: true,
         unreadSinceLogout: 0,
       },
@@ -650,10 +762,180 @@ async function unregisterPushDevice(actor, payload = {}) {
   return true;
 }
 
+// iOS rations background pushes per app. Sending one for every message the
+// user sends or every seen event exhausts that budget, after which iOS drops
+// them (notifications stay on the lock screen). Coalesce per chat.
+const DISMISS_THROTTLE_MS = 15000;
+const recentDismissals = new Map();
+
+function claimDismissSlot(key) {
+  const now = Date.now();
+  const last = recentDismissals.get(key);
+  if (last && now - last < DISMISS_THROTTLE_MS) {
+    return false;
+  }
+  recentDismissals.set(key, now);
+  if (recentDismissals.size > 5000) {
+    for (const [entryKey, at] of recentDismissals) {
+      if (now - at >= DISMISS_THROTTLE_MS) recentDismissals.delete(entryKey);
+    }
+  }
+  return true;
+}
+
+async function sendDismissPushNotification({
+  userId = "",
+  conversationId = "",
+  throttle = false,
+} = {}) {
+  const messaging = getMessaging();
+  if (!messaging) {
+    return;
+  }
+  const uid = normalizeUserId(userId);
+  const convId = String(conversationId || "").trim();
+  if (!uid || !convId || (throttle && !claimDismissSlot(`${uid}:${convId}`))) {
+    return;
+  }
+
+  const devices = await PushDevice.find(
+    {
+      userId: uid,
+      isActive: true,
+      isLoggedOut: { $ne: true },
+      token: { $ne: null },
+    },
+    "token platform"
+  ).lean();
+
+  const uniqueTokens = [
+    ...new Set(devices.map((d) => String(d.token || "").trim()).filter(Boolean)),
+  ];
+  if (uniqueTokens.length === 0) {
+    return;
+  }
+
+  const badge = devices.some((device) => normalizePlatform(device.platform) === "ios")
+    ? (await getUnreadBadgeCounts([uid])).get(uid)
+    : undefined;
+  for (let index = 0; index < uniqueTokens.length; index += 500) {
+    const batch = uniqueTokens.slice(index, index + 500);
+    try {
+      await messaging.sendEachForMulticast({
+        tokens: batch,
+        data: {
+          type: "dismiss_chat",
+          ...(badge == null ? {} : { badgeCount: String(badge) }),
+          conversationId: convId,
+        },
+        android: {
+          priority: "high",
+          collapseKey: `dismiss_${convId}`,
+        },
+        apns: {
+          headers: {
+            "apns-priority": "5",
+            "apns-push-type": "background",
+            "apns-collapse-id": `dismiss_${convId}`,
+          },
+          payload: {
+            aps: {
+              contentAvailable: true,
+            },
+          },
+        },
+      });
+    } catch (_) {}
+  }
+}
+
+async function sendReminderPushNotifications({
+  recipientUserIds = [],
+  reminder = null,
+  title = "⏰ تذكير برسالة",
+  body = "",
+} = {}) {
+  const messaging = getMessaging();
+  if (!messaging) {
+    return { enabled: false, sentCount: 0, skippedCount: recipientUserIds.length };
+  }
+
+  const userIds = normalizeUserIds(recipientUserIds);
+  if (userIds.length === 0) {
+    return { enabled: true, sentCount: 0, skippedCount: 0 };
+  }
+
+  const devices = await PushDevice.find(
+    {
+      userId: { $in: userIds },
+      isActive: true,
+      isLoggedOut: { $ne: true },
+      token: { $ne: null },
+    },
+    "userId token platform notificationToneId groupNotificationToneId androidChannelId groupAndroidChannelId iosSystemSound groupIosSystemSound"
+  ).lean();
+
+  const deviceGroups = groupPushDevicesByAndroidChannel(devices);
+  const uniqueTokens = [
+    ...new Set(devices.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
+  ];
+  if (uniqueTokens.length === 0) {
+    return { enabled: true, sentCount: 0, skippedCount: userIds.length };
+  }
+
+  const conversationId = String(reminder?.conversationId || "").trim();
+  const messageId = String(reminder?.messageId || "").trim();
+
+  for (const deviceGroup of deviceGroups) {
+    const groupTokens = [
+      ...new Set(deviceGroup.map((entry) => String(entry.token || "").trim()).filter(Boolean)),
+    ];
+    const firstDevice = deviceGroup[0] || {};
+    const { androidChannelId, apnsSound } = chatSoundSettings(firstDevice);
+
+    for (let index = 0; index < groupTokens.length; index += 500) {
+      const batch = groupTokens.slice(index, index + 500);
+      try {
+        await messaging.sendEachForMulticast({
+          tokens: batch,
+          notification: {
+            title: String(title).slice(0, 120),
+            body: String(body).slice(0, 160),
+          },
+          data: {
+            type: "chat_reminder",
+            conversationId,
+            messageId,
+            reminderId: String(reminder?.id || "").trim(),
+            title: String(title).slice(0, 120),
+            body: String(body).slice(0, 160),
+          },
+          android: {
+            priority: "high",
+            notification: {
+              channelId: androidChannelId || "chat_messages_default_v1",
+              priority: "high",
+              tag: `reminder_${messageId || conversationId}`,
+            },
+          },
+          apns: buildApnsPayload({
+            sound: apnsSound,
+            threadId: conversationId ? `chat_${conversationId}` : undefined,
+          }),
+        });
+      } catch (_) {}
+    }
+  }
+
+  return { enabled: true, sentCount: uniqueTokens.length, skippedCount: 0 };
+}
+
 module.exports = {
   registerPushDevice,
   unregisterPushDevice,
   sendChatPushNotifications,
   sendChatReactionPushNotifications,
   sendTicketPushNotifications,
+  sendReminderPushNotifications,
+  sendDismissPushNotification,
 };
