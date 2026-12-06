@@ -85,9 +85,50 @@ void main() {
         },
       ));
 
-      final response = await apiClient.dio.get<Map<String, dynamic>>('/api/auth/login');
-      expect(response.statusCode, equals(200));
-      expect(response.data?['status'], equals('ok'));
+      for (final path in [
+        '/api/auth/login',
+        '/api/app-settings',
+        '/health/',
+        'http://localhost:8000/health?check=1',
+      ]) {
+        final response = await apiClient.dio.get<Map<String, dynamic>>(path);
+        expect(response.statusCode, equals(200), reason: path);
+        expect(response.data?['status'], equals('ok'), reason: path);
+      }
+    });
+
+    test('Signed-in admin requests send the token to operations routes', () async {
+      mockStore.mockToken = 'admin-token';
+      final apiClient = ApiClient(
+        baseUrl: 'http://localhost:8000',
+        sessionManager: sessionManager,
+      );
+      final requests = <String, String?>{};
+      apiClient.dio.interceptors.add(InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests[options.uri.path] =
+              options.headers['Authorization'] as String?;
+          handler.resolve(Response<void>(
+            requestOptions: options,
+            statusCode: 200,
+          ));
+        },
+      ));
+
+      await apiClient.dio.get<void>('/api/admin/ops/health');
+      await apiClient.dio.get<void>(
+        '/api/admin/ops/health/recipients',
+        queryParameters: {'q': ''},
+      );
+      await apiClient.dio.put<void>(
+        '/api/admin/ops/health/recipients',
+        data: {'recipients': <String>[]},
+      );
+      await apiClient.dio.get<void>('/health/');
+
+      expect(requests['/api/admin/ops/health'], 'Bearer admin-token');
+      expect(requests['/api/admin/ops/health/recipients'], 'Bearer admin-token');
+      expect(requests['/health/'], isNull);
     });
   });
 }

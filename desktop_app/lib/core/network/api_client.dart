@@ -35,9 +35,8 @@ class ApiClient {
           }
 
           final requestPath = options.path.toLowerCase();
-          options.extra['requiresAuth'] ??= !_isPublicAuthPath(requestPath);
-
           final apiPath = options.uri.path;
+          options.extra['requiresAuth'] ??= !_isPublicAuthPath(apiPath);
           final reportsVersion =
               apiPath == '/api/auth/login' ||
               (apiPath.startsWith('/api/') &&
@@ -332,15 +331,21 @@ class ApiClient {
     return true;
   }
 
-  bool _isPublicAuthPath(String requestPath) {
-    return requestPath.contains('/api/auth/login') ||
-        requestPath.contains('/api/auth/register') ||
-        requestPath.contains('/api/auth/logout') ||
-        requestPath.contains('/api/auth/forgot-password') ||
-        requestPath.contains('/api/auth/reset-password') ||
-        requestPath.contains('/api/auth/refresh') ||
-        requestPath.contains('/api/app-settings') ||
-        requestPath.contains('/health');
+  bool _isPublicAuthPath(String path) {
+    final normalized = path.toLowerCase();
+    final route = normalized.endsWith('/')
+        ? normalized.substring(0, normalized.length - 1)
+        : normalized;
+    return const {
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/logout',
+      '/api/auth/forgot-password',
+      '/api/auth/reset-password',
+      '/api/auth/refresh',
+      '/api/app-settings',
+      '/health',
+    }.contains(route);
   }
 
   RequestOptions _cloneRequestOptions(RequestOptions request) {
