@@ -80,9 +80,10 @@ class ManagedUpdateRelease {
           : int.tryParse(json['rolloutPercentage']?.toString() ?? '') ?? 100,
       silentInstallArgs: json['silentInstallArgs']?.toString() ?? '',
       targetType: json['targetType']?.toString() ?? 'job_only',
-      targetBranches: (json['targetBranches'] as List<dynamic>? ?? const <dynamic>[])
-          .map((e) => e.toString())
-          .toList(),
+      targetBranches:
+          (json['targetBranches'] as List<dynamic>? ?? const <dynamic>[])
+              .map((e) => e.toString())
+              .toList(),
       checksumSha256: json['checksumSha256']?.toString(),
       fileName: json['fileName']?.toString(),
       fileSize: json['fileSize'] is int
@@ -361,6 +362,7 @@ class PendingUpdateTask {
     );
   }
 }
+
 class ManagedVersionPolicy {
   const ManagedVersionPolicy({
     required this.platform,
@@ -369,6 +371,7 @@ class ManagedVersionPolicy {
     required this.blockUnknown,
     this.releaseId,
     this.available = true,
+    this.floorEnabled = true,
   });
 
   final String platform;
@@ -377,6 +380,7 @@ class ManagedVersionPolicy {
   final bool blockUnknown;
   final String? releaseId;
   final bool available;
+  final bool floorEnabled;
 
   factory ManagedVersionPolicy.fromJson(Map<String, dynamic> json) =>
       ManagedVersionPolicy(
@@ -386,6 +390,7 @@ class ManagedVersionPolicy {
         blockUnknown: json['blockUnknown'] == true,
         releaseId: json['releaseId']?.toString(),
         available: json['available'] != false,
+        floorEnabled: json['floorEnabled'] != false,
       );
 }
 
@@ -398,6 +403,7 @@ class ManagedVersionRule {
     this.minimumVersion,
     this.downloadUrl,
     this.releaseId,
+    this.effectiveBlocked,
   });
 
   final String platform;
@@ -407,6 +413,7 @@ class ManagedVersionRule {
   final String? minimumVersion;
   final String? downloadUrl;
   final String? releaseId;
+  final bool? effectiveBlocked;
 
   factory ManagedVersionRule.fromJson(Map<String, dynamic> json) =>
       ManagedVersionRule(
@@ -417,13 +424,20 @@ class ManagedVersionRule {
         minimumVersion: json['minimumVersion'] as String?,
         downloadUrl: json['downloadUrl'] as String?,
         releaseId: json['releaseId'] as String?,
+        effectiveBlocked: json['effectiveBlocked'] as bool?,
       );
 }
 
 class ManagedVersionRules {
-  const ManagedVersionRules(this.rules, this.observed, this.floors);
+  const ManagedVersionRules(
+    this.rules,
+    this.observed,
+    this.floors, {
+    this.replacements = const [],
+  });
 
   final List<ManagedVersionRule> rules;
   final List<ManagedVersionRule> observed;
   final List<ManagedVersionPolicy> floors;
+  final List<ManagedVersionPolicy> replacements;
 }

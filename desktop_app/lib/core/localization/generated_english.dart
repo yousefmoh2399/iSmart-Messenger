@@ -1,5 +1,14 @@
 // Generated from fixed Arabic UI strings. Review wording in this catalog when needed.
 const Map<String, String> generatedEnglish = {
+  "الإيقاف يطبّق على الأدمن والموظفين.": "Blocks apply to administrators and employees.",
+  "النسخ مجهولة الإصدار موقوفة لهذه المنصة.": "Versions not reported by this platform are blocked.",
+  "إعداد النسخة البديلة": "Set replacement version",
+  "إيقاف كل إصدار أقدم من النسخة البديلة": "Block all versions older than the replacement",
+  "حدّد النسخة البديلة للمنصة أولًا.": "Set the replacement version for this platform first.",
+  "إيقاف معلّق لعدم توفر البديل": "Block paused because the replacement is unavailable",
+  "الإصدار مسموح": "Version allowed",
+  "اسمح للإصدار البديل قبل اختياره.": "Allow the replacement version before selecting it.",
+  "سماح": "Allow",
   "لا يوجد موظفون مسؤولون متاحون لهذا الطلب.": "No responsible staff are available for this request.",
   "الموظفون المسؤولون": "Responsible staff",
   "الموظف المختار ليس من ضمن المسؤولين الحاليين عن هذا الطلب.": "The selected employee is not currently responsible for this request.",

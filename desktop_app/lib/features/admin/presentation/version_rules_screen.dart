@@ -80,24 +80,26 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
     ),
   );
 
-  Future<void> _changeBlock(ManagedVersionRule rule) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => VersionPolicyDialog(
-        repository: widget.repository,
-        releases: widget.releases,
-        rule: rule,
-      ),
-    );
-    if (mounted && saved == true) await _run(() async {});
-  }
+  ManagedVersionPolicy? get _replacement => _data?.replacements
+      .where((entry) => entry.platform == _platform && entry.available)
+      .firstOrNull;
 
-  Future<void> _editFloor() async {
+  Future<void> _setBlocked(ManagedVersionRule rule, bool blocked) => _run(
+    () => widget.repository.saveVersionRule(
+      platform: rule.platform,
+      version: rule.version,
+      blocked: blocked,
+    ),
+  );
+
+  Future<void> _editReplacement() async {
     await showDialog<void>(
       context: context,
       builder: (_) => VersionPolicyDialog(
         repository: widget.repository,
         releases: widget.releases,
+        sharedPlatform: _platform,
+        suggestedReplacement: _replacement,
       ),
     );
     if (mounted) await _run(() async {});
@@ -137,7 +139,10 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
         [];
     final hasFloor =
         _data?.floors.any(
-          (floor) => floor.platform == _platform && floor.available,
+          (floor) =>
+              floor.platform == _platform &&
+              floor.available &&
+              floor.floorEnabled,
         ) ??
         false;
     final entries =
@@ -184,11 +189,25 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
                       label: Text(context.tr('إضافة إصدار')),
                     ),
                     TextButton(
-                      onPressed: _busy ? null : _editFloor,
-                      child: Text(context.tr('سياسة الحد الأدنى')),
+                      onPressed: _busy ? null : _editReplacement,
+                      child: Text(context.tr('إعداد النسخة البديلة')),
                     ),
                   ],
                 ),
+                if (_data != null)
+                  ListTile(
+                    leading: const Icon(Icons.system_update_alt),
+                    title: Text(
+                      context.tr(
+                        _replacement == null
+                            ? 'حدّد النسخة البديلة للمنصة أولًا.'
+                            : 'الإصدار البديل',
+                      ),
+                    ),
+                    subtitle: _replacement == null
+                        ? null
+                        : Text(_replacement!.minimumVersion),
+                  ),
                 const SizedBox(height: 12),
                 TextField(
                   onChanged: (value) => setState(() => _search = value.trim()),
@@ -214,6 +233,19 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
                       context.tr('سياسة الحد الأدنى مفعّلة أيضًا لهذه المنصة.'),
                     ),
                   ),
+                if (_data?.floors.any(
+                      (item) =>
+                          item.platform == _platform &&
+                          item.available &&
+                          item.blockUnknown,
+                    ) ??
+                    false)
+                  ListTile(
+                    leading: const Icon(Icons.info_outline),
+                    title: Text(
+                      context.tr('النسخ مجهولة الإصدار موقوفة لهذه المنصة.'),
+                    ),
+                  ),
                 if (_data != null) ...[
                   _heading(context, 'الإصدارات المسجّلة'),
                   _group(
@@ -237,22 +269,7 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
                     _group(
                       context,
                       suggestions
-                          .map(
-                            (rule) => ListTile(
-                              leading: const Icon(Icons.devices_outlined),
-                              title: Text(
-                                rule.version,
-                                textDirection: TextDirection.ltr,
-                                textAlign: TextAlign.start,
-                              ),
-                              trailing: OutlinedButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _register(rule.version),
-                                child: Text(context.tr('إضافة')),
-                              ),
-                            ),
-                          )
+                          .map((rule) => _ruleTile(context, rule))
                           .toList(),
                     ),
                   ],
@@ -296,57 +313,33 @@ class _VersionRulesScreenState extends State<VersionRulesScreen> {
 
   Widget _ruleTile(BuildContext context, ManagedVersionRule rule) {
     final colors = Theme.of(context).colorScheme;
-    final status = rule.blocked
-        ? rule.available
-              ? 'الإصدار موقوف'
-              : 'الإيقاف معلّق: الإصدار البديل غير متاح'
-        : 'من دون إيقاف فردي';
+    final replacement = _replacement;
+    final enforced = rule.effectiveBlocked ?? (rule.blocked && rule.available);
+    final isBlocked = enforced || rule.blocked;
+    final status = enforced
+        ? 'الإصدار موقوف'
+        : rule.blocked
+        ? 'إيقاف معلّق لعدم توفر البديل'
+        : 'الإصدار مسموح';
+    final canChange =
+        !_busy &&
+        (isBlocked ||
+            (replacement != null &&
+                replacement.minimumVersion != rule.version));
     return ListTile(
       leading: Icon(
-        rule.blocked ? Icons.block_outlined : Icons.check_circle_outline,
-        color: rule.blocked ? colors.error : colors.primary,
+        isBlocked ? Icons.block_outlined : Icons.check_circle_outline,
+        color: isBlocked ? colors.error : colors.primary,
       ),
       title: Text(
         rule.version,
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.start,
       ),
-      subtitle: Text(
-        rule.blocked && rule.minimumVersion != null
-            ? '${context.tr(status)} · ${context.tr('الإصدار البديل')} ${rule.minimumVersion}'
-            : context.tr(status),
-      ),
-      trailing: PopupMenuButton<String>(
-        enabled: !_busy,
-        tooltip: context.tr('إجراءات الإصدار'),
-        onSelected: (action) {
-          if (action == 'allow') {
-            _run(
-              () => widget.repository.saveVersionRule(
-                platform: rule.platform,
-                version: rule.version,
-                blocked: false,
-              ),
-            );
-          } else {
-            _changeBlock(rule);
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'configure',
-            child: Text(
-              context.tr(
-                rule.blocked ? 'تعديل الإصدار البديل' : 'إيقاف الإصدار',
-              ),
-            ),
-          ),
-          if (rule.blocked)
-            PopupMenuItem(
-              value: 'allow',
-              child: Text(context.tr('إلغاء إيقاف الإصدار')),
-            ),
-        ],
+      subtitle: Text(context.tr(status)),
+      trailing: OutlinedButton(
+        onPressed: canChange ? () => _setBlocked(rule, !isBlocked) : null,
+        child: Text(context.tr(isBlocked ? 'سماح' : 'إيقاف')),
       ),
     );
   }

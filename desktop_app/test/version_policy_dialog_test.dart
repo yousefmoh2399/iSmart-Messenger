@@ -6,12 +6,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Repository extends Fake implements UpdateManagementRepository {
-  final policies = <String, ManagedVersionPolicy>{};
+  ManagedVersionPolicy? saved;
   int saves = 0;
 
   @override
-  Future<List<ManagedVersionPolicy>> listVersionPolicies() async =>
-      policies.values.toList();
+  Future<List<ManagedVersionPolicy>> listVersionPolicies() async => [
+    if (saved != null) saved!,
+  ];
 
   @override
   Future<ManagedVersionPolicy?> saveVersionPolicy({
@@ -21,114 +22,98 @@ class _Repository extends Fake implements UpdateManagementRepository {
     required String downloadUrl,
     required bool blockUnknown,
     String? releaseId,
+    bool? floorEnabled,
   }) async {
     saves++;
-    if (!enabled) {
-      policies.remove(platform);
-      return null;
-    }
-    return policies[platform] = ManagedVersionPolicy(
+    return saved = ManagedVersionPolicy(
       platform: platform,
       minimumVersion: minimumVersion,
       downloadUrl: downloadUrl,
       blockUnknown: blockUnknown,
       releaseId: releaseId,
+      floorEnabled: floorEnabled!,
     );
   }
 }
 
 void main() {
-  testWidgets('admin can validate, enable and roll back the Windows rule', (
-    tester,
-  ) async {
-    final repository = _Repository();
-    final release = ManagedUpdateRelease.fromJson({
-      'id': '507f1f77bcf86cd799439011',
-      'version': '1.1.25',
-      'installerKind': 'exe',
-      'fileName': 'iSmart Setup.exe',
-    });
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Scaffold(
-          body: VersionPolicyDialog(
-            repository: repository,
-            releases: [release],
+  testWidgets(
+    'replacement accepts a private URL and keeps the two policy choices',
+    (tester) async {
+      final repository = _Repository();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => VersionPolicyDialog(
+                    repository: repository,
+                    releases: const [],
+                    sharedPlatform: 'windows',
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, 'حفظ');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.saves, 0);
+      expect(
+        find.text('اختر مُثبّت Windows أو رابط تحديث مباشر.'),
+        findsOneWidget,
+      );
 
-    final enforcement = find.text('إيقاف الإصدارات القديمة');
-    final save = find.widgetWithText(FilledButton, 'حفظ');
-    await tester.tap(enforcement);
-    await tester.pumpAndSettle();
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(repository.saves, 0);
-    expect(find.text('أدخل رقم إصدار ثابت مثل 1.2.3.'), findsOneWidget);
+      await tester.tap(find.text('مصدر تحديث Windows'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('رابط تحديث مباشر').last);
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, '1.1.25');
+      await tester.enterText(fields.last, 'http://example.test/');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.saves, 0);
+      expect(
+        find.text('أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.'),
+        findsOneWidget,
+      );
 
-    expect(
-      find.text('اختر مُثبّت Windows أو رابط تحديث مباشر.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('مصدر تحديث Windows'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1.1.25 · iSmart Setup.exe').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(TextFormField), findsOneWidget);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    final windows = repository.policies['windows'];
-    expect(windows?.minimumVersion, '1.1.25');
-    expect(windows?.releaseId, release.id);
-    expect(windows?.blockUnknown, isFalse);
+      const internal = 'http://172.17.100.218:9999/';
+      await tester.enterText(fields.last, internal);
+      final older = find.widgetWithText(
+        SwitchListTile,
+        'إيقاف كل إصدار أقدم من النسخة البديلة',
+      );
+      final unknown = find.widgetWithText(
+        SwitchListTile,
+        'إيقاف النسخ التي لا ترسل رقم إصدار',
+      );
+      await tester.ensureVisible(older);
+      await tester.tap(older);
+      await tester.ensureVisible(unknown);
+      await tester.tap(unknown);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.saves, 1);
+      expect(repository.saved?.downloadUrl, internal);
+      expect(repository.saved?.floorEnabled, true);
+      expect(repository.saved?.blockUnknown, true);
 
-    await tester.tap(find.text('Windows'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Android').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(TextFormField), findsNothing);
-    expect(repository.policies.keys, ['windows']);
-
-    await tester.tap(find.text('Android'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Windows').last);
-    await tester.pumpAndSettle();
-    expect(find.text('1.1.25'), findsOneWidget);
-    await tester.tap(enforcement);
-    await tester.pumpAndSettle();
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(repository.policies, isEmpty);
-    expect(repository.saves, 2);
-
-    await tester.tap(enforcement);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('مصدر تحديث Windows'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('رابط تحديث مباشر').last);
-    await tester.pumpAndSettle();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.first, '1.1.25');
-    await tester.enterText(fields.last, 'http://example.test/');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(repository.saves, 2);
-    expect(
-      find.text('أدخل رابط HTTPS أو رابط HTTP بعنوان IP داخلي.'),
-      findsOneWidget,
-    );
-
-    const internalUrl = 'http://172.17.100.218:9999/';
-    await tester.enterText(fields.last, internalUrl);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(repository.policies['windows']?.downloadUrl, internalUrl);
-    expect(repository.policies['windows']?.releaseId, isNull);
-  });
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(older).value, true);
+      expect(tester.widget<SwitchListTile>(unknown).value, true);
+    },
+  );
 }

@@ -28,6 +28,7 @@ class UpdateManagementRepository {
       _extractList(data, 'rules').map(ManagedVersionRule.fromJson).toList(),
       _extractList(data, 'observed').map(ManagedVersionRule.fromJson).toList(),
       _extractList(data, 'floors').map(ManagedVersionPolicy.fromJson).toList(),
+      replacements: _extractList(data, 'replacements').map(ManagedVersionPolicy.fromJson).toList(),
     );
   }
 
@@ -66,6 +67,7 @@ class UpdateManagementRepository {
     required String downloadUrl,
     required bool blockUnknown,
     String? releaseId,
+    bool? floorEnabled,
   }) async {
     final response = await _apiClient.dio.put<Map<String, dynamic>>(
       '/api/admin/updates/version-policies/$platform',
@@ -76,6 +78,7 @@ class UpdateManagementRepository {
           if (releaseId != null) 'releaseId': releaseId,
           if (releaseId == null) 'downloadUrl': downloadUrl,
           'blockUnknown': blockUnknown,
+          if (floorEnabled != null) 'floorEnabled': floorEnabled,
         },
       },
     );
