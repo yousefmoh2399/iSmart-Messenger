@@ -38,19 +38,22 @@ class BackupRepository {
     ).map(BackupArchive.fromJson).toList();
   }
 
-  Future<BackupArchive> createBackup() async {
+  Future<BackupJob> scheduleBackup() async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>(
       '/api/admin/backup/create',
-      options: Options(
-        sendTimeout: const Duration(hours: 2),
-        receiveTimeout: const Duration(hours: 2),
-      ),
     );
     final payload =
         response.data?['data'] as Map<String, dynamic>? ?? response.data;
-    return BackupArchive.fromJson(
-      payload?['backup'] as Map<String, dynamic>? ?? const {},
+    return BackupJob.fromJson(payload?['job'] as Map<String, dynamic>);
+  }
+
+  Future<BackupJob?> latestBackupJob() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/api/admin/backup/jobs/latest',
     );
+    final payload = response.data?['data'] as Map<String, dynamic>?;
+    final job = payload?['job'] as Map<String, dynamic>?;
+    return job == null ? null : BackupJob.fromJson(job);
   }
 
   Future<void> restoreBackup({

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -10,7 +12,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/button_loading_indicator.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
+import '../../chat/data/chat_socket_service.dart';
 import '../models/backup_archive.dart';
+import 'ops_notifications_screen.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -22,6 +26,12 @@ class BackupScreen extends ConsumerStatefulWidget {
 class _BackupScreenState extends ConsumerState<BackupScreen> {
   late Future<List<BackupArchive>> _backupsFuture;
   bool _creating = false;
+  bool _loadingJob = false;
+  bool _jobRefreshRequested = false;
+  bool _jobStatusUnavailable = false;
+  BackupJob? _job;
+  StreamSubscription<ChatSocketEvent>? _jobEvents;
+  int _jobRevision = 0;
   String? _busyBackupName;
   int _downloadedBytes = 0;
   int _downloadTotalBytes = 0;
@@ -34,6 +44,51 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   void initState() {
     super.initState();
     _backupsFuture = _loadBackups();
+    _jobEvents = ref.read(chatSocketServiceProvider).events.listen((event) {
+      if (event.type == 'backup_job_updated' || event.type == 'socket_connected') {
+        unawaited(_refreshJob());
+      }
+    });
+    unawaited(_refreshJob());
+  }
+
+  @override
+  void dispose() {
+    _jobEvents?.cancel();
+    super.dispose();
+  }
+
+  void _setJob(BackupJob? job) {
+    final reloadArchives =
+        _job?.pending == true && job?.status == 'completed';
+    setState(() {
+      _job = job;
+      _jobStatusUnavailable = false;
+      if (reloadArchives) _backupsFuture = _loadBackups();
+    });
+  }
+
+  Future<void> _refreshJob() async {
+    if (_loadingJob) {
+      _jobRefreshRequested = true;
+      return;
+    }
+    _loadingJob = true;
+    final revision = _jobRevision;
+    try {
+      final job = await ref.read(backupRepositoryProvider).latestBackupJob();
+      if (mounted && revision == _jobRevision) _setJob(job);
+    } catch (_) {
+      if (mounted && revision == _jobRevision) {
+        setState(() => _jobStatusUnavailable = true);
+      }
+    } finally {
+      _loadingJob = false;
+      if (mounted && _jobRefreshRequested) {
+        _jobRefreshRequested = false;
+        unawaited(_refreshJob());
+      }
+    }
   }
 
   Future<List<BackupArchive>> _loadBackups() {
@@ -44,7 +99,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     setState(() {
       _backupsFuture = _loadBackups();
     });
-    await _backupsFuture;
+    await Future.wait([_backupsFuture, _refreshJob()]);
   }
 
   Future<void> _createBackup() async {
@@ -53,14 +108,19 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
     setState(() => _creating = true);
     try {
-      final backup = await ref.read(backupRepositoryProvider).createBackup();
+      final job = await ref.read(backupRepositoryProvider).scheduleBackup();
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: AppText('Backup created: ${backup.name}')));
-      await _refresh();
+      _jobRevision++;
+      _setJob(job);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText(job.status == 'scheduled'
+              ? 'تم تسجيل مهمة النسخ الاحتياطي. تبدأ الساعة ٥ مساءً بتوقيت القاهرة.'
+              : 'مهمة النسخ الاحتياطي مسجّلة بالفعل.'),
+        ),
+      );
     } catch (error) {
       if (!mounted) {
         return;
@@ -320,6 +380,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final job = _job;
+    final isAdmin = ref.watch(currentUserProvider)?.role == 'admin';
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -339,8 +401,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Iconsax.document_upload5),
-                label: AppText(_creating ? 'Creating backup...' : 'Create Backup'),
+                label: AppText(_creating ? 'جارٍ تسجيل المهمة…' : 'جدولة نسخة احتياطية'),
               ),
+              if (isAdmin)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OpsNotificationsScreen(channel: 'backup'),
+                    ),
+                  ),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: const AppText('مستلمو إشعارات النسخ'),
+                ),
               OutlinedButton.icon(
                 onPressed: _restoringUpload ? null : _restoreBackupFromFile,
                 icon: _restoringUpload
@@ -393,6 +465,33 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   ),
                 ),
               ),
+            ),
+          if (job != null)
+            Card(
+              elevation: 0,
+              child: ListTile(
+                leading: Icon(switch (job.status) {
+                  'completed' => Icons.check_circle_outline,
+                  'failed' => Icons.error_outline,
+                  'running' => Icons.sync,
+                  _ => Icons.schedule,
+                }),
+                title: AppText(switch (job.status) {
+                  'completed' => 'اكتمل النسخ الاحتياطي',
+                  'failed' => 'فشلت مهمة النسخ الاحتياطي',
+                  'running' => 'النسخ الاحتياطي قيد التنفيذ',
+                  _ => 'النسخ الاحتياطي مجدول',
+                }),
+                subtitle: AppText(
+                  job.failure ?? job.archiveName ?? '${job.localSchedule} بتوقيت القاهرة',
+                ),
+              ),
+            ),
+          if (_jobStatusUnavailable)
+            TextButton.icon(
+              onPressed: _refreshJob,
+              icon: const Icon(Icons.refresh),
+              label: const AppText('تعذّر تحميل حالة مهمة النسخ. أعد المحاولة.'),
             ),
           const SizedBox(height: 16),
           Expanded(

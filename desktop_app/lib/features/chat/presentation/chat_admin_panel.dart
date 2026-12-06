@@ -17,6 +17,7 @@ import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/button_loading_indicator.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../admin/presentation/backup_screen.dart';
+import '../../admin/presentation/ops_notifications_screen.dart';
 import '../../admin/presentation/update_management_screen.dart';
 import '../../admin/presentation/server_settings_screen.dart';
 import '../../admin/presentation/system_monitor_controller.dart';
@@ -177,6 +178,7 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
       if (_can('canManageSystem')) 'server',
       if (_can('canManageUpdates')) 'updates',
       if (_can('canManageBackups')) 'backups',
+      if (widget.currentUser.isAdmin) 'health-alerts',
       if (widget.currentUser.isAdmin) 'reports',
     ];
     return tabs.isEmpty ? const <String>['blocked'] : tabs;
@@ -340,6 +342,17 @@ class _ChatAdminPanelState extends ConsumerState<ChatAdminPanel>
           ),
           mobileTab: const Tab(text: 'نسخ احتياطي'),
           child: const BackupScreen(),
+        ),
+      if (_visibleTabKeys.contains('health-alerts'))
+        _AdminPanelTabData(
+          label: 'تنبيهات صحة الخادم',
+          destination: const NavigationRailDestination(
+            icon: Icon(Icons.monitor_heart_outlined),
+            selectedIcon: Icon(Icons.monitor_heart),
+            label: AppText('تنبيهات صحة الخادم'),
+          ),
+          mobileTab: const Tab(text: 'تنبيهات صحة الخادم'),
+          child: const OpsNotificationsScreen(channel: 'health', embedded: true),
         ),
       if (_visibleTabKeys.contains('reports'))
         _AdminPanelTabData(

@@ -378,6 +378,7 @@ class ChatSocketService implements PrintStatusEmitter {
     bind('attachment_rehydrate_requested');
     bind('ticket_updated');
     bind('tickets_updated');
+    bind('backup_job_updated');
     bind('ticket_settings_updated');
     bind('stickers_updated');
     bind('clipboard_synced');
