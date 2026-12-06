@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+
 import 'package:flutter/material.dart';
 import 'package:desktop_app/core/localization/app_strings.dart';
 import 'package:desktop_app/core/localization/app_text.dart';
@@ -703,72 +705,23 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   }
 
   Future<void> _assignTicket(TicketDetailsData details) async {
-    var allUsers = <dynamic>[];
+    final List<TicketActor> candidates;
     try {
-      allUsers = await ref.read(chatRepositoryProvider).fetchUsers();
-    } catch (e) {
+      candidates = await ref.read(ticketRepositoryProvider)
+          .fetchAssignableUsers(details.ticket.id);
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: _TicketsUi.danger,
-            content: AppText('خطأ في جلب المستخدمين: $e'),
-          ),
+          const SnackBar(content: AppText('تعذر تحميل الموظفين المسؤولين، حاول مرة أخرى.')),
         );
       }
       return;
     }
-
-    final departmentId = details.ticket.targetDepartmentId;
-    final branchId = details.ticket.branchDepartmentId;
-    final departmentName = details.ticket.targetDepartmentName;
-    List<TicketActor> departmentHandlers = [];
-    if (departmentId != null && departmentId.isNotEmpty) {
-      try {
-        final handlerType = switch (details.ticket.ticketType) {
-          'complaint' => 'complaint',
-          'suggestion' => 'suggestion',
-          _ => 'ticket',
-        };
-        departmentHandlers = await ref
-            .read(ticketsControllerProvider.notifier)
-            .fetchDepartmentHandlers(departmentId, handlerType: handlerType);
-      } catch (_) {
-        departmentHandlers = [];
-      }
-    }
-
     if (!mounted) return;
 
+    final departmentName = details.ticket.targetDepartmentName;
     final currentAssignedId = details.ticket.assignedTo?.id;
     String searchQuery = '';
-    final List<dynamic> candidateUsers = [];
-    final seenIds = <String>{};
-
-    void addCandidate(dynamic user) {
-      final id = (user as dynamic).id as String;
-      if (seenIds.add(id)) {
-        candidateUsers.add(user);
-      }
-    }
-
-    if (departmentId != null && departmentId.isNotEmpty) {
-      // Strictly use ONLY department handlers for department tickets/complaints/suggestions
-      for (final handler in departmentHandlers) {
-        addCandidate(handler);
-      }
-    } else {
-      // Fallback for general tickets with no specific target department
-      final usersInBranch = allUsers
-          .where((user) => branchId != null && user.branchId == branchId)
-          .toList();
-      for (final user in usersInBranch) {
-        addCandidate(user);
-      }
-      if (candidateUsers.isEmpty) {
-        candidateUsers.addAll(allUsers);
-      }
-    }
 
     final selected = await showDialog<String?>(
       context: context,
@@ -780,16 +733,12 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           final fieldFillColor = isDark ? const Color(0xFF242428) : const Color(0xFFF8FAFC);
           final brandColor = const Color(0xFF2563EB);
 
-          final useHandlers = departmentHandlers.isNotEmpty;
-          final filteredCandidates = candidateUsers.where((candidate) {
+          final useHandlers = details.ticket.targetDepartmentId != null;
+          final filteredCandidates = candidates.where((candidate) {
             if (searchQuery.trim().isEmpty) return true;
             final query = searchQuery.trim().toLowerCase();
-            final name = candidate is TicketActor
-                ? candidate.displayName.toLowerCase()
-                : (candidate as dynamic).displayName.toString().toLowerCase();
-            final username = candidate is TicketActor
-                ? candidate.username.toLowerCase()
-                : (candidate as dynamic).username.toString().toLowerCase();
+            final name = candidate.displayName.toLowerCase();
+            final username = candidate.username.toLowerCase();
             return name.contains(query) || username.contains(query);
           }).toList();
 
@@ -910,49 +859,53 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                       : borderColor,
                                 ),
                               ),
-                              child: ListTile(
-                                dense: true,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                leading: Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF2E2E32) : const Color(0xFFE2E8F0),
-                                    borderRadius: BorderRadius.circular(10),
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: ListTile(
+                                  dense: true,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  leading: Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF2E2E32) : const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      Icons.person_off_outlined,
+                                      size: 18,
+                                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                    ),
                                   ),
-                                  child: Icon(
-                                    Icons.person_off_outlined,
-                                    size: 18,
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                  ),
+                                  title: const AppText('بدون إسناد (إلغاء التعيين)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                  trailing: currentAssignedId == null
+                                      ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
+                                      : null,
+                                  onTap: () => Navigator.pop(context, ''),
                                 ),
-                                title: const AppText('بدون إسناد (إلغاء التعيين)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                trailing: currentAssignedId == null
-                                    ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
-                                    : null,
-                                onTap: () => Navigator.pop(context, ''),
                               ),
                             ),
 
-                            if (departmentId != null && departmentId.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                                child: AppText(
-                                  useHandlers ? 'مسؤولو هذا القسم المعينون:' : 'لا يوجد مسؤولو دعم مخصصين لهذا القسم',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                  ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                              child: AppText(
+                                useHandlers ? 'مسؤولو القسم لهذا النوع' : 'الموظفون المسؤولون',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                 ),
                               ),
+                            ),
 
                             if (filteredCandidates.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 24),
                                 child: Center(
                                   child: AppText(
-                                    'لا توجد نتائج مطابقة لبحثك.',
+                                    candidates.isEmpty
+                                        ? 'لا يوجد موظفون مسؤولون متاحون لهذا الطلب.'
+                                        : 'لا توجد نتائج مطابقة لبحثك.',
                                     style: TextStyle(
                                       color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                       fontSize: 13,
@@ -962,10 +915,9 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                               )
                             else
                               ...filteredCandidates.map((candidate) {
-                                final candidateData = candidate as dynamic;
-                                final id = candidateData.id as String;
-                                final name = candidateData.displayName as String;
-                                final username = candidateData.username as String;
+                                final id = candidate.id;
+                                final name = candidate.displayName;
+                                final username = candidate.username;
                                 final isSelected = currentAssignedId == id;
 
                                 return Container(
@@ -981,27 +933,30 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                                           : borderColor,
                                     ),
                                   ),
-                                  child: ListTile(
-                                    dense: true,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                    leading: CircleAvatar(
-                                      radius: 17,
-                                      backgroundColor: brandColor.withValues(alpha: 0.15),
-                                      child: AppText(
-                                        name.isNotEmpty ? name[0].toUpperCase() : '?',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: brandColor,
+                                  child: Material(
+                                    type: MaterialType.transparency,
+                                    child: ListTile(
+                                      dense: true,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      leading: CircleAvatar(
+                                        radius: 17,
+                                        backgroundColor: brandColor.withValues(alpha: 0.15),
+                                        child: AppText(
+                                          name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: brandColor,
+                                          ),
                                         ),
                                       ),
+                                      title: AppText(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                      subtitle: AppText('@' + username, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
+                                      trailing: isSelected
+                                          ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
+                                          : null,
+                                      onTap: () => Navigator.pop(context, id),
                                     ),
-                                    title: AppText(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                                    subtitle: AppText('@' + username, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
-                                    trailing: isSelected
-                                        ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
-                                        : null,
-                                    onTap: () => Navigator.pop(context, id),
                                   ),
                                 );
                               }),
@@ -1103,10 +1058,13 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier)
           .changeDepartment(selectedId);
       await ref.read(ticketsControllerProvider.notifier).refresh();
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
+        final message = error is DioException &&
+                const {409, 422}.contains(error.response?.statusCode)
+            ? error.message : null;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('تعذر نقل التذكرة، حاول مرة أخرى.')),
+          SnackBar(content: AppText(message ?? 'تعذر نقل التذكرة، حاول مرة أخرى.')),
         );
       }
     }

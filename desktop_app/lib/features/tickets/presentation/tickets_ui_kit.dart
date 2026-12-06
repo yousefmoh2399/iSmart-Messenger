@@ -1335,7 +1335,7 @@ class TicketDetailsHeaderCard extends StatelessWidget {
               onPressed: onAssign,
               icon: const Icon(Icons.person_add_alt_1_rounded),
               label: AppText(
-                ticket.assignedTo == null ? 'إسناد لموظف دعم' : 'إعادة الإسناد',
+                ticket.assignedTo == null ? 'إسناد التذكرة' : 'إعادة الإسناد',
               ),
             ),
           ],

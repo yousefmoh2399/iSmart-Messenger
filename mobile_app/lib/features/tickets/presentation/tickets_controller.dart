@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../chat/data/chat_socket_service.dart';
 import '../data/ticket_repository.dart';
@@ -38,6 +40,25 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
     _eventsSubscription?.cancel();
     final socket = ref.read(chatSocketServiceProvider);
     _eventsSubscription = socket.events.listen((event) {
+      if (event.type == 'tickets_updated' &&
+          const {
+            'access_revoked',
+            'deleted',
+          }.contains(event.payload['action'])) {
+        final current = state.valueOrNull;
+        final ticketId = event.payload['ticketId']?.toString();
+        if (current != null && ticketId != null) {
+          _refreshRevision++;
+          state = AsyncData(
+            TicketOverviewData(
+              tickets: current.tickets
+                  .where((ticket) => ticket.id != ticketId)
+                  .toList(),
+              settings: current.settings,
+            ),
+          );
+        }
+      }
       if (event.type == 'ticket_updated' ||
           event.type == 'tickets_updated' ||
           event.type == 'ticket_settings_updated' ||
@@ -166,6 +187,19 @@ class TicketDetailsController
     _eventsSubscription?.cancel();
     final socket = ref.read(chatSocketServiceProvider);
     _eventsSubscription = socket.events.listen((event) {
+      if (event.type == 'tickets_updated' &&
+          event.payload['ticketId']?.toString() == ticketId &&
+          const {
+            'access_revoked',
+            'deleted',
+          }.contains(event.payload['action'])) {
+        _detailsRevision++;
+        state = AsyncError(
+          const ApiException('هذا الطلب لم يعد متاحًا لك.'),
+          StackTrace.current,
+        );
+        return;
+      }
       final matchesTicket =
           (event.type == 'ticket_updated' || event.type == 'tickets_updated') &&
           event.payload['ticketId']?.toString() == ticketId;
@@ -186,7 +220,9 @@ class TicketDetailsController
       final data = await _repository().fetchTicketDetails(arg);
       if (revision == _detailsRevision) state = AsyncData(data);
     } catch (error, stackTrace) {
-      if (revision == _detailsRevision && state.valueOrNull == null) {
+      final status = error is DioException ? error.response?.statusCode : null;
+      if (revision == _detailsRevision &&
+          (state.valueOrNull == null || status == 403 || status == 404)) {
         state = AsyncError(error, stackTrace);
       }
     } finally {
@@ -254,25 +290,29 @@ class TicketDetailsController
       await refresh();
       return;
     }
-
-    try {
-      final updated = await _repository().assignTicket(
-        ticketId: current.ticket.id,
-        assignedToId: assignedToId,
-      );
+    final scope = _scopeRevision;
+    final revision = _detailsRevision;
+    final updated = await _repository().assignTicket(
+      ticketId: current.ticket.id,
+      assignedToId: assignedToId,
+    );
+    if (scope == _scopeRevision && revision == _detailsRevision) {
+      _detailsRevision++;
       state = AsyncData(updated);
-    } catch (e) {
-      state = AsyncError(e, StackTrace.current);
-      rethrow; // Re-throw to be handled by UI
     }
   }
 
   Future<void> changeDepartment(String departmentId) async {
+    final scope = _scopeRevision;
+    final revision = _detailsRevision;
     final updated = await _repository().changeTicketDepartment(
       ticketId: arg,
       departmentId: departmentId,
     );
-    state = AsyncData(updated);
+    if (scope == _scopeRevision && revision == _detailsRevision) {
+      _detailsRevision++;
+      state = AsyncData(updated);
+    }
   }
 
   Future<void> deleteTicket() => _repository().deleteTicket(arg);

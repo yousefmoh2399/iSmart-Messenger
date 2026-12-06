@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1401,56 +1403,19 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   }
 
   Future<void> _assignTicket(TicketDetailsData details) async {
-    final departmentId = details.ticket.targetDepartmentId;
-    List<TicketActor> departmentHandlers = [];
-    List<TicketActor> allSupportUsers = [];
-
+    final List<TicketActor> candidates;
     try {
-      if (departmentId != null && departmentId.isNotEmpty) {
-        final handlerType = details.ticket.ticketType == 'complaint'
-            ? 'complaint'
-            : (details.ticket.ticketType == 'suggestion'
-                  ? 'suggestion'
-                  : 'ticket');
-        departmentHandlers = await ref
-            .read(ticketsControllerProvider.notifier)
-            .fetchDepartmentHandlers(departmentId, handlerType: handlerType);
-      }
-      final supportData = await ref
-          .read(ticketsControllerProvider.notifier)
-          .fetchSupportUsers();
-      allSupportUsers = supportData.users
-          .map(
-            (u) => TicketActor(
-              id: u.id,
-              username: u.username,
-              fullName: u.fullName,
-              role: u.role,
-            ),
-          )
-          .toList();
-    } catch (e) {
+      candidates = await ref.read(ticketRepositoryProvider)
+          .fetchAssignableUsers(details.ticket.id);
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: AppText('خطأ في جلب المستخدمين: $e'),
-            backgroundColor: Colors.red,
-          ),
+          const SnackBar(content: AppText('تعذر تحميل الموظفين المسؤولين، حاول مرة أخرى.')),
         );
       }
-      return; // Skip assignment modal on failure
+      return;
     }
-
     if (!mounted) return;
-
-    final List<TicketActor> candidates = [];
-    final seen = <String>{};
-    for (final handler in departmentHandlers) {
-      if (seen.add(handler.id)) candidates.add(handler);
-    }
-    for (final user in allSupportUsers) {
-      if (seen.add(user.id)) candidates.add(user);
-    }
 
     final selected = await showModalBottomSheet<String?>(
       isScrollControlled: true,
@@ -1465,10 +1430,10 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
               title: const AppText('بدون إسناد'),
               onTap: () => Navigator.pop(context, ''),
             ),
-            if (departmentHandlers.isNotEmpty)
+            if (details.ticket.targetDepartmentId != null && candidates.isNotEmpty)
               const ListTile(
                 title: AppText(
-                  'مسؤولو القسم:',
+                  'مسؤولو القسم لهذا النوع',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -1476,8 +1441,10 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
                   ),
                 ),
               ),
+            if (candidates.isEmpty)
+              const ListTile(title: AppText('لا يوجد موظفون مسؤولون متاحون لهذا الطلب.')),
             ...candidates.map((user) {
-              final isHandler = departmentHandlers.any((h) => h.id == user.id);
+              final isHandler = details.ticket.targetDepartmentId != null;
               return ListTile(
                 leading: Icon(
                   isHandler
@@ -1563,10 +1530,13 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier)
           .changeDepartment(selectedId);
       await ref.read(ticketsControllerProvider.notifier).refresh();
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
+        final message = error is DioException &&
+                const {409, 422}.contains(error.response?.statusCode)
+            ? error.message : null;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('تعذر نقل التذكرة، حاول مرة أخرى.'), backgroundColor: Colors.red),
+          SnackBar(content: AppText(message ?? 'تعذر نقل التذكرة، حاول مرة أخرى.')),
         );
       }
     }

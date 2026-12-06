@@ -299,6 +299,15 @@ class TicketRepository {
     return assignments;
   }
 
+  Future<List<TicketActor>> fetchAssignableUsers(String ticketId) async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/assignees',
+    );
+    return readObjectList(asStringKeyedMap(response.data), 'users')
+        .map(TicketActor.fromJson)
+        .toList();
+  }
+
   Future<List<TicketActor>> fetchDepartmentHandlers(
     String departmentId, {
     String handlerType = 'complaint',

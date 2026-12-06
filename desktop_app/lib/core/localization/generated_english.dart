@@ -1,5 +1,13 @@
 // Generated from fixed Arabic UI strings. Review wording in this catalog when needed.
 const Map<String, String> generatedEnglish = {
+  "لا يوجد موظفون مسؤولون متاحون لهذا الطلب.": "No responsible staff are available for this request.",
+  "الموظفون المسؤولون": "Responsible staff",
+  "الموظف المختار ليس من ضمن المسؤولين الحاليين عن هذا الطلب.": "The selected employee is not currently responsible for this request.",
+  "هذا الطلب لم يعد متاحًا لك.": "This request is no longer available to you.",
+  "تعذر تحميل الموظفين المسؤولين، حاول مرة أخرى.": "Could not load the responsible staff. Try again.",
+  "مسؤولو القسم لهذا النوع": "Department staff for this request type",
+  "القسم الجديد ليس لديه مسؤول نشط لهذا النوع. عيّن مسؤولًا للقسم أولًا.": "The destination has no active staff for this request type. Configure its staff first.",
+  "تغيّر القسم أو الإسناد. حدّث تفاصيل الطلب وأعد المحاولة.": "The department or assignment changed. Refresh the request and try again.",
   "سياسة الحد الأدنى": "Minimum version policy",
   "الأجهزة المتصلة بهذا الإصدار ستحتاج إلى التحديث قبل المتابعة.": "Devices on this version will need to update to continue.",
   "الإصدار البديل": "Replacement version",

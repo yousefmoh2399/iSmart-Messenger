@@ -6,17 +6,24 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:desktop_app/features/tickets/models/ticket_models.dart';
+import 'package:desktop_app/features/tickets/data/ticket_repository.dart';
 import 'package:desktop_app/features/tickets/presentation/tickets_controller.dart';
 import 'package:desktop_app/features/tickets/presentation/tickets_screen.dart';
 import 'package:desktop_app/features/tickets/presentation/tickets_ui_kit.dart';
 import 'package:desktop_app/shared/providers/providers.dart';
 
-TicketDetailsData _details(String status, {bool includeUpdate = false}) {
+TicketDetailsData _details(
+  String status, {
+  bool includeUpdate = false,
+  bool withDepartment = false,
+}) {
   return TicketDetailsData(
     ticket: TicketItem.fromJson({
       'id': 'ticket-1',
       'ticketNumber': '1001',
       'ticketType': 'complaint',
+      if (withDepartment) 'targetDepartmentId': 'destination-department',
+      if (withDepartment) 'targetDepartmentName': 'Destination department',
       'title': 'Printer unavailable',
       'status': status,
     }),
@@ -36,10 +43,14 @@ TicketDetailsData _details(String status, {bool includeUpdate = false}) {
 }
 
 class _DetailsController extends TicketDetailsController {
+  _DetailsController({this.withDepartment = false});
+
+  final bool withDepartment;
   final requests = <Completer<void>>[];
 
   @override
-  Future<TicketDetailsData> build(String arg) async => _details('open');
+  Future<TicketDetailsData> build(String arg) async =>
+      _details('open', withDepartment: withDepartment);
 
   @override
   Future<TicketItem> updateStatus(String status) async {
@@ -72,8 +83,64 @@ class _OverviewController extends TicketsController {
   Future<void> refresh({bool showLoader = false, bool restart = false}) async {}
 }
 
+class _AssignmentRepository extends Fake implements TicketRepository {
+  String? requestedTicketId;
+
+  @override
+  Future<List<TicketActor>> fetchAssignableUsers(String ticketId) async {
+    requestedTicketId = ticketId;
+    return const [
+      TicketActor(
+        id: 'destination-handler',
+        username: 'destination-handler',
+        fullName: 'Destination handler',
+        role: 'user',
+      ),
+    ];
+  }
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('ar', null));
+
+  testWidgets('the assignment picker uses the current ticket candidates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1050);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = _AssignmentRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ticketDetailsControllerProvider.overrideWith(
+            () => _DetailsController(withDepartment: true),
+          ),
+          ticketRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ar'),
+          supportedLocales: [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: TicketDetailsScreen(ticketId: 'ticket-1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final assign = find.text('إسناد التذكرة');
+    await tester.scrollUntilVisible(
+      assign,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(assign.hitTestable());
+    await tester.pumpAndSettle();
+    expect(repo.requestedTicketId, 'ticket-1');
+    expect(find.text('Destination handler'), findsOneWidget);
+    expect(find.text('مسؤولو القسم لهذا النوع'), findsOneWidget);
+  });
 
   testWidgets(
     'status requires confirmation, preserves the old state on error, and retries',
