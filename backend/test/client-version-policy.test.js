@@ -44,6 +44,8 @@ test("admin can enable and roll back a platform policy across login, refresh and
   const policies = new Map();
   const audit = [];
   const Policy = mongoose.model("ClientVersionPolicy");
+  const ExactRules = mongoose.model("ExactClientVersionRules");
+  const versionRows = new Map();
   const password = "login-fixture-password";
   const staff = {
     _id: new mongoose.Types.ObjectId(),
@@ -65,6 +67,16 @@ test("admin can enable and roll back a platform policy across login, refresh and
   const users = new Map([staff, delegated, admin].map((user) => [String(user._id), user]));
 
   t.mock.method(Policy, "find", () => ({ lean: async () => [...policies.values()] }));
+  t.mock.method(ExactRules, "find", () => ({ lean: async () => [...versionRows.values()] }));
+  t.mock.method(ExactRules, "findById", (id) => ({ lean: async () => versionRows.get(id) }));
+  t.mock.method(ExactRules, "updateOne", async ({_id, revision}, update, {upsert}) => {
+    const current = versionRows.get(_id);
+    if (current ? current.revision !== revision : !upsert) return {modifiedCount: 0};
+    versionRows.set(_id, {_id, revision: revision + 1, rules: update.$set.rules});
+    return {modifiedCount: 1};
+  });
+  t.mock.method(User, "aggregate", async () => [{_id: {platform: "ios", version: "1.0.0+4"}}]);
+  t.mock.method(UpdateDevice, "aggregate", async () => [{_id: {platform: "desktop_windows", version: "1.0.0"}}]);
   t.mock.method(Policy, "updateOne", async ({ _id }, { $set }) => {
     policies.set(_id, { _id, ...$set });
   });
@@ -212,4 +224,40 @@ test("admin can enable and roll back a platform policy across login, refresh and
   assert.equal(privateLinkBlock.status, 426);
   assert.equal((await privateLinkBlock.json()).details.downloadUrl, internalUrl);
   assert.equal((await request(download)).status, 404);
+
+  await request(path, admin, "PUT", { enabled: false });
+  const exact = "/api/admin/updates/version-rules";
+  const rule = (version, platform = "windows") => `${exact}/${platform}/${version}`;
+  const blockVersion = (minimumVersion) => ({ blocked: true, minimumVersion, downloadUrl });
+  assert.equal((await request(exact, delegated)).status, 403);
+  const listed = await (await request(exact, admin)).json();
+  assert.deepEqual(listed.data.observed, [
+    {platform: "ios", version: "1.0.0"}, {platform: "windows", version: "1.0.0"},
+  ]);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", {})).status, 200);
+  assert.equal((await request("/protected", staff)).status, 204);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", blockVersion("1.0.0"))).status, 400);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", blockVersion("1.2.0"))).status, 200);
+  assert.equal((await request(rule("1.1.0"), admin, "PUT", blockVersion("1.3.0"))).status, 200);
+  assert.equal((await request(rule("1.2.0"), admin, "PUT", blockVersion("1.3.0"))).status, 409);
+  const check = (version, platform = "windows") =>
+    request(`/api/updates/version-policy/${platform}?version=${encodeURIComponent(version)}`);
+  assert.equal((await check("0.9.0")).status, 204);
+  assert.equal((await check("1.0.0", "android")).status, 204);
+  assert.equal((await check("1.0.0", "ios")).status, 204);
+  assert.equal((await check("1.2.0")).status, 204);
+  const exactBlock = await check("1.0.0+7");
+  assert.equal(exactBlock.status, 426);
+  assert.equal((await exactBlock.json()).details.blockedVersion, "1.0.0");
+  assert.equal((await request("/protected", staff)).status, 426);
+  assert.equal((await request("/protected", admin)).status, 204);
+  assert.equal((await request("/api/auth/login", null, "POST", {...login, appVersion: "1.0.0"})).status, 426);
+  assert.equal((await request("/api/auth/refresh", null, "POST", {
+    refreshToken: buildRefreshToken(staff, "current-nonce", "dev-old"),
+  })).status, 426);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", {blocked: false})).status, 200);
+  assert.equal((await check("1.0.0")).status, 204);
+  assert.equal((await check("1.1.0")).status, 426);
+  const finalList = await (await request(exact, admin)).json();
+  assert.equal(finalList.data.rules.find((row) => row.version === "1.0.0").minimumVersion, "1.2.0");
 });

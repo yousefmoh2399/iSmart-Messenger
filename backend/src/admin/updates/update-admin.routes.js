@@ -5,7 +5,10 @@ const asyncHandler = require("../../utils/async-handler");
 const ApiError = require("../../utils/api-error");
 const logger = require("../../utils/logger");
 const { logAuditEvent } = require("../../chat/services/audit.service");
-const { platforms, getVersionPolicies, setVersionPolicy } = require("./version-policy.service");
+const {
+  platforms, getVersionPolicies, setVersionPolicy, getExactVersionRules,
+  listObservedVersions, saveExactVersionRule,
+} = require("./version-policy.service");
 const { requirePermission } = require("../../middleware/permission.middleware");
 const validateRequest = require("../../middleware/validate.middleware");
 const { releaseUpload } = require("./release-upload");
@@ -35,6 +38,43 @@ router.get("/version-policies", requireSystemAdmin, asyncHandler(async (req, res
   const policies = await getVersionPolicies();
   res.json({ data: { policies: [...policies.values()] } });
 }));
+
+router.get("/version-rules", requireSystemAdmin, asyncHandler(async (req, res) => {
+  const [byPlatform, observed, floors] = await Promise.all([
+    getExactVersionRules(), listObservedVersions(), getVersionPolicies(),
+  ]);
+  res.json({ data: {
+    rules: [...byPlatform.values()].flatMap((rules) => [...rules.values()]),
+    observed,
+    floors: [...floors.values()],
+  } });
+}));
+
+router.put(
+  "/version-rules/:platform/:version",
+  requireSystemAdmin,
+  [
+    param("platform").isIn(platforms),
+    param("version").isString().isLength({ min: 1, max: 40 }),
+    body("blocked").optional().isBoolean().toBoolean(),
+    body("minimumVersion").optional().isString(),
+    body("downloadUrl").optional().isString(),
+    body("releaseId").optional().isMongoId(),
+  ],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    const rule = await saveExactVersionRule(req.params.platform, req.params.version, req.body);
+    await logAuditEvent({
+      actorId: req.user.id,
+      action: req.body.blocked === undefined ? "updates.version_rule.registered" :
+        req.body.blocked ? "updates.version_rule.blocked" : "updates.version_rule.allowed",
+      entityType: "client_version_rule",
+      entityId: `${rule.platform}:${rule.version}`,
+      payload: rule,
+    }).catch((error) => logger.error("updates.version_rule.audit_failed", { message: error.message }));
+    res.json({ data: { rule } });
+  }),
+);
 
 router.put(
   "/version-policies/:platform",

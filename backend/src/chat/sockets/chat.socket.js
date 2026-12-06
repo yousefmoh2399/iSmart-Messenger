@@ -22,7 +22,7 @@ const {
 const { getEffectivePermissionsForUser } = require("../services/role.service");
 const { AUTH_USER_PROJECTION } = require("../../middleware/auth.middleware");
 const {
-  findClientSession, getVersionPolicies, findVersionBlock, versionBlockError,
+  findClientSession, getVersionPolicies, getExactVersionRules, findVersionBlock, versionBlockError,
   requireSupportedVersion,
 } = require("../../admin/updates/version-policy.service");
 const {
@@ -862,10 +862,10 @@ function initializeChatSocketServer(httpServer) {
   }
 
   async function disconnectOutdatedClients() {
-    const policies = await getVersionPolicies();
-    if (policies.size === 0) return;
+    const [policies, exact] = await Promise.all([getVersionPolicies(), getExactVersionRules()]);
+    if (policies.size === 0 && exact.size === 0) return;
     for (const socket of io.of("/").sockets.values()) {
-      const block = await findVersionBlock(policies, socket.user?.versionClient, socket.user?.role);
+      const block = await findVersionBlock(policies, socket.user?.versionClient, socket.user?.role, exact);
       if (!block) continue;
       const error = versionBlockError(block);
       socket.emit("app_update_required", error.details);
