@@ -215,6 +215,7 @@ app.use("/api/admin/backup", (req, res, next) => {
   next();
 });
 app.use("/api/admin/backup", adminBackupRoutes);
+app.use("/api/admin/ops", require("./admin/ops/ops.routes"));
 
 app.use("/api/admin/updates", adminUpdateRoutes);
 app.use("/api/admin/app-settings", adminAppSettingsRoutes);

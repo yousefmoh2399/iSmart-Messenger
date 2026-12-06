@@ -2,7 +2,6 @@ const fs = require("fs/promises");
 const asyncHandler = require("../../utils/async-handler");
 const logger = require("../../utils/logger");
 const {
-  createBackup,
   listBackups,
   restoreBackup,
   deleteBackup,
@@ -10,14 +9,20 @@ const {
   inspectBackupArchive,
   verifyBackupArchive,
 } = require("./backup.service");
+const { queueBackup, latestRequestedBackup, emitBackupJobUpdated } = require("./backup-jobs.service");
 
 const createBackupArchive = asyncHandler(async (req, res) => {
-  const backup = await createBackup(req.user);
-  res.status(201).json({
+  const job = await queueBackup("requested", req.user.id);
+  emitBackupJobUpdated(req.app.get("io"));
+  res.status(202).json({
     success: true,
-    data: { backup },
-    message: "Backup created successfully.",
+    data: { job },
+    message: "تم تسجيل مهمة النسخ الاحتياطي. تبدأ الساعة ٥ مساءً بتوقيت القاهرة.",
   });
+});
+
+const getLatestBackupJob = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: { job: await latestRequestedBackup() } });
 });
 
 const listBackupArchives = asyncHandler(async (req, res) => {
@@ -159,6 +164,7 @@ const inspectBackupArchiveHandler = asyncHandler(async (req, res) => {
 
 module.exports = {
   createBackupArchive,
+  getLatestBackupJob,
   listBackupArchives,
   restoreBackupArchive,
   restoreUploadedBackupArchive,

@@ -178,7 +178,7 @@ async function executeArchive({ archivePath, dumpDirectory, uploadsPath, metadat
       metadata,
     );
   } catch (error) {
-    return { success: false, error: error.message, stack: error.stack };
+    return { success: false, error: error.message, errorCode: error.code, stack: error.stack };
   }
 }
 
@@ -194,7 +194,7 @@ process.on("message", async (payload) => {
     process.send?.({ type: "success", method: result.method });
     process.exit(0);
   } else {
-    process.send?.({ type: "error", error: result.error });
+    process.send?.({ type: "error", error: result.error, errorCode: result.errorCode });
     process.exit(1);
   }
 });

@@ -83,13 +83,14 @@ async function startServer() {
 
   const io = initializeChatSocketServer(server);
   app.set("io", io);
+  require("./admin/ops/ops-health.service").startOpsMonitoring(io);
   startPrinterScheduler();
 
   const { startMessageScheduler } = require("./services/scheduler.service");
   startMessageScheduler(io);
 
   const { startBackupScheduler, stopBackupScheduler } = require("./admin/backup/backup-scheduler.service");
-  startBackupScheduler();
+  startBackupScheduler(io);
 
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -103,6 +104,7 @@ async function startServer() {
 
 async function shutdown(signal) {
   logger.info("server.shutdown.start", { signal });
+  require("./admin/ops/ops-health.service").stopOpsMonitoring();
   try { stopPrinterScheduler(); } catch (_) {}
   try {
     const { stopBackupScheduler } = require("./admin/backup/backup-scheduler.service");

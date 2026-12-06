@@ -15,6 +15,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    systemNotificationSource: {
+      type: String,
+      enum: ["backup", "health"],
+    },
     fullName: {
       type: String,
       required: true,

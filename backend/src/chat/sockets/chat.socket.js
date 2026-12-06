@@ -902,6 +902,9 @@ function initializeChatSocketServer(httpServer) {
     const currentUser = socket.user;
     socket.join(`user:${currentUser.id}`);
     socket.join("lobby");
+    if (currentUser.role === "admin" || currentUser.permissions?.canManageBackups === true) {
+      socket.join("admin:backups");
+    }
     const canViewMonitor =
       currentUser.permissions?.canViewSystemMonitor === true ||
       currentUser.role === "admin";
