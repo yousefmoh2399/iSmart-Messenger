@@ -23,7 +23,7 @@ const { getEffectivePermissionsForUser } = require("../services/role.service");
 const { AUTH_USER_PROJECTION } = require("../../middleware/auth.middleware");
 const {
   findClientSession, getVersionPolicies, getExactVersionRules, findVersionBlock, versionBlockError,
-  requireSupportedVersion,
+  requireSupportedVersion, versionFromElectronAgent,
 } = require("../../admin/updates/version-policy.service");
 const {
   getUnreadCountsForUser,
@@ -429,14 +429,16 @@ async function resolveSocketUser(socket) {
 
   const deviceInfo = socket.handshake.auth?.deviceInfo || {};
   const session = findClientSession(user, payload.did);
-  const versionClient = session && {
-    platform: session.platform,
-    appVersion: socket.handshake.auth?.appVersion || session.appVersion ||
-      (session.platform === "windows" ? deviceInfo.appVersion : null),
-    deviceUid: session.deviceUid,
+  const electronVersion = versionFromElectronAgent(socket.handshake.headers?.["user-agent"]);
+  const versionPlatform = electronVersion ? "windows" : session?.platform;
+  const versionClient = versionPlatform && {
+    platform: versionPlatform,
+    appVersion: electronVersion || socket.handshake.auth?.appVersion ||
+      (versionPlatform === "windows" ? deviceInfo.appVersion : null) || session?.appVersion,
+    deviceUid: session?.deviceUid,
     userId: user._id,
   };
-  await requireSupportedVersion(versionClient, user.role);
+  await requireSupportedVersion(versionClient);
   const deviceUid =
     payload.did ||
     socket.handshake.auth?.deviceUid ||
@@ -865,7 +867,7 @@ function initializeChatSocketServer(httpServer) {
     const [policies, exact] = await Promise.all([getVersionPolicies(), getExactVersionRules()]);
     if (policies.size === 0 && exact.size === 0) return;
     for (const socket of io.of("/").sockets.values()) {
-      const block = await findVersionBlock(policies, socket.user?.versionClient, socket.user?.role, exact);
+      const block = await findVersionBlock(policies, socket.user?.versionClient, exact);
       if (!block) continue;
       const error = versionBlockError(block);
       socket.emit("app_update_required", error.details);

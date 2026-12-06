@@ -4,7 +4,8 @@ const User = require("../models/user.model");
 const ApiError = require("../utils/api-error");
 const asyncHandler = require("../utils/async-handler");
 const { getEffectivePermissionsForUser } = require("../chat/services/role.service");
-const { requireSupportedVersion, findClientSession } = require("../admin/updates/version-policy.service");
+const { requireSupportedVersion, findClientSession, versionFromElectronAgent } =
+  require("../admin/updates/version-policy.service");
 
 function resolveTokenVersion(value) {
   return Number.isInteger(value) && value > 0 ? value : 1;
@@ -143,15 +144,16 @@ const authenticated = ({ allowOutdatedClient = false } = {}) => asyncHandler(asy
 
   if (!allowOutdatedClient) {
     const session = findClientSession(user, payload.did);
-    const appVersion = req.headers["x-app-version"];
+    const electronVersion = versionFromElectronAgent(req.headers["user-agent"]);
+    const platform = electronVersion ? "windows" : session?.platform;
+    const appVersion = electronVersion || req.headers["x-app-version"];
     await requireSupportedVersion(
-      session && {
-        platform: session.platform,
-        appVersion: appVersion || session.appVersion,
-        deviceUid: session.deviceUid,
+      platform && {
+        platform,
+        appVersion: appVersion || session?.appVersion,
+        deviceUid: session?.deviceUid,
         userId: user._id,
       },
-      user.role,
     );
   }
 

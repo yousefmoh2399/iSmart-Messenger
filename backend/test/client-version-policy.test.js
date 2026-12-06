@@ -16,28 +16,33 @@ const Role = require("../src/chat/models/role.model");
 const AuditLog = require("../src/chat/models/audit-log.model");
 const UpdateDevice = require("../src/admin/updates/device.model");
 const UpdateRelease = require("../src/admin/updates/release.model");
-const { getVersionBlock } = require("../src/admin/updates/version-policy.service");
+const { getVersionBlock, versionFromElectronAgent } = require("../src/admin/updates/version-policy.service");
 const { requireAuth, requireUpdateAuth } = require("../src/middleware/auth.middleware");
 const { errorHandler } = require("../src/middleware/error.middleware");
 const { buildToken, buildRefreshToken } = require("../src/services/auth.service");
 
 const downloadUrl = "https://updates.example.com/windows";
 
-test("version decisions preserve platform boundaries, admin recovery and newer versions", () => {
+test("version decisions preserve platform boundaries and allow supported versions", () => {
   const windows = { minimumVersion: "1.10.0", blockUnknown: true };
   const policies = new Map([["windows", windows]]);
-  const checkWindows = (appVersion, role) => getVersionBlock(policies, {
+  const checkWindows = (appVersion) => getVersionBlock(policies, {
     platform: "windows", appVersion,
-  }, role);
+  });
   assert.equal(checkWindows("1.9.99"), windows);
   assert.equal(checkWindows("1.10.0-rc.1"), windows);
   assert.equal(checkWindows("1.10.0+7"), null);
   assert.equal(checkWindows("2.0.0"), null);
   assert.equal(checkWindows(null), windows);
   assert.equal(checkWindows(""), windows);
-  assert.equal(checkWindows("1.0.0", "admin"), null);
   assert.equal(getVersionBlock(policies, { platform: "ios", appVersion: "1.0.0" }), null);
   assert.equal(getVersionBlock(policies, { platform: "web" }), null);
+});
+
+test("legacy Electron identification reads the iSmart version, never the engine version", () => {
+  assert.equal(versionFromElectronAgent("Mozilla/5.0 ismart-messenger-electron/1.1.20 Electron/22.3.27"), "1.1.20");
+  assert.equal(versionFromElectronAgent("Mozilla/5.0 Electron/22.3.27"), null);
+  assert.equal(versionFromElectronAgent("Mozilla/5.0 Chrome/150.0.1"), null);
 });
 
 test("admin can enable and roll back a platform policy across login, refresh and existing sessions", async (t) => {
@@ -63,7 +68,8 @@ test("admin can enable and roll back a platform policy across login, refresh and
   };
   const delegated = { ...staff, _id: new mongoose.Types.ObjectId(),
     permissionOverrides: { canManageUpdates: true } };
-  const admin = { ...staff, _id: new mongoose.Types.ObjectId(), role: "admin" };
+  const admin = { ...staff, _id: new mongoose.Types.ObjectId(), username: "admin", role: "admin",
+    refreshSessions: [{ ...staff.refreshSessions[0], appVersion: "1.5.0" }] };
   const users = new Map([staff, delegated, admin].map((user) => [String(user._id), user]));
 
   t.mock.method(Policy, "find", () => ({ lean: async () => [...policies.values()] }));
@@ -90,7 +96,7 @@ test("admin can enable and roll back a platform policy across login, refresh and
       exec: async () => users.get(id),
     }),
   }));
-  t.mock.method(User, "findOne", () => ({ exec: async () => staff }));
+  t.mock.method(User, "findOne", ({username}) => ({ exec: async () => username === admin.username ? admin : staff }));
   t.mock.method(UpdateDevice, "findOne", (filter) => ({
     select: () => ({ lean: () => ({
       exec: async () => filter.deviceUid === "dev-heartbeat" &&
@@ -140,6 +146,15 @@ test("admin can enable and roll back a platform policy across login, refresh and
   assert.equal(details.minimumVersion, "1.5.0");
   assert.equal(details.downloadUrl, downloadUrl);
   assert.equal((await request("/protected", admin)).status, 204);
+  const legacyHeader = {
+    "user-agent": "Mozilla/5.0 (Windows NT 6.1) ismart-messenger-electron/1.0.0 Electron/22.3.27",
+  };
+  assert.equal((await request("/protected", admin, "GET", undefined, {
+    ...legacyHeader, "x-app-version": "1.5.0",
+  })).status, 426);
+  assert.equal((await request("/api/auth/login", null, "POST", {
+    username: admin.username, password, platform: "windows", deviceUid: "dev-old",
+  }, legacyHeader)).status, 426);
   assert.equal((await request("/updater", staff)).status, 204);
   assert.equal((await request("/protected", staff, "GET", undefined, { "x-app-version": "1.5.0" })).status, 204);
   assert.equal((await request("/api/updates/version-policy/windows?version=1.4.0")).status, 426);
@@ -232,7 +247,8 @@ test("admin can enable and roll back a platform policy across login, refresh and
   assert.equal((await request(exact, delegated)).status, 403);
   const listed = await (await request(exact, admin)).json();
   assert.deepEqual(listed.data.observed, [
-    {platform: "ios", version: "1.0.0"}, {platform: "windows", version: "1.0.0"},
+    {platform: "ios", version: "1.0.0", effectiveBlocked: false},
+    {platform: "windows", version: "1.0.0", effectiveBlocked: false},
   ]);
   assert.equal((await request(rule("1.0.0"), admin, "PUT", {})).status, 200);
   assert.equal((await request("/protected", staff)).status, 204);
@@ -260,4 +276,20 @@ test("admin can enable and roll back a platform policy across login, refresh and
   assert.equal((await check("1.1.0")).status, 426);
   const finalList = await (await request(exact, admin)).json();
   assert.equal(finalList.data.rules.find((row) => row.version === "1.0.0").minimumVersion, "1.2.0");
+
+  const shared = { enabled: true, minimumVersion: "1.5.0", downloadUrl, floorEnabled: false };
+  assert.equal((await request(path, admin, "PUT", shared)).status, 200);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", { blocked: true })).status, 200);
+  assert.equal((await request(rule("1.5.0"), admin, "PUT", { blocked: true })).status, 400);
+  assert.equal((await check("0.9.0")).status, 204);
+  assert.equal((await check("1.0.0")).status, 426);
+  assert.equal((await check("1.1.0")).status, 426);
+  const sharedNotice = await (await check("1.0.0")).json();
+  assert.equal(sharedNotice.details.minimumVersion, "1.5.0");
+  assert.equal((await request(path, admin, "PUT", { ...shared, floorEnabled: true, blockUnknown: true })).status, 200);
+  assert.equal((await request(rule("1.0.0"), admin, "PUT", { blocked: false })).status, 200);
+  assert.equal((await check("1.0.0")).status, 204);
+  assert.equal((await check("0.9.0")).status, 426);
+  assert.equal((await check("")).status, 426);
+  assert.equal((await check("1.1.0")).status, 426);
 });

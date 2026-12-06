@@ -12,6 +12,8 @@ const VersionPolicy = mongoose.model("ClientVersionPolicy", new mongoose.Schema(
   downloadUrl: { type: String, required: true },
   releaseId: { type: mongoose.Schema.Types.ObjectId, ref: "UpdateRelease", default: null },
   blockUnknown: { type: Boolean, default: false },
+  floorEnabled: { type: Boolean, default: true },
+  sharedForExact: { type: Boolean, default: false },
 }, { timestamps: true }));
 
 const cacheTtlMs = 10_000;
@@ -26,6 +28,8 @@ const ExactVersionRules = mongoose.model("ExactClientVersionRules", new mongoose
     _id: false,
     version: { type: String, required: true },
     blocked: { type: Boolean, default: false },
+    allowBelowFloor: { type: Boolean, default: false },
+    useSharedReplacement: { type: Boolean, default: false },
     minimumVersion: String,
     downloadUrl: String,
     releaseId: mongoose.Schema.Types.ObjectId,
@@ -49,8 +53,19 @@ function getExactVersionRules() {
       }
       return new Map(await Promise.all(rows.map(async ({ _id: platform, rules }) => [
         platform,
-        new Map(await Promise.all(rules.map(async (rule) => {
+        new Map(await Promise.all(rules.map(async (stored) => {
+          const configured = floors.get(platform);
+          const shared = stored.useSharedReplacement || configured?.sharedForExact ? configured : null;
+          const rule = shared ? {
+            ...stored,
+            minimumVersion: shared.minimumVersion,
+            downloadUrl: shared.downloadUrl,
+            releaseId: shared.releaseId || null,
+          } : stored;
           const available = !rule.blocked || (
+            shared?.available !== false &&
+            rule.version !== rule.minimumVersion &&
+            !rules.some((candidate) => candidate.blocked && candidate.version === rule.minimumVersion) &&
             !getVersionBlock(floors, { platform, appVersion: rule.minimumVersion }) &&
             await hasInstaller(rule)
           );
@@ -77,6 +92,8 @@ function getVersionPolicies() {
           downloadUrl: row.downloadUrl,
           blockUnknown: row.blockUnknown,
         };
+        if (row.floorEnabled === false) policy.floorEnabled = false;
+        if (row.sharedForExact === true) policy.sharedForExact = true;
         if (row.releaseId) {
           policy.releaseId = String(row.releaseId);
           policy.available = Boolean(await findWindowsInstaller(policy.releaseId, policy.minimumVersion));
@@ -101,6 +118,24 @@ function parseVersion(value) {
 function normalizeExactVersion(value) {
   const version = String(value || "").trim();
   return version.length <= 40 && parseVersion(version) ? version.split("+")[0] : null;
+}
+
+function versionFromElectronAgent(value) {
+  const agent = String(value || "");
+  if (!/\bElectron\//i.test(agent)) return null;
+  const version = agent.match(/\biSmart[ -]*Messenger(?:-Electron)?\/([^\s;)]+)/i)?.[1];
+  return normalizeExactVersion(version) ? version : null;
+}
+
+function sharedReplacementFor(platform, floors, exact) {
+  const configured = floors.get(platform);
+  if (configured?.available !== false && configured?.downloadUrl) return configured;
+  const active = [...(exact.get(platform)?.values() || [])]
+    .filter((rule) => rule.blocked && rule.available);
+  const alternatives = new Map(active.map((rule) => [
+    JSON.stringify([rule.minimumVersion, rule.downloadUrl]), rule,
+  ]));
+  return alternatives.size === 1 ? alternatives.values().next().value : null;
 }
 
 async function listObservedVersions() {
@@ -134,8 +169,16 @@ async function saveExactVersionRule(platform, value, input) {
     throw new ApiError(400, "أدخل رقم إصدار صالحًا مثل 1.2.3.");
   }
   let replacement = null;
+  let useSharedReplacement = false;
   if (input.blocked === true) {
-    replacement = await validatePolicy(platform, input);
+    const floors = await getVersionPolicies();
+    const defaults = input.minimumVersion ? input :
+      sharedReplacementFor(platform, floors, await getExactVersionRules());
+    if (!defaults) {
+      throw new ApiError(400, "حدّد النسخة البديلة للمنصة أولًا.");
+    }
+    replacement = await validatePolicy(platform, defaults);
+    useSharedReplacement = !input.minimumVersion && floors.get(platform) === defaults;
     delete replacement.blockUnknown;
     const target = replacement.minimumVersion;
     const installer = replacement.releaseId
@@ -144,7 +187,7 @@ async function saveExactVersionRule(platform, value, input) {
       throw new ApiError(400, "اختر إصدارًا بديلًا مختلفًا عن الإصدار الموقوف.");
     }
     if (installer) replacement.minimumVersion = normalizeExactVersion(installer.version);
-    if (getVersionBlock(await getVersionPolicies(), { platform, appVersion: replacement.minimumVersion })) {
+    if (getVersionBlock(floors, { platform, appVersion: replacement.minimumVersion })) {
       throw new ApiError(409, "الإصدار البديل ممنوع بسياسة الحد الأدنى.");
     }
   }
@@ -153,12 +196,18 @@ async function saveExactVersionRule(platform, value, input) {
     const rules = document?.rules || [];
     const current = rules.find((rule) => rule.version === version);
     if (input.blocked === undefined && current) return { ...current, platform };
+    const configured = replacement && (await getVersionPolicies()).get(platform);
     if (replacement && rules.some((rule) => rule.blocked &&
-        (rule.version === replacement.minimumVersion || rule.minimumVersion === version))) {
+        (rule.version === replacement.minimumVersion ||
+          (rule.useSharedReplacement || configured?.sharedForExact
+            ? configured?.minimumVersion || rule.minimumVersion
+            : rule.minimumVersion) === version))) {
       throw new ApiError(409, "يوجد تعارض مع إصدار بديل لقاعدة إيقاف أخرى.");
     }
     const next = { ...current, ...replacement, version,
-      blocked: input.blocked === true, updatedAt: new Date() };
+      blocked: input.blocked === true,
+      allowBelowFloor: input.blocked === false, updatedAt: new Date() };
+    if (replacement) next.useSharedReplacement = useSharedReplacement;
     const updated = [...rules.filter((rule) => rule.version !== version), next];
     try {
       const result = await ExactVersionRules.updateOne(
@@ -235,6 +284,14 @@ async function setVersionPolicy(platform, input) {
   if (!platforms.includes(platform)) throw new ApiError(400, "منصة التحديث غير مدعومة.");
   const policy = input.enabled === true ? await validatePolicy(platform, input) : null;
   if (policy) {
+    policy.floorEnabled = input.floorEnabled !== false;
+    policy.sharedForExact = typeof input.floorEnabled === "boolean";
+    if (policy.sharedForExact &&
+        (await ExactVersionRules.findById(platform).lean())?.rules.some(
+          (rule) => rule.blocked && rule.version === policy.minimumVersion,
+        )) {
+      throw new ApiError(400, "اسمح للإصدار البديل قبل اختياره.");
+    }
     await VersionPolicy.updateOne({ _id: platform }, { $set: policy }, { upsert: true });
   } else {
     await VersionPolicy.deleteOne({ _id: platform });
@@ -244,8 +301,7 @@ async function setVersionPolicy(platform, input) {
   return policy ? { platform, ...policy } : null;
 }
 
-function getVersionBlock(policies, client, role, exact = new Map()) {
-  if (role === "admin") return null;
+function getVersionBlock(policies, client, exact = new Map()) {
   const exactRule = exact.get(client?.platform)?.get(normalizeExactVersion(client?.appVersion));
   if (exactRule?.blocked && exactRule.available) {
     return {
@@ -256,16 +312,18 @@ function getVersionBlock(policies, client, role, exact = new Map()) {
       releaseId: exactRule.releaseId ? String(exactRule.releaseId) : null,
     };
   }
+  if (exactRule?.allowBelowFloor) return null;
   const policy = policies.get(client?.platform);
   if (!policy || policy.available === false) return null;
   const current = parseVersion(client.appVersion);
   if (!current) return policy.blockUnknown ? policy : null;
+  if (policy.floorEnabled === false) return null;
   const minimum = parseVersion(policy.minimumVersion);
   return isBelowFloor(current, minimum) ? policy : null;
 }
 
-async function findVersionBlock(policies, client, role, exact = new Map()) {
-  if (role === "admin" || (!policies.has(client?.platform) && !exact.has(client?.platform))) return null;
+async function findVersionBlock(policies, client, exact = new Map()) {
+  if (!policies.has(client?.platform) && !exact.has(client?.platform)) return null;
   const registryPlatform = {
     windows: "desktop_windows",
     android: "mobile_android",
@@ -288,9 +346,9 @@ async function findVersionBlock(policies, client, role, exact = new Map()) {
         });
       versions.set(key, lookup);
     }
-    return getVersionBlock(policies, { ...client, appVersion: await versions.get(key) }, role, exact);
+    return getVersionBlock(policies, { ...client, appVersion: await versions.get(key) }, exact);
   }
-  return getVersionBlock(policies, client, role, exact);
+  return getVersionBlock(policies, client, exact);
 }
 
 function versionBlockError(policy) {
@@ -307,19 +365,20 @@ function versionBlockError(policy) {
 async function requireWindowsPolicyDownload(id) {
   const policy = (await getVersionPolicies()).get("windows");
   const rules = (await getExactVersionRules()).get("windows")?.values() || [];
-  const authorized = [policy, ...rules].find((entry) => entry && String(entry.releaseId) === id &&
+  const floor = policy && (policy.floorEnabled !== false || policy.blockUnknown) ? policy : null;
+  const authorized = [floor, ...rules].find((entry) => entry && String(entry.releaseId) === id &&
     entry.available !== false && entry.blocked !== false);
   if (!authorized || !await findWindowsInstaller(id, authorized.minimumVersion)) {
     throw new ApiError(404, "مُثبّت Windows غير متاح للتحديث الإجباري.");
   }
 }
 
-async function requireSupportedVersion(client, role) {
-  if (role === "admin" || !platforms.includes(client?.platform)) return;
+async function requireSupportedVersion(client) {
+  if (!platforms.includes(client?.platform)) return;
   let block;
   try {
     const [policies, exact] = await Promise.all([getVersionPolicies(), getExactVersionRules()]);
-    block = await findVersionBlock(policies, client, role, exact);
+    block = await findVersionBlock(policies, client, exact);
   } catch (error) {
     throw new ApiError(503, "تعذّر التحقق من إصدار التطبيق. حاول مرة أخرى.", {
       cause: error.name,
@@ -338,4 +397,5 @@ module.exports = {
   findVersionBlock, versionBlockError, requireSupportedVersion, findClientSession,
   requireWindowsPolicyDownload,
   getExactVersionRules, listObservedVersions, saveExactVersionRule,
+  sharedReplacementFor, versionFromElectronAgent,
 };

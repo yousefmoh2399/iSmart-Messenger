@@ -5,7 +5,7 @@ const { jwtSecret } = require("../config/env");
 const User = require("../models/user.model");
 const UpdateDevice = require("../admin/updates/device.model");
 const ApiError = require("../utils/api-error");
-const { requireSupportedVersion } = require("../admin/updates/version-policy.service");
+const { requireSupportedVersion, versionFromElectronAgent } = require("../admin/updates/version-policy.service");
 const { getEffectivePermissionsForUser } = require("../chat/services/role.service");
 const {
   getUserConnectedSocketsSnapshot,
@@ -54,12 +54,15 @@ function inferPlatform({ platform, deviceUid, userAgent } = {}) {
     return "web";
   }
 
+  const ua = String(userAgent || "").toLowerCase();
+  if (ua.includes("electron/") && ua.includes("windows")) return "windows";
+  if (ua.startsWith("mozilla/")) return "web";
+
   const uid = String(deviceUid || "").trim().toLowerCase();
   if (uid.startsWith("dev-")) {
     return "windows";
   }
 
-  const ua = String(userAgent || "").toLowerCase();
   if (ua.includes("android")) return "android";
   if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("ios")) return "ios";
   if (ua.includes("windows")) return "windows";
@@ -100,12 +103,15 @@ function normalizeSessionMetadata({
   ipAddress,
   userAgent,
 } = {}) {
-  const resolvedPlatform = inferPlatform({ platform, deviceUid, userAgent });
+  const electronVersion = versionFromElectronAgent(userAgent);
+  const resolvedPlatform = electronVersion
+    ? "windows"
+    : inferPlatform({ platform, deviceUid, userAgent });
   const rawName = String(deviceName || "").trim().slice(0, 120);
   const resolvedName =
     rawName || defaultDeviceNameForPlatform(resolvedPlatform);
   const resolvedVersion =
-    String(appVersion || "").trim().slice(0, 40) || null;
+    String(electronVersion || appVersion || "").trim().slice(0, 40) || null;
   const resolvedIp = cleanIpAddress(ipAddress);
   const resolvedUa = String(userAgent || "").trim().slice(0, 240) || null;
 
@@ -202,7 +208,7 @@ async function loginUser({
   });
   await requireSupportedVersion({
     ...meta, deviceUid: normalizedDeviceUid, userId: user._id,
-  }, user.role);
+  });
   const refreshNonce = crypto.randomBytes(16).toString("hex");
   const now = new Date();
   await User.updateOne(
@@ -338,7 +344,7 @@ async function refreshAccessToken(
     });
     await requireSupportedVersion({
       ...meta, deviceUid: resolvedDeviceUid, userId: user._id,
-    }, user.role);
+    });
 
     if (isGracePeriodMatch) {
       // Return fresh access token and existing active refresh token without re-rotating

@@ -7,7 +7,7 @@ const logger = require("../../utils/logger");
 const { logAuditEvent } = require("../../chat/services/audit.service");
 const {
   platforms, getVersionPolicies, setVersionPolicy, getExactVersionRules,
-  listObservedVersions, saveExactVersionRule,
+  listObservedVersions, saveExactVersionRule, sharedReplacementFor, getVersionBlock,
 } = require("./version-policy.service");
 const { requirePermission } = require("../../middleware/permission.middleware");
 const validateRequest = require("../../middleware/validate.middleware");
@@ -43,10 +43,18 @@ router.get("/version-rules", requireSystemAdmin, asyncHandler(async (req, res) =
   const [byPlatform, observed, floors] = await Promise.all([
     getExactVersionRules(), listObservedVersions(), getVersionPolicies(),
   ]);
+  const withState = (rule) => ({
+    ...rule,
+    effectiveBlocked: Boolean(getVersionBlock(floors, {
+      platform: rule.platform, appVersion: rule.version,
+    }, byPlatform)),
+  });
   res.json({ data: {
-    rules: [...byPlatform.values()].flatMap((rules) => [...rules.values()]),
-    observed,
+    rules: [...byPlatform.values()].flatMap((rules) => [...rules.values()]).map(withState),
+    observed: observed.map(withState),
     floors: [...floors.values()],
+    replacements: platforms.map((platform) => sharedReplacementFor(platform, floors, byPlatform))
+      .filter(Boolean),
   } });
 }));
 
@@ -83,6 +91,7 @@ router.put(
     param("platform").isIn(platforms),
     body("enabled").isBoolean().toBoolean(),
     body("blockUnknown").optional().isBoolean().toBoolean(),
+    body("floorEnabled").optional().isBoolean().toBoolean(),
     body("minimumVersion").optional().isString(),
     body("downloadUrl").optional().isString(),
     body("releaseId").optional().isMongoId(),
