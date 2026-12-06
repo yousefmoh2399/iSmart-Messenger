@@ -2266,27 +2266,27 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
     }
   }
 
-  String _conversationPreview(ChatConversation conversation) {
+  String _localizedConversationPreview(BuildContext context) {
+    final conversation = widget.conversation;
     final last = conversation.lastMessage;
     if (last == null) {
-      if (conversation.isSelfChat(widget.currentUserId)) {
-        return 'الملاحظات، الروابط، والمستندات المحفوظة';
-      }
-      return 'ابدأ المحادثة الآن';
+      return context.tr(
+        conversation.isSelfChat(widget.currentUserId)
+            ? 'الملاحظات، الروابط، والمستندات المحفوظة'
+            : 'ابدأ المحادثة الآن',
+      );
     }
-    final body = last.content.isNotEmpty
-        ? last.content
-        : switch (last.messageType) {
-            'poll' => '📊 استطلاع رأي',
-            'checklist' => '✅ قائمة مهام',
-            'image' => '📷 صورة',
-            'pdf' => '📄 ملف PDF',
-            'audio' => '🎙 ملاحظة صوتية',
-            'file' => '📎 ملف مرفق',
-            'gif' => '🎞 GIF',
-            'system' => 'رسالة النظام',
-            _ => 'رسالة',
-          };
+    final placeholder = _lastMessagePlaceholder(last.messageType);
+    final isSystemLabel = switch (last.messageType) {
+      'system' => last.content == placeholder || last.content == 'تم حذف رسالة',
+      'poll' || 'checklist' => last.content == placeholder,
+      _ => false,
+    };
+    final body = last.content.isEmpty
+        ? context.tr(placeholder)
+        : isSystemLabel
+        ? context.tr(last.content)
+        : last.content;
     final isMe = last.senderId != null && last.senderId == widget.currentUserId;
     if (conversation.type == 'direct' ||
         last.senderName.trim().isEmpty ||
@@ -2654,8 +2654,10 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
         : (peer != null && peer.branchCode.isNotEmpty
             ? '$title • فرع ${peer.branchCode}'
             : title);
-    final preview =
-        widget.typingPreviewText ?? _conversationPreview(widget.conversation);
+    final typingPreview = widget.typingPreviewText;
+    final preview = typingPreview == null
+        ? _localizedConversationPreview(context)
+        : context.tr(typingPreview);
     final accent = _conversationAccent(widget.conversation.type);
     final colorScheme = Theme.of(context).colorScheme;
     final isTypingPreview = widget.typingPreviewText != null;
@@ -2750,7 +2752,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    AppText(
+                    Text(
                       preview,
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
@@ -2952,7 +2954,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                           const SizedBox(width: 4),
                         ],
                         Expanded(
-                          child: AppText(
+                          child: Text(
                             preview,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -3652,17 +3654,7 @@ String _conversationPreview(ChatConversation conversation) {
 
   final body = lastMessage.content.isNotEmpty
       ? lastMessage.content
-      : switch (lastMessage.messageType) {
-          'poll' => '📊 استطلاع رأي',
-          'checklist' => '✅ قائمة مهام',
-          'image' => '📷 صورة',
-          'pdf' => '📄 ملف PDF',
-          'audio' => '🎙 ملاحظة صوتية',
-          'file' => '📎 ملف مرفق',
-          'gif' => '🎞 GIF',
-          'system' => 'رسالة النظام',
-          _ => 'رسالة',
-        };
+      : _lastMessagePlaceholder(lastMessage.messageType);
 
   if (conversation.type == 'direct' || lastMessage.senderName.trim().isEmpty) {
     return body;
@@ -3670,6 +3662,18 @@ String _conversationPreview(ChatConversation conversation) {
 
   return '${lastMessage.senderName}: $body';
 }
+
+String _lastMessagePlaceholder(String messageType) => switch (messageType) {
+  'poll' => '📊 استطلاع رأي',
+  'checklist' => '✅ قائمة مهام',
+  'image' => '📷 صورة',
+  'pdf' => '📄 ملف PDF',
+  'audio' => '🎙 ملاحظة صوتية',
+  'file' => '📎 ملف مرفق',
+  'gif' => '🎞 GIF',
+  'system' => 'رسالة النظام',
+  _ => 'رسالة',
+};
 
 String _avatarLabel(String value) {
   final trimmed = value.trim();

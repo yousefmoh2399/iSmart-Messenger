@@ -575,23 +575,16 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
       final question = message.metadata?['question']?.toString();
       content = question != null && question.isNotEmpty
           ? '📊 $question'
-          : '📊 استطلاع رأي';
+          : '';
     } else if (message.messageType == 'checklist') {
       final question = message.metadata?['question']?.toString();
       content = question != null && question.isNotEmpty
           ? '✅ $question'
-          : '✅ قائمة مهام';
+          : '';
     } else if (message.fileName != null && message.fileName!.isNotEmpty) {
       content = message.fileName!;
     } else {
-      content = switch (message.messageType) {
-        'image' => '📷 صورة',
-        'pdf' => '📄 ملف PDF',
-        'audio' => '🎙 ملاحظة صوتية',
-        'file' => '📎 ملف مرفق',
-        'gif' => '🎞 GIF',
-        _ => 'رسالة',
-      };
+      content = '';
     }
     final senderId = message.sender?.id ?? message.senderId;
     final isSeen = message.seenBy.any((e) => e.userId != senderId);

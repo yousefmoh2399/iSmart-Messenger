@@ -29,9 +29,10 @@ class _AuthController extends AuthController {
 }
 
 class _OverviewController extends ChatOverviewController {
-  _OverviewController({this.longLists = false});
+  _OverviewController({this.longLists = false, this.previewFixtures = false});
 
   final bool longLists;
+  final bool previewFixtures;
 
   @override
   Future<ChatOverviewData> build() async => ChatOverviewData(
@@ -42,13 +43,34 @@ class _OverviewController extends ChatOverviewController {
         'name': 'فريق المبيعات',
         'unreadCount': 2,
         'updatedAt': '2026-11-30T12:00:00Z',
+        if (previewFixtures)
+          'lastMessage': {
+            'senderId': 'peer',
+            'senderName': 'أحمد',
+            'messageType': 'text',
+            'content': 'تمام',
+          },
       }),
       ChatConversation.fromJson({
         'id': 'older',
         'type': 'group',
         'name': 'أرشيف المشروع',
         'updatedAt': '2026-11-29T12:00:00Z',
+        if (previewFixtures) 'lastMessage': {'messageType': 'image'},
       }),
+      if (previewFixtures)
+        ChatConversation.fromJson({
+          'id': 'direct',
+          'type': 'direct',
+          'name': 'Direct messages',
+          'updatedAt': '2026-11-28T12:00:00Z',
+          'lastMessage': {
+            'senderId': 'peer',
+            'senderName': 'أحمد',
+            'messageType': 'text',
+            'content': 'تمام',
+          },
+        }),
       if (longLists)
         for (var i = 0; i < 24; i++)
           ChatConversation.fromJson({
@@ -102,6 +124,51 @@ class _Repository extends Fake implements ChatRepository {
 }
 
 void main() {
+  testWidgets('inbox preserves message text when the app language changes', (
+    tester,
+  ) async {
+    final socket = ChatSocketService();
+    addTearDown(socket.dispose);
+    final locale = ValueNotifier(const Locale('en'));
+    addTearDown(locale.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthController.new),
+          chatOverviewControllerProvider.overrideWith(
+            () => _OverviewController(previewFixtures: true),
+          ),
+          chatSocketServiceProvider.overrideWithValue(socket),
+          chatRepositoryProvider.overrideWithValue(_Repository()),
+          chatRealtimeControllerProvider.overrideWith(_RealtimeController.new),
+          themeModeControllerProvider.overrideWith(_ThemeController.new),
+          chatMessageRemindersProvider.overrideWith(_Reminders.new),
+        ],
+        child: ValueListenableBuilder<Locale>(
+          valueListenable: locale,
+          builder: (context, value, child) => MaterialApp(
+            locale: value,
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: child,
+          ),
+          child: const ChatHomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تمام'), findsOneWidget);
+    expect(find.text('أحمد: تمام'), findsOneWidget);
+    expect(find.text('Okay'), findsNothing);
+    expect(find.text('📷 Image'), findsOneWidget);
+
+    locale.value = const Locale('ar');
+    await tester.pumpAndSettle();
+    expect(find.text('تمام'), findsOneWidget);
+    expect(find.text('أحمد: تمام'), findsOneWidget);
+    expect(find.text('📷 صورة'), findsOneWidget);
+  });
+
   testWidgets('group header scrolls away and add members opens directly', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 520));
     addTearDown(() => tester.binding.setSurfaceSize(null));
