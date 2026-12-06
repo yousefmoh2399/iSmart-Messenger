@@ -6,6 +6,7 @@ const validateRequest = require("../../middleware/validate.middleware");
 const {
   getTickets,
   getTicketById,
+  getTicketAssignmentCandidates,
   createNewTicket,
   addCommentToTicket,
   setTicketStatus,
@@ -101,6 +102,13 @@ router.put(
   ],
   validateRequest,
   saveTicketSettings
+);
+
+router.get(
+  "/:id/assignees",
+  [param("id").isMongoId().withMessage("معرّف التذكرة غير صالح.")],
+  validateRequest,
+  getTicketAssignmentCandidates,
 );
 
 router.get(

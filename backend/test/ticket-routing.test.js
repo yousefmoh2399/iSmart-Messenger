@@ -7,6 +7,8 @@ const AuditLog = require("../src/chat/models/audit-log.model");
 const {
   changeTicketDepartment,
   deleteTicket,
+  getTicketAssignees,
+  assignTicket,
 } = require("../src/tickets/services/ticket.service");
 
 const creatorId = "650000000000000000000001";
@@ -40,26 +42,64 @@ function makeTicket(overrides = {}) {
   };
 }
 
-function mockDepartments(t) {
-  t.mock.method(Department, "findOne", () => ({
-    select: () => ({
+function mockDepartments(t, overrides = {}) {
+  t.mock.method(Department, "findOne", ({ _id }) => {
+    const query = {
+      select: () => query,
+      populate: () => query,
       lean: async () => ({
-        _id: toDepartmentId,
-        name: "New Department",
-        code: "NEW",
+        _id,
+        name: String(_id) === fromDepartmentId ? "Old Department" : "New Department",
+        code: "DEPT",
+        complaintHandlers: [{ _id: String(_id) === fromDepartmentId ? assigneeId : "650000000000000000000003" }],
+        ...overrides,
       }),
-    }),
-  }));
-  t.mock.method(Department, "findById", (id) => ({
-    select: () => ({
-      lean: async () => ({
-        ticketHandlers: [],
-        complaintHandlers: [String(id) === fromDepartmentId ? assigneeId : "650000000000000000000003"],
-        suggestionHandlers: [],
-      }),
-    }),
-  }));
+    };
+    return query;
+  });
 }
+
+test("assignment uses active type-specific handlers and falls back to department managers", async (t) => {
+  const managerId = "650000000000000000000004";
+  const ticket = makeTicket({ ticketType: "suggestion" });
+  mockTicketLookup(t, ticket);
+  mockDepartments(t, { managers: [{ _id: managerId }] });
+  const admin = { id: creatorId, role: "admin" };
+  assert.deepEqual((await getTicketAssignees(admin, ticketId)).map((user) => user.id), [managerId]);
+  ticket.ticketType = "complaint";
+  assert.deepEqual((await getTicketAssignees(admin, ticketId)).map((user) => user.id), [assigneeId]);
+});
+
+test("a move cannot strand a request in a department without active recipients", async (t) => {
+  const ticket = makeTicket({ ticketType: "suggestion" });
+  mockTicketLookup(t, ticket);
+  mockDepartments(t);
+  await assert.rejects(changeTicketDepartment({ id: creatorId, role: "admin" }, ticketId, toDepartmentId), {
+    statusCode: 422,
+  });
+  assert.equal(ticket.targetDepartmentId._id, fromDepartmentId);
+  assert.equal(ticket.assignedTo._id, assigneeId);
+});
+
+test("a stale assignment cannot overwrite a concurrent change to the destination", async (t) => {
+  const ticket = makeTicket({
+    async save() {
+      assert.equal(String(this.$where.targetDepartmentId), fromDepartmentId);
+      assert.equal(String(this.$where.assignedTo), assigneeId);
+      assert.equal(this.$where.status, "assigned");
+      const error = new Error("routing changed");
+      error.name = "DocumentNotFoundError";
+      throw error;
+    },
+  });
+  mockTicketLookup(t, ticket);
+  mockDepartments(t, { complaintHandlers: [{ _id: creatorId }] });
+  const writeHistory = t.mock.method(TicketUpdate, "create", async () => ({}));
+  await assert.rejects(assignTicket({ id: creatorId, role: "admin" }, ticketId, creatorId), {
+    statusCode: 409,
+  });
+  assert.equal(writeHistory.mock.callCount(), 0);
+});
 
 test("requester moves an active ticket, clears the old assignee, and notifies both departments", async (t) => {
   const ticket = makeTicket();

@@ -3,6 +3,7 @@ const { sendChatResponse } = require("../../chat/utils/chat-response");
 const {
   listTickets,
   getTicketDetails,
+  getTicketAssignees,
   createTicket,
   changeTicketDepartment,
   deleteTicket,
@@ -90,6 +91,11 @@ const getTickets = asyncHandler(async (req, res) => {
     meta: result.meta,
     legacy: { tickets: result.tickets, meta: result.meta },
   });
+});
+
+const getTicketAssignmentCandidates = asyncHandler(async (req, res) => {
+  const users = await getTicketAssignees(req.user, req.params.id);
+  sendChatResponse(res, { data: { users }, legacy: { users } });
 });
 
 const getTicketById = asyncHandler(async (req, res) => {
@@ -325,6 +331,7 @@ const getDepartmentHandlerAssignments = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getTicketAssignmentCandidates,
   getTickets,
   getTicketById,
   createNewTicket,
