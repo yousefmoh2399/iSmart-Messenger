@@ -35,6 +35,7 @@ class _PolicyServer implements HttpClientAdapter {
           'code': 'APP_UPDATE_REQUIRED',
           'platform': 'android',
           'minimumVersion': '1.1.25',
+          'blockedVersion': '1.1.20',
           'downloadUrl': _link,
         },
       }),
@@ -152,6 +153,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('التحديث مطلوب'), findsOneWidget);
+    expect(find.textContaining('الإصدار البديل 1.1.25'), findsOneWidget);
     expect(find.text('Chat available'), findsNothing);
 
     await tester.tap(find.text('فتح رابط التحديث'));

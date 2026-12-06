@@ -12,10 +12,12 @@ class VersionPolicyDialog extends StatefulWidget {
     super.key,
     required this.repository,
     required this.releases,
+    this.rule,
   });
 
   final UpdateManagementRepository repository;
   final List<ManagedUpdateRelease> releases;
+  final ManagedVersionRule? rule;
 
   @override
   State<VersionPolicyDialog> createState() => _VersionPolicyDialogState();
@@ -49,6 +51,7 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         (release) =>
             release.isEnabled &&
             release.platform == 'desktop_windows' &&
+            release.version.split('+').first != widget.rule?.version &&
             release.packageType != 'delta' &&
             const {'exe', 'msi'}.contains(release.installerKind) &&
             release.fileName?.isNotEmpty == true &&
@@ -58,7 +61,18 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final rule = widget.rule;
+    if (rule == null) {
+      _load();
+    } else {
+      _platform = rule.platform;
+      _enabled = true;
+      _loading = false;
+      _minimum.text = rule.minimumVersion ?? '';
+      _download.text = rule.releaseId == null ? rule.downloadUrl ?? '' : '';
+      _releaseId =
+          rule.releaseId ?? (rule.downloadUrl == null ? null : _linkOption);
+    }
   }
 
   @override
@@ -122,6 +136,19 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
       _feedback = null;
     });
     try {
+      final rule = widget.rule;
+      if (rule != null) {
+        await widget.repository.saveVersionRule(
+          platform: rule.platform,
+          version: rule.version,
+          blocked: true,
+          minimumVersion: _minimum.text.trim(),
+          downloadUrl: _usesLink ? _download.text.trim() : null,
+          releaseId: _usesLink ? null : _releaseId,
+        );
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
       final policy = await widget.repository.saveVersionPolicy(
         platform: _platform,
         enabled: _enabled,
@@ -169,35 +196,42 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<String>(
-            initialValue: _platform,
-            decoration: InputDecoration(labelText: context.tr('المنصة')),
-            items: [
-              for (final entry in platforms.entries)
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-            ],
-            onChanged: _saving
-                ? null
-                : (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _populate(value);
-                      _feedback = null;
-                    });
-                  },
-          ),
-          const SizedBox(height: 12),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.tr('إيقاف الإصدارات القديمة')),
-            subtitle: Text(
-              context.tr('سيُطلب من المستخدمين التحديث قبل المتابعة.'),
+          if (widget.rule == null) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _platform,
+              decoration: InputDecoration(labelText: context.tr('المنصة')),
+              items: [
+                for (final entry in platforms.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _populate(value);
+                        _feedback = null;
+                      });
+                    },
             ),
-            value: _enabled,
-            onChanged: _saving
-                ? null
-                : (value) => setState(() => _enabled = value),
-          ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.tr('إيقاف الإصدارات القديمة')),
+              subtitle: Text(
+                context.tr('سيُطلب من المستخدمين التحديث قبل المتابعة.'),
+              ),
+              value: _enabled,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _enabled = value),
+            ),
+          ] else
+            Text(
+              context.tr(
+                'الأجهزة المتصلة بهذا الإصدار ستحتاج إلى التحديث قبل المتابعة.',
+              ),
+            ),
           if (_enabled) ...[
             if (_platform == 'windows') ...[
               const SizedBox(height: 12),
@@ -229,12 +263,15 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
                     ? null
                     : (id) => setState(() {
                         _releaseId = id;
-                        if (_minimum.text.trim().isEmpty &&
+                        if ((widget.rule != null ||
+                                _minimum.text.trim().isEmpty) &&
                             id != null &&
                             id != _linkOption) {
                           _minimum.text = installers
                               .firstWhere((release) => release.id == id)
-                              .version;
+                              .version
+                              .split('+')
+                              .first;
                         }
                       }),
               ),
@@ -259,10 +296,16 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
             TextFormField(
               controller: _minimum,
               enabled: !_saving,
+              readOnly:
+                  widget.rule != null &&
+                  !_usesLink &&
+                  selectedInstaller != null,
               validator: _validateVersion,
               textDirection: TextDirection.ltr,
               decoration: InputDecoration(
-                labelText: context.tr('أقل إصدار مسموح به'),
+                labelText: context.tr(
+                  widget.rule == null ? 'أقل إصدار مسموح به' : 'الإصدار البديل',
+                ),
                 hintText: '1.2.3',
               ),
             ),
@@ -280,19 +323,20 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
               ),
             ],
             const SizedBox(height: 6),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.tr('إيقاف النسخ التي لا ترسل رقم إصدار')),
-              subtitle: Text(
-                context.tr(
-                  'فعّل هذا الخيار بعد التأكد من أن الإصدار البديل يرسل رقمه.',
+            if (widget.rule == null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.tr('إيقاف النسخ التي لا ترسل رقم إصدار')),
+                subtitle: Text(
+                  context.tr(
+                    'فعّل هذا الخيار بعد التأكد من أن الإصدار البديل يرسل رقمه.',
+                  ),
                 ),
+                value: _blockUnknown,
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _blockUnknown = value),
               ),
-              value: _blockUnknown,
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _blockUnknown = value),
-            ),
           ],
           if (_feedback != null) ...[
             const SizedBox(height: 8),
@@ -307,7 +351,11 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      title: Text(context.tr('التحديث الإجباري')),
+      title: Text(
+        widget.rule == null
+            ? context.tr('سياسة الحد الأدنى')
+            : '${context.tr('إيقاف الإصدار')} ${widget.rule!.version}',
+      ),
       content: SizedBox(
         width: 440,
         child: _loading
@@ -335,7 +383,15 @@ class _VersionPolicyDialogState extends State<VersionPolicyDialog> {
         if (!_loading && !_loadFailed)
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(context.tr(_saving ? 'جارٍ الحفظ...' : 'حفظ')),
+            child: Text(
+              context.tr(
+                _saving
+                    ? 'جارٍ الحفظ...'
+                    : widget.rule == null || widget.rule!.blocked
+                    ? 'حفظ'
+                    : 'إيقاف الإصدار',
+              ),
+            ),
           ),
       ],
     );

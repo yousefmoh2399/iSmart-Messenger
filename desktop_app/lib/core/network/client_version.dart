@@ -44,12 +44,14 @@ class RequiredClientUpdate {
   const RequiredClientUpdate(
     this.platform,
     this.minimumVersion,
-    this.downloadUrl,
-  );
+    this.downloadUrl, {
+    this.blockedVersion,
+  });
 
   final String platform;
   final String minimumVersion;
   final Uri downloadUrl;
+  final String? blockedVersion;
 
   static RequiredClientUpdate? fromErrorBody(Object? value, {String? server}) {
     if (value is! Map) return null;
@@ -81,7 +83,13 @@ class RequiredClientUpdate {
                 link.userInfo.isEmpty))) {
       return null;
     }
-    return RequiredClientUpdate(platform, minimum, link);
+    final blocked = value['blockedVersion'];
+    return RequiredClientUpdate(
+      platform,
+      minimum,
+      link,
+      blockedVersion: blocked is String ? blocked : null,
+    );
   }
 }
 

@@ -12,7 +12,7 @@ import '../../../shared/providers/providers.dart';
 import '../models/update_management_models.dart';
 import '../../chat/models/chat_models.dart';
 import 'update_distribution_topology_screen.dart';
-import 'version_policy_dialog.dart';
+import 'version_rules_screen.dart';
 
 class UpdateManagementScreen extends ConsumerStatefulWidget {
   const UpdateManagementScreen({super.key});
@@ -457,13 +457,12 @@ class _UpdateManagementScreenState
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: FilledButton.tonalIcon(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => VersionPolicyDialog(
-                            repository: ref.read(updateManagementRepositoryProvider),
-                            releases: _releases,
-                          ),
-                        ),
+                        onPressed: () {
+                          final repository = ref.read(updateManagementRepositoryProvider);
+                          Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => VersionRulesScreen(repository: repository, releases: _releases),
+                          ));
+                        },
                         icon: const Icon(Icons.system_update),
                         label: const AppText('التحديث الإجباري'),
                       ),

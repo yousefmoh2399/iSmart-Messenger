@@ -1,5 +1,7 @@
 // Generated from fixed Arabic UI strings. Review wording in this catalog when needed.
 const Map<String, String> generatedEnglish = {
+  "هذا الإصدار موقوف. حدّث التطبيق للمتابعة.": "This version is blocked. Update the app to continue.",
+  "الإصدار البديل": "Replacement version",
   "التحديث مطلوب": "Update required",
   "نسختك قديمة. حدّث التطبيق للمتابعة.": "Your app version is out of date. Update to continue.",
   "أقل إصدار مسموح به": "Minimum supported version",

@@ -104,8 +104,11 @@ class _RequiredUpdateScreenState extends ConsumerState<RequiredUpdateScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '${context.tr('نسختك قديمة. حدّث التطبيق للمتابعة.')}\n'
-                    '${context.tr('أقل إصدار مسموح به')} ${widget.update.minimumVersion}',
+                    widget.update.blockedVersion == null
+                        ? '${context.tr('نسختك قديمة. حدّث التطبيق للمتابعة.')}\n'
+                              '${context.tr('أقل إصدار مسموح به')} ${widget.update.minimumVersion}'
+                        : '${context.tr('هذا الإصدار موقوف. حدّث التطبيق للمتابعة.')}\n'
+                              '${context.tr('الإصدار البديل')} ${widget.update.minimumVersion}',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),

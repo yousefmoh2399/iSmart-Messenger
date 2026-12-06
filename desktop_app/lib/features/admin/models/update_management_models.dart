@@ -388,3 +388,42 @@ class ManagedVersionPolicy {
         available: json['available'] != false,
       );
 }
+
+class ManagedVersionRule {
+  const ManagedVersionRule({
+    required this.platform,
+    required this.version,
+    this.blocked = false,
+    this.available = true,
+    this.minimumVersion,
+    this.downloadUrl,
+    this.releaseId,
+  });
+
+  final String platform;
+  final String version;
+  final bool blocked;
+  final bool available;
+  final String? minimumVersion;
+  final String? downloadUrl;
+  final String? releaseId;
+
+  factory ManagedVersionRule.fromJson(Map<String, dynamic> json) =>
+      ManagedVersionRule(
+        platform: json['platform'] as String,
+        version: json['version'] as String,
+        blocked: json['blocked'] == true,
+        available: json['available'] != false,
+        minimumVersion: json['minimumVersion'] as String?,
+        downloadUrl: json['downloadUrl'] as String?,
+        releaseId: json['releaseId'] as String?,
+      );
+}
+
+class ManagedVersionRules {
+  const ManagedVersionRules(this.rules, this.observed, this.floors);
+
+  final List<ManagedVersionRule> rules;
+  final List<ManagedVersionRule> observed;
+  final List<ManagedVersionPolicy> floors;
+}
