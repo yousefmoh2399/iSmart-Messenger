@@ -1112,6 +1112,42 @@ function assertGroupOwnerAccess(currentUser, conversation) {
   }
 }
 
+async function reconcileUnreadAfterOwnMessage(userId, candidates) {
+  if (!candidates.length) return;
+  const readerId = new mongoose.Types.ObjectId(userId);
+  const stillUnread = await Message.aggregate([
+    { $match: {
+      senderId: { $ne: readerId },
+      isDeleted: { $ne: true },
+      hiddenFor: { $ne: readerId },
+      isScheduled: { $ne: true },
+      "seenBy.userId": { $ne: readerId },
+      $or: candidates.map(({ conversation, memberState }) => {
+        const window = messageHistoryWindow(conversation, userId, memberState);
+        return {
+          conversationId: conversation._id,
+          ...(Object.keys(window).length ? { createdAt: window } : {}),
+        };
+      }),
+    } },
+    { $group: { _id: "$conversationId" } },
+  ]);
+  const unreadConversationIds = new Set(stillUnread.map(({ _id }) => String(_id)));
+  await Promise.all(candidates.map(async ({ memberState, entry }) => {
+    if (unreadConversationIds.has(entry.id)) return;
+    // Keep a message that arrived while the stored count was being checked.
+    const result = await ConversationMemberState.updateOne(
+      {
+        _id: memberState._id,
+        unreadCount: memberState.unreadCount,
+        updatedAt: memberState.updatedAt ?? { $exists: false },
+      },
+      { $set: { unreadCount: 0 } },
+    );
+    if (result.matchedCount) entry.unreadCount = 0;
+  }));
+}
+
 async function listConversationsForUser(currentUser) {
   const currentUserId = getObjectIdString(currentUser.id || currentUser._id);
 
@@ -1119,7 +1155,7 @@ async function listConversationsForUser(currentUser) {
     userId: currentUserId,
   })
     .select(
-      "conversationId unreadCount isArchived isMuted mutedUntil isPinned isFavorite clearHistoryAt membershipStatus removedAt leftAt blockedAt isDeleted",
+      "conversationId unreadCount isArchived isMuted mutedUntil isPinned isFavorite clearHistoryAt membershipStatus removedAt leftAt blockedAt isDeleted updatedAt",
     )
     .lean();
   const validMemberConvIds = allUserMemberStates
@@ -1171,6 +1207,7 @@ async function listConversationsForUser(currentUser) {
     .lean({ getters: true });
 
   const visible = [];
+  const unreadCandidates = [];
 
   for (const conversation of conversations) {
     try {
@@ -1219,17 +1256,25 @@ async function listConversationsForUser(currentUser) {
           .lean();
         serialized.lastMessage = buildLastMessagePayload(visibleLastMessage);
       }
-      visible.push({
+      const entry = {
         ...serialized,
         unreadCount: serialized.isMember
           ? (unreadByConversation[serialized.id] || serialized.unreadCount || 0)
           : 0,
-      });
+      };
+      visible.push(entry);
+      if (entry.unreadCount > 0 && memberState?._id && conversation.type !== "broadcast" &&
+          getObjectIdString(conversation.lastMessage?.senderId) === currentUserId) {
+        unreadCandidates.push({ conversation, memberState, entry });
+      }
     } catch (_) {
       // Skip unauthorized conversation
     }
   }
 
+  await reconcileUnreadAfterOwnMessage(currentUserId, unreadCandidates).catch((error) => {
+    logger.warn("chat.unread_reconciliation_failed", { userId: currentUserId, errorMessage: error.message });
+  });
   return visible;
 }
 

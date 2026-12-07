@@ -257,6 +257,49 @@ test("listConversationsForUser eliminates per-conversation ConversationMemberSta
   }
 });
 
+test("an outgoing last message clears only a stale unread badge", async (t) => {
+  const userId = "66f300000000000000000001";
+  const peerId = "66f300000000000000000002";
+  const updatedAt = new Date();
+  const ids = ["66f300000000000000000011", "66f300000000000000000012", "66f300000000000000000013"];
+  const states = ids.map((id) => ({
+    _id: id, conversationId: id, unreadCount: 2, membershipStatus: "active", updatedAt,
+  }));
+  const conversations = ids.map((id) => ({
+    _id: id,
+    type: "direct",
+    members: [{ _id: userId, role: "user" }, { _id: peerId, role: "user" }],
+    createdBy: userId,
+    lastMessage: { id: "66f300000000000000000033", senderId: userId, createdAt: updatedAt },
+  }));
+  t.mock.method(ConversationMemberState, "find", () => ({
+    select: () => ({ lean: async () => states }),
+  }));
+  t.mock.method(Conversation, "find", () => {
+    const query = { sort: () => query, populate: () => query, lean: async () => conversations };
+    return query;
+  });
+  const aggregate = t.mock.method(Message, "aggregate", async (pipeline) => {
+    const filter = pipeline[0].$match;
+    assert.deepEqual(filter.isDeleted, { $ne: true });
+    assert.deepEqual(filter.isScheduled, { $ne: true });
+    assert.equal(String(filter.hiddenFor.$ne), userId);
+    assert.equal(String(filter["seenBy.userId"].$ne), userId);
+    return [{ _id: ids[1] }];
+  });
+  const update = t.mock.method(ConversationMemberState, "updateOne", async (filter, changes) => {
+    assert.equal(filter.updatedAt, updatedAt);
+    assert.equal(filter.unreadCount, 2);
+    assert.deepEqual(changes, { $set: { unreadCount: 0 } });
+    return { matchedCount: filter._id === ids[0] ? 1 : 0 };
+  });
+
+  const list = await chatService.listConversationsForUser({ id: userId, role: "user" });
+  assert.deepEqual(list.map((entry) => entry.unreadCount), [0, 2, 2]);
+  assert.equal(aggregate.mock.callCount(), 1);
+  assert.deepEqual(update.mock.calls.map(({ arguments: [filter] }) => filter._id), [ids[0], ids[2]]);
+});
+
 test("markConversationSeen and markConversationDelivered use bulk Message.updateMany instead of sequential saves", async () => {
   const origConvFindOne = Conversation.findOne;
   const origMsgFind = Message.find;
