@@ -514,7 +514,9 @@ async function serializeConversation(
   const effectiveStatus = memberState?.membershipStatus || (isMemberOrValidAudience ? "active" : "removed");
   const isCurrentlyActiveMember = (isMemberOrValidAudience || isCurrentlyInMembers) && effectiveStatus === "active" && !isUserBlocked;
 
-  let canSend = isCurrentlyActiveMember && !isUserBlocked && conversation.isActive !== false;
+  const serviceSender = getDirectSystemSenderId(conversation);
+  let canSend = isCurrentlyActiveMember && !isUserBlocked && conversation.isActive !== false &&
+    (!serviceSender || serviceSender === currentUserIdStr);
   if (conversation.type === "broadcast") {
     canSend = !isUserBlocked && conversation.isActive !== false && (
       adminIdsList.includes(currentUserIdStr) ||
@@ -846,15 +848,22 @@ function isRestrictedDirectTarget(currentUser, targetUser) {
   return isAdminRole(targetUser.role);
 }
 
+function getDirectSystemSenderId(conversation) {
+  if (conversation.type !== "direct" || conversation.members?.length !== 2) return null;
+  const creatorId = getObjectIdString(conversation.createdBy);
+  const creator = conversation.members.find((member) => getObjectIdString(member) === creatorId);
+  return creator?.isActive === false && creator.systemNotificationSource ? creatorId : null;
+}
+
+const chatMemberProjection =
+  "username fullName role jobTitle departmentId departmentIds branchId branchCode isOnline presenceStatus avatarUrl isActive lastSeen lastActiveAt systemNotificationSource";
+
 async function getConversationById(conversationId) {
   return Conversation.findOne({
     _id: conversationId,
     deletedAt: null,
   })
-    .populate(
-      "members",
-      "username fullName role jobTitle departmentId departmentIds branchId branchCode isOnline presenceStatus avatarUrl isActive lastSeen lastActiveAt",
-    )
+    .populate("members", chatMemberProjection)
     .populate(
       "admins",
       "username fullName role jobTitle departmentId departmentIds branchId branchCode isOnline presenceStatus avatarUrl isActive lastSeen lastActiveAt",
@@ -991,7 +1000,8 @@ async function assertConversationAccess(
     throw new ApiError(403, "Conversation access denied.");
   }
 
-  if (conversation.type === "direct" && currentUser.role === "user") {
+  const isSystemRecipient = memberIds.includes(currentUserId) && getDirectSystemSenderId(conversation);
+  if (conversation.type === "direct" && currentUser.role === "user" && !isSystemRecipient) {
     const otherMembers = (conversation.members || [])
       .filter(Boolean)
       .filter((entry) => {
@@ -1152,10 +1162,7 @@ async function listConversationsForUser(currentUser) {
 
   const conversations = await Conversation.find(query)
     .sort({ updatedAt: -1 })
-    .populate(
-      "members",
-      "username fullName role jobTitle departmentId departmentIds branchId branchCode isOnline presenceStatus avatarUrl isActive lastSeen lastActiveAt",
-    )
+    .populate("members", chatMemberProjection)
     .populate(
       "admins",
       "username fullName role jobTitle departmentId departmentIds branchId branchCode isOnline presenceStatus avatarUrl isActive lastSeen lastActiveAt",
@@ -1904,6 +1911,11 @@ async function listMessagesForConversation(
 async function createMessage(currentUser, payload, file) {
   const conversation = await getConversationById(payload.conversationId);
   await assertConversationAccess(currentUser, conversation);
+  const serviceSender = getDirectSystemSenderId(conversation);
+  if (serviceSender && serviceSender !== getObjectIdString(currentUser.id || currentUser._id)) {
+    if (file?.path) await deleteFileIfExists(file.path);
+    throw new ApiError(403, "System notification conversations are read-only.");
+  }
   let clientMessageId = String(payload.clientMessageId || "")
     .trim()
     .slice(0, 100);

@@ -149,7 +149,7 @@ async function deliverNotice(io, notice, batch, markProcessed) {
   const { emitConversationToUsers, emitMessageToRecipients } = require("../../chat/sockets/chat.socket");
   const { sendChatPushNotifications } = require("../../services/push-notification.service");
 
-  for (const user of users) {
+  async function sendTo(user) {
     const recipient = String(user._id);
     const conversation = await createConversation(actor, { type: "direct", memberIds: [recipient] });
     const clientMessageId = createHash("sha256").update(notice._id + ":" + recipient).digest("hex");
@@ -169,8 +169,22 @@ async function deliverNotice(io, notice, batch, markProcessed) {
         senderName: bot.fullName,
       }).catch((error) => logger.warn("ops.notice_push_failed", { message: error.message }));
     }
-    if (markProcessed) await markProcessed(user._id);
+    await markProcessed(user._id);
   }
+
+  let firstError;
+  for (const user of users) {
+    try {
+      await sendTo(user);
+    } catch (error) {
+      firstError ||= error;
+      logger.warn("ops.notice_recipient_failed", {
+        channel: notice.channel, id: notice._id, recipientId: String(user._id),
+        errorMessage: error.message,
+      });
+    }
+  }
+  if (firstError) throw firstError;
 }
 
 async function deliverPendingNotices(io, now = new Date()) {
@@ -189,16 +203,15 @@ async function deliverPendingNotices(io, now = new Date()) {
     }
     const greeting = notice.channel === "morning";
     const batch = greeting ? notice.recipients.slice(0, 40) : notice.recipients;
-    await deliverNotice(io, notice, batch, greeting
-      ? (id) => Notice.updateOne(claim, { $pull: { recipients: id } })
-      : null);
+    await deliverNotice(io, notice, batch,
+      (id) => Notice.updateOne(claim, { $pull: { recipients: id } }));
     const hasMore = greeting && batch.length < notice.recipients.length;
     await Notice.updateOne(claim, {
-      ...(greeting ? { $pull: { recipients: { $in: batch } } } : {}),
+      $pull: { recipients: { $in: batch } },
       $set: hasMore ? { nextAttemptAt: new Date(), attempts: 0 } : { finishedAt: new Date() },
     });
   } catch (error) {
-    logger.warn("ops.notice_delivery_failed", { channel: notice.channel, id: notice._id, message: error.message });
+    logger.warn("ops.notice_delivery_failed", { channel: notice.channel, id: notice._id, errorMessage: error.message });
     const failed = notice.attempts >= 12;
     await Notice.updateOne(claim, { $set: failed
       ? { failed, finishedAt: new Date() }
