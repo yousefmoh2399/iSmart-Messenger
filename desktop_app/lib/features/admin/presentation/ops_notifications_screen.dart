@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/providers/providers.dart';
+import 'ops_greeting_occasions_screen.dart';
 
 class OpsNotificationsScreen extends ConsumerStatefulWidget {
   const OpsNotificationsScreen({
@@ -39,6 +40,7 @@ class _OpsNotificationsScreenState
   int _revision = 0;
 
   bool get _isHealth => widget.channel == 'health';
+  bool get _isMorning => widget.channel == 'morning';
   bool get _dirty =>
       _selected.length != _saved.length || !_selected.containsAll(_saved);
   String get _endpoint => '/api/admin/ops/${widget.channel}/recipients';
@@ -148,6 +150,55 @@ class _OpsNotificationsScreenState
     }
   }
 
+  void _openGreetings(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  void _showMorningSamples() {
+    final samples = ref
+        .read(authenticatedApiClientProvider)
+        .dio
+        .get<Map<String, dynamic>>('/api/admin/ops/greetings')
+        .then((response) {
+          final data = response.data?['data'] as Map<String, dynamic>?;
+          final morning = data?['morning'] as Map<String, dynamic>?;
+          return morning?['samples'] as List? ?? const [];
+        });
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('نماذج التحيات الصباحية')),
+        content: SizedBox(
+          width: 430,
+          child: FutureBuilder<List>(
+            future: samples,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text(context.tr('تعذّر تحميل نماذج التحيات.'));
+              }
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+              return ListView.separated(
+                shrinkWrap: true,
+                itemCount: snapshot.data!.length,
+                separatorBuilder: (_, _) => const Divider(height: 24),
+                itemBuilder: (_, index) => Text(
+                  snapshot.data![index].toString(),
+                  textDirection: TextDirection.rtl,
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.tr('إغلاق')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _healthSection(BuildContext context) {
     final data = _health;
     final metrics = data?['metrics'] as Map<String, dynamic>?;
@@ -239,9 +290,11 @@ class _OpsNotificationsScreenState
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final title = context.tr(
-      _isHealth ? 'تنبيهات صحة الخادم' : 'مستلمو إشعارات النسخ',
-    );
+    final title = context.tr(switch (widget.channel) {
+      'health' => 'تنبيهات صحة الخادم',
+      'morning' => 'التحيات الصباحية',
+      _ => 'مستلمو إشعارات النسخ',
+    });
     final refreshButton = IconButton(
       tooltip: context.tr('تحديث البيانات'),
       onPressed: _refresh,
@@ -278,18 +331,56 @@ class _OpsNotificationsScreenState
                         ],
                       ),
                     ),
-                  if (_isHealth) _healthSection(context),
+                  if (_isHealth) ...[
+                    Card(
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.wb_sunny_outlined),
+                            title: Text(context.tr('التحيات الصباحية')),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _openGreetings(
+                              const OpsNotificationsScreen(channel: 'morning'),
+                            ),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.celebration_outlined),
+                            title: Text(context.tr('تهاني المناسبات')),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _openGreetings(
+                              const OpsGreetingOccasionsScreen(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _healthSection(context),
+                  ],
+                  if (_isMorning)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _showMorningSamples,
+                        icon: const Icon(Icons.preview_outlined),
+                        label: Text(context.tr('نماذج التحيات الصباحية')),
+                      ),
+                    ),
                   Text(
                     context.tr('المستلمون'),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    context.tr(
-                      _isHealth
-                          ? 'ترسل التنبيهات بالعربي في محادثة خاصة من ismart System.'
-                          : 'ترسل نتيجة النسخ بالعربي في محادثة خاصة من ismart Backup.',
-                    ),
+                    context.tr(switch (widget.channel) {
+                      'health' =>
+                        'ترسل التنبيهات بالعربي في محادثة خاصة من ismart System.',
+                      'morning' =>
+                        'تحية خاصة باسم الموظف من الأحد إلى الخميس، الساعة ١٠ صباحًا بتوقيت القاهرة.',
+                      _ =>
+                        'ترسل نتيجة النسخ بالعربي في محادثة خاصة من ismart Backup.',
+                    }),
                   ),
                   const SizedBox(height: 12),
                   TextField(
