@@ -7,7 +7,21 @@ const logger = require("../../utils/logger");
 const channels = {
   backup: { username: "ismart-backup-service", fullName: "ismart Backup" },
   health: { username: "ismart-system-service", fullName: "ismart System" },
+  morning: { username: "ismart-greetings-service", fullName: "iSmart Greetings" },
 };
+const employeeFilter = {
+  isActive: true,
+  systemNotificationSource: null,
+  username: { $nin: Object.values(channels).map((entry) => entry.username) },
+};
+const cairoDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+function isGreetingDate(now, expected) {
+  const date = Object.fromEntries(cairoDate.formatToParts(now).map(({ type, value }) => [type, value]));
+  return expected === [date.year, date.month, date.day].join("-");
+}
 
 const Settings = mongoose.model("OpsNoticeSettings", new mongoose.Schema({
   _id: { type: String, enum: Object.keys(channels) },
@@ -17,8 +31,12 @@ const Settings = mongoose.model("OpsNoticeSettings", new mongoose.Schema({
 const noticeSchema = new mongoose.Schema({
   _id: String,
   channel: { type: String, required: true },
-  text: { type: String, required: true },
+  text: String,
   recipients: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  audienceCount: Number,
+  broadcast: Boolean,
+  variants: [String],
+  validOn: String,
   nextAttemptAt: Date,
   attempts: { type: Number, default: 0 },
   finishedAt: Date,
@@ -37,7 +55,7 @@ async function listRecipients(channel, { query = "" } = {}) {
   const config = await Settings.findById(channel).lean();
   const ids = (config?.recipients || []).map(String);
   const escaped = String(query).trim().slice(0, 80).replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
-  const filters = { isActive: true, username: { $nin: Object.values(channels).map((entry) => entry.username) } };
+  const filters = employeeFilter;
   const active = await User.find({
     ...filters,
     ...(escaped ? { $or: [{ username: new RegExp(escaped, "i") }, { fullName: new RegExp(escaped, "i") }] } : {}),
@@ -57,8 +75,7 @@ async function setRecipients(channel, ids) {
   const selected = [...new Set(ids.map(String))];
   const users = await User.find({
     _id: { $in: selected },
-    isActive: true,
-    username: { $nin: Object.values(channels).map((entry) => entry.username) },
+    ...employeeFilter,
   }).select("_id").lean();
   if (users.length !== selected.length) throw new ApiError(400, "اختر حسابات نشطة لاستلام التنبيهات.");
   await Settings.updateOne({ _id: channel }, { $set: { recipients: selected } }, { upsert: true });
@@ -73,6 +90,41 @@ async function enqueueNotice(channel, id, text) {
   }, { upsert: true });
 }
 
+async function enqueueGreeting(id, { text, variants, broadcast = false, eligibleConfig, validOn }) {
+  if (await Notice.exists({ _id: id })) return;
+  const config = broadcast ? null : await Settings.findById("morning").lean();
+  if (!broadcast && (!config?.recipients.length || !eligibleConfig(config))) return;
+  const users = await User.find({
+    ...employeeFilter,
+    ...(broadcast ? {} : { _id: { $in: config?.recipients || [] } }),
+  }).select("_id").lean();
+  if (!users.length && !broadcast) return;
+  const recipients = users.map((user) => user._id);
+  await Notice.updateOne({ _id: id }, {
+    $setOnInsert: {
+      channel: "morning", text, variants, broadcast, recipients, validOn,
+      audienceCount: recipients.length, nextAttemptAt: new Date(),
+    },
+  }, { upsert: true });
+}
+
+async function greetingResults(ids) {
+  const rows = await Notice.find({ _id: { $in: ids } })
+    .select("audienceCount recipients finishedAt failed").lean();
+  return new Map(rows.map((row) => [row._id, {
+    audience: row.audienceCount,
+    pending: row.recipients.length,
+    status: row.failed ? "failed" : row.finishedAt ? "completed" : "queued",
+  }]));
+}
+
+function greetingText(notice, user) {
+  const variants = notice.variants;
+  if (!variants?.length) return notice.text;
+  const seed = createHash("sha256").update(notice._id + ":" + user._id).digest().readUInt32BE(0);
+  return variants[seed % variants.length].replaceAll("{name}", () => user.fullName?.trim() || user.username);
+}
+
 async function getBot(channel) {
   const { username, fullName } = channels[channel];
   return User.findOneAndUpdate(
@@ -84,11 +136,12 @@ async function getBot(channel) {
   ).lean();
 }
 
-async function deliverNotice(io, notice) {
-  const config = await Settings.findById(notice.channel).lean();
+async function deliverNotice(io, notice, batch, markProcessed) {
+  const config = notice.broadcast ? null : await Settings.findById(notice.channel).lean();
   const selected = new Set((config?.recipients || []).map(String));
-  const recipients = notice.recipients.filter((recipient) => selected.has(String(recipient)));
-  const users = await User.find({ _id: { $in: recipients }, isActive: true }).select("_id").lean();
+  const recipients = notice.broadcast ? batch : batch.filter((recipient) => selected.has(String(recipient)));
+  const users = await User.find({ _id: { $in: recipients }, ...employeeFilter })
+    .select("_id fullName username").lean();
   if (users.length === 0) return;
   const bot = await getBot(notice.channel);
   const actor = { id: String(bot._id), role: "admin" };
@@ -101,7 +154,7 @@ async function deliverNotice(io, notice) {
     const conversation = await createConversation(actor, { type: "direct", memberIds: [recipient] });
     const clientMessageId = createHash("sha256").update(notice._id + ":" + recipient).digest("hex");
     const result = await createMessage(actor, {
-      conversationId: conversation.id, content: notice.text, clientMessageId,
+      conversationId: conversation.id, content: greetingText(notice, user), clientMessageId,
     });
     if (io && !result.alreadyExists) {
       emitMessageToRecipients(io, { ...result.message, conversationType: "direct" }, [recipient]);
@@ -116,11 +169,11 @@ async function deliverNotice(io, notice) {
         senderName: bot.fullName,
       }).catch((error) => logger.warn("ops.notice_push_failed", { message: error.message }));
     }
+    if (markProcessed) await markProcessed(user._id);
   }
 }
 
-async function deliverPendingNotices(io) {
-  const now = new Date();
+async function deliverPendingNotices(io, now = new Date()) {
   const claimedUntil = new Date(now.getTime() + 5 * 60_000);
   const notice = await Notice.findOneAndUpdate(
     { finishedAt: null, nextAttemptAt: { $lte: now } },
@@ -130,8 +183,20 @@ async function deliverPendingNotices(io) {
   if (!notice) return;
   const claim = { _id: notice._id, nextAttemptAt: claimedUntil };
   try {
-    await deliverNotice(io, notice);
-    await Notice.updateOne(claim, { $set: { finishedAt: new Date() } });
+    if (notice.validOn && !isGreetingDate(now, notice.validOn)) {
+      await Notice.updateOne(claim, { $set: { failed: true, finishedAt: now } });
+      return;
+    }
+    const greeting = notice.channel === "morning";
+    const batch = greeting ? notice.recipients.slice(0, 40) : notice.recipients;
+    await deliverNotice(io, notice, batch, greeting
+      ? (id) => Notice.updateOne(claim, { $pull: { recipients: id } })
+      : null);
+    const hasMore = greeting && batch.length < notice.recipients.length;
+    await Notice.updateOne(claim, {
+      ...(greeting ? { $pull: { recipients: { $in: batch } } } : {}),
+      $set: hasMore ? { nextAttemptAt: new Date(), attempts: 0 } : { finishedAt: new Date() },
+    });
   } catch (error) {
     logger.warn("ops.notice_delivery_failed", { channel: notice.channel, id: notice._id, message: error.message });
     const failed = notice.attempts >= 12;
@@ -142,4 +207,4 @@ async function deliverPendingNotices(io) {
   }
 }
 
-module.exports = { enqueueNotice, listRecipients, setRecipients, deliverPendingNotices };
+module.exports = { enqueueNotice, enqueueGreeting, greetingResults, greetingText, listRecipients, setRecipients, deliverPendingNotices };

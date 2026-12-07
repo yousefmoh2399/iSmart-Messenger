@@ -9,6 +9,7 @@ const SystemErrorLog = require("../../chat/models/system-error-log.model");
 const logger = require("../../utils/logger");
 const { withWorkerLease } = require("./ops-worker-lock");
 const { enqueueNotice, deliverPendingNotices } = require("./ops-notice.service");
+const { enqueueScheduledGreetings } = require("./ops-greetings.service");
 
 const exec = promisify(execFile);
 const dateLabel = new Intl.DateTimeFormat("ar-EG", {
@@ -231,6 +232,23 @@ function startOpsMonitoring(io) {
   if (deliveryTimer) return;
   let measuring = false;
   let delivering = false;
+  let schedulingGreetings = false;
+  let checkedGreetingMinute;
+  async function scheduleGreetings() {
+    if (schedulingGreetings || mongoose.connection.readyState !== 1) return;
+    const now = new Date();
+    const minute = Math.floor(now.getTime() / 60_000);
+    if (checkedGreetingMinute === minute) return;
+    schedulingGreetings = true;
+    try {
+      await enqueueScheduledGreetings(now);
+      checkedGreetingMinute = minute;
+    } catch (error) {
+      logger.warn("ops.greeting_scheduler_failed", { message: error.message });
+    } finally {
+      schedulingGreetings = false;
+    }
+  }
   async function measure() {
     if (measuring) return;
     measuring = true;
@@ -246,11 +264,15 @@ function startOpsMonitoring(io) {
     finally { delivering = false; }
   }
   healthTimer = setInterval(measure, 60_000);
-  deliveryTimer = setInterval(deliver, 15_000);
+  const tick = () => {
+    void scheduleGreetings();
+    void deliver();
+  };
+  deliveryTimer = setInterval(tick, 15_000);
   healthTimer.unref();
   deliveryTimer.unref();
   void measure();
-  void deliver();
+  tick();
 }
 
 function stopOpsMonitoring() {
