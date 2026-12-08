@@ -1,244 +1,97 @@
-# الدليل الشامل والاحترافي لتثبيت نظام iSmart Messenger
+# iSmart Server — دليل التثبيت
 
-أهلاً بك في دليل تثبيت نظام **iSmart Messenger Backend**.
-اختر القسم الذي يطابق حالة السيرفر الخاص بك واتبع الأوامر خطوة بخطوة بالترتيب.
+السيرفر بيتوزّع كملف واحد (exe على Windows / binary على Linux) من **GitHub Releases**.
+أول ما تشغّله بيفتح **معالج تثبيت بواجهة ويب** بيعمل كل حاجة تلقائياً ويتحقق منها:
 
----
+| الخطوة | اللي بيحصل |
+|---|---|
+| فحص النظام | صلاحيات المدير، البورت فاضي، المساحة، دعم المعالج لـ MongoDB (AVX) |
+| نسخ الملفات | البرنامج + لوحة الإدارة إلى مجلد التثبيت |
+| MongoDB | تنزيل وتثبيت وتشغيل كخدمة (أو الاتصال بسيرفر موجود) |
+| Redis | اختياري |
+| الإعدادات | ملف config مع JWT secret عشوائي، وإنشاء حساب الأدمن |
+| الجدار الناري | فتح بورت الـ API |
+| الخدمة | تسجيل الخدمة لتعمل تلقائياً مع تشغيل السيرفر وإعادة تشغيلها لو وقعت |
+| التحقق | انتظار `/health` وتسجيل دخول الأدمن فعلياً |
 
-## 🐧 أولاً: تثبيت النظام على سيرفر لينكس (Ubuntu)
-
-### 🔴 السيناريو الأول: لينكس على هارد ديسك واحد (النظام والتخزين في مكان واحد)
-
-في جهازك الشخصي، افتح Terminal وانسخ الملف للسيرفر:
-
-```bash
-scp ismart-backend-linux user@IP_ADDRESS:~/
-```
-
-*(استبدل IP_ADDRESS برقم الآي بي الخاص بالسيرفر)*
-
-ادخل للسيرفر:
-
-```bash
-ssh root@IP_ADDRESS
-```
-
-قم بتحديث النظام وفتح بورت 2020 وإعطاء صلاحية التشغيل للملف:
-
-```bash
-sudo apt-get update && sudo apt-get upgrade -y
-sudo ufw allow 7070/tcp
-sudo ufw reload
-sudo mv ~/ismart-backend-linux /opt/
-cd /opt
-sudo chmod +x ismart-backend-linux
-```
-
-ابدأ معالج التثبيت:
-
-```bash
-sudo ./ismart-backend-linux --install
-```
-
-**إجابات معالج التثبيت (لهارد واحد):**
-
-- **What would you like to do?** اكتب `1` واضغط `Enter`.
-- **MongoDB is NOT running:** اكتب `1` واضغط `Enter`.
-- **Main data directory:** اضغط `Enter` للموافقة على `/var/lib/ismart`.
-- **Chat & uploads directory:** اضغط `Enter`.
-- **Backups directory:** اضغط `Enter`.
-- **App updates directory:** اضغط `Enter`.
-- **API Port [2020]:** اضغط `Enter`.
-- **Admin username:** اكتب `admin` واضغط `Enter`.
-- **Admin password:** اكتب باسورد جديد واضغط `Enter`.
-- **Confirm admin password:** أعد كتابة الباسورد واضغط `Enter`.
-- **Daily backup time:** اكتب `3` واضغط `Enter`.
-- **Backup save directory:** اضغط `Enter`.
-
-للتأكد من نجاح التثبيت:
-
-```bash
-sudo systemctl status ismart-backend
-```
-
-**(انتهى التثبيت بنجاح!)**
+التثبيت آمن للتكرار: إعادة تشغيله بتحافظ على البيانات وقاعدة البيانات و JWT secret (المستخدمين مش هيتعمل لهم logout).
 
 ---
 
-### 🟢 السيناريو الثاني: لينكس على هاردين (هارد للنظام وهارد للتخزين)
+## Windows (Server 2016+ / Windows 10+ — 64 bit)
 
-في جهازك الشخصي، افتح Terminal وانسخ الملف للسيرفر:
+1. نزّل `ismart-server-<version>-windows-x64.zip` من صفحة Releases وفكّه.
+2. دبل كليك على `ismart-server.exe` ← وافق على طلب صلاحيات المدير.
+3. المتصفح هيفتح على معالج التثبيت. املأ البيانات واضغط **ابدأ التثبيت**.
 
-```bash
-scp ismart-backend-linux root@IP_ADDRESS:/opt/
-```
+بعد التثبيت:
 
-ادخل للسيرفر:
+- **لوحة الإدارة:** `http://<server-ip>:<port>/admin/` (فيه اختصار على سطح المكتب)
+- **إدارة السيرفر** (حالة الخدمة، إعادة تشغيل، السجل، تعديل الإعدادات، التحديث، إلغاء التثبيت):
+  Start Menu ← iSmart Server ← **iSmart Server Console**
+- الخدمة اسمها `iSmartBackend` (تظهر في `services.msc`) والسجل في `C:\ProgramData\iSmart\logs`.
 
-```bash
-ssh root@IP_ADDRESS
-```
+> سيرفر بدون إنترنت: حط ملف MongoDB MSI (`mongodb-windows-x86_64-*.msi`) في فولدر اسمه `offline` جنب البرنامج.
 
-قم بتحديث النظام وفتح البورت:
-
-```bash
-sudo apt-get update && sudo apt-get upgrade -y
-sudo ufw allow 2020/tcp
-sudo ufw reload
-```
-
-قم بتهيئة الهارد الثاني (بافتراض أن اسمه `sdb`) وربطه بمسار `/mnt/storage`:
+## Linux (Ubuntu 20.04/22.04/24.04، Debian 12، RHEL/Rocky/Alma 8–9)
 
 ```bash
-sudo mkfs.ext4 /dev/sdb
-sudo mkdir -p /mnt/storage
-sudo mount /dev/sdb /mnt/storage
-echo '/dev/sdb /mnt/storage ext4 defaults 0 0' | sudo tee -a /etc/fstab
+tar xzf ismart-server-<version>-linux-x64.tar.gz
+cd ismart-server-<version>-linux-x64
+sudo ./install.sh
 ```
 
-إعطاء صلاحية التشغيل للملف وبدء التثبيت:
+الترمينال هيطبع رابط زي `http://10.0.0.5:8090/?token=...` — افتحه من أي جهاز على الشبكة
+(زي Proxmox/ESXi) وكمّل التثبيت من المتصفح.
+
+بعد التثبيت:
+
+- **لوحة الإدارة:** `http://<server-ip>:<port>/admin/`
+- **إدارة السيرفر:** `sudo /opt/ismart/ismart-server --setup`
+- **السجل:** `journalctl -u ismart-backend -f`
+
+> **Proxmox / ESXi:** MongoDB 5+ محتاج AVX. لو الـ VM نوع المعالج فيها `kvm64` غيّره لـ `host`،
+> وإلا اختار "MongoDB موجود بالفعل" في المعالج.
+
+## أوامر سطر الأوامر
+
+| الأمر | الوظيفة |
+|---|---|
+| `ismart-server --setup` | معالج التثبيت / لوحة إدارة السيرفر |
+| `ismart-server --setup --unattended --answers answers.json` | تثبيت بدون واجهة (سكربتات) |
+| `ismart-server --doctor` | تقرير حالة (الخدمة، الـ API، قاعدة البيانات، Redis) |
+| `ismart-server --backup` | نسخة احتياطية فورية |
+| `ismart-server --uninstall [--remove-data]` | إزالة الخدمة (البيانات تفضل إلا لو طلبت حذفها) |
+
+مثال `answers.json`:
+
+```json
+{
+  "publicHost": "10.0.0.5",
+  "port": 5000,
+  "mongoMode": "local",
+  "redis": true,
+  "adminUsername": "admin",
+  "adminPassword": "change-me-now",
+  "adminFullName": "System Administrator"
+}
+```
+
+## التحديث لإصدار جديد
+
+نزّل الإصدار الجديد وشغّله ← **تعديل الإعدادات / تحديث البرنامج** ← تطبيق.
+البرنامج بيوقف الخدمة، يستبدل الملفات، ويشغّلها تاني ويتأكد إنها شغالة.
+
+## بناء الإصدار (للمطورين)
 
 ```bash
-sudo mv ~/ismart-backend-linux /opt/
-cd /opt
-sudo chmod +x ismart-backend-linux
-sudo ./ismart-backend-linux --install
+cd desktop_app
+flutter build web --release --no-web-resources-cdn --no-tree-shake-icons \
+  --dart-define=API_BASE_URL=same-origin --pwa-strategy=none
+cd ../backend
+npm ci
+npm run package:release   # release/*.zip و release/*.tar.gz
 ```
 
-**إجابات معالج التثبيت (لهاردين):**
-
-- **What would you like to do?** اكتب `1` واضغط `Enter`.
-- **MongoDB is NOT running:** اكتب `1` واضغط `Enter`.
-- **Main data directory:** اكتب `/mnt/storage/ismart` واضغط `Enter`.
-- **Chat & uploads directory:** اضغط `Enter`.
-- **Backups directory:** اضغط `Enter`.
-- **App updates directory:** اضغط `Enter`.
-- **API Port [2020]:** اضغط `Enter`.
-- **Admin username:** اكتب `admin` واضغط `Enter`.
-- **Admin password:** اكتب باسورد جديد واضغط `Enter`.
-- **Confirm admin password:** أعد كتابة الباسورد واضغط `Enter`.
-- **Daily backup time:** اكتب `3` واضغط `Enter`.
-- **Backup save directory:** اضغط `Enter`.
-
-للتأكد من نجاح التثبيت:
-
-```bash
-sudo systemctl status ismart-backend
-```
-
-**(انتهى التثبيت بنجاح!)**
-
----
-
-## 🪟 ثانياً: تثبيت النظام على سيرفر ويندوز (Windows Server)
-
-### 🔴 السيناريو الأول: ويندوز على هارد ديسك واحد (القرص C فقط)
-
-انقل ملف `ismart-backend-win.exe` من جهازك إلى السيرفر وضعه في القرص `C` (مثال: `C:\iSmart`).
-
-افتح **PowerShell كمسؤول (Run as Administrator)**، وقم بفتح البورت 2020:
-
-```powershell
-New-NetFirewallRule -DisplayName "iSmart Backend" -Direction Inbound -LocalPort 2020 -Protocol TCP -Action Allow
-```
-
-انتقل للمجلد وشغل التثبيت:
-
-```powershell
-cd C:\iSmart
-.\ismart-backend-win.exe --install
-```
-
-**إجابات معالج التثبيت (لهارد واحد):**
-
-- **What would you like to do?** اكتب `1` واضغط `Enter`.
-- **MongoDB is NOT running:** اكتب `1` واضغط `Enter`.
-- **Main data directory:** اضغط `Enter` للموافقة على `C:\ProgramData\ismart`.
-- **Chat, Backups, Updates directories:** اضغط `Enter` 3 مرات للموافقة عليها جميعاً.
-- **API Port [2020]:** اضغط `Enter`.
-- **Admin username:** اكتب `admin` واضغط `Enter`.
-- **Admin password:** اكتب باسورد جديد واضغط `Enter`.
-- **Confirm admin password:** أعد كتابة الباسورد واضغط `Enter`.
-- **Daily backup time:** اكتب `3` واضغط `Enter`.
-- **Backup save directory:** اضغط `Enter`.
-
-للتأكد من نجاح التثبيت:
-
-```powershell
-Get-Service ismart-backend
-```
-
-**(انتهى التثبيت بنجاح!)**
-
----
-
-### 🟢 السيناريو الثاني: ويندوز على هاردين (قرص للنظام وقرص للتخزين)
-
-انقل ملف `ismart-backend-win.exe` من جهازك إلى السيرفر وضعه في القرص `C` (مثال: `C:\iSmart`).
-
-افتح **PowerShell كمسؤول (Run as Administrator)**، وقم بتهيئة الهارد الثاني، وإعطائه الحرف `D`، وفتح البورت:
-
-```powershell
-# تهيئة الهارد الثاني
-Initialize-Disk -Number 1 -PartitionStyle GPT
-New-Partition -DiskNumber 1 -UseMaximumSize -DriveLetter D
-Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "Storage"
-
-# فتح بورت الجدار الناري
-New-NetFirewallRule -DisplayName "iSmart Backend" -Direction Inbound -LocalPort 2020 -Protocol TCP -Action Allow
-```
-
-انتقل للمجلد وشغل التثبيت:
-
-```powershell
-cd C:\iSmart
-.\ismart-backend-win.exe --install
-```
-
-**إجابات معالج التثبيت (لهاردين):**
-
-- **What would you like to do?** اكتب `1` واضغط `Enter`.
-- **MongoDB is NOT running:** اكتب `1` واضغط `Enter`.
-- **Main data directory:** اكتب `D:\ismartData` واضغط `Enter`.
-- **Chat, Backups, Updates directories:** اضغط `Enter` 3 مرات للموافقة.
-- **API Port [2020]:** اضغط `Enter`.
-- **Admin username:** اكتب `admin` واضغط `Enter`.
-- **Admin password:** اكتب باسورد جديد واضغط `Enter`.
-- **Confirm admin password:** أعد كتابة الباسورد واضغط `Enter`.
-- **Daily backup time:** اكتب `3` واضغط `Enter`.
-- **Backup save directory:** اضغط `Enter`.
-
-للتأكد من نجاح التثبيت:
-
-```powershell
-Get-Service ismart-backend
-```
-
-**(انتهى التثبيت بنجاح!)**
-
----
-
-## 🛠️ أوامر الصيانة وإدارة النظام
-
-استخدم هذه الأوامر للإدارة بعد التثبيت.
-*(للينكس استخدم Terminal بـ `sudo` / لويندوز استخدم PowerShell كـ Administrator)*
-
-### 1. الفحص الشامل واكتشاف الأخطاء (Doctor)
-
-- **لينكس:** `sudo /opt/ismart-backend-linux --doctor`
-- **ويندوز:** `cd C:\iSmart ; .\ismart-backend-win.exe --doctor`
-
-### 2. النسخ الاحتياطي اليدوي فوراً (Backup)
-
-- **لينكس:** `sudo /opt/ismart-backend-linux --backup`
-- **ويندوز:** `cd C:\iSmart ; .\ismart-backend-win.exe --backup`
-
-### 3. استعادة النظام (Restore)
-
-- **لينكس:** `sudo /opt/ismart-backend-linux --restore`
-- **ويندوز:** `cd C:\iSmart ; .\ismart-backend-win.exe --restore`
-
-### 4. إعادة تشغيل الخدمة يدوياً
-
-- **لينكس:** `sudo systemctl restart ismart-backend`
-- **ويندوز:** `Restart-Service ismart-backend`
+أو ببساطة ارفع tag زي `server-v1.2.0` على GitHub وهيتبني وينزل في Releases تلقائياً
+(`.github/workflows/server-release.yml`).

@@ -47,6 +47,71 @@ const {
 
 const app = express();
 
+// Flutter web needs wasm/eval, blob workers and inline bootstrap scripts.
+const ADMIN_WEB_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: http: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' ws: wss: http: https: data: blob:",
+  "worker-src 'self' blob:",
+  "media-src 'self' data: blob: http: https:",
+  "frame-ancestors 'self'",
+].join("; ");
+
+/**
+ * Serves the admin panel (the desktop app's Flutter web build) at /admin/,
+ * so the server can be fully managed from any browser on the network.
+ */
+function mountAdminWeb(expressApp) {
+  const { findAdminWebDir } = require("./setup/paths");
+  const fs = require("fs");
+  const dir = findAdminWebDir();
+  if (!dir) return;
+  let indexHtml = null;
+  const loadIndex = () => {
+    if (indexHtml === null || env !== "production") {
+      indexHtml = fs
+        .readFileSync(path.join(dir, "index.html"), "utf8")
+        .replace(/<base href="[^"]*"\s*\/?>/i, '<base href="/admin/">');
+    }
+    return indexHtml;
+  };
+  const sendIndex = (req, res) => {
+    res.set({
+      "Content-Security-Policy": ADMIN_WEB_CSP,
+      "Cache-Control": "no-cache",
+      "Content-Type": "text/html; charset=utf-8",
+    });
+    res.send(loadIndex());
+  };
+  expressApp.get("/admin", (req, res, next) => {
+    // Express routing ignores the trailing slash, so only redirect the bare path.
+    if (req.path.endsWith("/")) return next();
+    res.redirect(301, "/admin/");
+  });
+  expressApp.get(["/admin/", "/admin/index.html"], sendIndex);
+  expressApp.use(
+    "/admin",
+    (req, res, next) => {
+      res.set("Content-Security-Policy", ADMIN_WEB_CSP);
+      next();
+    },
+    express.static(dir, {
+      index: false,
+      fallthrough: true,
+      // Revalidate with ETag: tiny 304s instead of re-downloading after an update.
+      setHeaders: (res) => res.set("Cache-Control", "no-cache"),
+    }),
+  );
+  // Client-side routes fall back to the app shell.
+  expressApp.get(/^\/admin\/(?!assets\/|canvaskit\/).*/, (req, res, next) => {
+    if (path.extname(req.path)) return next();
+    sendIndex(req, res);
+  });
+}
+
 app.set("trust proxy", trustProxy);
 
 function buildCorsOrigin() {
@@ -202,6 +267,8 @@ app.get("/health", (req, res) => {
   }
   res.set("Cache-Control", "no-store").status(200).json(payload);
 });
+
+mountAdminWeb(app);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);

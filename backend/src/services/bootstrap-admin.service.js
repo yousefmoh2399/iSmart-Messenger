@@ -96,6 +96,9 @@ function _clearBootstrapPasswordFromConfig() {
       }
     }
     if (changed) {
+      // The one-shot bootstrap is done; stop it from re-running on every start.
+      obj.BOOTSTRAP_ADMIN_ENABLED = "false";
+      delete obj.BOOTSTRAP_ADMIN_FORCE;
       fs.writeFileSync(cfgPath, JSON.stringify(obj, null, 2), "utf8");
       logger.info("bootstrap_admin.password_cleared_from_config", { path: cfgPath });
     }
