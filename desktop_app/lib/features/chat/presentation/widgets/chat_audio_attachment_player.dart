@@ -527,7 +527,11 @@ class ChatAudioAttachmentPlayer extends StatelessWidget {
                                 color: Colors.transparent,
                                 child: CustomPaint(
                                   painter: _VoiceWaveformPainter(
-                                    amplitudes: _generateAmplitudes(message.id),
+                                    amplitudes:
+                                        voiceWaveformFromMetadata(
+                                          message.metadata,
+                                        ) ??
+                                        _generateAmplitudes(message.id),
                                     progress: progressPercent,
                                     playedColor: const Color(0xFF2A8CFF),
                                     unplayedColor: Colors.grey.shade400,
@@ -590,6 +594,34 @@ class ChatAudioAttachmentPlayer extends StatelessWidget {
       },
     );
   }
+}
+
+/// Real waveform recorded by the sender (mobile sends metadata `waveform`
+/// as 0..100 values), resampled to [count] bars. Null for older notes.
+List<double>? voiceWaveformFromMetadata(
+  Map<String, dynamic>? metadata, {
+  int count = 40,
+}) {
+  final raw = metadata?['waveform'];
+  if (raw is! List || raw.length < 4) return null;
+  final values = <double>[
+    for (final v in raw)
+      if (v is num) (v.toDouble() / 100).clamp(0.0, 1.0),
+  ];
+  if (values.length < 4) return null;
+  var peak = values.reduce(math.max);
+  if (peak <= 0) peak = 1;
+  return List<double>.generate(count, (i) {
+    final start = (i * values.length / count).floor();
+    final end = ((i + 1) * values.length / count)
+        .ceil()
+        .clamp(start + 1, values.length);
+    var maxValue = 0.0;
+    for (var j = start; j < end; j++) {
+      if (values[j] > maxValue) maxValue = values[j];
+    }
+    return (0.12 + 0.88 * (maxValue / peak)).clamp(0.12, 1.0);
+  });
 }
 
 List<double> _generateAmplitudes(String seedStr) {
