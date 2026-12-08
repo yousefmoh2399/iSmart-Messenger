@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import '../../../shared/emoji/animated_emoji.dart';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -2833,6 +2835,12 @@ class ConversationMessagesController
         }
       }
       if (previousMessage != null) {
+        final rawReactions = previousMessage.metadata?['reactions'];
+        final reactedBefore = rawReactions is Map &&
+            (rawReactions[emoji] as List<dynamic>? ?? const [])
+                .map((entry) => entry.toString())
+                .contains(uid);
+        if (!reactedBefore) RecentReactions.markAdded(messageId, emoji);
         _setStateAndCache(
           current.copyWith(
             messages: _upsertMessage(

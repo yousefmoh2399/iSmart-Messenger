@@ -64,6 +64,8 @@ import 'widgets/scheduled_messages_list.dart';
 import 'widgets/whatsapp_reaction_picker.dart';
 import 'widgets/chat_remote_search_sheet.dart';
 import 'widgets/chat_mute_duration_sheet.dart';
+import '../../../shared/emoji/animated_emoji.dart';
+import '../../../shared/emoji/emoji_text.dart';
 
 /// خطوط احتياطية لعرض الإيموجي ملوّنًا (مهم على سطح المكتب/لينكس).
 const List<String> _kChatReactionEmojiFontFallbacks = <String>[
@@ -6248,14 +6250,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                           final status = authUser == null || !isMine
                               ? null
                               : _status(message, authUser.id);
-
+                          // Telegram-style: a message of 1–3 emoji only is drawn large and
+                          // animated, with no bubble behind it.
+                          final jumboEmoji = message.hasAttachment ||
+                                  message.isPollMessage ||
+                                  message.isGifMessage ||
+                                  message.isForwarded ||
+                                  replyPreview != null
+                              ? null
+                              : jumboEmojiClusters(message.content);
                           final bubbleColor = isMine
                               ? resolved.outgoingBubbleColors.first
                               : resolved.incomingBubbleColor;
                           final textColor = isMine
                               ? resolved.outgoingTextColor
                               : resolved.incomingTextColor;
-                          final subTextColor = isMine
+                          final subTextColor = jumboEmoji != null
+                              ? Colors.white
+                              : isMine
                               ? const Color(0xFF64748B)
                               : colorScheme.onSurfaceVariant;
 
@@ -6374,10 +6386,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                             bottom: isLastInGroup ? 6 : 2,
                                                           ),
                                                           padding:
-                                                              const EdgeInsets.symmetric(
-                                                                horizontal: 14,
-                                                                vertical: 8,
-                                                              ),
+                                                              jumboEmoji != null
+? const EdgeInsets.symmetric(horizontal: 2, vertical: 2)
+: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                                           decoration: BoxDecoration(
                                                             color: isSelected
                                                                 ? const Color(
@@ -6389,9 +6400,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                       ? (isDark
                                                                           ? const Color(0xFFF59E0B).withValues(alpha: 0.25)
                                                                           : const Color(0xFFFEF3C7))
-                                                                      : bubbleColor),
+                                                                      : (jumboEmoji != null ? Colors.transparent : bubbleColor)),
                                                             gradient:
-                                                                !isSelected &&
+                                                                jumboEmoji == null &&
+!isSelected &&
                                                                     !isFocused &&
                                                                     isMine &&
                                                                     resolved
@@ -6442,7 +6454,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                           width: 1.5,
                                                                         )
                                                                       : (isMine
-                                                                          ? null
+                                                                          || jumboEmoji != null
+? null
                                                                           : Border.all(
                                                                               color: colorScheme
                                                                                   .outlineVariant
@@ -6789,6 +6802,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                 errorWidget: (_, __, ___) => const Icon(Icons.broken_image_outlined),
                                                                               ),
                                                                             )
+                                                                          else if (jumboEmoji != null)
+                                                                            JumboEmojiMessage(emojis: jumboEmoji)
                                                                           else if (message
                                                                               .content
                                                                               .isNotEmpty)
@@ -7109,7 +7124,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                               ),
                                                               Align(
                                                                 alignment: AlignmentDirectional.bottomEnd,
-                                                                child: Row(
+                                                                child: Container(
+padding: jumboEmoji != null
+? const EdgeInsets.symmetric(horizontal: 7, vertical: 2)
+: EdgeInsets.zero,
+decoration: jumboEmoji != null
+? BoxDecoration(color: Colors.black.withValues(alpha: 0.38), borderRadius: BorderRadius.circular(10))
+: null,
+child: Row(
                                                                   mainAxisSize:
                                                                       MainAxisSize
                                                                           .min,
@@ -7220,12 +7242,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                     ],
                                                                   ],
                                                                 ),
+),
                                                               ),
                                                             ],
                                                           ),
                                                         ),
                                                       ),
-                                                          if (resolved.hasSnowCaps)
+                                                          if (resolved.hasSnowCaps && jumboEmoji == null)
                                                             BubbleSnowCap(isMine: isMine),
                                                         ],
                                                       ),
@@ -7997,6 +8020,7 @@ class _ReactionWrap extends StatelessWidget {
       children: [
         for (var i = 0; i < reactions.length; i++)
           _AnimatedReactionChip(
+            messageId: message.id,
             emoji: reactions[i].key,
             count: reactions[i].value.length,
             selected: _reactionHasUser(reactions[i].value, currentUserId),
@@ -8041,6 +8065,7 @@ class _ReactionWrap extends StatelessWidget {
 
 class _AnimatedReactionChip extends StatefulWidget {
   const _AnimatedReactionChip({
+    required this.messageId,
     required this.emoji,
     required this.count,
     required this.selected,
@@ -8050,6 +8075,7 @@ class _AnimatedReactionChip extends StatefulWidget {
     required this.onTap,
   });
 
+  final String messageId;
   final String emoji;
   final int count;
   final bool selected;
@@ -8075,6 +8101,28 @@ class _AnimatedReactionChipState extends State<_AnimatedReactionChip>
     begin: 1.0,
     end: 0.94,
   ).animate(CurvedAnimation(parent: _tapController, curve: Curves.easeOut));
+
+  /// Bumped to play the animated emoji when the user has just reacted.
+  int _celebration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected &&
+        RecentReactions.consume(widget.messageId, widget.emoji)) {
+      _celebration = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedReactionChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected &&
+        widget.selected &&
+        RecentReactions.consume(widget.messageId, widget.emoji)) {
+      _celebration++;
+    }
+  }
 
   @override
   void dispose() {
@@ -8137,7 +8185,15 @@ class _AnimatedReactionChipState extends State<_AnimatedReactionChip>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppText(widget.emoji, style: emojiStyle),
+              if (_celebration > 0)
+                AnimatedEmoji(
+                  key: ValueKey(_celebration),
+                  emoji: widget.emoji,
+                  size: 20,
+                  replayOnTap: false,
+                )
+              else
+                AppText(widget.emoji, style: emojiStyle),
               const SizedBox(width: 3),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),

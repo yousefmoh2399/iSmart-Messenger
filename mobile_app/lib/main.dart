@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:ui';
 
@@ -15,6 +16,19 @@ Future<void> main() async {
   await runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Animated emoji come from Google's Noto Emoji Animation (CC BY 4.0),
+      // which asks for this credit; it appears in the app's licenses page.
+      LicenseRegistry.addLicense(
+        () => Stream.value(
+          const LicenseEntryWithLineBreaks(
+            ['Noto Emoji Animation'],
+            'Animated emoji by Google, from Noto Emoji Animation '
+            '(https://googlefonts.github.io/noto-emoji-animation/), '
+            'licensed under CC BY 4.0 '
+            '(https://creativecommons.org/licenses/by/4.0/legalcode).',
+          ),
+        ),
+      );
       final defaultFlutterErrorHandler = FlutterError.onError;
       FlutterError.onError = (details) {
         unawaited(
