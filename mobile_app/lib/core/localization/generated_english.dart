@@ -2912,4 +2912,9 @@ const Map<String, String> generatedEnglish = {
   "🎤 رسالة صوتية": "🎤 Voice message",
   "🖼 ملصق": "🖼 Sticker",
   "🎬 فيديو": "🎬 Video",
+  "استيراد من المعرض": "Import from gallery",
+  "إعادة القص": "Re-crop",
+  "مراجعة المسح": "Review scan",
+  "جارٍ المسح الضوئي...": "Scanning...",
+  "ابدأ بمسح أول صفحة أو استورد صورة من المعرض. بعد كل صفحة يمكنك تدويرها أو إعادة مسحها أو ترتيب الصفحات كما يحلو لك.": "Scan your first page or import a photo from the gallery. After each page you can rotate it, rescan it or reorder the pages as you like.",
 };

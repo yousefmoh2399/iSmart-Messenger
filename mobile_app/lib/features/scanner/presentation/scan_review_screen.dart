@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:mobile_app/core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +11,7 @@ import '../../../shared/models/image_filter_type.dart';
 import '../../../shared/models/scan_page.dart';
 import '../../../shared/providers/providers.dart';
 import '../data/native_scanner_bridge.dart';
+import 'widgets/document_scanning_overlay.dart';
 import 'widgets/quad_crop_editor.dart';
 
 /// Screen for interactive review, manual quadrilateral cropping, filter selection, and rotation.
@@ -53,6 +55,12 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   bool _isBusy = false;
   String? _statusText;
 
+  /// True while the first preview is being made: shows the scanning beam
+  /// over the photo instead of a plain spinner.
+  bool _showScanIntro = false;
+  final Stopwatch _introClock = Stopwatch();
+  static const _minIntro = Duration(milliseconds: 1700);
+
   String? _warpedPreviewPath;
   String? _currentPreviewPath;
   final Map<String, String> _filterCache = {};
@@ -80,12 +88,16 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     if (widget.initialCorners.length == 8) {
       _corners = List<double>.from(widget.initialCorners);
       _isEditingCrop = false;
+      _showScanIntro = true;
+      _introClock.start();
     } else {
       _corners = [0.05, 0.05, 0.95, 0.05, 0.95, 0.95, 0.05, 0.95];
       _isEditingCrop = true;
     }
 
-    _preparePreview();
+    // Imported photos start in crop mode: warp only once the crop is confirmed,
+    // so the scanning animation plays over the chosen page.
+    if (!_isEditingCrop) _preparePreview();
   }
 
   @override
@@ -106,6 +118,15 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       }
     }
     _tempFiles.clear();
+  }
+
+  /// Starts the scanning beam for the first preview of this page.
+  void _startScanIntroIfFirst() {
+    if (_currentPreviewPath != null || _showScanIntro) return;
+    _showScanIntro = true;
+    _introClock
+      ..reset()
+      ..start();
   }
 
   Future<void> _preparePreview() async {
@@ -141,6 +162,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       setState(() {
         _isBusy = false;
         _statusText = null;
+        _showScanIntro = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: AppText('خطأ أثناء تجهيز المعاينة: $e')),
@@ -185,6 +207,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       if (token != _previewToken || !mounted) return;
 
       _filterCache[filterKey] = filteredPath;
+      await _finishScanIntro();
+      if (token != _previewToken || !mounted) return;
       setState(() {
         _currentPreviewPath = filteredPath;
         _isBusy = false;
@@ -195,11 +219,23 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       setState(() {
         _isBusy = false;
         _statusText = null;
+        _showScanIntro = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: AppText('خطأ أثناء تطبيق الفلتر: $e')),
       );
     }
+  }
+
+  /// Lets the scanning beam run for a moment even when processing is fast,
+  /// then hands over to the clean page.
+  Future<void> _finishScanIntro() async {
+    if (!_showScanIntro) return;
+    final remaining = _minIntro - _introClock.elapsed;
+    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _showScanIntro = false);
   }
 
   Future<void> _rotateLeft() async {
@@ -296,10 +332,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       backgroundColor: const Color(0xFF0F1115),
       appBar: AppBar(
         backgroundColor: const Color(0xFF16181F),
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
         title: AppText(
-          _isEditingCrop ? 'تحديد حدود المستند' : 'مراجعة وتحسين المسح',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          _isEditingCrop ? 'تحديد حدود المستند' : 'مراجعة المسح',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -325,7 +364,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                 ? null
                 : () {
                     if (_isEditingCrop) {
-                      setState(() => _isEditingCrop = false);
+                      setState(() {
+                        _isEditingCrop = false;
+                        _startScanIntroIfFirst();
+                      });
                       _preparePreview();
                     } else {
                       _confirmAndSave();
@@ -349,7 +391,14 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Center(
-                    child: _isEditingCrop
+                    child: _showScanIntro
+                        ? DocumentScanningOverlay(
+                            imagePath: widget.rawImagePath,
+                            corners: _corners,
+                            imageWidth: widget.imageWidth,
+                            imageHeight: widget.imageHeight,
+                          )
+                        : _isEditingCrop
                         ? QuadCropEditor(
                             key: _cropEditorKey,
                             imagePath: widget.rawImagePath,
@@ -371,7 +420,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           ),
 
           // Loading Overlay
-          if (_isBusy)
+          if (_isBusy && !_showScanIntro)
             Container(
               color: Colors.black54,
               child: Center(
@@ -418,6 +467,21 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       );
     }
 
+    // The clean page "lands" after the scan: a quick fade and settle.
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(preview),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+      ),
+      child: _previewImage(preview),
+    );
+  }
+
+  Widget _previewImage(String preview) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Image.file(
@@ -431,24 +495,25 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   }
 
   Widget _buildCropToolbar() {
+    final outlined = OutlinedButton.styleFrom(
+      foregroundColor: Colors.white70,
+      side: const BorderSide(color: Colors.white24),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
     return Container(
       color: const Color(0xFF16181F),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.restore_rounded, size: 18),
-                label: const AppText('الحدود المكتشفة'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white70,
-                  side: const BorderSide(color: Colors.white24),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 4,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                label: const AppText('تلقائي', maxLines: 1),
+                style: outlined,
                 onPressed: () {
                   setState(() {
                     _corners = List<double>.from(widget.initialCorners.length == 8
@@ -457,39 +522,46 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   });
                 },
               ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 4,
+              child: OutlinedButton.icon(
                 icon: const Icon(Icons.fullscreen_rounded, size: 18),
-                label: const AppText('كامل الصورة'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white70,
-                  side: const BorderSide(color: Colors.white24),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
+                label: const AppText('كامل الصورة', maxLines: 1),
+                style: outlined,
                 onPressed: () {
                   setState(() {
                     _corners = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0];
                   });
                 },
               ),
-              const SizedBox(width: 12),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.check_rounded, size: 20),
-                label: const AppText('تطبيق القص'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 5,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.document_scanner_rounded, size: 18),
+                label: const AppText('مسح', maxLines: 1),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF00E676),
                   foregroundColor: Colors.black,
                   textStyle: const TextStyle(fontWeight: FontWeight.w800),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                onPressed: () {
-                  setState(() => _isEditingCrop = false);
-                  _preparePreview();
-                },
+                onPressed: _isBusy
+                    ? null
+                    : () {
+                        setState(() {
+                          _isEditingCrop = false;
+                          _startScanIntroIfFirst();
+                        });
+                        _preparePreview();
+                      },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -559,29 +631,27 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             // Actions row: Rotate & Edit Crop
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton.filledTonal(
-                      tooltip: AppStrings.current('تدوير 90 درجة'),
-                      icon: const Icon(Icons.rotate_left_rounded, size: 22),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFF222631),
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: _isBusy ? null : _rotateLeft,
+              child: Row(
+                children: [
+                  IconButton.filledTonal(
+                    tooltip: AppStrings.current('تدوير 90 درجة'),
+                    icon: const Icon(Icons.rotate_left_rounded, size: 22),
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF222631),
+                      foregroundColor: Colors.white,
                     ),
-                    const SizedBox(width: 10),
-                    TextButton.icon(
-                      icon: const Icon(Icons.crop_free_rounded, size: 20),
-                      label: const AppText('إعادة ضبط حدود القص'),
+                    onPressed: _isBusy ? null : _rotateLeft,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.crop_rounded, size: 20),
+                      label: const AppText('إعادة القص', maxLines: 1),
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white70,
                         backgroundColor: const Color(0xFF222631),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       onPressed: _isBusy
                           ? null
@@ -589,21 +659,23 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                               setState(() => _isEditingCrop = true);
                             },
                     ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
                       icon: const Icon(Icons.done_all_rounded, size: 20),
-                      label: const AppText('حفظ الصفحة'),
+                      label: const AppText('حفظ الصفحة', maxLines: 1),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF00E676),
                         foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                         textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       onPressed: _isBusy ? null : _confirmAndSave,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

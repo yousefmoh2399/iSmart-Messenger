@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -22,6 +23,7 @@ import '../data/native_scanner_bridge.dart';
 import 'scan_review_screen.dart';
 import 'signature_bottom_sheet.dart';
 import 'signature_placement_screen.dart';
+import 'widgets/document_scanning_overlay.dart';
 
 
 enum _PostScanAction { addPage, startNewFile, saveAndFinish }
@@ -161,6 +163,46 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
           await sessionController.addPage(scanPage);
         }
       }
+    }
+  }
+
+  /// Gallery import, like CamScanner's "Import images": each photo goes
+  /// through the same crop, scan and filter steps as a camera capture.
+  Future<void> _importFromGallery() async {
+    if (_isSavingSession || _isLoadingScanner) return;
+    final sessionController = ref.read(scanSessionControllerProvider.notifier);
+    await sessionController.ensureSession();
+    if (!mounted) return;
+    final session = ref.read(scanSessionControllerProvider).valueOrNull;
+    if (session == null) return;
+
+    final List<XFile> picked;
+    try {
+      picked = await ImagePicker().pickMultiImage(imageQuality: 95);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText('تعذر فتح المعرض: $error')),
+      );
+      return;
+    }
+    for (final file in picked) {
+      if (!mounted) break;
+      // The crop editor needs the real proportions, or the page is stretched.
+      final size = await readDisplayImageSize(file.path);
+      if (!mounted) break;
+      final scanPage = await Navigator.of(context).push<ScanPage>(
+        MaterialPageRoute(
+          builder: (_) => ScanReviewScreen(
+            rawImagePath: file.path,
+            sessionId: session.id,
+            imageWidth: size?.width.round() ?? 0,
+            imageHeight: size?.height.round() ?? 0,
+          ),
+        ),
+      );
+      if (scanPage == null || !mounted) continue;
+      await sessionController.addPage(scanPage);
     }
   }
 
@@ -868,6 +910,11 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
       appBar: AppBar(
         title: const AppText('مسح مستند جديد'),
         actions: [
+          IconButton(
+            tooltip: AppStrings.current('استيراد من المعرض'),
+            onPressed: _isSavingSession ? null : _importFromGallery,
+            icon: const Icon(Icons.photo_library_outlined),
+          ),
           if (pages.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -998,7 +1045,7 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 300),
                           child: AppText(
-                            'ابدأ بمسح أول صفحة. بعد التقاط كل صفحة، يمكنك تدويرها أو إعادة مسحها أو ترتيب الصفحات كما يحلو لك.',
+                            'ابدأ بمسح أول صفحة أو استورد صورة من المعرض. بعد كل صفحة يمكنك تدويرها أو إعادة مسحها أو ترتيب الصفحات كما يحلو لك.',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
@@ -1009,6 +1056,27 @@ class _ScannerSessionScreenState extends ConsumerState<ScannerSessionScreen> {
                                       ?.withValues(alpha: 0.7),
                                   height: 1.5,
                                 ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        OutlinedButton.icon(
+                          onPressed: _isSavingSession
+                              ? null
+                              : _importFromGallery,
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const AppText('استيراد من المعرض'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: palette.accent,
+                            side: BorderSide(
+                              color: palette.accent.withValues(alpha: 0.45),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
                         ),
                       ],
