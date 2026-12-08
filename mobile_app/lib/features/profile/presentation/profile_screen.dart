@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/settings/user_preferences.dart';
@@ -1193,7 +1194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 16),
             if (!_isSearchingSettings) ...[
               _buildProfileHeroCard(user),
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
             ],
             if (groups.isEmpty) _buildEmptySearch(),
             for (final group in groups) ...[
@@ -1235,149 +1236,235 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildProfileHeroCard(AppUser user) {
     final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final name = user.fullName.isEmpty ? user.username : user.fullName;
     final avatar = user.avatarUrl;
+    final hasAvatar = avatar != null && avatar.isNotEmpty;
     final cardColor = colors.surface;
-    return _buildAppleGroup(
-      cardColor: cardColor,
-      dividerColor: colors.outlineVariant,
+    final isOnline = user.presenceStatus == 'online';
+    final presence = isOnline
+        ? context.tr('متصل الآن')
+        : user.lastSeen != null
+        ? context.tr('آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}')
+        : context.tr('غير متصل');
+
+    final avatarCircle = SizedBox.square(
+      dimension: 104,
+      child: ClipOval(
+        child: ColoredBox(
+          color: colors.primaryContainer,
+          child: hasAvatar
+              ? CachedNetworkImage(
+                  imageUrl: avatar,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => _buildInitialLetter(name),
+                  errorWidget: (_, __, ___) => _buildInitialLetter(name),
+                )
+              : _buildInitialLetter(name),
+        ),
+      ),
+    );
+
+    return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Semantics(
-                label: context.tr('تغيير صورة الحساب'),
-                button: true,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _uploadingAvatar ? null : _pickAvatar,
-                  child: Stack(
-                    alignment: AlignmentDirectional.bottomEnd,
-                    children: [
-                      SizedBox.square(
-                        dimension: 64,
-                        child: ClipOval(
-                          child: ColoredBox(
-                            color: colors.primaryContainer,
-                            child: avatar == null || avatar.isEmpty
-                                ? _buildInitialLetter(name)
-                                : CachedNetworkImage(
-                                    imageUrl: avatar,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) =>
-                                        _buildInitialLetter(name),
-                                    errorWidget: (_, __, ___) =>
-                                        _buildInitialLetter(name),
-                                  ),
+        // Large centered photo: tap to view it full screen (or pick one).
+        Semantics(
+          label: context.tr('تغيير صورة الحساب'),
+          button: true,
+          child: GestureDetector(
+            onTap: _uploadingAvatar
+                ? null
+                : hasAvatar
+                ? () => _openAvatarViewer(avatar, name)
+                : _pickAvatar,
+            child: Stack(
+              alignment: AlignmentDirectional.bottomEnd,
+              children: [
+                Hero(tag: 'profile-avatar', child: avatarCircle),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colors.surfaceContainerLowest,
+                      width: 3,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: _uploadingAvatar
+                      ? SizedBox.square(
+                          dimension: 13,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.onPrimary,
                           ),
+                        )
+                      : Icon(
+                          CupertinoIcons.camera_fill,
+                          size: 15,
+                          color: colors.onPrimary,
                         ),
-                      ),
-                      Container(
-                        width: 25,
-                        height: 25,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: cardColor, width: 2),
-                        ),
-                        alignment: Alignment.center,
-                        child: _uploadingAvatar
-                            ? SizedBox.square(
-                                dimension: 11,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: colors.onPrimary,
-                                ),
-                              )
-                            : Icon(
-                                CupertinoIcons.camera_fill,
-                                size: 12,
-                                color: colors.onPrimary,
-                              ),
-                      ),
-                    ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppText(
+          name,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isOnline) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF34C759),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: AppText(
+                presence,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isOnline
+                      ? const Color(0xFF34C759)
+                      : colors.onSurfaceVariant,
+                  fontWeight: isOnline ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // Quick actions row.
+        Row(
+          children: [
+            _ProfileQuickAction(
+              icon: CupertinoIcons.pencil,
+              label: 'تعديل',
+              onTap: () => _showEditProfileModal(context, user),
+            ),
+            const SizedBox(width: 8),
+            _ProfileQuickAction(
+              icon: CupertinoIcons.camera,
+              label: 'الصورة',
+              onTap: _uploadingAvatar ? null : _pickAvatar,
+            ),
+            const SizedBox(width: 8),
+            _ProfileQuickAction(
+              icon: CupertinoIcons.bookmark,
+              label: 'المحفوظة',
+              onTap: () => _openSavedMessagesDirect(user.id),
+            ),
+            const SizedBox(width: 8),
+            _ProfileQuickAction(
+              icon: CupertinoIcons.share,
+              label: 'مشاركة',
+              onTap: () => SharePlus.instance.share(
+                ShareParams(text: '$name (@${user.username})'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Account info, Telegram-style: value first, label underneath.
+        _buildAppleGroup(
+          cardColor: cardColor,
+          dividerColor: colors.outlineVariant.withValues(alpha: 0.55),
+          children: [
+            _ProfileInfoRow(
+              value: '@${user.username}',
+              label: 'اسم المستخدم',
+              valueColor: colors.primary,
+              valueDirection: TextDirection.ltr,
+              trailingIcon: CupertinoIcons.doc_on_doc,
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: user.username));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: AppText(context.tr('تم نسخ اسم المستخدم'))),
+                );
+              },
+            ),
+            if (user.jobTitle.isNotEmpty)
+              _ProfileInfoRow(value: user.jobTitle, label: 'المسمى الوظيفي'),
+            _ProfileInfoRow(
+              value: context.tr(
+                user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
+              ),
+              label: 'نوع الحساب',
+            ),
+            if (user.branchCode.isNotEmpty)
+              _ProfileInfoRow(value: user.branchCode, label: 'الفرع'),
+            _AppleTile(
+              icon: CupertinoIcons.lock_fill,
+              iconColor: const Color(0xFF007AFF),
+              label: 'كلمة المرور',
+              subtitle: 'تغيير كلمة مرور الحساب',
+              onTap: () => _showChangePasswordModal(context, user),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _openAvatarViewer(String avatarUrl, String name) {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.black,
+        pageBuilder: (context, animation, _) => FadeTransition(
+          opacity: animation,
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              title: Text(name, style: const TextStyle(color: Colors.white)),
+              actions: [
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _pickAvatar();
+                  },
+                  icon: const Icon(CupertinoIcons.camera, color: Colors.white),
+                  label: const AppText(
+                    'تغيير',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+            body: Center(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Hero(
+                  tag: 'profile-avatar',
+                  child: CachedNetworkImage(
+                    imageUrl: avatarUrl,
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppText(
-                      name,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (user.jobTitle.isNotEmpty)
-                      AppText(
-                        user.jobTitle,
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                    Wrap(
-                      spacing: 10,
-                      children: [
-                        AppText(
-                          context.tr(
-                            user.role == 'admin' ? 'مسؤول نظام' : 'حساب موظف',
-                          ),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        if (user.branchCode.isNotEmpty)
-                          AppText(
-                            context.tr('فرع ${user.branchCode}'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    AppText(
-                      context.tr(
-                        user.presenceStatus == 'online'
-                          ? 'متصل الآن'
-                          : user.lastSeen != null
-                          ? 'آخر ظهور ${formatEgyptDateTime(user.lastSeen!)}'
-                          : 'غير متصل',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: user.username));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: AppText(context.tr('تم نسخ اسم المستخدم')),
-                          ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: AppText(
-                          user.username,
-                          style: TextStyle(color: colors.primary),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-        ..._profileActions(user),
-      ],
+      ),
     );
   }
 
@@ -1388,10 +1475,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Center(
       child: AppText(
         letter,
-        style: const TextStyle(
-          fontSize: 32,
-          fontWeight: FontWeight.w900,
-          color: Color(0xFF007AFF),
+        style: TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.w800,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
         ),
       ),
     );
@@ -2130,6 +2217,111 @@ class _ChangeServerUrlDialogState extends State<_ChangeServerUrlDialog> {
           child: AppText(context.tr('حفظ')),
         ),
       ],
+    );
+  }
+}
+
+class _ProfileQuickAction extends StatelessWidget {
+  const _ProfileQuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              children: [
+                Icon(icon, color: colors.primary, size: 22),
+                const SizedBox(height: 4),
+                AppText(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileInfoRow extends StatelessWidget {
+  const _ProfileInfoRow({
+    required this.value,
+    required this.label,
+    this.valueColor,
+    this.valueDirection,
+    this.trailingIcon,
+    this.onTap,
+  });
+
+  final String value;
+  final String label;
+  final Color? valueColor;
+  final TextDirection? valueDirection;
+  final IconData? trailingIcon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 11, 16, 11),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    textDirection: valueDirection,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      color: valueColor ?? colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  AppText(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (trailingIcon != null)
+              Icon(trailingIcon, size: 18, color: colors.onSurfaceVariant),
+          ],
+        ),
+      ),
     );
   }
 }
