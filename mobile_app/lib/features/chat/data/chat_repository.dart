@@ -15,6 +15,7 @@ import '../../../shared/services/local_media_storage_service.dart';
 import '../models/chat_models.dart';
 import '../utils/chat_attachment_name.dart';
 import 'chat_local_cache.dart';
+import 'chat_attachment_storage.dart';
 
 class ChatRepository {
   ChatRepository(
@@ -1041,7 +1042,8 @@ class ChatRepository {
     return destinationPath;
   }
 
-  String _resolveUniqueFilePath(String directoryPath, String fileName) {
+  String _resolveUniqueFilePath(String directoryPath, String rawFileName) {
+    final fileName = pathSafeAttachmentName(rawFileName);
     final baseName = p.basenameWithoutExtension(fileName);
     final extension = p.extension(fileName);
     var candidate = p.join(directoryPath, fileName);
@@ -1686,7 +1688,8 @@ Future<ChatConversation> uploadConversationAvatar({
           .replaceAll("\"", "")
           .trim();
     }
-    final file = File(p.join(directory.path, filename));
+    // Content-Disposition is server-controlled: keep the file inside our folder.
+    final file = File(p.join(directory.path, pathSafeAttachmentName(filename)));
     await file.writeAsBytes(bytes);
     return file;
   }

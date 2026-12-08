@@ -2946,22 +2946,8 @@ class ConversationMessagesController
         throw Exception('Could not open file: ${result.message}');
       }
     } catch (error, stack) {
-      if (kIsWeb) {
-        state = AsyncError(error, stack);
-        return;
-      }
-      try {
-        final token = await ref.read(authTokenProvider.future);
-        final url = await ref
-            .read(chatRepositoryProvider)
-            .exportPollUrl(messageId, token: token);
-        if (await launchUrl(
-          Uri.parse(url),
-          mode: LaunchMode.externalApplication,
-        )) {
-          return;
-        }
-      } catch (_) {}
+      // No external-browser fallback on mobile: it would put the access token
+      // in the URL (browser history, proxy/VPN logs). Surface the error instead.
       state = AsyncError(error, stack);
     }
   }

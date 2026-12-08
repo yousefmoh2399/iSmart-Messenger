@@ -29,6 +29,7 @@ import '../features/chat/models/chat_models.dart';
 import '../features/chat/presentation/widgets/share_target_picker_sheet.dart';
 import '../features/chat/presentation/widgets/message_reminder_sheet.dart';
 import '../features/tickets/presentation/tickets_screen.dart';
+import '../features/chat/data/chat_attachment_storage.dart';
 import '../shared/models/update_models.dart';
 import '../shared/providers/providers.dart';
 import '../shared/widgets/required_update_screen.dart';
@@ -1354,7 +1355,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     return directory;
   }
 
-  String _resolveUniquePath(String directoryPath, String fileName) {
+  String _resolveUniquePath(String directoryPath, String rawFileName) {
+    // The name comes from the sending device: never let it escape the folder.
+    final fileName = pathSafeAttachmentName(rawFileName);
     final baseName = p.basenameWithoutExtension(fileName);
     final extension = p.extension(fileName);
     var candidate = p.join(directoryPath, fileName);
