@@ -95,13 +95,15 @@ void main() {
       // Hero Card User Info
       expect(find.text('يوسف محمد'), findsOneWidget);
       expect(find.text('كبير مهندسي البرمجيات'), findsOneWidget);
-      expect(find.text('yousef_dev'), findsOneWidget);
+      expect(find.text('@yousef_dev'), findsOneWidget);
       expect(find.text('مسؤول نظام'), findsOneWidget);
-      expect(find.text('فرع CAI'), findsOneWidget);
+      expect(find.text('CAI'), findsOneWidget);
+      expect(find.text('الفرع'), findsOneWidget);
       expect(find.text('متصل الآن'), findsOneWidget);
 
       // Action Buttons
-      expect(find.text('تعديل البيانات'), findsOneWidget);
+      expect(find.text('تعديل'), findsOneWidget);
+      expect(find.text('المحفوظة'), findsOneWidget);
       expect(find.text('كلمة المرور'), findsOneWidget);
 
       // Section Titles
@@ -181,8 +183,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap "تعديل البيانات"
-      await tester.tap(find.text('تعديل البيانات'));
+      // Tap the "تعديل" quick action
+      await tester.tap(find.text('تعديل'));
       await tester.pumpAndSettle();
 
       // Bottom sheet should open with title and save button
@@ -216,6 +218,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap "كلمة المرور"
+      await tester.ensureVisible(find.text('كلمة المرور'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('كلمة المرور'));
       await tester.pumpAndSettle();
 
@@ -250,15 +254,27 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('التخزين والملفات والذاكرة'),
         160,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('profile-settings')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      await tester.ensureVisible(find.text('التخزين والملفات والذاكرة'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('التخزين والملفات والذاكرة'));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
         find.text('مجلدات الحفظ والتخزين'),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('profile-settings')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
 
