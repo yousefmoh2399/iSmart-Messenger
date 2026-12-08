@@ -110,9 +110,10 @@ class PushNotificationService {
 
     final messaging = FirebaseMessaging.instance;
     await messaging.setAutoInitEnabled(true);
-    await PermissionRequestCoordinator.run(
-      () => messaging.requestPermission(alert: true, badge: true, sound: true),
-    );
+    // The permission prompt is deferred to [_registerForAuthenticatedUser]:
+    // initialize() also runs on the signed-out path (logout cleanup), and
+    // asking on the login screen, before the user has an account, is the
+    // moment people most often tap "Don't Allow".
     // Foreground notifications are rendered via LocalNotificationService so
     // mute settings, preview preferences, and active-chat suppression apply.
     await messaging.setForegroundNotificationPresentationOptions(
@@ -195,12 +196,27 @@ class PushNotificationService {
     }
   }
 
+  bool _permissionRequested = false;
+
+  Future<void> _ensureNotificationPermission() async {
+    if (_permissionRequested) return;
+    _permissionRequested = true;
+    await PermissionRequestCoordinator.run(
+      () => FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      ),
+    );
+  }
+
   Future<void> _registerForAuthenticatedUser() async {
     await initialize();
     if (!_firebaseReady) {
       return;
     }
     try {
+      await _ensureNotificationPermission();
       if (Platform.isIOS) {
         String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
         for (var attempt = 0; apnsToken == null && attempt < 7; attempt++) {

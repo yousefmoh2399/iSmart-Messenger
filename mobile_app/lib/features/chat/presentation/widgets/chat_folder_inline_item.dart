@@ -140,8 +140,22 @@ class ChatFolderInlineItem extends ConsumerWidget {
 class ChatFolderDropZone extends ConsumerWidget {
   const ChatFolderDropZone({super.key});
 
+  /// True while a conversation is being dragged; the zone is only shown then,
+  /// instead of permanently taking a row at the top of the chat list.
+  static final ValueNotifier<bool> dragActive = ValueNotifier(false);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: dragActive,
+      builder: (context, active, _) => AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        child: active ? _buildZone(context, ref) : const SizedBox.shrink(),
+      ),
+    );
+  }
+
+  Widget _buildZone(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return DragTarget<ChatConversation>(
       onAcceptWithDetails: (details) => ref

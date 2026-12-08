@@ -12,7 +12,6 @@ import '../../files/presentation/pending_uploads_screen.dart';
 import '../../printers/presentation/printer_monitoring_screen.dart';
 import '../../scanner/presentation/scanner_session_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/app_user.dart';
@@ -900,10 +899,17 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                     )
                   : null,
               actions: [
-                IconButton(
-                  tooltip: context.tr('بحث'),
-                  onPressed: _focusSearch,
-                  icon: const Icon(Icons.search_rounded),
+                // The search bar is usually already on screen; the icon only
+                // brings it back after scrolling has collapsed it.
+                ValueListenableBuilder<bool>(
+                  valueListenable: _showSearch,
+                  builder: (context, visible, _) => visible
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          tooltip: context.tr('بحث'),
+                          onPressed: _focusSearch,
+                          icon: const Icon(Icons.search_rounded),
+                        ),
                 ),
                 if (_selectedNavIndex == 0 && authUser != null) ...[
                   IconButton(
@@ -2668,6 +2674,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
       delay: const Duration(milliseconds: 240),
       onDragStarted: () {
         HapticFeedback.mediumImpact();
+        ChatFolderDropZone.dragActive.value = true;
         setState(() {
           _didDragMove = false;
           _dragStartPos = null;
@@ -2679,6 +2686,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
           _didDragMove = true;
         }
       },
+      onDragEnd: (_) => ChatFolderDropZone.dragActive.value = false,
       onDragCompleted: () {
         HapticFeedback.lightImpact();
       },
@@ -2926,13 +2934,10 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                         ],
                         const SizedBox(width: 8),
                         AppText(
-                          widget.conversation.lastMessage?.createdAt != null
-                              ? formatEgyptTime(
-                                  widget.conversation.lastMessage!.createdAt!,
-                                )
-                              : DateFormat(
-                                  'dd/MM',
-                                ).format(widget.conversation.updatedAt.toLocal()),
+                          formatChatListTimestamp(
+                            widget.conversation.lastMessage?.createdAt ??
+                                widget.conversation.updatedAt,
+                          ),
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: hasUnread
                                 ? widget.appearance.unreadBadgeColor
@@ -2962,7 +2967,7 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                               color: isTypingPreview
                                   ? widget.appearance.accent
                                   : hasUnread
-                                      ? widget.appearance.unreadBadgeColor
+                                      ? colorScheme.onSurface
                                       : colorScheme.onSurfaceVariant,
                               fontWeight: hasUnread || isTypingPreview
                                   ? FontWeight.w600

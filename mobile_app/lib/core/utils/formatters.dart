@@ -36,6 +36,22 @@ String formatEgyptTime(DateTime dateTime) {
   return '$time $period';
 }
 
+/// Chat-list timestamp, as messaging apps show it: the time for today,
+/// "yesterday", the weekday within the last week, otherwise the date.
+String formatChatListTimestamp(DateTime dateTime, {DateTime? now}) {
+  final local = toAppLocalTime(dateTime);
+  final today = toAppLocalTime(now ?? DateTime.now());
+  final day = DateTime(local.year, local.month, local.day);
+  final todayDay = DateTime(today.year, today.month, today.day);
+  final daysAgo = todayDay.difference(day).inDays;
+  final english = AppStrings.currentLanguageCode == 'en';
+  if (daysAgo <= 0) return formatEgyptTime(dateTime);
+  if (daysAgo == 1) return english ? 'Yesterday' : 'أمس';
+  if (daysAgo < 7) return appDateFormat('EEEE').format(local);
+  if (local.year == today.year) return appDateFormat('d/M').format(local);
+  return appDateFormat('d/M/yyyy').format(local);
+}
+
 String formatEgyptDate(DateTime dateTime, {String pattern = 'yyyy/MM/dd'}) {
   return appDateFormat(pattern).format(toAppLocalTime(dateTime));
 }
