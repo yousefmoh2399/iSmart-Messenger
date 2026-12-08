@@ -163,16 +163,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const AppText('Restore backup'),
-        content: AppText('This will restore from:\n${pickedFile.name}\nContinue?'),
+        title: const AppText('استعادة نسخة احتياطية'),
+        content: AppText('سيتم الاستعادة من الملف:\n${pickedFile.name}\nهل تريد المتابعة؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const AppText('Restore'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -206,7 +206,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Backup restored successfully.')),
+        const SnackBar(content: AppText('تمت استعادة النسخة الاحتياطية بنجاح.')),
       );
       await _refresh();
     } catch (error) {
@@ -286,18 +286,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const AppText('Restore backup'),
+        title: const AppText('استعادة نسخة احتياطية'),
         content: AppText(
-          'This will replace database and stored files with "${backup.name}". Continue?',
+          'سيتم استبدال قاعدة البيانات والملفات المخزنة بمحتوى "${backup.name}". هل تريد المتابعة؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const AppText('Restore'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -315,7 +315,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Backup restored successfully.')),
+        const SnackBar(content: AppText('تمت استعادة النسخة الاحتياطية بنجاح.')),
       );
       await _refresh();
     } catch (error) {
@@ -336,16 +336,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const AppText('Delete backup'),
-        content: AppText('Delete "${backup.name}"?'),
+        title: const AppText('حذف النسخة الاحتياطية'),
+        content: AppText('حذف "${backup.name}"؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const AppText('Delete'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -362,7 +362,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: AppText('Backup deleted: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('تم حذف النسخة: ${backup.name}')));
       await _refresh();
     } catch (error) {
       if (!mounted) {
@@ -423,13 +423,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       )
                     : const Icon(Iconsax.import_1),
                 label: AppText(
-                  _restoringUpload ? 'Restoring...' : 'Restore from File',
+                  _restoringUpload ? 'جارٍ الاستعادة...' : 'استعادة من ملف',
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: _refresh,
                 icon: const Icon(Iconsax.refresh),
-                label: const AppText('Refresh'),
+                label: const AppText('تحديث'),
               ),
             ],
           ),
@@ -444,8 +444,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     children: [
                       AppText(
                         _restoreFileName == null
-                            ? 'Uploading backup...'
-                            : 'Uploading ${_restoreFileName!}',
+                            ? 'جارٍ رفع النسخة الاحتياطية...'
+                            : 'جارٍ رفع ${_restoreFileName!}',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 8),
@@ -458,7 +458,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       AppText(
                         _restoreTotalBytes > 0
                             ? '${formatFileSize(_restoreUploadedBytes)} / ${formatFileSize(_restoreTotalBytes)} (${((_restoreUploadedBytes / _restoreTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
-                            : 'Uploading...',
+                            : 'جارٍ الرفع...',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -515,7 +515,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
                 final backups = snapshot.data ?? const <BackupArchive>[];
                 if (backups.isEmpty) {
-                  return const Center(child: AppText('No backups found.'));
+                  return const Center(child: AppText('لا توجد نسخ احتياطية حتى الآن.'));
                 }
 
                 return ListView.separated(
@@ -544,21 +544,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                       ? null
                                       : () => _downloadBackup(backup),
                                   icon: const Icon(Iconsax.document_download5),
-                                  label: const AppText('Download'),
+                                  label: const AppText('تنزيل'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _restoreBackup(backup),
                                   icon: const Icon(Iconsax.refresh5),
-                                  label: const AppText('Restore'),
+                                  label: const AppText('استعادة'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _deleteBackup(backup),
                                   icon: const Icon(Iconsax.save_remove),
-                                  label: const AppText('Delete'),
+                                  label: const AppText('حذف'),
                                 ),
                               ],
                             ),
@@ -578,7 +578,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                   AppText(
                                     _downloadTotalBytes > 0
                                         ? '${formatFileSize(_downloadedBytes)} / ${formatFileSize(_downloadTotalBytes)} (${((_downloadedBytes / _downloadTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
-                                        : 'Downloading...',
+                                        : 'جارٍ التنزيل...',
                                     style: Theme.of(
                                       context,
                                     ).textTheme.bodySmall,

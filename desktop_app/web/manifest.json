@@ -1,11 +1,11 @@
 {
-    "name": "desktop_app",
-    "short_name": "desktop_app",
+    "name": "iSmart Messenger",
+    "short_name": "iSmart",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "iSmart Messenger admin panel",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

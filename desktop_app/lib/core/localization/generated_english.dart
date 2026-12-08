@@ -3022,4 +3022,13 @@ const Map<String, String> generatedEnglish = {
   "📎 ملف مرفق": "📎 Attachment",
   "رسالة": "Message",
   "لغة التطبيق": "App language",
+  "استعادة نسخة احتياطية": "Restore backup",
+  "تمت استعادة النسخة الاحتياطية بنجاح.": "Backup restored successfully.",
+  "حذف النسخة الاحتياطية": "Delete backup",
+  "جارٍ الاستعادة...": "Restoring...",
+  "استعادة من ملف": "Restore from File",
+  "جارٍ رفع النسخة الاحتياطية...": "Uploading backup...",
+  "جارٍ الرفع...": "Uploading...",
+  "لا توجد نسخ احتياطية حتى الآن.": "No backups found.",
+  "جارٍ التنزيل...": "Downloading...",
 };

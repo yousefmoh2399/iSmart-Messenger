@@ -335,6 +335,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _usernameController,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
                       decoration: InputDecoration(
                         labelText: context.tr(AppStrings.current('اسم المستخدم')),
                         prefixIcon: Icon(Icons.person_outline),
@@ -348,6 +350,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      onFieldSubmitted: (_) {
+                        if (!_isSubmitting) _submit();
+                      },
                       decoration: InputDecoration(
                         labelText: context.tr(AppStrings.current('كلمة المرور')),
                         prefixIcon: const Icon(Iconsax.lock),
