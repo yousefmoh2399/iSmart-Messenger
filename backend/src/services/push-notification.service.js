@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { messagePreviewText } = require("../chat/utils/message-preview");
 const path = require("path");
 const { Types } = require("mongoose");
 const logger = require("../utils/logger");
@@ -116,17 +117,9 @@ function getMessaging() {
 }
 
 function buildChatBody(message) {
-  const content = String(message?.content || "").replace(/[\r\n]+/g, " ").trim();
-  if (content) {
-    return content.slice(0, 160);
-  }
-
-  const fileName = String(message?.fileName || "").trim();
-  if (fileName) {
-    return `Attachment: ${fileName}`.slice(0, 160);
-  }
-
-  return "You have received a new chat message.";
+  // "🎤 رسالة صوتية (0:12)", "📷 caption"... rather than the raw file name.
+  const preview = messagePreviewText(message);
+  return (preview || "رسالة جديدة").slice(0, 160);
 }
 
 function normalizeNotificationToneId(value) {

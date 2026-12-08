@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { attachmentPreviewLabel } = require("../utils/message-preview");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
@@ -335,7 +336,7 @@ function buildLastMessagePayload(message) {
       ? message.senderId.fullName || message.senderId.username || ""
       : message.senderName || "";
 
-  let content = message.content || attachmentBaseName(message.fileName);
+  let content = message.content || attachmentPreviewLabel(message);
   if (!content && message.messageType === "system") {
     content = "رسالة النظام";
   }

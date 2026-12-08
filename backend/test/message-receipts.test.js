@@ -40,7 +40,7 @@ test("chat attachment names use the basename on upload and for existing messages
   };
   assert.equal(serializeMessage(legacyMessage).fileName, "تقرير المبيعات.PDF");
   assert.equal(serializeMessage(legacyMessage).fileUrl, attachment.fileUrl);
-  assert.equal(buildLastMessagePayload(legacyMessage).content, "تقرير المبيعات.PDF");
+  assert.equal(buildLastMessagePayload(legacyMessage).content, "📄 تقرير المبيعات.PDF");
   assert.equal(buildLastMessagePayload({ ...legacyMessage, content: "للمراجعة" }).content, "للمراجعة");
 });
 
