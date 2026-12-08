@@ -49,3 +49,16 @@ portal/public/downloads/
 portal/node_modules/
 portal/.next/
 iSmart-Server-Package/
+
+# Secrets & local runtime state (never commit)
+backend/.env
+backend/token.txt
+**/.env.local
+
+# Packaged backend binaries are published as GitHub Release assets, not committed
+backend/*.exe
+backend/ismart-backend-linux
+backend/workplace-document-backend-linux
+backend/*.tar.gz
+backend/release/
+**/android/app/.gradle/
