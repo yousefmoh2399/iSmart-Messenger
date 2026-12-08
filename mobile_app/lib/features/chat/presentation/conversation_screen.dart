@@ -9,6 +9,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' hide RefreshCallback;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/services.dart';
@@ -279,11 +280,26 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Set<String> _broadcastTargetUserIds = <String>{};
   bool _isRecordingVoice = false;
   bool _isVoiceRecordingPaused = false;
-  Duration _recordingDuration = Duration.zero;
+  /// Drives only the recording bar (via ValueListenableBuilder) so the
+  /// whole conversation screen is not rebuilt 5x per second while recording.
+  final ValueNotifier<Duration> _recordingDurationNotifier =
+      ValueNotifier<Duration>(Duration.zero);
+  Duration get _recordingDuration => _recordingDurationNotifier.value;
+  set _recordingDuration(Duration value) =>
+      _recordingDurationNotifier.value = value;
   DateTime? _recordingStartedAt;
+  Duration _recordingPausedTotal = Duration.zero;
+  DateTime? _recordingPausedAt;
   Timer? _recordingTicker;
   String? _voiceDraftPath;
   int? _voiceDraftDurationMs;
+
+  /// Real microphone levels (0..1) for the live meter and the sent waveform.
+  StreamSubscription<Amplitude>? _amplitudeSub;
+  final List<double> _voiceLevelSamples = <double>[];
+  final ValueNotifier<List<double>> _liveVoiceLevels =
+      ValueNotifier<List<double>>(const <double>[]);
+  List<int>? _voiceDraftWaveform;
 
   /// تيليجرام: ضغط مطوّل + سحب للإلغاء / للأعلى للقفل
   bool _isVoiceHoldActive = false;
@@ -740,7 +756,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _messageController.removeListener(_onMessageDraftChanged);
     _scrollController.removeListener(_onScroll);
     _recordingTicker?.cancel();
+    _amplitudeSub?.cancel();
     _audioRecorder.dispose();
+    _recordingDurationNotifier.dispose();
+    _liveVoiceLevels.dispose();
     _subscription?.cancel();
     _cachedSyncDebounceTimer?.cancel();
     for (final token in _activeDownloadCancelTokens.values) {
@@ -2103,10 +2122,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
     try {
       await _audioRecorder.start(
+        // Mono speech profile: ~half the size of the old 64 kbps stereo file
+        // (faster over branch VPN/mobile data) with the platform's noise
+        // suppression, echo cancellation and auto gain for clearer voice.
         const RecordConfig(
           encoder: AudioEncoder.aacLc,
-          bitRate: 64000,
-          sampleRate: 44100,
+          bitRate: 48000,
+          sampleRate: 32000,
+          numChannels: 1,
+          autoGain: true,
+          echoCancel: true,
+          noiseSuppress: true,
         ),
         path: outputPath,
       );
@@ -2157,21 +2183,70 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       });
       return;
     }
+    _recordingPausedTotal = Duration.zero;
+    _recordingPausedAt = null;
+    _voiceLevelSamples.clear();
+    _liveVoiceLevels.value = const <double>[];
     setState(() {
       _isRecordingVoice = true;
       _recordingDuration = Duration.zero;
       _recordingStartedAt = DateTime.now();
     });
 
+    _amplitudeSub?.cancel();
+    _amplitudeSub = _audioRecorder
+        .onAmplitudeChanged(const Duration(milliseconds: 100))
+        .listen((amplitude) {
+      if (!_isRecordingVoice || _isVoiceRecordingPaused) return;
+      // dBFS (-160..0) -> 0..1; speech sits roughly between -45 and -5 dBFS.
+      final level = ((amplitude.current + 50) / 45).clamp(0.0, 1.0).toDouble();
+      _voiceLevelSamples.add(level);
+      final recent = _voiceLevelSamples.length > 28
+          ? _voiceLevelSamples.sublist(_voiceLevelSamples.length - 28)
+          : List<double>.of(_voiceLevelSamples);
+      _liveVoiceLevels.value = recent;
+    }, onError: (_) {});
+
     _recordingTicker?.cancel();
     _recordingTicker = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      if (!mounted) return;
-      final started = _recordingStartedAt;
-      if (!_isRecordingVoice || started == null) return;
-      setState(() {
-        _recordingDuration = DateTime.now().difference(started);
-      });
+      if (!mounted || !_isRecordingVoice) return;
+      _recordingDuration = _currentRecordingElapsed();
     });
+  }
+
+  /// Recording length excluding paused time.
+  Duration _currentRecordingElapsed() {
+    final started = _recordingStartedAt;
+    if (started == null) return _recordingDuration;
+    final now = DateTime.now();
+    final pausedNow = _recordingPausedAt == null
+        ? Duration.zero
+        : now.difference(_recordingPausedAt!);
+    final elapsed = now.difference(started) - _recordingPausedTotal - pausedNow;
+    return elapsed.isNegative ? Duration.zero : elapsed;
+  }
+
+  /// Compresses the captured levels into a fixed number of bars (0..100),
+  /// sent with the message so every client draws the real waveform.
+  List<int>? _buildVoiceWaveform({int bars = 48}) {
+    final samples = _voiceLevelSamples;
+    if (samples.length < 4) return null;
+    final result = <int>[];
+    for (var i = 0; i < bars; i++) {
+      final start = (i * samples.length / bars).floor();
+      final end = (((i + 1) * samples.length) / bars).ceil().clamp(start + 1, samples.length);
+      var peak = 0.0;
+      for (var j = start; j < end; j++) {
+        if (samples[j] > peak) peak = samples[j];
+      }
+      result.add((peak * 100).round().clamp(0, 100));
+    }
+    return result;
+  }
+
+  void _stopVoiceLevelCapture() {
+    _amplitudeSub?.cancel();
+    _amplitudeSub = null;
   }
 
   Future<void> _handleVoiceMicLongPressStart() async {
@@ -2263,10 +2338,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
 
     // Accidental tap protection (< 550ms)
-    final started = _recordingStartedAt;
-    final dur = started == null
-        ? _recordingDuration
-        : DateTime.now().difference(started);
+    final dur = _currentRecordingElapsed();
     if (dur.inMilliseconds < 550) {
       await _cancelVoiceRecording();
       return;
@@ -2291,6 +2363,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (path == null || path.isEmpty || durationMs == null) {
       return;
     }
+    final waveform = _voiceDraftWaveform;
     await _sendPreparedFile(
       sendPath: path,
       displayName: 'voice_note_${DateTime.now().millisecondsSinceEpoch}.m4a',
@@ -2298,12 +2371,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       extraMetadata: <String, dynamic>{
         'voiceNote': true,
         'durationMs': durationMs,
+        if (waveform != null) 'waveform': waveform,
       },
     );
     if (!mounted) return;
     setState(() {
       _voiceDraftPath = null;
       _voiceDraftDurationMs = null;
+      _voiceDraftWaveform = null;
     });
   }
 
@@ -2321,16 +2396,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     setState(() {
       _voiceDraftPath = null;
       _voiceDraftDurationMs = null;
+      _voiceDraftWaveform = null;
     });
   }
 
   Future<void> _finishVoiceRecording({required bool sendNote}) async {
-    final recordingStartedAt = _recordingStartedAt;
-    final recordedDuration = recordingStartedAt == null
-        ? _recordingDuration
-        : DateTime.now().difference(recordingStartedAt);
+    final recordedDuration = _currentRecordingElapsed();
+    final waveform = _buildVoiceWaveform();
     _recordingTicker?.cancel();
     _recordingTicker = null;
+    _stopVoiceLevelCapture();
     final voicePath = await _audioRecorder.stop();
     if (!mounted) {
       return;
@@ -2371,6 +2446,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       extraMetadata: <String, dynamic>{
         'voiceNote': true,
         'durationMs': durationMs,
+        if (waveform != null) 'waveform': waveform,
       },
     );
   }
@@ -2379,6 +2455,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (!_isRecordingVoice || _isVoiceRecordingPaused) return;
     try {
       await _audioRecorder.pause();
+      _recordingPausedAt = DateTime.now();
       if (!mounted) return;
       setState(() {
         _isVoiceRecordingPaused = true;
@@ -2390,6 +2467,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (!_isRecordingVoice || !_isVoiceRecordingPaused) return;
     try {
       await _audioRecorder.resume();
+      final pausedAt = _recordingPausedAt;
+      if (pausedAt != null) {
+        _recordingPausedTotal += DateTime.now().difference(pausedAt);
+        _recordingPausedAt = null;
+      }
       if (!mounted) return;
       setState(() {
         _isVoiceRecordingPaused = false;
@@ -2401,12 +2483,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     // Stop recording but don't send. Creates a local draft with send/delete.
     if (!_isRecordingVoice) return;
     try {
-      final recordingStartedAt = _recordingStartedAt;
-      final recordedDuration = recordingStartedAt == null
-          ? _recordingDuration
-          : DateTime.now().difference(recordingStartedAt);
+      final recordedDuration = _currentRecordingElapsed();
+      final waveform = _buildVoiceWaveform();
       _recordingTicker?.cancel();
       _recordingTicker = null;
+      _stopVoiceLevelCapture();
       final voicePath = await _audioRecorder.stop();
       if (!mounted) return;
       // If stop failed, keep state.
@@ -2419,6 +2500,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         _recordingStartedAt = null;
         _voiceDraftPath = voicePath;
         _voiceDraftDurationMs = recordedDuration.inMilliseconds;
+        _voiceDraftWaveform = waveform;
+        _recordingDuration = recordedDuration;
         _isVoiceHoldActive = false;
         _isVoiceRecordingLocked = false;
         _voiceSlideCancelArmed = false;
@@ -7499,6 +7582,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     voiceSlideCancelArmed: _voiceSlideCancelArmed,
                     voiceGestureOffset: _voiceGestureOffset,
                     recordingDuration: _recordingDuration,
+                    recordingDurationListenable: _recordingDurationNotifier,
+                    voiceLevels: _liveVoiceLevels,
                     isVoicePaused: _isVoiceRecordingPaused,
                     hasVoiceDraft: _voiceDraftPath != null,
                     onChanged: (value) {
@@ -8739,6 +8824,8 @@ class _MessageComposer extends StatefulWidget {
     required this.voiceSlideCancelArmed,
     required this.voiceGestureOffset,
     required this.recordingDuration,
+    this.recordingDurationListenable,
+    this.voiceLevels,
     required this.isVoicePaused,
     required this.hasVoiceDraft,
     required this.onChanged,
@@ -8779,6 +8866,8 @@ class _MessageComposer extends StatefulWidget {
   final bool voiceSlideCancelArmed;
   final Offset voiceGestureOffset;
   final Duration recordingDuration;
+  final ValueListenable<Duration>? recordingDurationListenable;
+  final ValueListenable<List<double>>? voiceLevels;
   final bool isVoicePaused;
   final bool hasVoiceDraft;
   final ValueChanged<String> onChanged;
@@ -8835,6 +8924,19 @@ class _MessageComposerState extends State<_MessageComposer> {
           break;
       }
     }
+  }
+
+  /// Rebuilds only the recording bar when the recording time ticks.
+  Widget _durationBuilder(
+    Duration fallback,
+    Widget Function(Duration duration) builder,
+  ) {
+    final listenable = widget.recordingDurationListenable;
+    if (listenable == null) return builder(fallback);
+    return ValueListenableBuilder<Duration>(
+      valueListenable: listenable,
+      builder: (context, duration, _) => builder(duration),
+    );
   }
 
   @override
@@ -8905,13 +9007,16 @@ class _MessageComposerState extends State<_MessageComposer> {
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: holdPhase
-                      ? _VoiceHoldRecordingBar(
-                          colorScheme: colorScheme,
-                          durationLabel: _formatDuration(recordingDuration),
-                          slideCancelArmed: voiceSlideCancelArmed,
-                          gestureOffset: voiceGestureOffset,
-                          isDark: isDark,
-                          onCancel: onCancelVoiceNote,
+                      ? _durationBuilder(
+                          recordingDuration,
+                          (duration) => _VoiceHoldRecordingBar(
+                            colorScheme: colorScheme,
+                            durationLabel: _formatDuration(duration),
+                            slideCancelArmed: voiceSlideCancelArmed,
+                            gestureOffset: voiceGestureOffset,
+                            isDark: isDark,
+                            onCancel: onCancelVoiceNote,
+                          ),
                         )
                       : lockedOrDraftBar
                           ? Row(
@@ -8926,13 +9031,18 @@ class _MessageComposerState extends State<_MessageComposer> {
                                   ),
                                 ),
                                 Expanded(
-                                  child: _VoiceRecordingLockedBar(
-                                    colorScheme: colorScheme,
-                                    durationLabel:
-                                        _formatDuration(recordingDuration),
-                                    isLocked: isVoiceLocked || !isRecordingVoice,
-                                    isPaused: isVoicePaused,
-                                    isDark: isDark,
+                                  child: _durationBuilder(
+                                    recordingDuration,
+                                    (duration) => _VoiceRecordingLockedBar(
+                                      colorScheme: colorScheme,
+                                      durationLabel: _formatDuration(duration),
+                                      isLocked:
+                                          isVoiceLocked || !isRecordingVoice,
+                                      isPaused:
+                                          isVoicePaused || !isRecordingVoice,
+                                      isDark: isDark,
+                                      levels: widget.voiceLevels,
+                                    ),
                                   ),
                                 ),
                                 if (isRecordingVoice)
@@ -9291,6 +9401,7 @@ class _VoiceRecordingLockedBar extends StatefulWidget {
     required this.isLocked,
     this.isPaused = false,
     required this.isDark,
+    this.levels,
   });
 
   final ColorScheme colorScheme;
@@ -9298,6 +9409,7 @@ class _VoiceRecordingLockedBar extends StatefulWidget {
   final bool isLocked;
   final bool isPaused;
   final bool isDark;
+  final ValueListenable<List<double>>? levels;
 
   @override
   State<_VoiceRecordingLockedBar> createState() => _VoiceRecordingLockedBarState();
@@ -9382,7 +9494,12 @@ class _VoiceRecordingLockedBarState extends State<_VoiceRecordingLockedBar>
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _RecordingWaveform(isPaused: widget.isPaused),
+          child: widget.levels == null
+              ? _RecordingWaveform(isPaused: widget.isPaused)
+              : _LiveVoiceLevelMeter(
+                  levels: widget.levels!,
+                  isPaused: widget.isPaused,
+                ),
         ),
       ],
     );
@@ -9460,6 +9577,56 @@ class _RecordingWaveformState extends State<_RecordingWaveform>
                 ),
               );
             }),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// WhatsApp-style live meter: bars follow the real microphone level and
+/// scroll as you speak (newest on the leading edge).
+class _LiveVoiceLevelMeter extends StatelessWidget {
+  const _LiveVoiceLevelMeter({required this.levels, required this.isPaused});
+
+  final ValueListenable<List<double>> levels;
+  final bool isPaused;
+
+  static const int _barCount = 28;
+
+  @override
+  Widget build(BuildContext context) {
+    const waveColor = Color(0xFF00A884);
+    return ValueListenableBuilder<List<double>>(
+      valueListenable: levels,
+      builder: (context, values, _) {
+        final shown = values.length > _barCount
+            ? values.sublist(values.length - _barCount)
+            : values;
+        final padded = List<double>.filled(_barCount, 0.0);
+        final offset = _barCount - shown.length;
+        for (var i = 0; i < shown.length; i++) {
+          padded[offset + i] = shown[i];
+        }
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final v in padded)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1.2),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 90),
+                    width: 2.8,
+                    height: 4 + (v * 20),
+                    decoration: BoxDecoration(
+                      color: waveColor.withValues(alpha: isPaused ? 0.35 : 0.85),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },

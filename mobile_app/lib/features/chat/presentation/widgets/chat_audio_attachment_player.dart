@@ -645,7 +645,9 @@ class _ChatAudioAttachmentPlayerState
   void initState() {
     super.initState();
     _playbackSpeed = ChatAudioPlaybackCoordinator.playbackSpeedNotifier.value;
-    _waveformAmplitudes = _generateVoiceAmplitudes(widget.message.id);
+    _waveformAmplitudes =
+        voiceWaveformFromMetadata(widget.message.metadata) ??
+            _generateVoiceAmplitudes(widget.message.id);
 
     // Seed duration from message metadata if available so it displays instantly
     final metaMs = (widget.message.metadata?['durationMs'] as num?)?.toInt();
@@ -1172,6 +1174,33 @@ class _ChatAudioAttachmentPlayerState
 }
 
 /// Generates a realistic set of 34 voice waveform amplitudes deterministically from a seed.
+/// Real waveform recorded by the sender (metadata `waveform`: 0..100 values),
+/// resampled to [count] bars. Returns null for older notes without it.
+List<double>? voiceWaveformFromMetadata(
+  Map<String, dynamic>? metadata, {
+  int count = 34,
+}) {
+  final raw = metadata?['waveform'];
+  if (raw is! List || raw.length < 4) return null;
+  final values = <double>[
+    for (final v in raw)
+      if (v is num) (v.toDouble() / 100).clamp(0.0, 1.0),
+  ];
+  if (values.length < 4) return null;
+  var peak = values.reduce(math.max);
+  if (peak <= 0) peak = 1;
+  return List<double>.generate(count, (i) {
+    final start = (i * values.length / count).floor();
+    final end = ((i + 1) * values.length / count).ceil().clamp(start + 1, values.length);
+    var maxValue = 0.0;
+    for (var j = start; j < end; j++) {
+      if (values[j] > maxValue) maxValue = values[j];
+    }
+    // Normalise to the loudest bar and keep silent parts visible.
+    return (0.12 + 0.88 * (maxValue / peak)).clamp(0.12, 1.0);
+  });
+}
+
 List<double> _generateVoiceAmplitudes(String seedStr) {
   final seed = seedStr.hashCode;
   final random = math.Random(seed);
