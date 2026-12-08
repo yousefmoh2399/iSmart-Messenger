@@ -1029,30 +1029,41 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                           skipLoadingOnRefresh: true,
                           skipError: true,
                           loading: () => ListView(
-                            padding: const EdgeInsets.fromLTRB(0, 12, 0, 100),
-                            children: const [
-                              ShimmerSkeleton(height: 56, borderRadius: 20),
-                              SizedBox(height: 10),
-                              Row(
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                            children: [
+                              const ShimmerSkeleton(height: 40, borderRadius: 12),
+                              const SizedBox(height: 14),
+                              const Row(
                                 children: [
-                                  Expanded(
-                                    child: ShimmerSkeleton(
-                                      height: 36,
-                                      borderRadius: 12,
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  ShimmerSkeleton(
-                                    width: 72,
-                                    height: 36,
-                                    borderRadius: 12,
-                                  ),
+                                  ShimmerSkeleton(width: 44, height: 14, borderRadius: 7),
+                                  SizedBox(width: 22),
+                                  ShimmerSkeleton(width: 62, height: 14, borderRadius: 7),
+                                  SizedBox(width: 22),
+                                  ShimmerSkeleton(width: 50, height: 14, borderRadius: 7),
                                 ],
                               ),
-                              SizedBox(height: 12),
-                              ShimmerSkeleton(height: 98, borderRadius: 22),
-                              SizedBox(height: 8),
-                              ShimmerSkeleton(height: 98, borderRadius: 22),
+                              const SizedBox(height: 18),
+                              for (var i = 0; i < 7; i++)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 9),
+                                  child: Row(
+                                    children: [
+                                      ShimmerSkeleton(width: 52, height: 52, borderRadius: 26),
+                                      SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            ShimmerSkeleton(width: 130, height: 13, borderRadius: 6),
+                                            SizedBox(height: 9),
+                                            ShimmerSkeleton(height: 11, borderRadius: 6),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
                           error: (error, _) => Center(
@@ -1391,89 +1402,44 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
                               child: Column(
                                 children: [
                                   _collapsibleSearch(
-                                    _buildSearchBar(
-                                      isDark: isDark,
-                                      colorScheme: colorScheme,
-                                      hintText: 'ابحث في المحادثات',
-                                    ),
-                                  ),
-                                  Builder(
-                                    builder: (context) => Padding(
-                                      padding:
-                                          const EdgeInsetsDirectional.fromSTEB(
-                                            16,
-                                            3,
-                                            16,
-                                            0,
-                                          ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Align(
-                                              alignment: AlignmentDirectional
-                                                  .centerStart,
-                                              child: TextButton.icon(
-                                                onPressed:
-                                                    overview.totalUnread == 0
-                                                    ? null
-                                                    : () {
-                                                        _searchController
-                                                            .clear();
-                                                        setState(() {});
-                                                        DefaultTabController.of(
-                                                          context,
-                                                        ).animateTo(1);
-                                                      },
-                                                icon: const Icon(
-                                                  Icons
-                                                      .mark_chat_unread_outlined,
-                                                  size: 16,
-                                                ),
-                                                label: AppText(
-                                                  overview.totalUnread == 0
-                                                      ? 'كل الرسائل مقروءة'
-                                                      : '${overview.totalUnread} رسالة غير مقروءة',
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          PopupMenuButton<_InboxOrder>(
-                                            tooltip: AppStrings.current('ترتيب المحادثات'),
-                                            initialValue: _inboxOrder,
-                                            icon: Icon(
-                                              _inboxOrder.icon,
-                                              size: 20,
-                                            ),
-                                            itemBuilder: (context) => [
-                                              for (final order
-                                                  in _InboxOrder.values)
-                                                CheckedPopupMenuItem(
-                                                  value: order,
-                                                  checked: order == _inboxOrder,
-                                                  child: AppText(order.label),
-                                                ),
-                                            ],
-                                            onSelected: (order) {
-                                              setState(
-                                                () => _inboxOrder = order,
-                                              );
-                                              DefaultTabController.of(
-                                                context,
-                                              ).animateTo(0);
-                                            },
-                                          ),
-                                        ],
+                                    Builder(
+                                      builder: (context) => _buildSearchBar(
+                                        isDark: isDark,
+                                        colorScheme: colorScheme,
+                                        hintText: 'ابحث في المحادثات',
+                                        trailing: _buildInboxOrderButton(
+                                          context,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  _buildPillTabBar([
-                                    'الكل',
-                                    'غير مقروء',
-                                    'مباشر',
-                                    'المجموعات',
-                                    'المفضلة',
-                                    'المؤرشفة',
-                                  ], appearance),
+                                  _buildPillTabBar(
+                                    [
+                                      'الكل',
+                                      'غير مقروء',
+                                      'مباشر',
+                                      'المجموعات',
+                                      'المفضلة',
+                                      'المؤرشفة',
+                                    ],
+                                    appearance,
+                                    badges: [
+                                      0,
+                                      active
+                                          .where((c) => c.unreadCount > 0)
+                                          .length,
+                                      active
+                                          .where(
+                                            (c) =>
+                                                c.type == 'direct' &&
+                                                c.unreadCount > 0,
+                                          )
+                                          .length,
+                                      0,
+                                      0,
+                                      0,
+                                    ],
+                                  ),
                                   Expanded(
                                     child: TabBarView(
                                       children: [
@@ -1631,44 +1597,106 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     );
   }
 
+  Widget _buildInboxOrderButton(BuildContext context) {
+    return PopupMenuButton<_InboxOrder>(
+      tooltip: AppStrings.current('ترتيب المحادثات'),
+      initialValue: _inboxOrder,
+      icon: Icon(
+        _inboxOrder == _InboxOrder.recent
+            ? Icons.swap_vert_rounded
+            : _inboxOrder.icon,
+        size: 20,
+        color: _inboxOrder == _InboxOrder.recent
+            ? const Color(0xFF8E8E93)
+            : Theme.of(context).colorScheme.primary,
+      ),
+      itemBuilder: (context) => [
+        for (final order in _InboxOrder.values)
+          CheckedPopupMenuItem(
+            value: order,
+            checked: order == _inboxOrder,
+            child: AppText(order.label),
+          ),
+      ],
+      onSelected: (order) {
+        setState(() => _inboxOrder = order);
+        DefaultTabController.of(context).animateTo(0);
+      },
+    );
+  }
+
+  /// Telegram-style folder strip: plain labels, a rounded underline under
+  /// the current folder and a small unread badge where it matters.
   Widget _buildPillTabBar(
     List<String> tabTitles,
-    ChatResolvedAppearance appearance,
-  ) {
+    ChatResolvedAppearance appearance, {
+    List<int> badges = const [],
+  }) {
     final colors = Theme.of(context).colorScheme;
-    final scrollable = tabTitles.length > 4;
-    final radius = BorderRadius.circular(12);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 5, 16, 8),
-      child: Material(
-        color: colors.onSurface.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(15),
-        clipBehavior: Clip.antiAlias,
-        child: TabBar(
-          isScrollable: scrollable,
-          tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
-          padding: const EdgeInsets.all(3),
-          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-          indicatorAnimation: TabIndicatorAnimation.linear,
-          indicatorSize: TabBarIndicatorSize.tab,
-          indicator: BoxDecoration(
-            color: Color.alphaBlend(
-              appearance.accent.withValues(alpha: 0.10),
-              colors.surface,
-            ),
-            borderRadius: radius,
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: colors.onSurface.withValues(alpha: 0.07),
+            width: 0.8,
           ),
-          splashBorderRadius: radius,
-          dividerHeight: 0,
-          labelColor: colors.onSurface,
-          unselectedLabelColor: colors.onSurfaceVariant,
-          labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-          tabs: [for (final title in tabTitles) Tab(child: AppText(title))],
         ),
+      ),
+      child: TabBar(
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+        indicatorSize: TabBarIndicatorSize.label,
+        indicator: UnderlineTabIndicator(
+          borderSide: BorderSide(width: 3, color: appearance.accent),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+        ),
+        dividerHeight: 0,
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        labelColor: appearance.accent,
+        unselectedLabelColor: colors.onSurfaceVariant,
+        labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        tabs: [
+          for (var i = 0; i < tabTitles.length; i++)
+            Tab(
+              height: 42,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppText(tabTitles[i]),
+                  if (i < badges.length && badges[i] > 0) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: appearance.accent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        badges[i] > 99 ? '99+' : '${badges[i]}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1678,20 +1706,21 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     required ColorScheme colorScheme,
     required String hintText,
     bool directory = false,
+    Widget? trailing,
   }) {
     final controller = directory
         ? _directorySearchController
         : _searchController;
     final focusNode = directory ? _directorySearchFocusNode : _searchFocusNode;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 5),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 6),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 46),
+        constraints: const BoxConstraints(minHeight: 40),
         decoration: BoxDecoration(
           color: isDark
               ? const Color(0xFF1C1C1E)
               : const Color(0xFFE5E5EA).withValues(alpha: 0.65),
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: TextField(
           controller: controller,
@@ -1715,7 +1744,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
               color: Color(0xFF8E8E93),
             ),
             suffixIcon: controller.text.trim().isEmpty
-                ? null
+                ? trailing
                 : IconButton(
                     tooltip: AppStrings.current('مسح البحث'),
                     icon: const Icon(
@@ -1732,7 +1761,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
             filled: false,
-            contentPadding: const EdgeInsets.symmetric(vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(vertical: 10),
             isDense: true,
           ),
         ),
@@ -3126,12 +3155,7 @@ class _HeaderIconButton extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon),
-      style: IconButton.styleFrom(
-        foregroundColor: appearance.accent,
-        backgroundColor: appearance.accent.withValues(
-          alpha: isDark ? 0.16 : 0.10,
-        ),
-      ),
+      style: IconButton.styleFrom(foregroundColor: appearance.accent),
     );
   }
 }
@@ -3240,7 +3264,7 @@ class _HeaderMoreButton extends ConsumerWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: appearance.accent.withValues(alpha: isDark ? 0.16 : 0.10),
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Center(
