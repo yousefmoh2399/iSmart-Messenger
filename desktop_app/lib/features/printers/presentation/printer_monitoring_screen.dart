@@ -5301,7 +5301,7 @@ class _FullSyncProgressDialogState extends State<_FullSyncProgressDialog> {
   void initState() {
     super.initState();
     _loadStatus();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _loadStatus());
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _loadStatus());
   }
 
   @override

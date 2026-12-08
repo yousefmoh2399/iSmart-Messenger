@@ -193,6 +193,8 @@ class ChatOutboxService {
 
   StreamSubscription<ChatSocketEvent>? _socketSub;
   Timer? _drainTimer;
+  DateTime? _retryNotBefore;
+  int _networkFailures = 0;
   bool _isDraining = false;
   bool _initialized = false;
 
@@ -234,6 +236,7 @@ class ChatOutboxService {
     if (sock != null) {
       _socketSub = sock.events.listen((event) {
         if (event.type == 'socket_connected') {
+          _resetRetryBackoff();
           drainQueue();
         }
       });
@@ -241,6 +244,8 @@ class ChatOutboxService {
 
     // Periodic drain timer: checks every 5 seconds if there are items to send
     _drainTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final retryAt = _retryNotBefore;
+      if (retryAt != null && DateTime.now().isBefore(retryAt)) return;
       if (_queue.isNotEmpty && !_isDraining) {
         drainQueue();
       }
@@ -370,6 +375,7 @@ class ChatOutboxService {
 
           _queue.removeWhere((q) => q.clientMessageId == item.clientMessageId);
           await _persistQueue();
+          _resetRetryBackoff();
         } catch (error) {
           item.isProcessing = false;
           item.retryAttempts++;
@@ -381,6 +387,7 @@ class ChatOutboxService {
             // Network is unreachable or server is offline.
             // Keep in outbox with 'pending' status so it will be retried automatically upon reconnection.
             debugPrint('[ChatOutbox] Network offline for message ${item.clientMessageId}. Will auto-retry on reconnect.');
+            _scheduleRetryBackoff();
             break; // Stop draining remaining items until connectivity is back
           } else {
             // Permanent failure (e.g. 400 Bad Request, blocked user, etc.)
@@ -397,6 +404,20 @@ class ChatOutboxService {
     } finally {
       _isDraining = false;
     }
+  }
+
+  /// Exponential backoff for the periodic retry (5s, 10s, 20s ... max 2 min)
+  /// so a failing upload over a weak branch VPN is not restarted from zero
+  /// every 5 seconds. A socket reconnect or any successful send resets it.
+  void _scheduleRetryBackoff() {
+    _networkFailures = (_networkFailures + 1).clamp(1, 8);
+    final seconds = (5 * (1 << (_networkFailures - 1))).clamp(5, 120);
+    _retryNotBefore = DateTime.now().add(Duration(seconds: seconds));
+  }
+
+  void _resetRetryBackoff() {
+    _networkFailures = 0;
+    _retryNotBefore = null;
   }
 
   void dispose() {
