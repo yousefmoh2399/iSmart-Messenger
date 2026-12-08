@@ -26,6 +26,20 @@ const { bundleDir } = require("./paths");
 
 const MONGO_WIN_MSI =
   "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-7.0.14-signed.msi";
+// MongoDB 7.0 needs Windows 10 1809 / Server 2019 (build 17763) or newer;
+// 6.0 still supports Windows Server 2016.
+const MONGO_WIN_LEGACY_MSI =
+  "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-6.0.20-signed.msi";
+
+function windowsBuildNumber(release = os.release()) {
+  const build = Number(String(release).split(".")[2]);
+  return Number.isFinite(build) ? build : 0;
+}
+
+function mongoWindowsMsiUrl(release = os.release()) {
+  const build = windowsBuildNumber(release);
+  return build > 0 && build < 17763 ? MONGO_WIN_LEGACY_MSI : MONGO_WIN_MSI;
+}
 const MONGO_TOOLS_WIN_MSI =
   "https://fastdl.mongodb.org/tools/db/mongodb-database-tools-windows-x86_64-100.10.0.msi";
 const REDIS_WIN_MSI =
@@ -152,7 +166,13 @@ async function msiInstall(msiPath, properties, log) {
 async function ensureMongoWindows(log) {
   let state = await windowsServiceState("MongoDB");
   if (state === "missing") {
-    const msi = await obtainInstaller(MONGO_WIN_MSI, /^mongodb-windows-.*\.msi$/i, log);
+    if (windowsBuildNumber() > 0 && windowsBuildNumber() < 14393) {
+      throw new Error(
+        "This Windows version is too old for MongoDB. Use Windows Server 2016 or newer, " +
+        "or point the installer at an existing MongoDB server.",
+      );
+    }
+    const msi = await obtainInstaller(mongoWindowsMsiUrl(), /^mongodb-windows-.*\.msi$/i, log);
     log("Installing MongoDB Server as a Windows service (this can take a few minutes)...");
     // ServerService registers the "MongoDB" Windows service (ServerNoService does not).
     await msiInstall(msi, ['ADDLOCAL=ServerService', 'SHOULD_INSTALL_COMPASS=0'], log);
@@ -345,6 +365,7 @@ async function closeFirewallPort(port) {
 
 module.exports = {
   parseMongoHostPort,
+  mongoWindowsMsiUrl,
   testMongoUri,
   linuxDistro,
   cpuSupportsAvx,

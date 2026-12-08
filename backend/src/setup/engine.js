@@ -22,6 +22,7 @@ const {
   localIPv4Addresses,
   freeDiskBytes,
   runPowerShell,
+  runCommand,
 } = require("./exec");
 const paths = require("./paths");
 const deps = require("./deps");
@@ -217,6 +218,22 @@ async function verifyRunning(options, emitLog) {
   }
 }
 
+// ProgramData is readable by every local user by default, and the config holds
+// the JWT secret and the database URI. Keep it to SYSTEM (the service account)
+// and Administrators. SIDs are used because group names are localized.
+async function lockDownConfigDir(configDir, log) {
+  if (!IS_WIN) return;
+  const result = await runCommand("icacls", [
+    configDir,
+    "/inheritance:r",
+    "/grant:r", "*S-1-5-18:(OI)(CI)F",
+    "/grant:r", "*S-1-5-32-544:(OI)(CI)F",
+    "/C", "/Q",
+  ]);
+  // Children inherit the new ACL; no /T so a reinstall over a large uploads tree stays fast.
+  if (result.code !== 0) log(`Warning: could not restrict access to ${configDir}: ${result.stderr || result.stdout}`);
+}
+
 async function createWindowsShortcuts(options) {
   if (!IS_WIN) return;
   const publicDesktop = path.join(process.env.PUBLIC || "C:\\Users\\Public", "Desktop");
@@ -285,6 +302,7 @@ async function install(rawOptions, emit) {
   });
   await run("config", async () => {
     paths.writeConfig(options.configPath, buildConfig(options, previous));
+    await lockDownConfigDir(path.dirname(options.configPath), log);
     log(`Config written to ${options.configPath}`);
   });
   await run("firewall", async () => {

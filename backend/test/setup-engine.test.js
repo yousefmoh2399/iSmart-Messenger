@@ -99,3 +99,10 @@ test("setup: console rejects requests without the access token", async () => {
     handle.server.close();
   }
 });
+
+test("picks a MongoDB build that supports the Windows version", () => {
+  const { mongoWindowsMsiUrl } = require("../src/setup/deps");
+  assert.match(mongoWindowsMsiUrl("10.0.14393"), /6\.0\.\d+-signed\.msi$/); // Server 2016
+  assert.match(mongoWindowsMsiUrl("10.0.17763"), /7\.0\.\d+-signed\.msi$/); // Server 2019
+  assert.match(mongoWindowsMsiUrl("10.0.26100"), /7\.0\.\d+-signed\.msi$/); // Server 2025
+});
