@@ -26,6 +26,7 @@
                                 "main.js",
                                 "desktop-availability.js",
                                 "server-address-store.js",
+                                "tls-policy.js",
                                 "updater_helpers.js",
                                 "preload.js",
                                 "receive-preload.js",

@@ -17,6 +17,7 @@ const {
 } = require("electron");
 const { createDesktopAvailability } = require("./desktop-availability");
 const { createServerAddressStore } = require("./server-address-store");
+const { shouldAcceptInvalidCertificate } = require("./tls-policy");
 const { describeLanReceiveError, receiveLanFile, validateLanSaveDirectory } = require("./lan-file-receive");
 let desktopAvailability;
 const { execFile, spawn } = require("child_process");
@@ -542,7 +543,8 @@ app.on("second-instance", () => {
 
 app.commandLine.appendSwitch("disable-dev-shm-usage");
 app.commandLine.appendSwitch("no-sandbox");
-app.commandLine.appendSwitch("ignore-certificate-errors");
+// Certificate errors are decided per host in the "certificate-error" handler below
+// (intranet only) instead of disabling TLS verification for every site.
 // Private server IPs should follow Windows' local/VPN routes.
 app.commandLine.appendSwitch("proxy-bypass-list", "127.0.0.1;localhost;10.0.0.0/8;172.16.0.0/12;192.168.0.0/16");
 
@@ -558,9 +560,26 @@ app.commandLine.appendSwitch("disk-cache-size", "67108864");
 app.commandLine.appendSwitch("font-render-hinting", "medium");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+function trustedCertificateHosts() {
+  const hosts = [];
+  for (const candidate of [lastStartUrl, (() => {
+    try { return desktopServerAddressStore().read(); } catch (_) { return null; }
+  })()]) {
+    try {
+      if (candidate) hosts.push(new URL(candidate).hostname);
+    } catch (_) {}
+  }
+  return hosts;
+}
+
 app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
-  event.preventDefault();
-  callback(true);
+  if (shouldAcceptInvalidCertificate(url, trustedCertificateHosts())) {
+    event.preventDefault();
+    callback(true);
+    return;
+  }
+  console.warn(`[tls] Rejected invalid certificate for ${url}: ${error}`);
+  callback(false);
 });
 
 function webRoot() {
