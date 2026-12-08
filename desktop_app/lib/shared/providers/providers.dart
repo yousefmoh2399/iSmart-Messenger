@@ -767,6 +767,16 @@ final appBootstrapProvider = FutureProvider<BootstrapStatus>((ref) async {
       await web_bridge.initializeElectronStorage(
         preferredDirectoryPath: preferences.localStorageDirectoryPath,
       );
+    } else if (kIsWeb) {
+      // Plain browser (admin panel hosted by the server at /admin/): there is
+      // no local file system, so local media caching is simply unavailable.
+      try {
+        await ref
+            .read(localMediaStorageServiceProvider)
+            .initializeStorageTree(
+              preferredPath: preferences.localStorageDirectoryPath,
+            );
+      } catch (_) {}
     } else {
       await ref
           .read(localMediaStorageServiceProvider)
@@ -774,18 +784,21 @@ final appBootstrapProvider = FutureProvider<BootstrapStatus>((ref) async {
             preferredPath: preferences.localStorageDirectoryPath,
           );
     }
-    try {
-      final defaults = await ref
-          .read(publicAppSettingsServiceProvider)
-          .fetchDefaults()
-          .timeout(const Duration(seconds: 4));
-      final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
-      if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
-        await ref
-            .read(apiBaseUrlControllerProvider.notifier)
-            .applyAdminDefault(desktopBaseUrl);
-      }
-    } catch (_) {}
+    // The hosted admin panel always talks to the server that served it.
+    if (!AppConfig.isSameOriginBuild) {
+      try {
+        final defaults = await ref
+            .read(publicAppSettingsServiceProvider)
+            .fetchDefaults()
+            .timeout(const Duration(seconds: 4));
+        final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
+        if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
+          await ref
+              .read(apiBaseUrlControllerProvider.notifier)
+              .applyAdminDefault(desktopBaseUrl);
+        }
+      } catch (_) {}
+    }
 
     await ref.read(authControllerProvider.notifier).initializeAuth().timeout(const Duration(seconds: 6), onTimeout: () {});
 
