@@ -21,6 +21,12 @@
   .stepper div { flex: 1; min-width: 110px; padding: 12px 10px; font-size: 13px; color: var(--muted); text-align: center; border-bottom: 3px solid transparent; white-space: nowrap; }
   .stepper div.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 700; }
   .stepper div.passed { color: var(--ok); }
+  @media (max-width: 720px) {
+    .stepper div { flex: 0 0 auto; min-width: 44px; padding: 12px 8px; }
+    .stepper div .lbl { display: none; }
+    .stepper div.active { flex: 1 1 auto; }
+    .stepper div.active .lbl { display: inline; }
+  }
   .body { padding: 26px 28px; }
   h2 { margin: 0 0 6px; font-size: 19px; }
   p.lead { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
@@ -158,6 +164,7 @@
         <button class="primary" data-svc="restart">إعادة تشغيل</button>
         <button class="ghost" data-svc="start">تشغيل</button>
         <button class="ghost" data-svc="stop">إيقاف</button>
+        <button class="ghost" id="backupNow">نسخة احتياطية الآن</button>
         <a class="link" id="mAdminLink" target="_blank" rel="noopener" style="margin-inline-start:auto">فتح لوحة الإدارة ←</a>
       </div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>سجل الخدمة</b><button class="ghost" id="refreshLogs">تحديث</button></div>
@@ -187,7 +194,7 @@
   function banner(kind, html) { $("globalBanner").innerHTML = html ? `<div class="banner ${kind}">${html}</div>` : ""; }
 
   function renderStepper() {
-    $("stepper").innerHTML = pages.map((p, i) => `<div class="${i === page ? "active" : i < page ? "passed" : ""}">${i + 1}. ${p}</div>`).join("");
+    $("stepper").innerHTML = pages.map((p, i) => `<div class="${i === page ? "active" : i < page ? "passed" : ""}" title="${p}">${i + 1}<span class="lbl">. ${p}</span></div>`).join("");
     document.querySelectorAll("section[data-page]").forEach((s) => s.classList.toggle("hidden", Number(s.dataset.page) !== page));
     $("backBtn").classList.toggle("hidden", page === 0 || page >= 5);
     $("nextBtn").classList.toggle("hidden", page >= 5);
@@ -365,6 +372,13 @@
     b.disabled = false; setTimeout(refreshManager, 1500); setTimeout(refreshLogs, 2500);
   });
   $("refreshLogs").onclick = refreshLogs;
+  $("backupNow").onclick = async () => {
+    const btn = $("backupNow"); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "جاري النسخ...";
+    try { const r = await api("POST", "/api/backup"); alert(r.output || "تم إنشاء النسخة الاحتياطية."); }
+    catch (e) { alert(e.message); }
+    btn.disabled = false; btn.textContent = label; refreshLogs();
+  };
   $("reconfigure").onclick = () => {
     reconfigure = true; $("manager").classList.add("hidden"); $("installer").classList.remove("hidden");
     pages[5] = "التطبيق"; fillDefaults(); renderChecks(); page = 1; renderStepper();

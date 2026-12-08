@@ -190,7 +190,21 @@ async function runBackupNow() {
   const { createBackup } = require("./admin/backup/backup.service");
   await connectDatabase();
   const result = await createBackup({ id: null, role: "admin" });
+  handBackupsToServiceUser(paths);
   console.log("Backup created:", result?.name || result);
+}
+
+// A root shell running --backup would leave root-owned archives (and a root-owned
+// .staging folder) that the service account can no longer list, rotate or delete.
+function handBackupsToServiceUser(paths) {
+  if (process.platform !== "linux" || typeof process.getuid !== "function" || process.getuid() !== 0) return;
+  const backupsDir = process.env.BACKUPS_DIR;
+  if (!backupsDir || !fs.existsSync(backupsDir)) return;
+  try {
+    require("child_process").execFileSync("chown", ["-R", `${paths.LINUX_USER}:${paths.LINUX_USER}`, backupsDir], { stdio: "ignore" });
+  } catch (_) {
+    // The service user may not exist (manual install); the archive is still valid.
+  }
 }
 
 function shouldOpenConsoleByDefault() {

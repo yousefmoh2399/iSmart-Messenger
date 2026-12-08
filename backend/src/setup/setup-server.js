@@ -121,6 +121,24 @@ function createJobHub() {
   };
 }
 
+let backupRunning = false;
+
+// Runs "<server> --backup --config <file>" in a child process so a long backup
+// never blocks the console, and reuses the exact code path the API server uses.
+async function runBackupProcess(configPath) {
+  // Inside a pkg binary, spawning process.execPath runs it in "node" mode
+  // (PKG_EXECPATH is inherited), so the entry script must be passed too.
+  const args = [process.argv[1], "--backup", "--config", configPath];
+  const result = await runCommand(process.execPath, args, {
+    timeoutMs: 60 * 60 * 1000,
+    env: { ISMART_CONFIG_PATH: configPath },
+  });
+  const tail = `${result.stdout}\n${result.stderr}`.trim().split(/\r?\n/).slice(-6).join("\n");
+  if (result.code !== 0) throw new Error(`فشل إنشاء النسخة الاحتياطية:\n${tail}`);
+  const created = /Backup created:\s*(\S+)/.exec(result.stdout);
+  return created ? `تم إنشاء النسخة: ${created[1]}` : tail;
+}
+
 async function startSetupServer({ open = true } = {}) {
   const token = crypto.randomBytes(18).toString("base64url");
   const bindHost = IS_WIN ? "127.0.0.1" : "0.0.0.0";
@@ -247,6 +265,19 @@ async function startSetupServer({ open = true } = {}) {
         const config = paths.readConfig(paths.findExistingConfigPath() || "");
         await service.controlService(control[1], config?.ISMART_INSTALL_DIR || paths.defaults().installDir);
         return sendJson(res, 200, { ok: true });
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/backup") {
+        const configPath = paths.findExistingConfigPath();
+        if (!configPath) return sendJson(res, 409, { message: "السيرفر غير مثبت بعد." });
+        if (backupRunning) return sendJson(res, 409, { message: "فيه نسخة احتياطية شغالة بالفعل." });
+        backupRunning = true;
+        try {
+          const output = await runBackupProcess(configPath);
+          return sendJson(res, 200, { ok: true, output });
+        } finally {
+          backupRunning = false;
+        }
       }
 
       if (req.method === "GET" && url.pathname === "/api/logs") {
