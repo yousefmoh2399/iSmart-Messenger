@@ -691,6 +691,16 @@ function initializeChatSocketServer(httpServer) {
     pingInterval: 25000,
     connectTimeout: 45000,
     transports: ["websocket", "polling"],
+    // Branches reach the server over VPN links: compress larger frames
+    // (message lists, conversation snapshots, presence batches). Small frames
+    // (typing, acks, pings) stay uncompressed so CPU and latency are unaffected.
+    perMessageDeflate: {
+      threshold: 1024,
+      zlibDeflateOptions: { level: 4, memLevel: 7 },
+      serverMaxWindowBits: 13,
+      concurrencyLimit: 10,
+    },
+    httpCompression: { threshold: 1024 },
     cors: {
       origin: socketCorsOrigin,
       credentials: true,
