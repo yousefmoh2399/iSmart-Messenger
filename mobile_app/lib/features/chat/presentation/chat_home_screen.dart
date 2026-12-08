@@ -1633,6 +1633,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     List<int> badges = const [],
   }) {
     final colors = Theme.of(context).colorScheme;
+    // Short folder lists share the width; longer ones scroll like Telegram.
+    final scrollable = tabTitles.length > 4;
     return Container(
       decoration: BoxDecoration(
         border: Border(
@@ -1643,8 +1645,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         ),
       ),
       child: TabBar(
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
+        isScrollable: scrollable,
+        tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         labelPadding: const EdgeInsets.symmetric(horizontal: 12),
         indicatorSize: TabBarIndicatorSize.label,
@@ -1668,7 +1670,13 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppText(tabTitles[i]),
+                  Flexible(
+                    child: AppText(
+                      tabTitles[i],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   if (i < badges.length && badges[i] > 0) ...[
                     const SizedBox(width: 5),
                     Container(

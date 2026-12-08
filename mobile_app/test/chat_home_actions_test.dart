@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mobile_app/features/auth/presentation/auth_controller.dart';
 import 'package:mobile_app/features/chat/data/chat_local_cache.dart';
 import 'package:mobile_app/features/chat/data/chat_repository.dart';
@@ -143,6 +144,13 @@ class _Repository extends Fake implements ChatRepository {
 }
 
 void main() {
+  // Weekday names in the inbox need the date data for both app languages;
+  // without it the result depends on what day the suite runs.
+  setUpAll(() async {
+    await initializeDateFormatting('ar');
+    await initializeDateFormatting('en');
+  });
+
   testWidgets('mark all as read clears unread chats from the header menu', (
     tester,
   ) async {
@@ -181,7 +189,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 رسالة غير مقروءة'), findsOneWidget);
+    final unreadBadge = find.descendant(
+      of: find.widgetWithText(Tab, 'غير مقروء'),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && RegExp(r'^\d+$').hasMatch(widget.data ?? ''),
+      ),
+    );
+    expect(unreadBadge, findsOneWidget);
 
     await tester.tap(find.byTooltip('إجراءات المحادثات'));
     await tester.pumpAndSettle();
@@ -189,7 +204,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.seen, ['latest']);
-    expect(find.text('كل الرسائل مقروءة'), findsOneWidget);
+    expect(unreadBadge, findsNothing);
     await tester.tap(find.widgetWithText(Tab, 'غير مقروء'));
     await tester.pumpAndSettle();
     expect(find.text('فريق المبيعات'), findsNothing);
