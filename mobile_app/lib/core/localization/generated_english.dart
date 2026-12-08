@@ -2909,4 +2909,7 @@ const Map<String, String> generatedEnglish = {
   "تعليم الكل كمقروء": "Mark all as read",
   "تمت أرشفة المحادثة": "Conversation archived",
   "تعذر تعليم بعض المحادثات كمقروءة، حاول مرة أخرى.": "Some conversations could not be marked as read. Try again.",
+  "🎤 رسالة صوتية": "🎤 Voice message",
+  "🖼 ملصق": "🖼 Sticker",
+  "🎬 فيديو": "🎬 Video",
 };

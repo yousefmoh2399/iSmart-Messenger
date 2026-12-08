@@ -3745,7 +3745,8 @@ String _conversationPreview(ChatConversation conversation) {
     return 'ابدأ المحادثة الآن';
   }
 
-  final body = lastMessage.content.isNotEmpty
+  final body = lastMessage.content.isNotEmpty &&
+          !_isBareAttachmentName(lastMessage)
       ? lastMessage.content
       : _lastMessagePlaceholder(lastMessage.messageType);
 
@@ -3756,12 +3757,24 @@ String _conversationPreview(ChatConversation conversation) {
   return '${lastMessage.senderName}: $body';
 }
 
+/// Older servers put the raw file name ("voice_1733.m4a", "IMG_0042.jpg")
+/// in the preview of a voice note or photo; show a messenger label instead.
+bool _isBareAttachmentName(ChatLastMessage message) {
+  if (message.messageType != 'audio' && message.messageType != 'image') {
+    return false;
+  }
+  return RegExp(
+    r'^[^\s/\\]+\.(m4a|aac|mp3|ogg|opus|wav|jpe?g|png|webp|heic|gif)$',
+    caseSensitive: false,
+  ).hasMatch(message.content.trim());
+}
+
 String _lastMessagePlaceholder(String messageType) => switch (messageType) {
   'poll' => '📊 استطلاع رأي',
   'checklist' => '✅ قائمة مهام',
   'image' => '📷 صورة',
   'pdf' => '📄 ملف PDF',
-  'audio' => '🎙 ملاحظة صوتية',
+  'audio' => '🎤 رسالة صوتية',
   'file' => '📎 ملف مرفق',
   'gif' => '🎞 GIF',
   'system' => 'رسالة النظام',

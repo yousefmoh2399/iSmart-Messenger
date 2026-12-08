@@ -5,6 +5,7 @@ import 'package:photo_manager/photo_manager.dart';
 
 enum AttachmentBottomSheetResult {
   image,
+  camera,
   file,
   screenshot,
   reaction,

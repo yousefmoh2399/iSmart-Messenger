@@ -7,6 +7,7 @@ import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,6 +82,34 @@ class ChatAudioPlaybackCoordinator {
 
   static final Set<String> playedMessageIds = <String>{};
 
+  /// Finds the voice note to play after [finished] (Telegram plays a run of
+  /// voice messages one after another). Set by the open conversation.
+  static ChatMessage? Function(ChatMessage finished)? nextVoiceResolver;
+
+  /// The voice note whose bubble should start playing by itself.
+  static final ValueNotifier<String?> autoPlayRequest =
+      ValueNotifier<String?>(null);
+
+  /// Voice notes play like media: through the speaker even with the silent
+  /// switch on, pausing for calls and when headphones are unplugged (which
+  /// just_audio handles once the session is configured). Recording changes
+  /// the session, so it is set again before each new voice note.
+  static Future<void> _configureAudioSession() async {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(
+        const AudioSessionConfiguration.music().copyWith(
+          avAudioSessionCategoryOptions:
+              AVAudioSessionCategoryOptions.duckOthers,
+          androidAudioAttributes: const AndroidAudioAttributes(
+            contentType: AndroidAudioContentType.speech,
+            usage: AndroidAudioUsage.media,
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
+
   static AudioPlayer? _sharedPlayer;
   static bool _isSpeedInitialized = false;
   static bool _audioPluginUnavailable = false;
@@ -108,6 +137,11 @@ class ChatAudioPlaybackCoordinator {
       }
 
       if (state.processingState == ProcessingState.completed) {
+        final finished = activeSessionNotifier.value?.message;
+        final next = finished == null ? null : nextVoiceResolver?.call(finished);
+        if (next != null) {
+          scheduleMicrotask(() => autoPlayRequest.value = next.id);
+        }
         player.seek(Duration.zero);
         player.pause();
         positionNotifier.value = Duration.zero;
@@ -225,6 +259,7 @@ class ChatAudioPlaybackCoordinator {
         totalDuration: fallbackDuration,
       );
 
+      await _configureAudioSession();
       final resolvedDur = await player
           .setFilePath(localPath)
           .timeout(const Duration(seconds: 15));
@@ -659,6 +694,7 @@ class _ChatAudioAttachmentPlayerState
         .addListener(_onCoordinatorStateChanged);
     ChatAudioPlaybackCoordinator.playbackSpeedNotifier
         .addListener(_onPlaybackSpeedChanged);
+    ChatAudioPlaybackCoordinator.autoPlayRequest.addListener(_onAutoPlay);
 
     // Ensure preferred speed is loaded from persistent storage
     ChatAudioPlaybackCoordinator.ensureSpeedInitialized().then((_) {
@@ -679,6 +715,15 @@ class _ChatAudioAttachmentPlayerState
         _checkAndPreloadAudio();
       }
     });
+  }
+
+  void _onAutoPlay() {
+    if (!mounted ||
+        ChatAudioPlaybackCoordinator.autoPlayRequest.value != widget.message.id) {
+      return;
+    }
+    ChatAudioPlaybackCoordinator.autoPlayRequest.value = null;
+    if (!_isThisMessageActive) _handlePlayPause();
   }
 
   void _onCoordinatorStateChanged() {
@@ -705,6 +750,7 @@ class _ChatAudioAttachmentPlayerState
         .removeListener(_onCoordinatorStateChanged);
     ChatAudioPlaybackCoordinator.playbackSpeedNotifier
         .removeListener(_onPlaybackSpeedChanged);
+    ChatAudioPlaybackCoordinator.autoPlayRequest.removeListener(_onAutoPlay);
     // Intentionally do NOT stop playback on dispose so the voice note
     // continues playing in the GlobalMiniAudioPlayerBar when leaving the chat!
     super.dispose();

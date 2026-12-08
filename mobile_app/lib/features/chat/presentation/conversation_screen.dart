@@ -49,6 +49,9 @@ import 'conversation_details_screen.dart';
 import 'group_management_screen.dart';
 import 'widgets/broadcast_target_picker_sheet.dart';
 import 'widgets/attachment_bottom_sheet.dart';
+import 'widgets/telegram_attachment_sheet.dart';
+import 'widgets/media_progress_ring.dart';
+import 'widgets/telegram_photo_viewer.dart';
 import 'widgets/chat_audio_attachment_player.dart';
 import 'widgets/chat_avatar.dart';
 import 'widgets/chat_forward_sheet.dart';
@@ -159,6 +162,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   String? _pulsingHeartMessageId;
   bool _isUploadingAttachment = false;
   double _uploadProgress = 0;
+  String? _uploadingClientMessageId;
   String? _uploadingFileName;
   CancelToken? _activeUploadCancelToken;
 
@@ -462,6 +466,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void initState() {
     super.initState();
+    ChatAudioPlaybackCoordinator.nextVoiceResolver = _nextVoiceNoteAfter;
 
     _container = ProviderScope.containerOf(context, listen: false);
     _conversation = widget.conversation;
@@ -745,8 +750,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
   }
 
+  /// The voice note right after [finished] in this chat, if the very next
+  /// message is one; Telegram keeps playing such a run of voice messages.
+  ChatMessage? _nextVoiceNoteAfter(ChatMessage finished) {
+    if (finished.conversationId != widget.conversation.id) return null;
+    final messages = [
+      ...?ref
+          .read(conversationMessagesControllerProvider(widget.conversation.id))
+          .valueOrNull
+          ?.messages,
+    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final index = messages.indexWhere((m) => m.id == finished.id);
+    if (index < 0 || index + 1 >= messages.length) return null;
+    final next = messages[index + 1];
+    return next.isAudioMessage && !next.isDeleted ? next : null;
+  }
+
   @override
   void dispose() {
+    if (ChatAudioPlaybackCoordinator.nextVoiceResolver == _nextVoiceNoteAfter) {
+      ChatAudioPlaybackCoordinator.nextVoiceResolver = null;
+    }
     // Do not leave a stale active conversation behind after navigating back.
     // The overview controller uses this value to decide whether an incoming
     // message should increment the unread badge.
@@ -1579,6 +1603,79 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     );
   }
 
+  /// Sends photos picked in the attachment sheet straight away, as one album
+  /// with the caption on the first photo (Telegram's flow, no extra dialog).
+  /// A photo still uploading has no server URL yet, but its picked file is on
+  /// the device: show it with the progress ring instead of an empty bubble.
+  bool _isPendingLocalImage(ChatMessage message) {
+    if (!message.isImageMessage || !message.isPending) return false;
+    final localPath = message.metadata?['localPath']?.toString();
+    return localPath != null && localPath.isNotEmpty;
+  }
+
+  Future<void> _sendMediaSelection(AttachmentMediaSelection selection) async {
+    final authUserId = ref.read(authControllerProvider).valueOrNull?.id;
+    if (_isReadOnlyFor(authUserId)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(_readOnlyTextFor(authUserId))));
+      return;
+    }
+    final paths = selection.paths;
+    if (paths.isEmpty) return;
+
+    Map<String, dynamic>? fixedBroadcastMetadata;
+    if (_data.type == 'broadcast') {
+      fixedBroadcastMetadata = await _pickBroadcastTargetsMetadata();
+      if (fixedBroadcastMetadata == null) return;
+    }
+
+    final mediaGroupId = paths.length > 1
+        ? 'album_${DateTime.now().microsecondsSinceEpoch}'
+        : null;
+    var skipped = 0;
+    for (var i = 0; i < paths.length; i++) {
+      final path = paths[i];
+      if (await File(path).length() > _maxChatAttachmentBytes()) {
+        skipped++;
+        continue;
+      }
+      await _sendPreparedFile(
+        sendPath: path,
+        displayName: _galleryDisplayName(path, i),
+        restrictForwardAndDownload: false,
+        caption: i == 0 ? selection.caption : null,
+        fixedBroadcastMetadata: fixedBroadcastMetadata,
+        extraMetadata: mediaGroupId == null
+            ? null
+            : {'mediaGroupId': mediaGroupId, 'mediaGroupSize': paths.length},
+      );
+    }
+    if (skipped > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText('تم تخطي $skipped ملف بسبب الحجم.'),
+        ),
+      );
+    }
+  }
+
+  /// Gallery files come out of the picker cache with hash names; send them
+  /// as IMG_yyyyMMdd_HHmmss[_n].ext like a phone camera would.
+  String _galleryDisplayName(String path, int index) {
+    final base = p.basenameWithoutExtension(path);
+    final ext = p.extension(path).toLowerCase();
+    final looksHashed = RegExp(r'^[0-9a-f]{24,}').hasMatch(base);
+    if (!looksHashed) return p.basename(path);
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final stamp = '${now.year}${two(now.month)}${two(now.day)}_'
+        '${two(now.hour)}${two(now.minute)}${two(now.second)}';
+    final kind = const {'.mp4', '.mov', '.m4v'}.contains(ext) ? 'VID' : 'IMG';
+    return index == 0 ? '${kind}_$stamp$ext' : '${kind}_${stamp}_$index$ext';
+  }
+
   Future<void> _takePhotoAndSend() async {
     final authUserId = ref.read(authControllerProvider).valueOrNull?.id;
     if (_isReadOnlyFor(authUserId)) {
@@ -1900,10 +1997,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final cancelToken = CancelToken();
     _activeUploadCancelToken = cancelToken;
 
+    final clientMessageId = const Uuid().v4();
     setState(() {
       _isUploadingAttachment = true;
       _uploadProgress = 0;
       _uploadingFileName = displayName;
+      _uploadingClientMessageId = clientMessageId;
     });
 
     try {
@@ -1919,6 +2018,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             replyToMessageId: _replyingTo?.id,
             customFileName: displayName,
             metadata: metadata,
+            clientMessageId: clientMessageId,
             cancelToken: cancelToken,
             onProgress: (sent, total) {
               if (!mounted) {
@@ -1967,6 +2067,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           _isUploadingAttachment = false;
           _uploadProgress = 0;
           _uploadingFileName = null;
+          _uploadingClientMessageId = null;
         });
       }
     }
@@ -5216,67 +5317,51 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             .valueOrNull
             ?.messages ??
         const <ChatMessage>[];
-    final groupId = message.metadata?['mediaGroupId']?.toString();
-    final images = groupId == null
-        ? <ChatMessage>[message]
-        : allMessages
-              .where(
-                (m) =>
-                    m.isImageMessage &&
-                    m.metadata?['mediaGroupId']?.toString() == groupId,
-              )
-              .toList();
-    final initialIndex = images
-        .indexWhere((m) => m.id == message.id)
-        .clamp(0, images.length - 1)
-        .toInt();
-    await showDialog<void>(
+    // Like Telegram, every photo of the chat can be swiped through, oldest
+    // on one side and newest on the other.
+    final photos = allMessages
+        .where(
+          (m) =>
+              m.isImageMessage &&
+              !m.isStickerMessage &&
+              (m.fileUrl?.isNotEmpty ?? false),
+        )
+        .toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    if (!photos.any((m) => m.id == message.id)) photos.add(message);
+    final initialIndex = photos.indexWhere((m) => m.id == message.id);
+    String heroTagFor(ChatMessage m) {
+      final album = m.metadata?['mediaGroupId']?.toString();
+      return album != null && album.isNotEmpty
+          ? 'image_${m.id}'
+          : 'image_${_messageRowKey(m)}';
+    }
+
+    await showTelegramPhotoViewer(
       context: context,
-      builder: (context) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            PageView.builder(
-              controller: PageController(initialPage: initialIndex),
-              itemCount: images.length,
-              itemBuilder: (_, index) => Center(
-                child: InteractiveViewer(
-                  child: Hero(
-                    tag: 'image_${images[index].id}',
-                    child: _ChatAttachmentImage(
-                      message: images[index],
-                      fit: BoxFit.contain,
-                      height: 400,
-                      width: double.infinity,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              top: 18,
-              start: 18,
-              child: IconButton.filledTonal(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ),
-            PositionedDirectional(
-              top: 18,
-              end: 18,
-              child: message.attachmentDownloadAllowed
-                  ? IconButton.filledTonal(
-                      onPressed: () => _startOverlayDownload(
-                        message,
-                        overlayContext: context,
-                      ),
-                      icon: const Icon(Icons.download_rounded),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
+      photos: photos,
+      initialIndex: initialIndex < 0 ? 0 : initialIndex,
+      heroTagFor: heroTagFor,
+      subtitleFor: (m) => formatEgyptDateTime(m.createdAt),
+      imageBuilder: (m) => _ChatAttachmentImage(
+        message: m,
+        fit: BoxFit.contain,
+        width: double.infinity,
       ),
+      onDownload: (m) => unawaited(_downloadAttachment(m)),
+      onForward: (m) async {
+        Navigator.of(context).pop();
+        setState(() {
+          _selectedMessageIds
+            ..clear()
+            ..add(m.id);
+        });
+        await _forwardSelectedMessages([m]);
+        if (mounted && _selectedMessageIds.length == 1 &&
+            _selectedMessageIds.contains(m.id)) {
+          setState(_selectedMessageIds.clear);
+        }
+      },
     );
   }
 
@@ -6816,7 +6901,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                               textAlign: TextAlign.start,
                                                                             ),
                                                                           if (message
-                                                                              .hasAttachment)
+                                                                              .hasAttachment || _isPendingLocalImage(message))
                                                                             Padding(
                                                                               padding: EdgeInsets.only(
                                                                                 top: message.content.isNotEmpty ? 8 : 0,
@@ -6947,29 +7032,21 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                                                                           ),
                                                                                         ),
                                                                                         if (message.id.startsWith('temp_') || message.isPending)
-                                                                                          Positioned(
-                                                                                            top: 8,
-                                                                                            left: 8,
-                                                                                            child: Tooltip(
-                                                                                              message: AppStrings.current('إلغاء الرفع'),
-                                                                                              child: InkWell(
-                                                                                                borderRadius: BorderRadius.circular(16),
-                                                                                                onTap: () => _cancelPendingUploadMessage(message),
-                                                                                                child: Container(
-                                                                                                  padding: const EdgeInsets.all(6),
-                                                                                                  decoration: const BoxDecoration(
-                                                                                                    color: Colors.black54,
-                                                                                                    shape: BoxShape.circle,
-                                                                                                  ),
-                                                                                                  child: const Icon(
-                                                                                                    Icons.close_rounded,
-                                                                                                    size: 16,
-                                                                                                    color: Colors.white,
-                                                                                                  ),
-                                                                                                ),
-                                                                                              ),
-                                                                                            ),
-                                                                                          ),
+                                                                                          Positioned.fill(
+  child: ColoredBox(
+    color: Colors.black.withValues(alpha: 0.18),
+    child: Center(
+      child: MediaProgressRing(
+        progress: message.metadata?['clientMessageId'] ==
+                _uploadingClientMessageId
+            ? _uploadProgress
+            : null,
+        tooltip: AppStrings.current('إلغاء الرفع'),
+        onTap: () => _cancelPendingUploadMessage(message),
+      ),
+    ),
+  ),
+),
                                                                                       ],
                                                                                     )
                                                                                   : Builder(
@@ -7579,6 +7656,7 @@ child: Row(
                     onPickImage: _sendImages,
                     onTakePhoto: _takePhotoAndSend,
                     onSendSpecificFile: _sendSpecificFile,
+                    onSendMediaSelection: _sendMediaSelection,
                     onSendScreenshot: _sendScreenshotFromDevice,
                     onOpenReactionPicker: _showComposerReactionPicker,
                     onSendPoll: _createPoll,
@@ -8858,6 +8936,7 @@ class _MessageComposer extends StatefulWidget {
     required this.onPickImage,
     required this.onTakePhoto,
     this.onSendSpecificFile,
+    this.onSendMediaSelection,
     required this.onSendScreenshot,
     required this.onOpenReactionPicker,
     required this.onSendPoll,
@@ -8900,6 +8979,7 @@ class _MessageComposer extends StatefulWidget {
   final VoidCallback onPickImage;
   final VoidCallback onTakePhoto;
   final ValueChanged<String>? onSendSpecificFile;
+  final ValueChanged<AttachmentMediaSelection>? onSendMediaSelection;
   final VoidCallback onSendScreenshot;
   final VoidCallback onOpenReactionPicker;
   final VoidCallback onSendPoll;
@@ -8942,23 +9022,24 @@ class _MessageComposerState extends State<_MessageComposer> {
   Future<void> _openActionsMenu() async {
     if (!widget.enabled) return;
 
-    final selected = await showModalBottomSheet<dynamic>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const AttachmentBottomSheet(),
-    );
+    final selected = await showTelegramAttachmentSheet(context);
 
     if (!mounted) return;
 
     if (selected is String) {
       widget.onSendSpecificFile?.call(selected);
     }
+    if (selected is AttachmentMediaSelection) {
+      widget.onSendMediaSelection?.call(selected);
+    }
 
     if (selected is AttachmentBottomSheetResult) {
       switch (selected) {
         case AttachmentBottomSheetResult.image:
           widget.onPickImage();
+          break;
+        case AttachmentBottomSheetResult.camera:
+          widget.onTakePhoto();
           break;
         case AttachmentBottomSheetResult.file:
           widget.onAttach();
@@ -9050,6 +9131,37 @@ class _MessageComposerState extends State<_MessageComposer> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // Telegram layout: attach at the start, the field with the
+              // emoji button at its end, then mic/send.
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOutCubic,
+                child: holdPhase || lockedOrDraftBar
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 2),
+                        child: IconButton(
+                          tooltip: AppStrings.current('إضافة صور أو ملفات'),
+                          onPressed: enabled && !isUploading
+                              ? _openActionsMenu
+                              : null,
+                          constraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 48,
+                          ),
+                          icon: Transform.rotate(
+                            angle: 0.75,
+                            child: Icon(
+                              Icons.attach_file_rounded,
+                              size: 26,
+                              color: isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
               Expanded(
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 48),
@@ -9126,26 +9238,6 @@ class _MessageComposerState extends State<_MessageComposer> {
                           : Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                // Left: Emoji button
-                                IconButton(
-                                  tooltip: AppStrings.current('التعبيرات والرموز'),
-                                  onPressed: enabled && !isUploading
-                                      ? (widget.onOpenEmojiPicker ?? widget.onSendGif)
-                                      : null,
-                                  splashRadius: 20,
-                                  padding: const EdgeInsets.all(8),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 40,
-                                    minHeight: 44,
-                                  ),
-                                  icon: Icon(
-                                    Icons.sentiment_satisfied_rounded,
-                                    size: 24,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : const Color(0xFF64748B),
-                                  ),
-                                ),
                                 // Center: Text field expanding to fill all available space
                                 Expanded(
                                   child: Padding(
@@ -9199,74 +9291,25 @@ class _MessageComposerState extends State<_MessageComposer> {
                                     ),
                                   ),
                                 ),
-                                // Trailing attachment and camera inside bubble
-                                ValueListenableBuilder<TextEditingValue>(
-                                  valueListenable: controller,
-                                  builder: (context, value, _) {
-                                    final hasText =
-                                        value.text.trim().isNotEmpty ||
-                                        isEditing;
-                                    return Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        // Attachment (Paperclip) button
-                                        IconButton(
-                                          tooltip: AppStrings.current('إضافة صور أو ملفات'),
-                                          onPressed: enabled && !isUploading
-                                              ? _openActionsMenu
-                                              : null,
-                                          splashRadius: 20,
-                                          padding: const EdgeInsets.all(8),
-                                          constraints: const BoxConstraints(
-                                            minWidth: 38,
-                                            minHeight: 44,
-                                          ),
-                                          icon: Icon(
-                                            Icons.add_rounded,
-                                            size: 24,
-                                            color: isDark
-                                                ? Colors.white70
-                                                : const Color(0xFF64748B),
-                                          ),
-                                        ),
-                                        // Camera button (disappears smoothly when user starts typing)
-                                        AnimatedSize(
-                                          duration: const Duration(
-                                            milliseconds: 200,
-                                          ),
-                                          curve: Curves.easeInOutCubic,
-                                          child: hasText
-                                              ? const SizedBox.shrink()
-                                              : IconButton(
-                                                  tooltip: AppStrings.current('الكاميرا'),
-                                                  onPressed:
-                                                      enabled && !isUploading
-                                                          ? widget.onTakePhoto
-                                                          : null,
-                                                  splashRadius: 20,
-                                                  padding:
-                                                      const EdgeInsets.all(8),
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                        minWidth: 38,
-                                                        minHeight: 44,
-                                                      ),
-                                                  icon: Icon(
-                                                    Icons.camera_alt_outlined,
-                                                    size: 22,
-                                                    color: isDark
-                                                        ? Colors.white70
-                                                        : const Color(
-                                                            0xFF64748B,
-                                                          ),
-                                                  ),
-                                                ),
-                                        ),
-                                      ],
-                                    );
-                                  },
+                                // Emoji at the end of the field, as in Telegram.
+                                IconButton(
+                                  tooltip: AppStrings.current('التعبيرات والرموز'),
+                                  onPressed: enabled && !isUploading
+                                      ? (widget.onOpenEmojiPicker ?? widget.onSendGif)
+                                      : null,
+                                  splashRadius: 20,
+                                  padding: const EdgeInsets.all(8),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 40,
+                                    minHeight: 44,
+                                  ),
+                                  icon: Icon(
+                                    Icons.sentiment_satisfied_rounded,
+                                    size: 24,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF64748B),
+                                  ),
                                 ),
                               ],
                             ),
