@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/features/auth/presentation/auth_controller.dart';
+import 'package:mobile_app/features/chat/data/chat_local_cache.dart';
 import 'package:mobile_app/features/chat/data/chat_repository.dart';
 import 'package:mobile_app/features/chat/data/chat_socket_service.dart';
 import 'package:mobile_app/features/chat/models/chat_models.dart';
@@ -118,12 +119,85 @@ class _Reminders extends ChatMessageRemindersController {
   Future<List<ChatMessageReminder>> build() async => [];
 }
 
+class _Cache extends Fake implements ChatLocalCache {
+  @override
+  Future<void> saveConversations(List<ChatConversation> conversations) async {}
+
+  @override
+  Future<void> saveOverviewData(ChatOverviewData data) async {}
+}
+
 class _Repository extends Fake implements ChatRepository {
+  final seen = <String>[];
+
+  @override
+  ChatLocalCache get cache => _Cache();
+
   @override
   Future<List<ChatFolder>> getFolders() async => [];
+
+  @override
+  Future<void> markConversationSeen(String conversationId) async {
+    seen.add(conversationId);
+  }
 }
 
 void main() {
+  testWidgets('mark all as read clears unread chats from the header menu', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final socket = ChatSocketService();
+    addTearDown(socket.dispose);
+    final repository = _Repository();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthController.new),
+          chatOverviewControllerProvider.overrideWith(_OverviewController.new),
+          chatSocketServiceProvider.overrideWithValue(socket),
+          chatRepositoryProvider.overrideWithValue(repository),
+          chatRealtimeControllerProvider.overrideWith(_RealtimeController.new),
+          themeModeControllerProvider.overrideWith(_ThemeController.new),
+          chatMessageRemindersProvider.overrideWith(_Reminders.new),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          theme: ThemeData.dark(),
+          builder: (context, child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: child!,
+          ),
+          home: const ChatHomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 رسالة غير مقروءة'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('إجراءات المحادثات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تعليم الكل كمقروء'));
+    await tester.pumpAndSettle();
+
+    expect(repository.seen, ['latest']);
+    expect(find.text('كل الرسائل مقروءة'), findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab, 'غير مقروء'));
+    await tester.pumpAndSettle();
+    expect(find.text('فريق المبيعات'), findsNothing);
+    expect(tester.takeException(), isNull);
+    // Let the debounced conversation-cache save run before teardown.
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('inbox preserves message text when the app language changes', (
     tester,
   ) async {

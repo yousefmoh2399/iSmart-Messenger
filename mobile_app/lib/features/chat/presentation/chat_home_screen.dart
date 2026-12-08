@@ -305,6 +305,42 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     return [...active, ...archived];
   }
 
+  Future<void> _toggleArchive(ChatConversation conversation) async {
+    final archiving = !conversation.isArchived;
+    await _updateConversationPreferences(conversation, isArchived: archiving);
+    if (!mounted || !archiving) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const AppText('تمت أرشفة المحادثة'),
+          action: SnackBarAction(
+            label: AppStrings.current('تراجع'),
+            onPressed: () => _updateConversationPreferences(
+              conversation,
+              isArchived: false,
+            ),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _markConversationsRead(
+    List<ChatConversation> conversations,
+  ) async {
+    if (conversations.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final done = await ref
+        .read(chatOverviewControllerProvider.notifier)
+        .markConversationsRead(conversations.map((chat) => chat.id));
+    if (!mounted || done == conversations.length) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: AppText('تعذر تعليم بعض المحادثات كمقروءة، حاول مرة أخرى.'),
+      ),
+    );
+  }
+
   DateTime _conversationActivityAt(ChatConversation conversation) {
     return conversation.lastMessage?.createdAt ?? conversation.updatedAt;
   }
@@ -658,6 +694,14 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         break;
       case 'chatFolders':
         _showCreateFolderDialog();
+        break;
+      case 'markAllRead':
+        final unread = (ref.read(chatOverviewControllerProvider).valueOrNull
+                    ?.conversations ??
+                const <ChatConversation>[])
+            .where((chat) => chat.unreadCount > 0)
+            .toList();
+        _markConversationsRead(unread);
         break;
       case 'files':
         Navigator.of(
@@ -1538,6 +1582,8 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
         isFavorite: !conversation.isFavorite,
       ),
       onDeleteConversation: () => _deleteConversation(conversation),
+      onToggleArchive: () => _toggleArchive(conversation),
+      onMarkRead: () => _markConversationsRead([conversation]),
     );
 
     return RefreshIndicator(
@@ -2222,6 +2268,8 @@ class _ConversationCard extends ConsumerStatefulWidget {
     required this.onToggleMute,
     required this.onToggleFavorite,
     required this.onDeleteConversation,
+    required this.onToggleArchive,
+    required this.onMarkRead,
   });
 
   final ChatConversation conversation;
@@ -2234,6 +2282,8 @@ class _ConversationCard extends ConsumerStatefulWidget {
   final VoidCallback onToggleMute;
   final VoidCallback onToggleFavorite;
   final VoidCallback onDeleteConversation;
+  final VoidCallback onToggleArchive;
+  final VoidCallback onMarkRead;
 
   @override
   ConsumerState<_ConversationCard> createState() => _ConversationCardState();
@@ -2423,6 +2473,35 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
           child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.conversation.unreadCount > 0)
+              ListTile(
+                leading: const Icon(Icons.mark_chat_read_outlined),
+                title: const AppText(
+                  'تعليم كمقروءة',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  widget.onMarkRead();
+                },
+              ),
+            ListTile(
+              leading: Icon(
+                widget.conversation.isArchived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+              ),
+              title: AppText(
+                widget.conversation.isArchived
+                    ? 'إلغاء الأرشفة'
+                    : 'أرشفة المحادثة',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                widget.onToggleArchive();
+              },
+            ),
             ListTile(
               leading: Icon(
                 widget.conversation.isPinned
@@ -3076,6 +3155,8 @@ class _HeaderMoreButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final pendingDownloads = ref.watch(chatPendingDownloadCountProvider);
+    final unreadTotal =
+        ref.watch(chatOverviewControllerProvider).valueOrNull?.totalUnread ?? 0;
 
     PopupMenuItem<String> action(
       String value,
@@ -3114,6 +3195,13 @@ class _HeaderMoreButton extends ConsumerWidget {
         side: BorderSide(color: colors.outlineVariant),
       ),
       itemBuilder: (context) => [
+        if (unreadTotal > 0)
+          action(
+            'markAllRead',
+            Icons.mark_chat_read_outlined,
+            'تعليم الكل كمقروء',
+            count: unreadTotal,
+          ),
         action(
           'chatFolders',
           CupertinoIcons.folder_badge_plus,

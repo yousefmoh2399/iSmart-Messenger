@@ -2905,4 +2905,8 @@ const Map<String, String> generatedEnglish = {
   "📎 ملف مرفق": "📎 Attachment",
   "رسالة": "Message",
   "لغة التطبيق": "App language",
+  "تعليم كمقروءة": "Mark as read",
+  "تعليم الكل كمقروء": "Mark all as read",
+  "تمت أرشفة المحادثة": "Conversation archived",
+  "تعذر تعليم بعض المحادثات كمقروءة، حاول مرة أخرى.": "Some conversations could not be marked as read. Try again.",
 };

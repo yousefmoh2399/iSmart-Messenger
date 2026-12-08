@@ -1207,6 +1207,40 @@ class ChatOverviewController extends AsyncNotifier<ChatOverviewData> {
     );
   }
 
+  /// Marks conversations as read from the chat list, without opening them.
+  /// The list updates at once; the server is told for each conversation, and
+  /// its own unread_count_updated events keep other devices in step.
+  Future<int> markConversationsRead(Iterable<String> conversationIds) async {
+    final targets = conversationIds.toSet().toList();
+    if (targets.isEmpty) return 0;
+    for (final id in targets) {
+      _applyUnreadCountUpdate(conversationId: id, unreadCount: 0);
+    }
+    _notifySeenOverSocket(targets);
+    final results = await Future.wait(
+      targets.map(
+        (id) => _repository()
+            .markConversationSeen(id)
+            .then((_) => true)
+            .catchError((_) => false),
+      ),
+    );
+    final failed = results.where((ok) => !ok).length;
+    if (failed > 0) {
+      // Restore the real counts for whatever the server did not accept.
+      unawaited(refresh());
+    }
+    return targets.length - failed;
+  }
+
+  void _notifySeenOverSocket(List<String> ids) {
+    final socket = _chatSocketService;
+    if (socket == null) return;
+    for (final id in ids) {
+      socket.markSeen(id);
+    }
+  }
+
   void _applyConversationDeleted(String? conversationId) {
     final current = state.valueOrNull;
     if (current == null || conversationId == null || conversationId.isEmpty) {
