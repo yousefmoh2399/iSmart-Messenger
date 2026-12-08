@@ -249,13 +249,16 @@ void main() {
     expect(find.text('تمام'), findsOneWidget);
     expect(find.text('أحمد: تمام'), findsOneWidget);
     expect(find.text('Okay'), findsNothing);
-    expect(find.text('📷 Image'), findsOneWidget);
+    // The 📷 marker is drawn as an icon in front of the label.
+    expect(find.textContaining('Image', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
 
     locale.value = const Locale('ar');
     await tester.pumpAndSettle();
     expect(find.text('تمام'), findsOneWidget);
     expect(find.text('أحمد: تمام'), findsOneWidget);
-    expect(find.text('📷 صورة'), findsOneWidget);
+    expect(find.textContaining('صورة', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
   });
 
   testWidgets('group header scrolls away and add members opens directly', (tester) async {

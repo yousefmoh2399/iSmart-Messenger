@@ -3075,10 +3075,8 @@ class _ConversationCardState extends ConsumerState<_ConversationCard> {
                           const SizedBox(width: 4),
                         ],
                         Expanded(
-                          child: Text(
-                            preview,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                          child: _ChatPreviewText(
+                            preview: preview,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: isTypingPreview
                                   ? widget.appearance.accent
@@ -3819,4 +3817,76 @@ String _avatarLabel(String value) {
     return '؟';
   }
   return trimmed.substring(0, 1).toUpperCase();
+}
+
+
+/// Attachment labels arrive as "📷 صورة", "🎤 رسالة صوتية (0:12)", ... (also
+/// after a "Sender: " prefix in groups). The leading emoji is drawn as a small
+/// icon instead, Telegram-style, so it never depends on an emoji font.
+const _previewEmojiIcons = <String, IconData>{
+  '📷': Icons.photo_camera_rounded,
+  '🖼️': Icons.image_rounded,
+  '🖼': Icons.image_rounded,
+  '🎤': Icons.mic_rounded,
+  '📄': Icons.picture_as_pdf_rounded,
+  '📎': Icons.attach_file_rounded,
+  '📊': Icons.poll_rounded,
+  '✅': Icons.checklist_rounded,
+  '🎞': Icons.gif_box_rounded,
+  '🎥': Icons.videocam_rounded,
+  '📍': Icons.location_on_rounded,
+};
+
+class _ChatPreviewText extends StatelessWidget {
+  const _ChatPreviewText({required this.preview, required this.style});
+
+  final String preview;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    var head = '';
+    var body = preview;
+    IconData? icon;
+    for (final entry in _previewEmojiIcons.entries) {
+      final marker = '${entry.key} ';
+      if (preview.startsWith(marker)) {
+        body = preview.substring(marker.length);
+      } else {
+        final at = preview.indexOf(': $marker');
+        if (at < 0) continue;
+        head = preview.substring(0, at + 2);
+        body = preview.substring(at + 2 + marker.length);
+      }
+      icon = entry.value;
+      break;
+    }
+    if (icon == null) {
+      return Text(
+        preview,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    final size = (style?.fontSize ?? 14) + 2;
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (head.isNotEmpty) TextSpan(text: head),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 4),
+              child: Icon(icon, size: size, color: style?.color),
+            ),
+          ),
+          TextSpan(text: body),
+        ],
+      ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
 }
