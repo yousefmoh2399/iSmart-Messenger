@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/admin_announcement.dart';
+import '../../../shared/models/remote_document.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/announcements_skeleton_strip.dart';
 import '../../chat/presentation/chat_admin_management_screen.dart';
@@ -31,9 +32,11 @@ class HomeScreen extends ConsumerWidget {
 
     final user = authState.valueOrNull;
     final draftPagesCount = draftState.valueOrNull?.pages.length ?? 0;
-    final hasDraft = draftPagesCount > 0;
     final cloudFilesCount = remoteDocsState.valueOrNull?.length ?? 0;
     final localFilesCount = localDocsState.valueOrNull?.length ?? 0;
+    final recentDocs = [...?remoteDocsState.valueOrNull]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (recentDocs.length > 8) recentDocs.removeRange(8, recentDocs.length);
 
     final isAdmin = user?.isAdmin == true;
     final canManageChat = user?.canManageChat == true;
@@ -100,156 +103,64 @@ class HomeScreen extends ConsumerWidget {
         key: const PageStorageKey('workspace-home'),
         padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 26),
         children: [
-          // 1. Apple iOS Bento Profile & Live Counters Header
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: borderCol),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Center(
-                        child: AppText(
-                          avatarLetter,
-                          style: TextStyle(
-                            color: colors.onPrimaryContainer,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 22,
-                          ),
-                        ),
-                      ),
+          // 1. Compact greeting header.
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: AppText(
+                    avatarLetter,
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            'مرحباً، ${user?.fullName ?? user?.username ?? AppStrings.current('مستخدم النظام')}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 18,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.accent.withValues(alpha: 0.13),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: AppText(
-                                  isAdmin ? 'مسؤول النظام' : 'حساب موظف',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: palette.accent,
-                                  ),
-                                ),
-                              ),
-                              if ((user?.branchCode ?? '').isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? Colors.white.withValues(alpha: 0.07)
-                                        : const Color(0xFFF2F2F7),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: AppText(
-                                    'فرع ${user!.branchCode}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black87,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      'مرحباً، ${user?.fullName ?? user?.username ?? AppStrings.current('مستخدم النظام')}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    AppText(
+                      [
+                        AppStrings.current(
+                          isAdmin ? 'مسؤول النظام' : 'حساب موظف',
+                        ),
+                        if ((user?.branchCode ?? '').isNotEmpty)
+                          '${AppStrings.current('فرع')} ${user!.branchCode}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.accent,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _BentoQuickStat(
-                        label: 'الملفات السحابية',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const MyFilesScreen(),
-                          ),
-                        ),
-                        value: '$cloudFilesCount',
-                        icon: Icons.cloud_done_rounded,
-                        color: const Color(0xFF007AFF),
-                        isDark: isDark,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _BentoQuickStat(
-                        label: 'الملفات المحلية',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const PendingUploadsScreen(),
-                          ),
-                        ),
-                        value: '$localFilesCount',
-                        icon: Icons.folder_special_rounded,
-                        color: const Color(0xFFF59E0B),
-                        isDark: isDark,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _BentoQuickStat(
-                        label: 'صفحات المسودة',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ScannerSessionScreen(),
-                          ),
-                        ),
-                        value: '$draftPagesCount',
-                        icon: Icons.document_scanner_rounded,
-                        color: const Color(0xFF10B981),
-                        isDark: isDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           // 2. Sync Offline / Progress Banner
           if (syncBanner.isOffline || syncBanner.isSyncing) ...[
@@ -260,248 +171,17 @@ class HomeScreen extends ConsumerWidget {
           // 3. System Announcements Strip
           _AnnouncementsStrip(announcementsState: announcementsState),
 
-          // 4. Saved Draft Notice Banner
-          if (hasDraft) ...[
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.restore_page_rounded,
-                      color: Color(0xFFD97706),
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppText(
-                          'استكمل مسودة المسح',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFB45309),
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        AppText(
-                          '$draftPagesCount صفحات محفوظة',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: const Color(
-                              0xFFB45309,
-                            ).withValues(alpha: 0.9),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ScannerSessionScreen(),
-                        ),
-                      );
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      minimumSize: const Size(0, 38),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const AppText(
-                      'استكمال',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // 5. Section Header: الماسح الضوئي والمستندات
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 10, right: 4),
-            child: AppText(
-              'الماسح الضوئي والمستندات',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                fontSize: 17,
-              ),
+          // 4. Scanner hero: start a scan, or pick up the saved draft.
+          _ScanHeroCard(
+            draftPagesCount: draftPagesCount,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ScannerSessionScreen()),
             ),
           ),
+          const SizedBox(height: 22),
 
-          // 6. Hero Gradient Card: مسح مستند جديد (Visible for ALL users)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ScannerSessionScreen(),
-                  ),
-                );
-              },
-              borderRadius: BorderRadius.circular(22),
-              child: Ink(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF007AFF), Color(0xFF2563EB)],
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Icon(
-                          Icons.document_scanner_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const AppText(
-                              'مسح مستند جديد بالكاميرا',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 17.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            AppText(
-                              'التقط الصفحات مع قص تلقائي للحواف وتحويل فوري إلى PDF عالي الدقة.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 12.5,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 15,
-                                    color: Color(0xFF007AFF),
-                                  ),
-                                  SizedBox(width: 6),
-                                  AppText(
-                                    'ابدأ المسح الضوئي الآن',
-                                    style: TextStyle(
-                                      color: Color(0xFF007AFF),
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // 7. 2-Column Bento Grid: ملفاتي السحابية + ملفاتي المحلية
-          Row(
-            children: [
-              Expanded(
-                child: _BentoFeatureCard(
-                  title: 'ملفاتي السحابية',
-                  subtitle: 'المرفوعة والمشتركة والمجلدات',
-                  badgeText: '$cloudFilesCount ملف',
-                  icon: Icons.cloud_done_rounded,
-                  accentColor: const Color(0xFF007AFF),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const MyFilesScreen()),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _BentoFeatureCard(
-                  title: 'ملفاتي المحلية',
-                  subtitle: 'الممسوحة والمحفوظة بالهاتف',
-                  badgeText: '$localFilesCount ملف',
-                  icon: Icons.folder_special_rounded,
-                  accentColor: const Color(0xFFF59E0B),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PendingUploadsScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 8. Quick Action Card: إرسال ملف مباشرة للكمبيوتر
+          // 5. Documents: one grouped list with live counts.
+          const _SectionHeader('مستنداتي'),
           Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
@@ -509,39 +189,80 @@ class HomeScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: borderCol),
             ),
-            child: _ActionListTile(
-              title: 'إرسال ملف مباشر للكمبيوتر أو الطابعة',
-              subtitle:
-                  'اختر ملفاً من جهازك لإرساله فوراً لسطح المكتب أو طباعته عن بعد',
-              icon: Icons.desktop_windows_rounded,
-              iconColor: const Color(0xFF0EA5E9),
-              showTopDivider: false,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const MyFilesScreen(
-                      launchDesktopSendPickerOnOpen: true,
+            child: Column(
+              children: [
+                _ActionListTile(
+                  title: 'ملفاتي السحابية',
+                  subtitle: 'المرفوعة والمشتركة والمجلدات',
+                  icon: Icons.cloud_done_rounded,
+                  iconColor: const Color(0xFF007AFF),
+                  badge: '$cloudFilesCount',
+                  showTopDivider: false,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MyFilesScreen()),
+                  ),
+                ),
+                _ActionListTile(
+                  title: 'ملفاتي المحلية',
+                  subtitle: 'الممسوحة والمحفوظة بالهاتف',
+                  icon: Icons.folder_special_rounded,
+                  iconColor: const Color(0xFFF59E0B),
+                  badge: '$localFilesCount',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PendingUploadsScreen(),
                     ),
                   ),
-                );
-              },
+                ),
+                _ActionListTile(
+                  title: 'إرسال ملف للكمبيوتر أو الطابعة',
+                  subtitle: 'أرسل ملفاً من جهازك لسطح المكتب أو اطبعه عن بعد',
+                  icon: Icons.desktop_windows_rounded,
+                  iconColor: const Color(0xFF0EA5E9),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MyFilesScreen(
+                        launchDesktopSendPickerOnOpen: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 20),
-
-          // 9. Section Header: العمليات والإدارة
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10, right: 4),
-            child: AppText(
-              'العمليات والإدارة',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                fontSize: 17,
+          // 6. Recent documents, newest first.
+          if (recentDocs.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            _SectionHeader(
+              'أحدث المستندات',
+              actionLabel: 'عرض الكل',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MyFilesScreen()),
               ),
             ),
-          ),
+            SizedBox(
+              height: 148,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: recentDocs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) => _RecentDocumentCard(
+                  document: recentDocs[index],
+                  cardBg: cardBg,
+                  borderCol: borderCol,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MyFilesScreen()),
+                  ),
+                ),
+              ),
+            ),
+          ],
 
+          const SizedBox(height: 22),
+
+          // 7. Operations & admin.
+          const _SectionHeader('العمليات والإدارة'),
           // 10. Bento Group for Operations & Admin
           Container(
             clipBehavior: Clip.antiAlias,
@@ -623,178 +344,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _BentoQuickStat extends StatelessWidget {
-  const _BentoQuickStat({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: Material(
-        color: color.withValues(alpha: isDark ? 0.14 : 0.08),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 16, color: color),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: AppText(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                AppText(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BentoFeatureCard extends StatelessWidget {
-  const _BentoFeatureCard({
-    required this.title,
-    required this.subtitle,
-    required this.badgeText,
-    required this.icon,
-    required this.accentColor,
-    required this.cardBg,
-    required this.borderCol,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final String badgeText;
-  final IconData icon;
-  final Color accentColor;
-  final Color cardBg;
-  final Color borderCol;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: cardBg,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: borderCol),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(icon, color: accentColor, size: 22),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: AppText(
-                      badgeText,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: accentColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              AppText(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              AppText(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: isDark ? Colors.white60 : Colors.black54,
-                  height: 1.3,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ActionListTile extends StatelessWidget {
   const _ActionListTile({
     required this.title,
@@ -803,6 +352,7 @@ class _ActionListTile extends StatelessWidget {
     required this.iconColor,
     required this.onTap,
     this.showTopDivider = true,
+    this.badge,
   });
 
   final String title;
@@ -811,6 +361,7 @@ class _ActionListTile extends StatelessWidget {
   final Color iconColor;
   final VoidCallback onTap;
   final bool showTopDivider;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -870,6 +421,25 @@ class _ActionListTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  if (badge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: iconColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badge!,
+                        style: TextStyle(
+                          color: iconColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: theme.colorScheme.onSurfaceVariant.withValues(
@@ -1094,6 +664,318 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
           ],
         );
       },
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, {this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: AppText(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+              ),
+            ),
+          ),
+          if (actionLabel != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: AppText(
+                actionLabel!,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The scanner entry: one tap opens the camera session; a saved draft shows
+/// as a resume pill inside the same card instead of a separate banner.
+class _ScanHeroCard extends StatelessWidget {
+  const _ScanHeroCard({required this.draftPagesCount, required this.onOpen});
+
+  final int draftPagesCount;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDraft = draftPagesCount > 0;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(24),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0A84FF), Color(0xFF1D4ED8)],
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.document_scanner_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AppText(
+                            'الماسح الضوئي',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          AppText(
+                            'قص تلقائي للحواف وتحسين الصورة وتصدير PDF',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 12.5,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HeroButton(
+                        icon: Icons.camera_alt_rounded,
+                        label: hasDraft ? 'مسح جديد' : 'ابدأ المسح الضوئي الآن',
+                        filled: !hasDraft,
+                        onTap: onOpen,
+                      ),
+                    ),
+                    if (hasDraft) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _HeroButton(
+                          icon: Icons.restore_page_rounded,
+                          label: 'المسودة ($draftPagesCount)',
+                          filled: true,
+                          onTap: onOpen,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({
+    required this.icon,
+    required this.label,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF0A84FF);
+    final fg = filled ? blue : Colors.white;
+    return Material(
+      color: filled ? Colors.white : Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: fg),
+              const SizedBox(width: 6),
+              Flexible(
+                child: AppText(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A page-shaped thumbnail card for the "recent documents" strip.
+class _RecentDocumentCard extends StatelessWidget {
+  const _RecentDocumentCard({
+    required this.document,
+    required this.cardBg,
+    required this.borderCol,
+    required this.onTap,
+  });
+
+  final RemoteDocument document;
+  final Color cardBg;
+  final Color borderCol;
+  final VoidCallback onTap;
+
+  static String _ago(DateTime date) {
+    final d = DateTime.now().difference(date);
+    if (d.inMinutes < 60) return '${d.inMinutes.clamp(1, 59)} د';
+    if (d.inHours < 24) return '${d.inHours} س';
+    if (d.inDays < 7) return '${d.inDays} ي';
+    return '${date.day}/${date.month}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isPdf = document.mimeType.contains('pdf');
+    final accent = isPdf ? const Color(0xFFEF4444) : const Color(0xFF0A84FF);
+    final name = document.originalName.isNotEmpty
+        ? document.originalName
+        : document.fileName;
+    return SizedBox(
+      width: 116,
+      child: Material(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderCol),
+            ),
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Icon(
+                            isPdf
+                                ? Icons.picture_as_pdf_rounded
+                                : Icons.insert_drive_file_rounded,
+                            color: accent,
+                            size: 30,
+                          ),
+                        ),
+                        PositionedDirectional(
+                          top: 5,
+                          end: 5,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${document.pageCount} ص',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+                Text(
+                  _ago(document.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
