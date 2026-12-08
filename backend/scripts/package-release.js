@@ -12,7 +12,7 @@
  *   release/ismart-server-<version>-linux-x64.tar.gz
  *     ismart-server, install.sh, admin-web/
  *
- * Usage: node scripts/package-release.js [--admin-web <dir>] [--skip-build]
+ * Usage: node scripts/package-release.js [--admin-web <dir>] [--skip-build] [--allow-missing-admin]
  */
 
 const fs = require("fs");
@@ -102,8 +102,28 @@ chmod +x ./ismart-server
 exec ./ismart-server --setup --no-browser "$@"
 `;
 
+function refuseBundledSecrets() {
+  // pkg follows the static require() of the Firebase service-account key in
+  // push-notification.service.js, so a key left in backend/ would ship inside
+  // a public release. Servers get the key through FIREBASE_SERVICE_ACCOUNT_PATH.
+  const keys = fs.readdirSync(ROOT).filter((name) => /firebase-adminsdk.*\.json$/i.test(name));
+  if (keys.length) {
+    throw new Error(
+      `Refusing to package: ${keys.join(", ")} would be bundled into the release.\n` +
+        "Move it out of backend/ (point FIREBASE_SERVICE_ACCOUNT_PATH at it instead) and run again.",
+    );
+  }
+}
+
 async function main() {
+  refuseBundledSecrets();
   if (!fs.existsSync(path.join(adminWeb, "index.html"))) {
+    if (!args.includes("--allow-missing-admin")) {
+      throw new Error(
+        `Admin panel build not found at ${adminWeb}.\n` +
+          "Build it first (see docs/BUILD_AND_RELEASE_AR.md) or pass --allow-missing-admin.",
+      );
+    }
     console.warn(`! Admin web build not found at ${adminWeb} — packages will not include /admin.`);
   }
   if (!args.includes("--skip-build")) {
