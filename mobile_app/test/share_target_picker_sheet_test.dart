@@ -206,11 +206,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Top Header
-      expect(find.text('إرسال إلى...'), findsOneWidget);
+      expect(find.text('مشاركة'), findsOneWidget);
       expect(find.text('اختر جهة اتصال أو أكثر للمشاركة'), findsOneWidget);
 
       // Pinned Saved Messages
-      expect(find.text('الرسائل المحفوظة (أنت)'), findsOneWidget);
+      expect(find.text('المحفوظة'), findsOneWidget);
 
       // Recent Chats Section
       expect(find.text('المحادثات الأخيرة'), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
       expect(find.text('أحمد علي'), findsWidgets);
     });
 
-    testWidgets('Multi-selection toggles targets, shows count badge, and renders horizontal carousel strip', (tester) async {
+    testWidgets('Multi-selection toggles grid targets and shows the send bar count', (tester) async {
       final sharedContent = AndroidSharedContent(
         text: 'صورة وثيقة رسمية',
         paths: const [],
@@ -254,29 +254,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap on Saved Messages
-      await tester.tap(find.text('الرسائل المحفوظة (أنت)'));
+      // Tap on Saved Messages in the grid
+      await tester.tap(find.text('المحفوظة'));
       await tester.pumpAndSettle();
 
       // Header updates to show 1 selected
       expect(find.text('تم تحديد 1 وجهة'), findsOneWidget);
-      // Carousel appears with "المحددون (1)"
-      expect(find.text('المحددون (1)'), findsOneWidget);
+      // The shared text is pre-filled as the caption in the send bar
+      expect(find.text('صورة وثيقة رسمية'), findsOneWidget);
 
       // Tap on Group Conversation to select a second target
-      await tester.tap(find.text('فريق العمليات'));
+      await tester.tap(find.text('فريق العمليات').first);
       await tester.pumpAndSettle();
 
-      // Header updates to show 2 selected
+      // Header and the send button badge show 2 selected
       expect(find.text('تم تحديد 2 وجهة'), findsOneWidget);
-      expect(find.text('المحددون (2)'), findsOneWidget);
+      expect(find.text('2'), findsWidgets);
 
-      // Tap "مسح الكل" to clear selections
-      await tester.tap(find.text('مسح الكل'));
+      // Tapping both again clears the selection
+      await tester.tap(find.text('المحفوظة'));
+      await tester.tap(find.text('فريق العمليات').first);
       await tester.pumpAndSettle();
 
       expect(find.text('اختر جهة اتصال أو أكثر للمشاركة'), findsOneWidget);
-      expect(find.text('المحددون (2)'), findsNothing);
     });
 
     testWidgets('Search query filters both recent chats and directory users', (tester) async {
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Search for "سارة"
-      final searchField = find.byType(TextField).last;
+      final searchField = find.byType(TextField).first;
       await tester.enterText(searchField, 'سارة');
       await tester.pumpAndSettle();
 

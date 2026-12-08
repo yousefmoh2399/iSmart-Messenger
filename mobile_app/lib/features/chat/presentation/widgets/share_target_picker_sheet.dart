@@ -265,7 +265,7 @@ class _ShareTargetPickerSheetState
         isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7);
     final borderColor =
         isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
-    const whatsappGreen = Color(0xFF25D366);
+    const accent = Color(0xFF3390EC);
 
     final overview = ref.watch(chatOverviewControllerProvider).valueOrNull;
 
@@ -457,12 +457,12 @@ class _ShareTargetPickerSheetState
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: whatsappGreen.withOpacity(0.14),
+                          color: accent.withOpacity(0.14),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.send_rounded,
-                          color: whatsappGreen,
+                          color: accent,
                           size: 20,
                         ),
                       ),
@@ -472,7 +472,7 @@ class _ShareTargetPickerSheetState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const AppText(
-                              'إرسال إلى...',
+                              'مشاركة',
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
@@ -487,7 +487,7 @@ class _ShareTargetPickerSheetState
                                 fontSize: 12.5,
                                 color: _selectedTargets.isEmpty
                                     ? (isDark ? Colors.white60 : Colors.black54)
-                                    : whatsappGreen,
+                                    : accent,
                                 fontWeight: _selectedTargets.isEmpty
                                     ? FontWeight.normal
                                     : FontWeight.w700,
@@ -515,37 +515,6 @@ class _ShareTargetPickerSheetState
                   ),
                   const SizedBox(height: 8),
                 ],
-
-                // ── Optional Caption Field ───────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: SizedBox(
-                    height: 40,
-                    child: TextField(
-                      controller: _captionController,
-                      style: const TextStyle(fontSize: 13),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: searchBgColor,
-                        hintText: AppStrings.current('إضافة شرح أو تعليق (اختياري)...'),
-                        hintStyle: TextStyle(
-                          fontSize: 12.5,
-                          color: isDark ? Colors.white38 : Colors.black38,
-                        ),
-                        prefixIcon: Icon(
-                          Icons.edit_note_rounded,
-                          size: 20,
-                          color: isDark ? Colors.white54 : Colors.black45,
-                        ),
-                        contentPadding: EdgeInsets.zero,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
 
                 // ── Search Field ─────────────────────────────────────────────
                 Padding(
@@ -590,7 +559,7 @@ class _ShareTargetPickerSheetState
                 ),
 
                 // ── WhatsApp Selected Targets Chips Strip ────────────────────
-                if (_selectedTargets.isNotEmpty) ...[
+                if (_selectedTargets.isNotEmpty && isSearching) ...[
                   _buildSelectedCarousel(isDark, borderColor),
                   Divider(height: 1, color: borderColor),
                 ],
@@ -600,21 +569,30 @@ class _ShareTargetPickerSheetState
                   child: ListView(
                     padding: const EdgeInsets.only(bottom: 90),
                     children: [
+                      // Telegram-style grid: saved messages + recent chats.
+                      if (!isSearching) ...[
+                        _buildSectionHeader('المحادثات الأخيرة', isDark),
+                        _buildTargetGrid([
+                          savedMessagesTarget,
+                          ...recentConversationTargets,
+                        ], isDark),
+                      ],
+
                       // 1. Pinned Saved Messages
-                      if (showSavedMessages) ...[
+                      if (isSearching && showSavedMessages) ...[
                         _buildSectionHeader('الرسائل المحفوظة', isDark),
                         _buildTargetTile(
                           target: savedMessagesTarget,
                           isDark: isDark,
                           colorScheme: colorScheme,
-                          whatsappGreen: whatsappGreen,
+                          accent: accent,
                         ),
                       ],
 
                       // 2. Recent Active Chats
-                      if (filteredConversations.isNotEmpty) ...[
+                      if (isSearching && filteredConversations.isNotEmpty) ...[
                         _buildSectionHeader(
-                          isSearching ? 'المحادثات المطابقة' : 'المحادثات الأخيرة',
+                          'المحادثات المطابقة',
                           isDark,
                           count: filteredConversations.length,
                         ),
@@ -623,7 +601,7 @@ class _ShareTargetPickerSheetState
                             target: target,
                             isDark: isDark,
                             colorScheme: colorScheme,
-                            whatsappGreen: whatsappGreen,
+                            accent: accent,
                           ),
                         ),
                       ],
@@ -642,7 +620,7 @@ class _ShareTargetPickerSheetState
                             target: target,
                             isDark: isDark,
                             colorScheme: colorScheme,
-                            whatsappGreen: whatsappGreen,
+                            accent: accent,
                           ),
                         ),
                       ],
@@ -684,88 +662,125 @@ class _ShareTargetPickerSheetState
               ],
             ),
 
-            // ── Floating Action Button (WhatsApp Style) ─────────────────────
-            PositionedDirectional(
-              end: 20,
-              bottom: 24,
-              child: AnimatedScale(
-                scale: _selectedTargets.isNotEmpty ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutBack,
+            // ── Bottom composer: caption + send, slides up on selection ─────
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedSlide(
+                offset: _selectedTargets.isNotEmpty
+                    ? Offset.zero
+                    : const Offset(0, 1.3),
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: whatsappGreen.withOpacity(0.4),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    10,
+                    12,
+                    10 +
+                        math.max(
+                          MediaQuery.viewInsetsOf(context).bottom,
+                          MediaQuery.paddingOf(context).bottom,
+                        ),
                   ),
-                  child: Material(
-                    color: whatsappGreen,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _isSending ? null : () => _handleSend(overview),
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        alignment: Alignment.center,
-                        child: _isSending
-                            ? const SizedBox(
-                                width: 26,
-                                height: 26,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.8,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.center,
-                                children: [
+                  decoration: BoxDecoration(
+                    color: sheetBgColor,
+                    border: Border(top: BorderSide(color: borderColor)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _captionController,
+                          minLines: 1,
+                          maxLines: 4,
+                          style: const TextStyle(fontSize: 14),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: searchBgColor,
+                            hintText: AppStrings.current('أضف تعليقاً...'),
+                            hintStyle: TextStyle(
+                              fontSize: 13.5,
+                              color: isDark ? Colors.white38 : Colors.black38,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: accent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _isSending ? null : () => _handleSend(overview),
+                          child: SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              alignment: Alignment.center,
+                              children: [
+                                if (_isSending)
+                                  const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                else
                                   Transform.rotate(
                                     angle: math.pi, // RTL arrow direction
                                     child: const Icon(
                                       Icons.send_rounded,
                                       color: Colors.white,
-                                      size: 26,
+                                      size: 22,
                                     ),
                                   ),
-                                  if (_selectedTargets.length > 1)
-                                    Positioned(
-                                      top: -10,
-                                      right: -10,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
+                                if (_selectedTargets.length > 1 && !_isSending)
+                                  PositionedDirectional(
+                                    top: -6,
+                                    end: -6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: sheetBgColor,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: accent,
+                                          width: 1.5,
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black87,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                        child: AppText(
-                                          '${_selectedTargets.length}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                      ),
+                                      child: Text(
+                                        '${_selectedTargets.length}',
+                                        style: const TextStyle(
+                                          color: accent,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -778,7 +793,7 @@ class _ShareTargetPickerSheetState
                 left: 0,
                 right: 0,
                 child: Container(
-                  color: whatsappGreen,
+                  color: accent,
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                   child: Row(
                     children: [
@@ -805,6 +820,115 @@ class _ShareTargetPickerSheetState
                   ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+  Widget _buildTargetGrid(List<ShareTarget> targets, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = (constraints.maxWidth / 92).floor().clamp(4, 6);
+          final width = constraints.maxWidth / columns;
+          return Wrap(
+            children: [
+              for (final target in targets)
+                SizedBox(
+                  width: width,
+                  child: _buildGridTile(target, isDark),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildGridTile(ShareTarget target, bool isDark) {
+    const accent = Color(0xFF3390EC);
+    final selected = _isSelected(target.id);
+    final title = target.isSelf ? 'المحفوظة' : target.title;
+    return InkWell(
+      onTap: () => _toggleTarget(target),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(
+          children: [
+            SizedBox(
+              width: 62,
+              height: 62,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  // Selection ring, Telegram-style: the photo shrinks inside it.
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected ? accent : Colors.transparent,
+                        width: 2.5,
+                      ),
+                    ),
+                  ),
+                  AnimatedScale(
+                    scale: selected ? 0.82 : 1,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutBack,
+                    child: _buildAvatarWidget(target, radius: 29),
+                  ),
+                  PositionedDirectional(
+                    end: 0,
+                    bottom: 0,
+                    child: AnimatedScale(
+                      scale: selected ? 1 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutBack,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isDark
+                                ? const Color(0xFF1C1C1E)
+                                : Colors.white,
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            AppText(
+              title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? accent : null,
+              ),
+            ),
           ],
         ),
       ),
@@ -960,7 +1084,7 @@ class _ShareTargetPickerSheetState
     required ShareTarget target,
     required bool isDark,
     required ColorScheme colorScheme,
-    required Color whatsappGreen,
+    required Color accent,
   }) {
     final isSelected = _isSelected(target.id);
 
@@ -969,7 +1093,7 @@ class _ShareTargetPickerSheetState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         color: isSelected
-            ? whatsappGreen.withOpacity(isDark ? 0.12 : 0.08)
+            ? accent.withOpacity(isDark ? 0.12 : 0.08)
             : Colors.transparent,
         child: Row(
           children: [
@@ -1018,10 +1142,10 @@ class _ShareTargetPickerSheetState
               height: 24,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected ? whatsappGreen : Colors.transparent,
+                color: isSelected ? accent : Colors.transparent,
                 border: Border.all(
                   color: isSelected
-                      ? whatsappGreen
+                      ? accent
                       : (isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
                   width: isSelected ? 0 : 2,
                 ),

@@ -2937,4 +2937,7 @@ const Map<String, String> generatedEnglish = {
   "تغيير": "Change",
   "مسؤول نظام": "System admin",
   "غير متصل": "Offline",
+  "أضف تعليقاً...": "Add a caption...",
+  "المحادثات الأخيرة": "Recent chats",
+  "المحادثات المطابقة": "Matching chats",
 };
