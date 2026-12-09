@@ -4,6 +4,7 @@ import 'package:desktop_app/features/chat/models/chat_models.dart';
 import 'package:desktop_app/features/chat/presentation/chat_transfer_manager.dart';
 import 'package:desktop_app/features/chat/presentation/widgets/chat_sidebar.dart';
 import 'package:desktop_app/features/chat/presentation/widgets/chat_ui_helpers.dart';
+import 'package:desktop_app/features/chat/presentation/widgets/create_chat_folder_dialog.dart';
 import 'package:desktop_app/shared/models/app_user.dart';
 import 'package:desktop_app/shared/providers/providers.dart';
 import 'package:flutter/material.dart';
@@ -13,8 +14,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ChatRepository extends Fake implements ChatRepository {
+  final folders = <ChatFolder>[];
+
   @override
-  Future<List<ChatFolder>> getFolders() async => [];
+  Future<List<ChatFolder>> getFolders() async => List.of(folders);
+
+  @override
+  Future<ChatFolder> createFolder({
+    required String name,
+    String? icon,
+    List<String> conversationIds = const [],
+  }) async {
+    final folder = ChatFolder(
+      id: 'folder-1',
+      name: name,
+      icon: icon,
+      conversationIds: conversationIds,
+      order: 0,
+    );
+    folders.add(folder);
+    return folder;
+  }
 }
 
 class _WaitingTransfer extends ChatTransferManager {
@@ -48,6 +68,16 @@ void main() {
         'fullName': name,
       });
       final search = TextEditingController();
+      final repository = _ChatRepository();
+      final chats = compact
+          ? <ChatConversation>[]
+          : [
+              ChatConversation.fromJson({
+                'id': 'work-chat',
+                'name': 'فريق العمل',
+                'type': 'group',
+              }),
+            ];
       addTearDown(search.dispose);
       var composeCount = 0;
       var favoritesCount = 0;
@@ -57,7 +87,7 @@ void main() {
         ProviderScope(
           overrides: [
             currentUserProvider.overrideWithValue(user),
-            chatRepositoryProvider.overrideWithValue(_ChatRepository()),
+            chatRepositoryProvider.overrideWithValue(repository),
             chatTransferManagerProvider.overrideWith(_WaitingTransfer.new),
           ],
           child: MaterialApp(
@@ -85,7 +115,7 @@ void main() {
                       currentThemeMode: ThemeMode.system,
                       searchController: search,
                       currentFilter: ChatSidebarFilter.all,
-                      conversations: const [],
+                      conversations: chats,
                       overview: const ChatOverviewData(
                         conversations: [],
                         manageableConversations: [],
@@ -161,6 +191,28 @@ void main() {
       await tester.pumpAndSettle();
       await select('إنشاء مجلد محادثات');
       expect(find.text('إنشاء مجلد محادثات جديد'), findsOneWidget);
+      if (!compact) {
+        final dialog = find.byType(CreateChatFolderDialog);
+        await tester.enterText(
+          find.descendant(of: dialog, matching: find.byType(TextField)).first,
+          'مجلد العمل',
+        );
+        await tester.pumpAndSettle();
+        final filedChat = find.descendant(
+          of: dialog,
+          matching: find.text('فريق العمل'),
+        );
+        await tester.ensureVisible(filedChat);
+        await tester.tap(filedChat);
+        await tester.pumpAndSettle();
+        final submit = find.text('إنشاء المجلد');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(find.text('مجلد العمل'), findsOneWidget);
+        expect(repository.folders.single.conversationIds, ['work-chat']);
+        expect(find.text('فريق العمل'), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
   }

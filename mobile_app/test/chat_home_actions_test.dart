@@ -13,6 +13,7 @@ import 'package:mobile_app/features/chat/presentation/chat_home_screen.dart';
 import 'package:mobile_app/features/chat/presentation/chat_overview_controller.dart';
 import 'package:mobile_app/features/chat/presentation/chat_realtime_controller.dart';
 import 'package:mobile_app/features/chat/presentation/group_management_screen.dart';
+import 'package:mobile_app/features/chat/presentation/widgets/create_chat_folder_dialog.dart';
 import 'package:mobile_app/features/chat/presentation/widgets/message_reminder_sheet.dart';
 import 'package:mobile_app/features/chat/presentation/widgets/new_conversation_sheet.dart';
 import 'package:mobile_app/shared/models/app_user.dart';
@@ -130,12 +131,30 @@ class _Cache extends Fake implements ChatLocalCache {
 
 class _Repository extends Fake implements ChatRepository {
   final seen = <String>[];
+  final folders = <ChatFolder>[];
 
   @override
   ChatLocalCache get cache => _Cache();
 
   @override
-  Future<List<ChatFolder>> getFolders() async => [];
+  Future<List<ChatFolder>> getFolders() async => List.of(folders);
+
+  @override
+  Future<ChatFolder> createFolder({
+    required String name,
+    String? icon,
+    List<String> conversationIds = const [],
+  }) async {
+    final folder = ChatFolder(
+      id: 'folder-1',
+      name: name,
+      icon: icon,
+      conversationIds: conversationIds,
+      order: 0,
+    );
+    folders.add(folder);
+    return folder;
+  }
 
   @override
   Future<void> markConversationSeen(String conversationId) async {
@@ -149,6 +168,76 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('ar');
     await initializeDateFormatting('en');
+  });
+
+  testWidgets('creating a folder from All keeps the chat list usable', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final socket = ChatSocketService();
+    addTearDown(socket.dispose);
+    final repository = _Repository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_AuthController.new),
+          chatOverviewControllerProvider.overrideWith(_OverviewController.new),
+          chatSocketServiceProvider.overrideWithValue(socket),
+          chatRepositoryProvider.overrideWithValue(repository),
+          chatRealtimeControllerProvider.overrideWith(_RealtimeController.new),
+          themeModeControllerProvider.overrideWith(_ThemeController.new),
+          chatMessageRemindersProvider.overrideWith(_Reminders.new),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ar'),
+          supportedLocales: [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: ChatHomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('فريق المبيعات'), findsOneWidget);
+    await tester.tap(find.byTooltip('إجراءات المحادثات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إنشاء مجلد محادثات'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(CreateChatFolderDialog);
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)).first,
+      'مجلد العمل',
+    );
+    await tester.pumpAndSettle();
+    for (final name in ['فريق المبيعات', 'أرشيف المشروع']) {
+      final filedChat = find.descendant(of: dialog, matching: find.text(name));
+      await tester.ensureVisible(filedChat);
+      await tester.tap(filedChat);
+      await tester.pumpAndSettle();
+    }
+    final submit = find.text('إنشاء المجلد');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('مجلد العمل'), findsOneWidget);
+    expect(repository.folders.single.conversationIds, ['latest', 'older']);
+    expect(find.text('أرشيف المشروع'), findsOneWidget);
+    expect(find.text('فريق المبيعات'), findsOneWidget);
+    final groupsTab = find.widgetWithText(Tab, 'المجموعات');
+    await tester.ensureVisible(groupsTab);
+    await tester.pumpAndSettle();
+    await tester.tap(groupsTab);
+    await tester.pumpAndSettle();
+    expect(find.text('فريق المبيعات'), findsOneWidget);
+    expect(find.text('مجلد العمل'), findsNothing);
+    final allTab = find.widgetWithText(Tab, 'الكل');
+    await tester.ensureVisible(allTab);
+    await tester.pumpAndSettle();
+    await tester.tap(allTab);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('فريق المبيعات'), findsOneWidget);
   });
 
   testWidgets('mark all as read clears unread chats from the header menu', (

@@ -1524,6 +1524,12 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
     bool allowFolderDrop = false,
   }) {
     final headerCount = folders.length + (allowFolderDrop ? 1 : 0);
+    final firstPopulatedFolderId = conversations.isEmpty
+        ? folders
+              .where((folder) => folder.conversationIds.any(activeById.containsKey))
+              .firstOrNull
+              ?.id
+        : null;
     final rowIndices = {
       for (var i = 0; i < folders.length; i++) 'folder:${folders[i].id}': i,
       for (var i = 0; i < conversations.length; i++)
@@ -1575,6 +1581,7 @@ class _ChatHomeScreenState extends ConsumerState<ChatHomeScreen> {
             return ChatFolderInlineItem(
               key: ValueKey('folder:${folder.id}'),
               folder: folder,
+              initiallyExpanded: folder.id == firstPopulatedFolderId,
               currentUserId: currentUserId,
               conversations: folder.conversationIds
                   .map((id) => activeById[id])

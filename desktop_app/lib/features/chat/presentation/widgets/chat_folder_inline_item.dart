@@ -11,6 +11,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
   final List<ChatConversation> conversations;
   final String currentUserId;
   final Widget Function(ChatConversation) buildConversation;
+  final bool initiallyExpanded;
   final Color? unreadBadgeColor;
 
   const ChatFolderInlineItem({
@@ -19,6 +20,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
     required this.conversations,
     required this.currentUserId,
     required this.buildConversation,
+    this.initiallyExpanded = false,
     this.unreadBadgeColor,
   });
 
@@ -48,6 +50,8 @@ class ChatFolderInlineItem extends ConsumerWidget {
       },
       builder: (context, candidateData, rejectedData) {
         return ExpansionTile(
+          key: PageStorageKey('chat-folder:${folder.id}'),
+          initiallyExpanded: initiallyExpanded,
           shape: const Border(),
           backgroundColor: candidateData.isNotEmpty
               ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
@@ -64,13 +68,16 @@ class ChatFolderInlineItem extends ConsumerWidget {
             ),
             child: Icon(iconData, color: color, size: 22),
           ),
-          title: AppText(
-            folder.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
+          title: Row(
             children: [
+              Expanded(
+                child: Text(
+                  folder.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
               if (unreadCount > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(

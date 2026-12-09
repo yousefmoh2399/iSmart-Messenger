@@ -88,6 +88,7 @@ class ChatSidebar extends ConsumerWidget {
     final colorScheme = baseTheme.colorScheme;
     final isDark = baseTheme.brightness == Brightness.dark;
     final query = searchController.text.trim();
+    final showFolders = currentFilter == ChatSidebarFilter.all && query.isEmpty;
     final chatPreferences =
         currentUser?.chatPreferences ?? ChatPreferences.defaults;
     final appearance = ChatAppearanceCatalog.resolveAppearance(
@@ -350,7 +351,7 @@ class ChatSidebar extends ConsumerWidget {
 
     final showUnread = currentFilter == ChatSidebarFilter.unread;
     final matchingConversations = conversations
-        .where((c) => showUnread || !folderConversationIds.contains(c.id))
+        .where((c) => !showFolders || !folderConversationIds.contains(c.id))
         .where((c) => ChatSearchUtils.matchesConversation(
               conversation: c,
               query: query,
@@ -362,6 +363,14 @@ class ChatSidebar extends ConsumerWidget {
         .where((c) => showUnread || !c.isArchived)
         .toList()
       ..sort(compareConversations);
+    final firstPopulatedFolderId = showFolders && unarchivedConversations.isEmpty
+        ? folders
+            .where((folder) => folder.conversationIds.any(
+                  (id) => conversationById[id]?.isArchived == false,
+                ))
+            .firstOrNull
+            ?.id
+        : null;
 
     final departmentRooms = unarchivedConversations
         .where((c) => c.type == 'department')
@@ -616,16 +625,19 @@ class ChatSidebar extends ConsumerWidget {
                       primary: true,
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
                       children: [
-                        if (!showUnread && folders.isNotEmpty)
+                        if (showFolders)
                           ...folders.map((folder) => Padding(
+                                key: ValueKey(folder.id),
                                 padding: const EdgeInsets.only(bottom: 2),
                                 child: ChatFolderInlineItem(
                                   folder: folder,
+                                  initiallyExpanded: folder.id == firstPopulatedFolderId,
                                   unreadBadgeColor: appearance.unreadBadgeColor,
                                   currentUserId: currentUserId,
                                   conversations: folder.conversationIds
                                       .map((id) => conversationById[id])
                                       .whereType<ChatConversation>()
+                                      .where((chat) => !chat.isArchived)
                                       .toList(),
                                   buildConversation: (c) => ChatListItem(
                                     conversation: c,
@@ -644,7 +656,8 @@ class ChatSidebar extends ConsumerWidget {
                                   ),
                                 ),
                               )),
-                        const ChatFolderDropZone(),
+                        if (showFolders && folders.isNotEmpty)
+                          const ChatFolderDropZone(),
                         if (query.isNotEmpty && matchingUsers.isNotEmpty) ...[
                           _SidebarSectionHeader(
                             title: 'الأشخاص وجهات الاتصال (${matchingUsers.length})',
@@ -704,7 +717,7 @@ class ChatSidebar extends ConsumerWidget {
                         if (query.isEmpty) ...[
                           // 1. ALL TAB: Unified chronological stream of all conversations (Latest first)
                           if (currentFilter == ChatSidebarFilter.all || showUnread) ...[
-                            if (unarchivedConversations.isEmpty)
+                            if (unarchivedConversations.isEmpty && firstPopulatedFolderId == null)
                               _SidebarInlineNotice(
                                 label: showUnread ? 'لا توجد محادثات غير مقروءة.' : 'لا توجد محادثات مفتوحة حاليًا.',
                                 appearance: appearance,
