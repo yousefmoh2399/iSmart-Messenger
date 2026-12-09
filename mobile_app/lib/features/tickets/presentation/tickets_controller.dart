@@ -1,17 +1,23 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../shared/providers/providers.dart';
 import '../../chat/data/chat_socket_service.dart';
 import '../data/ticket_repository.dart';
 import '../models/ticket_models.dart';
 
 class TicketsController extends AsyncNotifier<TicketOverviewData> {
-  void resetState() { state = const AsyncLoading(); }
+  void resetState() {
+    state = const AsyncLoading();
+  }
 
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   TicketRepository? _repositoryInstance;
+  Timer? _socketRefreshTimer;
+  int _refreshRevision = 0;
 
   TicketRepository _repository() =>
       _repositoryInstance ?? ref.read(ticketRepositoryProvider);
@@ -19,10 +25,14 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
   @override
   Future<TicketOverviewData> build() async {
     ref.watch(serverRecoveryRevisionProvider);
-    await ref.watch(chatSocketConnectionProvider.future);
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _repositoryInstance = ref.read(ticketRepositoryProvider);
     _listenToSocket();
-    ref.onDispose(() => _eventsSubscription?.cancel());
+    ref.onDispose(() {
+      _eventsSubscription?.cancel();
+      _socketRefreshTimer?.cancel();
+      _refreshRevision++;
+    });
     return _repository().fetchOverview();
   }
 
@@ -30,25 +40,65 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
     _eventsSubscription?.cancel();
     final socket = ref.read(chatSocketServiceProvider);
     _eventsSubscription = socket.events.listen((event) {
+      if (event.type == 'tickets_updated' &&
+          const {
+            'access_revoked',
+            'deleted',
+          }.contains(event.payload['action'])) {
+        final current = state.valueOrNull;
+        final ticketId = event.payload['ticketId']?.toString();
+        if (current != null && ticketId != null) {
+          _refreshRevision++;
+          state = AsyncData(
+            TicketOverviewData(
+              tickets: current.tickets
+                  .where((ticket) => ticket.id != ticketId)
+                  .toList(),
+              settings: current.settings,
+            ),
+          );
+        }
+      }
       if (event.type == 'ticket_updated' ||
           event.type == 'tickets_updated' ||
-          event.type == 'ticket_settings_updated') {
-        Future<void>.microtask(refresh);
+          event.type == 'ticket_settings_updated' ||
+          event.type == 'socket_connected') {
+        _socketRefreshTimer?.cancel();
+        _socketRefreshTimer = Timer(const Duration(milliseconds: 300), () {
+          unawaited(refresh());
+        });
       }
     });
   }
 
   Future<void> refresh({bool showLoader = false}) async {
+    final revision = ++_refreshRevision;
     final previous = state.valueOrNull;
     if (showLoader || previous == null) {
       state = const AsyncLoading();
     }
     final next = await AsyncValue.guard(() => _repository().fetchOverview());
+    if (revision != _refreshRevision) return;
     if (next.hasError && previous != null) {
       state = AsyncData(previous);
       return;
     }
     state = next;
+  }
+
+  void applyStatusUpdate(TicketItem updated) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    _refreshRevision++;
+    state = AsyncData(
+      TicketOverviewData(
+        tickets: [
+          for (final ticket in current.tickets)
+            if (ticket.id == updated.id) updated else ticket,
+        ],
+        settings: current.settings,
+      ),
+    );
   }
 
   Future<TicketItem> createTicket({
@@ -73,8 +123,14 @@ class TicketsController extends AsyncNotifier<TicketOverviewData> {
     return _repository().fetchSupportUsers();
   }
 
-  Future<void> updateSupportAgents(List<String> supportAgentIds) async {
-    await _repository().updateSupportAgents(supportAgentIds);
+  Future<void> updateSupportAgents(
+    List<String> supportAgentIds, {
+    Map<String, List<String>>? exportPermissionsByUserId,
+  }) async {
+    await _repository().updateSupportAgents(
+      supportAgentIds,
+      exportPermissionsByUserId: exportPermissionsByUserId,
+    );
     await refresh();
   }
 
@@ -106,6 +162,8 @@ class TicketDetailsController
   StreamSubscription<ChatSocketEvent>? _eventsSubscription;
   TicketRepository? _repositoryInstance;
   bool _isRefreshing = false;
+  int _detailsRevision = 0;
+  int _scopeRevision = 0;
 
   TicketRepository _repository() =>
       _repositoryInstance ?? ref.read(ticketRepositoryProvider);
@@ -113,10 +171,15 @@ class TicketDetailsController
   @override
   Future<TicketDetailsData> build(String arg) async {
     ref.watch(serverRecoveryRevisionProvider);
-    await ref.watch(chatSocketConnectionProvider.future);
+    unawaited(ref.read(chatSocketConnectionProvider.future).catchError((_) {}));
     _repositoryInstance = ref.read(ticketRepositoryProvider);
     _listenToSocket(arg);
-    ref.onDispose(() => _eventsSubscription?.cancel());
+    ref.onDispose(() {
+      _scopeRevision++;
+      _detailsRevision++;
+      _isRefreshing = false;
+      _eventsSubscription?.cancel();
+    });
     return _repository().fetchTicketDetails(arg);
   }
 
@@ -124,13 +187,23 @@ class TicketDetailsController
     _eventsSubscription?.cancel();
     final socket = ref.read(chatSocketServiceProvider);
     _eventsSubscription = socket.events.listen((event) {
-      if (event.type == 'ticket_updated' &&
-          event.payload['ticketId']?.toString() == ticketId) {
-        Future<void>.microtask(refresh);
+      if (event.type == 'tickets_updated' &&
+          event.payload['ticketId']?.toString() == ticketId &&
+          const {
+            'access_revoked',
+            'deleted',
+          }.contains(event.payload['action'])) {
+        _detailsRevision++;
+        state = AsyncError(
+          const ApiException('هذا الطلب لم يعد متاحًا لك.'),
+          StackTrace.current,
+        );
         return;
       }
-      if (event.type == 'tickets_updated' &&
-          event.payload['ticketId']?.toString() == ticketId) {
+      final matchesTicket =
+          (event.type == 'ticket_updated' || event.type == 'tickets_updated') &&
+          event.payload['ticketId']?.toString() == ticketId;
+      if (matchesTicket || event.type == 'socket_connected') {
         Future<void>.microtask(refresh);
       }
     });
@@ -141,13 +214,19 @@ class TicketDetailsController
       return;
     }
     _isRefreshing = true;
+    final revision = _detailsRevision;
+    final scope = _scopeRevision;
     try {
       final data = await _repository().fetchTicketDetails(arg);
-      state = AsyncData(data);
+      if (revision == _detailsRevision) state = AsyncData(data);
     } catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
+      final status = error is DioException ? error.response?.statusCode : null;
+      if (revision == _detailsRevision &&
+          (state.valueOrNull == null || status == 403 || status == 404)) {
+        state = AsyncError(error, stackTrace);
+      }
     } finally {
-      _isRefreshing = false;
+      if (scope == _scopeRevision) _isRefreshing = false;
     }
   }
 
@@ -165,17 +244,44 @@ class TicketDetailsController
     state = AsyncData(updated);
   }
 
-  Future<void> updateStatus(String status) async {
+  Future<TicketItem> updateStatus(String status) async {
     final current = state.valueOrNull;
-    if (current == null) {
-      await refresh();
-      return;
-    }
+    if (current == null) throw StateError('Ticket details are unavailable.');
+    final scope = _scopeRevision;
     final updated = await _repository().updateStatus(
-      ticketId: current.ticket.id,
+      current: current,
       status: status,
     );
-    state = AsyncData(updated);
+    if (scope == _scopeRevision) {
+      final latest = state.valueOrNull ?? current;
+      final updatedAt = updated.ticket.lastUpdateAt ?? updated.ticket.updatedAt;
+      final latestAt = latest.ticket.lastUpdateAt ?? latest.ticket.updatedAt;
+      final latestIsNewer =
+          updatedAt != null && latestAt != null && latestAt.isAfter(updatedAt);
+      final updates =
+          {
+            for (final entry in updated.updates) entry.id: entry,
+            for (final entry in latest.updates) entry.id: entry,
+          }.values.toList()..sort(
+            (a, b) => (a.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
+              b.createdAt?.millisecondsSinceEpoch ?? 0,
+            ),
+          );
+      final ticket = latestIsNewer ? latest.ticket : updated.ticket;
+      _detailsRevision++;
+      state = AsyncData(
+        TicketDetailsData(
+          ticket: ticket,
+          updates: updates,
+          settings: latest.settings,
+          canManage: latest.canManage,
+          canChangeDepartment: latest.canChangeDepartment,
+          isSystemAdmin: latest.isSystemAdmin,
+        ),
+      );
+      return ticket;
+    }
+    return updated.ticket;
   }
 
   Future<void> assignTo(String? assignedToId) async {
@@ -184,21 +290,30 @@ class TicketDetailsController
       await refresh();
       return;
     }
-
-    try {
-      final updated = await _repository().assignTicket(
-        ticketId: current.ticket.id,
-        assignedToId: assignedToId,
-      );
+    final scope = _scopeRevision;
+    final revision = _detailsRevision;
+    final updated = await _repository().assignTicket(
+      ticketId: current.ticket.id,
+      assignedToId: assignedToId,
+    );
+    if (scope == _scopeRevision && revision == _detailsRevision) {
+      _detailsRevision++;
       state = AsyncData(updated);
-    } catch (e) {
-      state = AsyncError(e, StackTrace.current);
-      rethrow; // Re-throw to be handled by UI
     }
   }
+
+  Future<void> changeDepartment(String departmentId) async {
+    final scope = _scopeRevision;
+    final revision = _detailsRevision;
+    final updated = await _repository().changeTicketDepartment(
+      ticketId: arg,
+      departmentId: departmentId,
+    );
+    if (scope == _scopeRevision && revision == _detailsRevision) {
+      _detailsRevision++;
+      state = AsyncData(updated);
+    }
+  }
+
+  Future<void> deleteTicket() => _repository().deleteTicket(arg);
 }
-
-
-
-
-

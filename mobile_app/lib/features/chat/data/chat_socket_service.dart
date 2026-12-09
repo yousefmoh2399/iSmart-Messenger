@@ -1,15 +1,28 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../../../core/network/client_version.dart';
 
 class ChatSocketEvent {
   const ChatSocketEvent({required this.type, required this.payload});
 
   final String type;
   final Map<String, dynamic> payload;
+
+  Set<String> get receiptMessageIds {
+    final ids = payload['messageIds'];
+    return {
+      if (payload['messageId'] case final String id when id.isNotEmpty) id,
+      if (ids is List) ...ids.whereType<String>().where((id) => id.isNotEmpty),
+    };
+  }
 }
 
 class ChatSocketService {
+  ChatSocketService({this.onUpdateRequired});
+
+  final void Function(String, RequiredClientUpdate)? onUpdateRequired;
   final StreamController<ChatSocketEvent> _eventsController =
       StreamController<ChatSocketEvent>.broadcast();
   final Set<String> _joinedConversationIds = <String>{};
@@ -21,6 +34,8 @@ class ChatSocketService {
   bool _manualDisconnect = false;
 
   Stream<ChatSocketEvent> get events => _eventsController.stream;
+
+  io.Socket? get socket => _socket;
 
   bool get isConnected => _socket?.connected == true;
 
@@ -43,12 +58,14 @@ class ChatSocketService {
       return;
     }
 
-    disconnect();
+    disconnect(clearJoined: false);
     _connectedBaseUrl = baseUrl;
     _connectedToken = token;
     _presenceStatus = 'online';
     _manualDisconnect = false;
 
+    final clientVersion = await ClientVersion.current;
+    if (_connectedBaseUrl != baseUrl || _connectedToken != token) return;
     final completer = Completer<void>();
     final socket = io.io(
       baseUrl,
@@ -59,8 +76,18 @@ class ChatSocketService {
           .disableAutoConnect()
           .enableReconnection()
           .setReconnectionDelay(1200)
-          .setReconnectionDelayMax(4000)
-          .setAuth({'token': token, 'clientType': clientType})
+          .setReconnectionDelayMax(30000)
+          .setAuth({
+            'token': token,
+                'monitorOnDemand': true,
+            'clientType': clientType,
+            'appVersion': clientVersion.version,
+            'deviceInfo': {
+              'platform': Platform.isIOS ? 'ios' : 'android',
+              'os': Platform.operatingSystem,
+              'appVersion': clientVersion.version,
+            },
+          })
           .setExtraHeaders({
             'Authorization': 'Bearer $token',
             'x-client-type': clientType,
@@ -95,14 +122,17 @@ class ChatSocketService {
         completer.complete();
       }
     });
-    socket.onReconnect((_) {
-      _manualDisconnect = false;
-      _rejoinConversations();
-      _eventsController.add(
-        const ChatSocketEvent(type: 'socket_connected', payload: {}),
-      );
+    socket.on('app_update_required', (data) {
+      final update = RequiredClientUpdate.fromDetails(data);
+      if (update != null) onUpdateRequired?.call(baseUrl, update);
     });
     socket.onConnectError((error) {
+      final update = RequiredClientUpdate.fromDetails(error is Map ? error['data'] : null);
+      if (update != null) {
+        onUpdateRequired?.call(baseUrl, update);
+        stopRejectedSocket();
+        return;
+      }
       if (_isSessionExpiredError(error)) {
         _eventsController.add(
           ChatSocketEvent(
@@ -125,11 +155,6 @@ class ChatSocketService {
             },
           ),
         );
-        Future.delayed(const Duration(seconds: 4), () {
-          if (!_manualDisconnect && socket.disconnected) {
-            socket.connect();
-          }
-        });
         return;
       }
       _eventsController.add(
@@ -195,6 +220,7 @@ class ChatSocketService {
     }
 
     bind('receive_message');
+    bind('scheduled_message_sent');
     bind('typing');
     bind('stop_typing');
     bind('message_seen');
@@ -203,6 +229,7 @@ class ChatSocketService {
     bind('unread_count_updated');
     bind('message_deleted');
     bind('message_updated');
+    bind('message_nudge');
     bind('message_reaction_added');
     bind('conversation_deleted');
     bind('conversation_state_changed');
@@ -230,6 +257,12 @@ class ChatSocketService {
     bind('ticket_updated');
     bind('tickets_updated');
     bind('ticket_settings_updated');
+    bind('stickers_updated');
+    bind('clipboard_synced');
+    bind('clipboard_history_updated');
+    bind('quick_replies_updated');
+    bind('reminders_updated');
+    bind('workspace_docs_updated');
 
     socket.connect();
     _socket = socket;
@@ -273,8 +306,10 @@ class ChatSocketService {
   }
 
   void markSeen(String conversationId) {
+    final socket = _socket;
+    if (socket == null || !socket.connected) return;
     setPresenceOnline();
-    _socket?.emit('message_seen', {'conversationId': conversationId});
+    socket.volatile.emit('message_seen', {'conversationId': conversationId});
   }
 
   void markActivity() {
@@ -398,14 +433,16 @@ class ChatSocketService {
     }
   }
 
-  void disconnect() {
+  void disconnect({bool clearJoined = true}) {
     _manualDisconnect = true;
     _presenceStatus = 'offline';
     final socket = _socket;
     if (socket == null) {
       _connectedBaseUrl = null;
       _connectedToken = null;
-      _joinedConversationIds.clear();
+      if (clearJoined) {
+        _joinedConversationIds.clear();
+      }
       return;
     }
 
@@ -418,7 +455,9 @@ class ChatSocketService {
     _socket = null;
     _connectedBaseUrl = null;
     _connectedToken = null;
-    _joinedConversationIds.clear();
+    if (clearJoined) {
+      _joinedConversationIds.clear();
+    }
   }
 
   void dispose() {

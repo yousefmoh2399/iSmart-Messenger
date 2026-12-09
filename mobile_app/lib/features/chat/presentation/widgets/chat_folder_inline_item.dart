@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/chat_models.dart';
 import '../../providers/chat_folders_provider.dart';
+import 'create_chat_folder_dialog.dart';
 
 class ChatFolderInlineItem extends ConsumerWidget {
   final ChatFolder folder;
   final List<ChatConversation> conversations;
   final String currentUserId;
   final Widget Function(ChatConversation) buildConversation;
+  final bool initiallyExpanded;
 
   const ChatFolderInlineItem({
     super.key,
@@ -16,26 +19,15 @@ class ChatFolderInlineItem extends ConsumerWidget {
     required this.conversations,
     required this.currentUserId,
     required this.buildConversation,
+    this.initiallyExpanded = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    // Pick 10 random colors using the folder ID's hash
-    final colors = [
-      Colors.redAccent,
-      Colors.blueAccent,
-      Colors.green,
-      Colors.orange,
-      Colors.purpleAccent,
-      Colors.teal,
-      Colors.pink,
-      Colors.indigo,
-      Colors.cyan,
-      Colors.amber,
-    ];
-    final color = colors[folder.id.hashCode.abs() % colors.length];
+    final color = resolveFolderColor(folder);
+    final iconData = resolveFolderIcon(folder);
 
     int unreadCount = 0;
     for (final c in conversations) {
@@ -56,6 +48,8 @@ class ChatFolderInlineItem extends ConsumerWidget {
       },
       builder: (context, candidateData, rejectedData) {
         return ExpansionTile(
+          key: PageStorageKey('chat-folder:${folder.id}'),
+          initiallyExpanded: initiallyExpanded,
           shape: const Border(),
           backgroundColor: candidateData.isNotEmpty
               ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
@@ -64,21 +58,24 @@ class ChatFolderInlineItem extends ConsumerWidget {
               ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
               : Colors.transparent,
           leading: Container(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(16),
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(Icons.folder_rounded, color: color),
+            child: Icon(iconData, color: color, size: 22),
           ),
-          title: Text(
-            folder.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
+          title: Row(
             children: [
+              Expanded(
+                child: Text(
+                  folder.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
               if (unreadCount > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -89,7 +86,7 @@ class ChatFolderInlineItem extends ConsumerWidget {
                     color: color,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
+                  child: AppText(
                     unreadCount.toString(),
                     style: const TextStyle(
                       color: Colors.white,
@@ -103,10 +100,23 @@ class ChatFolderInlineItem extends ConsumerWidget {
                 icon: const Icon(Icons.more_vert_rounded),
                 itemBuilder: (context) => [
                   const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_note_rounded, size: 18),
+                        SizedBox(width: 8),
+                        AppText('تعديل المجلد'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
                     value: 'delete',
-                    child: Text(
-                      'حذف المجلد',
-                      style: TextStyle(color: Colors.red),
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline_rounded, color: Colors.red, size: 18),
+                        SizedBox(width: 8),
+                        AppText('حذف المجلد', style: TextStyle(color: Colors.red)),
+                      ],
                     ),
                   ),
                 ],
@@ -115,6 +125,13 @@ class ChatFolderInlineItem extends ConsumerWidget {
                     ref
                         .read(chatFoldersProvider.notifier)
                         .deleteFolder(folder.id);
+                  } else if (val == 'edit') {
+                    showCreateOrEditChatFolderDialog(
+                      context,
+                      existingFolder: folder,
+                      availableConversations: conversations,
+                      currentUserId: currentUserId,
+                    );
                   }
                 },
               ),
@@ -130,8 +147,22 @@ class ChatFolderInlineItem extends ConsumerWidget {
 class ChatFolderDropZone extends ConsumerWidget {
   const ChatFolderDropZone({super.key});
 
+  /// True while a conversation is being dragged; the zone is only shown then,
+  /// instead of permanently taking a row at the top of the chat list.
+  static final ValueNotifier<bool> dragActive = ValueNotifier(false);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: dragActive,
+      builder: (context, active, _) => AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        child: active ? _buildZone(context, ref) : const SizedBox.shrink(),
+      ),
+    );
+  }
+
+  Widget _buildZone(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return DragTarget<ChatConversation>(
       onAcceptWithDetails: (details) => ref
@@ -157,11 +188,13 @@ class ChatFolderDropZone extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
-            Text(
-              'اسحب محادثة هنا لإخراجها من المجلد',
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 12,
+            Flexible(
+              child: AppText(
+                'اسحب محادثة هنا لإخراجها من المجلد',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],

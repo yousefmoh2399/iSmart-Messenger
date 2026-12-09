@@ -21,3 +21,29 @@ class BackupArchive {
     );
   }
 }
+
+class BackupJob {
+  const BackupJob({
+    required this.id,
+    required this.status,
+    required this.localSchedule,
+    this.archiveName,
+    this.failure,
+  });
+
+  final String id;
+  final String status;
+  final String localSchedule;
+  final String? archiveName;
+  final String? failure;
+
+  bool get pending => status == 'scheduled' || status == 'running';
+
+  factory BackupJob.fromJson(Map<String, dynamic> json) => BackupJob(
+    id: json['id'] as String,
+    status: json['status'] as String,
+    localSchedule: json['localSchedule'] as String,
+    archiveName: json['archiveName'] as String?,
+    failure: json['failure'] as String?,
+  );
+}

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iconsax/iconsax.dart';
@@ -9,7 +12,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/button_loading_indicator.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
+import '../../chat/data/chat_socket_service.dart';
 import '../models/backup_archive.dart';
+import 'ops_notifications_screen.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -21,6 +26,12 @@ class BackupScreen extends ConsumerStatefulWidget {
 class _BackupScreenState extends ConsumerState<BackupScreen> {
   late Future<List<BackupArchive>> _backupsFuture;
   bool _creating = false;
+  bool _loadingJob = false;
+  bool _jobRefreshRequested = false;
+  bool _jobStatusUnavailable = false;
+  BackupJob? _job;
+  StreamSubscription<ChatSocketEvent>? _jobEvents;
+  int _jobRevision = 0;
   String? _busyBackupName;
   int _downloadedBytes = 0;
   int _downloadTotalBytes = 0;
@@ -33,6 +44,51 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   void initState() {
     super.initState();
     _backupsFuture = _loadBackups();
+    _jobEvents = ref.read(chatSocketServiceProvider).events.listen((event) {
+      if (event.type == 'backup_job_updated' || event.type == 'socket_connected') {
+        unawaited(_refreshJob());
+      }
+    });
+    unawaited(_refreshJob());
+  }
+
+  @override
+  void dispose() {
+    _jobEvents?.cancel();
+    super.dispose();
+  }
+
+  void _setJob(BackupJob? job) {
+    final reloadArchives =
+        _job?.pending == true && job?.status == 'completed';
+    setState(() {
+      _job = job;
+      _jobStatusUnavailable = false;
+      if (reloadArchives) _backupsFuture = _loadBackups();
+    });
+  }
+
+  Future<void> _refreshJob() async {
+    if (_loadingJob) {
+      _jobRefreshRequested = true;
+      return;
+    }
+    _loadingJob = true;
+    final revision = _jobRevision;
+    try {
+      final job = await ref.read(backupRepositoryProvider).latestBackupJob();
+      if (mounted && revision == _jobRevision) _setJob(job);
+    } catch (_) {
+      if (mounted && revision == _jobRevision) {
+        setState(() => _jobStatusUnavailable = true);
+      }
+    } finally {
+      _loadingJob = false;
+      if (mounted && _jobRefreshRequested) {
+        _jobRefreshRequested = false;
+        unawaited(_refreshJob());
+      }
+    }
   }
 
   Future<List<BackupArchive>> _loadBackups() {
@@ -43,7 +99,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     setState(() {
       _backupsFuture = _loadBackups();
     });
-    await _backupsFuture;
+    await Future.wait([_backupsFuture, _refreshJob()]);
   }
 
   Future<void> _createBackup() async {
@@ -52,21 +108,26 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
     setState(() => _creating = true);
     try {
-      final backup = await ref.read(backupRepositoryProvider).createBackup();
+      final job = await ref.read(backupRepositoryProvider).scheduleBackup();
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Backup created: ${backup.name}')));
-      await _refresh();
+      _jobRevision++;
+      _setJob(job);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText(job.status == 'scheduled'
+              ? 'تم تسجيل مهمة النسخ الاحتياطي. تبدأ الساعة ٥ مساءً بتوقيت القاهرة.'
+              : 'مهمة النسخ الاحتياطي مسجّلة بالفعل.'),
+        ),
+      );
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _creating = false);
@@ -102,16 +163,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore backup'),
-        content: Text('This will restore from:\n${pickedFile.name}\nContinue?'),
+        title: const AppText('استعادة نسخة احتياطية'),
+        content: AppText('سيتم الاستعادة من الملف:\n${pickedFile.name}\nهل تريد المتابعة؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Restore'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -145,7 +206,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored successfully.')),
+        const SnackBar(content: AppText('تمت استعادة النسخة الاحتياطية بنجاح.')),
       );
       await _refresh();
     } catch (error) {
@@ -154,7 +215,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -202,14 +263,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('تم حفظ النسخة: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('تم حفظ النسخة: ${backup.name}')));
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() {
@@ -225,18 +286,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore backup'),
-        content: Text(
-          'This will replace database and stored files with "${backup.name}". Continue?',
+        title: const AppText('استعادة نسخة احتياطية'),
+        content: AppText(
+          'سيتم استبدال قاعدة البيانات والملفات المخزنة بمحتوى "${backup.name}". هل تريد المتابعة؟',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Restore'),
+            child: const AppText('استعادة'),
           ),
         ],
       ),
@@ -254,7 +315,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored successfully.')),
+        const SnackBar(content: AppText('تمت استعادة النسخة الاحتياطية بنجاح.')),
       );
       await _refresh();
     } catch (error) {
@@ -263,7 +324,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _busyBackupName = null);
@@ -275,16 +336,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete backup'),
-        content: Text('Delete "${backup.name}"?'),
+        title: const AppText('حذف النسخة الاحتياطية'),
+        content: AppText('حذف "${backup.name}"؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: const AppText('حذف'),
           ),
         ],
       ),
@@ -301,7 +362,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Backup deleted: ${backup.name}')));
+      ).showSnackBar(SnackBar(content: AppText('تم حذف النسخة: ${backup.name}')));
       await _refresh();
     } catch (error) {
       if (!mounted) {
@@ -309,7 +370,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      ).showSnackBar(SnackBar(content: AppText(error.toString())));
     } finally {
       if (mounted) {
         setState(() => _busyBackupName = null);
@@ -319,12 +380,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final job = _job;
+    final isAdmin = ref.watch(currentUserProvider)?.role == 'admin';
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton.icon(
                 onPressed: _creating ? null : _createBackup,
@@ -335,9 +401,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Iconsax.document_upload5),
-                label: Text(_creating ? 'Creating backup...' : 'Create Backup'),
+                label: AppText(_creating ? 'جارٍ تسجيل المهمة…' : 'جدولة نسخة احتياطية'),
               ),
-              const SizedBox(width: 10),
+              if (isAdmin)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OpsNotificationsScreen(channel: 'backup'),
+                    ),
+                  ),
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: const AppText('مستلمو إشعارات النسخ'),
+                ),
               OutlinedButton.icon(
                 onPressed: _restoringUpload ? null : _restoreBackupFromFile,
                 icon: _restoringUpload
@@ -347,15 +422,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: ButtonLoadingIndicator(),
                       )
                     : const Icon(Iconsax.import_1),
-                label: Text(
-                  _restoringUpload ? 'Restoring...' : 'Restore from File',
+                label: AppText(
+                  _restoringUpload ? 'جارٍ الاستعادة...' : 'استعادة من ملف',
                 ),
               ),
-              const SizedBox(width: 10),
               OutlinedButton.icon(
                 onPressed: _refresh,
                 icon: const Icon(Iconsax.refresh),
-                label: const Text('Refresh'),
+                label: const AppText('تحديث'),
               ),
             ],
           ),
@@ -368,10 +442,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         _restoreFileName == null
-                            ? 'Uploading backup...'
-                            : 'Uploading ${_restoreFileName!}',
+                            ? 'جارٍ رفع النسخة الاحتياطية...'
+                            : 'جارٍ رفع ${_restoreFileName!}',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 8),
@@ -381,16 +455,43 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                             : null,
                       ),
                       const SizedBox(height: 6),
-                      Text(
+                      AppText(
                         _restoreTotalBytes > 0
                             ? '${formatFileSize(_restoreUploadedBytes)} / ${formatFileSize(_restoreTotalBytes)} (${((_restoreUploadedBytes / _restoreTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
-                            : 'Uploading...',
+                            : 'جارٍ الرفع...',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
               ),
+            ),
+          if (job != null)
+            Card(
+              elevation: 0,
+              child: ListTile(
+                leading: Icon(switch (job.status) {
+                  'completed' => Icons.check_circle_outline,
+                  'failed' => Icons.error_outline,
+                  'running' => Icons.sync,
+                  _ => Icons.schedule,
+                }),
+                title: AppText(switch (job.status) {
+                  'completed' => 'اكتمل النسخ الاحتياطي',
+                  'failed' => 'فشلت مهمة النسخ الاحتياطي',
+                  'running' => 'النسخ الاحتياطي قيد التنفيذ',
+                  _ => 'النسخ الاحتياطي مجدول',
+                }),
+                subtitle: AppText(
+                  job.failure ?? job.archiveName ?? '${job.localSchedule} بتوقيت القاهرة',
+                ),
+              ),
+            ),
+          if (_jobStatusUnavailable)
+            TextButton.icon(
+              onPressed: _refreshJob,
+              icon: const Icon(Icons.refresh),
+              label: const AppText('تعذّر تحميل حالة مهمة النسخ. أعد المحاولة.'),
             ),
           const SizedBox(height: 16),
           Expanded(
@@ -409,12 +510,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   );
                 }
                 if (snapshot.hasError) {
-                  return Center(child: Text(snapshot.error.toString()));
+                  return Center(child: AppText(snapshot.error.toString()));
                 }
 
                 final backups = snapshot.data ?? const <BackupArchive>[];
                 if (backups.isEmpty) {
-                  return const Center(child: Text('No backups found.'));
+                  return const Center(child: AppText('لا توجد نسخ احتياطية حتى الآن.'));
                 }
 
                 return ListView.separated(
@@ -427,12 +528,12 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       child: Column(
                         children: [
                           ListTile(
-                            title: Text(
+                            title: AppText(
                               backup.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            subtitle: Text(
+                            subtitle: AppText(
                               '${formatDate(backup.createdAt)} • ${formatFileSize(backup.size)}',
                             ),
                             trailing: Wrap(
@@ -443,21 +544,21 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                       ? null
                                       : () => _downloadBackup(backup),
                                   icon: const Icon(Iconsax.document_download5),
-                                  label: const Text('Download'),
+                                  label: const AppText('تنزيل'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _restoreBackup(backup),
                                   icon: const Icon(Iconsax.refresh5),
-                                  label: const Text('Restore'),
+                                  label: const AppText('استعادة'),
                                 ),
                                 TextButton.icon(
                                   onPressed: busy
                                       ? null
                                       : () => _deleteBackup(backup),
                                   icon: const Icon(Iconsax.save_remove),
-                                  label: const Text('Delete'),
+                                  label: const AppText('حذف'),
                                 ),
                               ],
                             ),
@@ -474,10 +575,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                                         : null,
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(
+                                  AppText(
                                     _downloadTotalBytes > 0
                                         ? '${formatFileSize(_downloadedBytes)} / ${formatFileSize(_downloadTotalBytes)} (${((_downloadedBytes / _downloadTotalBytes) * 100).clamp(0, 100).toStringAsFixed(1)}%)'
-                                        : 'Downloading...',
+                                        : 'جارٍ التنزيل...',
                                     style: Theme.of(
                                       context,
                                     ).textTheme.bodySmall,

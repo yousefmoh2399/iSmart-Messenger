@@ -7,7 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/localization/app_strings.dart';
 import '../../core/settings/user_preferences.dart';
+import '../../core/settings/user_preferences_store.dart';
 import 'web_platform_bridge.dart' as web_bridge;
 
 class LocalNotificationService {
@@ -15,6 +17,7 @@ class LocalNotificationService {
 
   static const MethodChannel _windowChannel = MethodChannel('dbacd_hub/window');
   static const _notificationToneIdKey = 'prefs_notification_tone_id';
+  static const _notificationDisplayModeKey = 'prefs_notification_display_mode';
   static const _legacyNotificationToneIdKey = 'notificationToneId';
   static const _androidChannelId = 'chat_messages_v2';
 
@@ -29,6 +32,7 @@ class LocalNotificationService {
     if (_initialized || _disabled) {
       return;
     }
+    await _refreshAppLanguage();
     if (kIsWeb) {
       _initialized = true;
       return;
@@ -54,38 +58,79 @@ class LocalNotificationService {
     required String title,
     required String body,
     bool requestAttention = true,
+    bool isGroup = false,
+    String? conversationId,
+    String? recipientId,
   }) async {
     await initialize();
+    final displayMode = await _loadDisplayMode();
+
+    final tone = await _loadSelectedTone(isGroup: isGroup);
     if (kIsWeb) {
-      final tone = await _loadSelectedTone();
       final soundAssetPath = tone.isSilent ? null : tone.assetPath;
-      if (!web_bridge.isElectron() && soundAssetPath != null) {
-        await _playNotificationTone();
+      final volume = await _notificationVolume();
+      if ((!web_bridge.isElectron() || volume < 1) && soundAssetPath != null) {
+        await _playNotificationTone(tone);
       }
+      if (web_bridge.isElectron() && volume == 1 &&
+          soundAssetPath != null &&
+          displayMode == NotificationDisplayMode.soundOnly) {
+        await _playNotificationTone(tone);
+      }
+
+      if (displayMode == NotificationDisplayMode.soundOnly) {
+        if (!web_bridge.isElectron()) {
+          web_bridge.showBrowserAttention(AppStrings.current('رسالة جديدة'));
+        }
+        return;
+      }
+
+      final effectiveTitle = displayMode == NotificationDisplayMode.hideDetails
+          ? (appName.isEmpty ? 'iSmart Messenger' : appName)
+          : (title.isEmpty ? appName : title);
+      final effectiveBody = displayMode == NotificationDisplayMode.hideDetails
+          ? AppStrings.current('لديك رسالة جديدة')
+          : (body.isEmpty ? AppStrings.current('لديك رسالة جديدة') : body);
+
       await web_bridge.showBrowserNotification(
-        title: title.isEmpty ? appName : title,
-        body: body.isEmpty ? 'لديك رسالة جديدة' : body,
+        title: effectiveTitle,
+        body: effectiveBody,
         silent: true,
-        soundAssetPath: soundAssetPath,
+        soundAssetPath: volume == 1 ? soundAssetPath : null,
+        conversationId: conversationId,
+        recipientId: recipientId,
       );
       return;
     }
+
     if (requestAttention) {
       await _requestWindowAttention();
     }
+
+    await _playNotificationTone(tone);
+
+    if (displayMode == NotificationDisplayMode.soundOnly) {
+      return;
+    }
+
     if (_disabled) {
       return;
     }
 
-    await _playNotificationTone();
+    final effectiveTitle = displayMode == NotificationDisplayMode.hideDetails
+        ? (appName.isEmpty ? 'iSmart Messenger' : appName)
+        : (title.isEmpty ? appName : title);
+    final effectiveBody = displayMode == NotificationDisplayMode.hideDetails
+        ? AppStrings.current('لديك رسالة جديدة')
+        : (body.isEmpty ? AppStrings.current('لديك رسالة جديدة') : body);
 
     final details = await _buildNotificationDetails();
 
     try {
       await _plugin.show(
         _nextId++,
-        title.isEmpty ? appName : title,
-        body.isEmpty ? 'لديك رسالة جديدة' : body,
+        effectiveTitle,
+        effectiveBody,
         details,
       );
     } catch (_) {
@@ -95,10 +140,10 @@ class LocalNotificationService {
 
   Future<NotificationDetails> _buildNotificationDetails() async {
     return NotificationDetails(
-      android: const AndroidNotificationDetails(
+      android: AndroidNotificationDetails(
         _androidChannelId,
-        'رسائل الشات',
-        channelDescription: 'إشعارات الرسائل الداخلية',
+        AppStrings.current('رسائل الشات'),
+        channelDescription: AppStrings.current('إشعارات الرسائل الداخلية'),
         importance: Importance.high,
         priority: Priority.high,
         playSound: false,
@@ -110,9 +155,21 @@ class LocalNotificationService {
     );
   }
 
-  Future<bool> _playNotificationTone() async {
+  Future<void> _refreshAppLanguage() async {
     try {
-      final tone = await _loadSelectedTone();
+      final saved =
+          (await SharedPreferences.getInstance()).getString('app_language_code');
+      if (saved == 'ar' || saved == 'en') {
+        AppStrings.currentLanguageCode = saved!;
+      }
+    } catch (_) {}
+  }
+
+  Future<double> _notificationVolume() async =>
+      (await SharedPreferences.getInstance()).getDouble('prefs_notification_volume') ?? 1.0;
+
+  Future<bool> _playNotificationTone(NotificationTone tone) async {
+    try {
       debugPrint(
         '[local-notif] selected tone: ${tone.id} asset:${tone.assetPath} silent:${tone.isSilent}',
       );
@@ -124,7 +181,7 @@ class LocalNotificationService {
       }
       if (kIsWeb) {
         try {
-          await web_bridge.playBrowserAudioAsset(tone.assetPath!);
+          await web_bridge.playBrowserAudioAsset(tone.assetPath!, volume: await _notificationVolume());
           debugPrint(
             '[local-notif] web audio playback requested for ${tone.assetPath}',
           );
@@ -158,7 +215,7 @@ class LocalNotificationService {
     }
     try {
       if (kIsWeb) {
-        await web_bridge.playBrowserAudioAsset(tone.assetPath!);
+        await web_bridge.playBrowserAudioAsset(tone.assetPath!, volume: await _notificationVolume());
         return;
       }
       if (Platform.isWindows || Platform.isLinux) {
@@ -200,8 +257,19 @@ class LocalNotificationService {
     } catch (_) {}
   }
 
-  Future<NotificationTone> _loadSelectedTone() async {
+  
+  Future<NotificationDisplayMode> _loadDisplayMode() async {
     final prefs = await SharedPreferences.getInstance();
+    final modeId = prefs.getString(_notificationDisplayModeKey);
+    return NotificationDisplayMode.fromId(modeId);
+  }
+
+  Future<NotificationTone> _loadSelectedTone({required bool isGroup}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final groupToneId = prefs.getString(UserPreferencesStore.groupToneIdKey);
+    if (isGroup && groupToneId != null) {
+      return NotificationTone.fromId(groupToneId);
+    }
     final toneId =
         prefs.getString(_notificationToneIdKey) ??
         prefs.getString(_legacyNotificationToneIdKey);

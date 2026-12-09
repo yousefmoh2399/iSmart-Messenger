@@ -9,3 +9,7 @@ class ApiException implements Exception {
   @override
   String toString() => message;
 }
+
+class LoginServiceUnavailableException extends ApiException {
+  const LoginServiceUnavailableException(super.message, {super.statusCode});
+}

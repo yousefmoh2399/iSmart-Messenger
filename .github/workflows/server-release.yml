@@ -1,0 +1,78 @@
+name: Server release
+
+# Push a tag like "server-v1.2.0" to build the Windows/Linux server packages
+# (exe + admin panel + service wrapper) and attach them to a GitHub Release.
+# "Run workflow" builds the same packages as a downloadable artifact only.
+
+on:
+  push:
+    tags: ["server-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build admin panel (desktop app web build)
+        working-directory: desktop_app
+        run: |
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --no-tree-shake-icons \
+            --dart-define=API_BASE_URL=same-origin --pwa-strategy=none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+
+      - name: Test backend
+        working-directory: backend
+        run: npm test
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/server-v')
+        working-directory: backend
+        run: npm version --no-git-tag-version "${GITHUB_REF_NAME#server-v}"
+
+      - name: Package Windows and Linux releases
+        working-directory: backend
+        run: npm run package:release -- --admin-web ../desktop_app/build/web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ismart-server-packages
+          path: |
+            backend/release/*.zip
+            backend/release/*.tar.gz
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/server-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: iSmart Server ${{ github.ref_name }}
+          files: |
+            backend/release/*.zip
+            backend/release/*.tar.gz
+          body: |
+            ### Install
+            **Windows:** extract the zip, double-click `ismart-server.exe`, accept the Administrator prompt, and follow the setup wizard in your browser.
+            **Linux:** `tar xzf ismart-server-*-linux-x64.tar.gz && cd ismart-server-*-linux-x64 && sudo ./install.sh`, then open the printed URL.
+
+            After install the admin panel is at `http://<server-ip>:<port>/admin/`.
+            See backend/INSTALLATION_GUIDE.md for details.

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iSmart Server — التثبيت والإدارة</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --brand: #1d4ed8; --brand-2: #0ea5e9; --ok: #16a34a; --warn: #d97706; --bad: #dc2626; --soft: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; background: linear-gradient(160deg, #0b1220, #12305f 60%, #0b1220); color: var(--ink); min-height: 100vh; }
+  .shell { max-width: 980px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { display: flex; align-items: center; gap: 14px; color: #fff; margin-bottom: 18px; }
+  .logo { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header small { color: #94a3b8; }
+  .card { background: var(--panel); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.35); overflow: hidden; }
+  .stepper { display: flex; gap: 0; background: var(--soft); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .stepper div { flex: 1; min-width: 110px; padding: 12px 10px; font-size: 13px; color: var(--muted); text-align: center; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .stepper div.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 700; }
+  .stepper div.passed { color: var(--ok); }
+  @media (max-width: 720px) {
+    .stepper div { flex: 0 0 auto; min-width: 44px; padding: 12px 8px; }
+    .stepper div .lbl { display: none; }
+    .stepper div.active { flex: 1 1 auto; }
+    .stepper div.active .lbl { display: inline; }
+  }
+  .body { padding: 26px 28px; }
+  h2 { margin: 0 0 6px; font-size: 19px; }
+  p.lead { margin: 0 0 18px; color: var(--muted); line-height: 1.7; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input[type=text], input[type=password], input[type=number], select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; direction: ltr; text-align: left; }
+  input:focus, select:focus { outline: 2px solid #bfdbfe; border-color: var(--brand); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .radio { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radio label { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; flex: 1; min-width: 240px; font-weight: 500; }
+  .radio label:has(input:checked) { border-color: var(--brand); background: #eff6ff; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+  .actions { display: flex; justify-content: space-between; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--line); background: #fafcff; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--brand); color: #fff; }
+  button.primary:disabled { background: #93c5fd; cursor: not-allowed; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button.danger { background: #fee2e2; color: var(--bad); }
+  .checks { display: grid; gap: 8px; }
+  .check-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+  .pill.ok { background: #dcfce7; color: var(--ok); } .pill.warn { background: #fef3c7; color: var(--warn); }
+  .pill.bad { background: #fee2e2; color: var(--bad); } .pill.info { background: #e0f2fe; color: #0369a1; }
+  .banner { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; line-height: 1.7; }
+  .banner.bad { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  .banner.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .banner.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .progress-steps { display: grid; gap: 6px; margin-bottom: 14px; }
+  .pstep { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--soft); }
+  .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #cbd5e1; color: #fff; flex: none; }
+  .pstep.running .dot { background: var(--brand); animation: pulse 1s infinite alternate; }
+  .pstep.done .dot { background: var(--ok); } .pstep.failed .dot { background: var(--bad); } .pstep.skipped .dot { background: #94a3b8; }
+  @keyframes pulse { from { opacity: .45 } to { opacity: 1 } }
+  pre.log { background: #0b1220; color: #cbd5e1; border-radius: 10px; padding: 12px; height: 260px; overflow: auto; direction: ltr; text-align: left; font: 12px/1.55 Consolas, Menlo, monospace; white-space: pre-wrap; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .stat .k { font-size: 12px; color: var(--muted); } .stat .v { font-size: 16px; font-weight: 700; margin-top: 6px; }
+  a.link { color: var(--brand); font-weight: 700; direction: ltr; display: inline-block; }
+  .hidden { display: none !important; }
+  .review td { padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 14px; } .review td:first-child { color: var(--muted); width: 40%; }
+  .review { width: 100%; border-collapse: collapse; }
+  footer { color: #94a3b8; text-align: center; font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="logo">iS</div>
+    <div><h1>iSmart Server</h1><small id="subtitle">جاري التحميل...</small></div>
+  </header>
+
+  <!-- ═════════ Installer ═════════ -->
+  <div class="card hidden" id="installer">
+    <div class="stepper" id="stepper"></div>
+    <div class="body">
+      <div id="globalBanner"></div>
+
+      <section data-page="0">
+        <h2>أهلاً بيك في معالج تثبيت سيرفر iSmart</h2>
+        <p class="lead">المعالج هيثبّت الباك إند كخدمة بتشتغل تلقائياً مع تشغيل السيرفر، وينزّل MongoDB (و Redis لو اخترته)، ويفتح البورت في الجدار الناري، ويعمل حساب الأدمن، وفي الآخر يتأكد إن كل حاجة شغالة فعلاً.</p>
+        <div class="checks" id="sysChecks"></div>
+      </section>
+
+      <section data-page="1" class="hidden">
+        <h2>الشبكة والمسارات</h2>
+        <p class="lead">العنوان ده هو اللي أجهزة الفروع والموبايل هتتصل بيه (عبر الـ VPN).</p>
+        <div class="grid">
+          <div><label>عنوان السيرفر (IP أو اسم)</label><select id="publicHost"></select><div class="hint">يمكنك كتابة عنوان آخر بالأسفل</div><input type="text" id="publicHostCustom" placeholder="مثال: 10.0.0.5 أو server.company.local" style="margin-top:6px"></div>
+          <div><label>بورت الـ API</label><input type="number" id="port" value="5000" min="1" max="65535"><div class="hint">نفس البورت المضبوط في تطبيقات الكمبيوتر والموبايل</div></div>
+          <div><label>مجلد البرنامج</label><input type="text" id="installDir"></div>
+          <div><label>مجلد البيانات (الملفات والنسخ الاحتياطية)</label><input type="text" id="dataDir"></div>
+        </div>
+        <div style="margin-top:14px" class="check"><input type="checkbox" id="openFirewall" checked><span>افتح البورت تلقائياً في الجدار الناري</span></div>
+      </section>
+
+      <section data-page="2" class="hidden">
+        <h2>قاعدة البيانات</h2>
+        <p class="lead">اختار تثبيت MongoDB على نفس السيرفر تلقائياً، أو الاتصال بسيرفر MongoDB موجود.</p>
+        <div class="radio">
+          <label><input type="radio" name="mongoMode" value="local" checked><span><b>تثبيت تلقائي على هذا السيرفر</b><br><span class="hint">يتم التنزيل والتثبيت والتشغيل كخدمة</span></span></label>
+          <label><input type="radio" name="mongoMode" value="external"><span><b>MongoDB موجود بالفعل</b><br><span class="hint">على سيرفر آخر أو مثبت يدوياً</span></span></label>
+        </div>
+        <div style="margin-top:14px"><label>رابط الاتصال (Connection URI)</label>
+          <div class="row"><input type="text" id="mongoUri" value="mongodb://127.0.0.1:27017/ismart_messenger" style="flex:1"><button class="ghost" id="testMongo" type="button">اختبار الاتصال</button></div>
+          <div class="hint" id="mongoResult"></div>
+        </div>
+        <div style="margin-top:16px" class="check"><input type="checkbox" id="redis"><span>تثبيت Redis (يحسّن الأداء مع عدد كبير من المستخدمين — اختياري)</span></div>
+      </section>
+
+      <section data-page="3" class="hidden">
+        <h2>حساب مدير النظام</h2>
+        <p class="lead" id="adminLead">الحساب ده هتدخل بيه على لوحة الإدارة وتطبيق الكمبيوتر.</p>
+        <div class="grid">
+          <div><label>اسم المستخدم</label><input type="text" id="adminUsername" autocomplete="off" placeholder="admin"></div>
+          <div><label>الاسم الكامل</label><input type="text" id="adminFullName" value="System Administrator" style="direction:rtl;text-align:right"></div>
+          <div><label>كلمة المرور</label><input type="password" id="adminPassword" autocomplete="new-password"></div>
+          <div><label>تأكيد كلمة المرور</label><input type="password" id="adminPassword2" autocomplete="new-password"></div>
+        </div>
+        <div class="hint" id="adminHint" style="margin-top:8px">8 أحرف على الأقل. كلمة المرور بتتخزن مشفّرة وبتتمسح من ملف الإعدادات بعد إنشاء الحساب.</div>
+      </section>
+
+      <section data-page="4" class="hidden">
+        <h2>مراجعة قبل التثبيت</h2>
+        <table class="review" id="review"></table>
+      </section>
+
+      <section data-page="5" class="hidden">
+        <h2 id="progressTitle">جاري التثبيت...</h2>
+        <div class="progress-steps" id="progressSteps"></div>
+        <pre class="log" id="log"></pre>
+      </section>
+
+      <section data-page="6" class="hidden">
+        <div class="banner ok"><b>تم التثبيت بنجاح ✓</b><br>الخدمة شغالة وهتشتغل تلقائياً مع كل إعادة تشغيل للسيرفر.</div>
+        <h2>عناوين السيرفر</h2>
+        <p class="lead">استخدم أحد العناوين دي في تطبيق الكمبيوتر والموبايل:</p>
+        <div id="doneUrls" class="checks"></div>
+        <div style="margin-top:18px" class="row"><a class="link" id="adminLink" target="_blank" rel="noopener">فتح لوحة الإدارة ←</a></div>
+      </section>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="backBtn" type="button">السابق</button>
+      <button class="primary" id="nextBtn" type="button">التالي</button>
+    </div>
+  </div>
+
+  <!-- ═════════ Management console ═════════ -->
+  <div class="card hidden" id="manager">
+    <div class="body">
+      <h2>إدارة السيرفر</h2>
+      <p class="lead">حالة الخدمة والتحكم فيها. لإدارة المستخدمين والفروع والمحادثات افتح لوحة الإدارة.</p>
+      <div class="stats" id="stats"></div>
+      <div class="row" style="margin-bottom:16px">
+        <button class="primary" data-svc="restart">إعادة تشغيل</button>
+        <button class="ghost" data-svc="start">تشغيل</button>
+        <button class="ghost" data-svc="stop">إيقاف</button>
+        <button class="ghost" id="backupNow">نسخة احتياطية الآن</button>
+        <a class="link" id="mAdminLink" target="_blank" rel="noopener" style="margin-inline-start:auto">فتح لوحة الإدارة ←</a>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>سجل الخدمة</b><button class="ghost" id="refreshLogs">تحديث</button></div>
+      <pre class="log" id="svcLog"></pre>
+      <div class="row" style="margin-top:18px">
+        <button class="ghost" id="reconfigure">تعديل الإعدادات / تحديث البرنامج</button>
+        <button class="danger" id="uninstallBtn" style="margin-inline-start:auto">إلغاء التثبيت</button>
+      </div>
+    </div>
+  </div>
+  <footer>iSmart Messenger Server · <span id="ver"></span></footer>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const api = async (method, url, body) => {
+    const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || ("HTTP " + res.status));
+    return json;
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pages = ["فحص النظام", "الشبكة", "قاعدة البيانات", "حساب الأدمن", "مراجعة", "التثبيت", "تم"];
+  let state = null, page = 0, reconfigure = false;
+
+  function banner(kind, html) { $("globalBanner").innerHTML = html ? `<div class="banner ${kind}">${html}</div>` : ""; }
+
+  function renderStepper() {
+    $("stepper").innerHTML = pages.map((p, i) => `<div class="${i === page ? "active" : i < page ? "passed" : ""}" title="${p}">${i + 1}<span class="lbl">. ${p}</span></div>`).join("");
+    document.querySelectorAll("section[data-page]").forEach((s) => s.classList.toggle("hidden", Number(s.dataset.page) !== page));
+    $("backBtn").classList.toggle("hidden", page === 0 || page >= 5);
+    $("nextBtn").classList.toggle("hidden", page >= 5);
+    $("nextBtn").textContent = page === 4 ? (reconfigure ? "تطبيق التعديلات" : "ابدأ التثبيت") : "التالي";
+    $("nextBtn").disabled = page === 0 && !state.elevated;
+  }
+
+  function check(label, kind, text) {
+    return `<div class="check-item"><span>${esc(label)}</span><span class="pill ${kind}">${esc(text)}</span></div>`;
+  }
+
+  function renderChecks() {
+    const s = state;
+    const os = s.platform === "win32" ? "Windows" : (s.distro || s.platform);
+    let html = check("نظام التشغيل", "info", `${os} (${s.arch})`);
+    html += check("صلاحيات المدير", s.elevated ? "ok" : "bad", s.elevated ? "متوفرة" : "غير متوفرة");
+    html += check("دعم المعالج لـ MongoDB (AVX)", s.avx ? "ok" : "warn", s.avx ? "مدعوم" : "غير مدعوم — استخدم MongoDB خارجي أو غيّر نوع CPU");
+    html += check("لوحة الإدارة (Web)", s.adminWebAvailable ? "ok" : "warn", s.adminWebAvailable ? "موجودة" : "غير موجودة بجانب البرنامج");
+    html += check("عناوين الشبكة", "info", (s.ips || []).join("  ·  ") || "—");
+    $("sysChecks").innerHTML = html;
+    if (!s.elevated) {
+      banner("bad", s.platform === "win32"
+        ? "لازم تشغّل البرنامج <b>كمسؤول (Run as administrator)</b>. اقفل النافذة وشغّله تاني بالزر اليمين ← Run as administrator."
+        : "لازم تشغّل البرنامج بصلاحيات root: <code>sudo ./ismart-server --setup</code>");
+    } else if (!s.packaged) {
+      banner("warn", "وضع التطوير: البرنامج مش متجمّع كـ exe، فمش هيتم نسخ الملفات.");
+    } else banner("", "");
+  }
+
+  function fillDefaults() {
+    const d = state.defaults, e = state.existing || {};
+    const ips = state.ips.length ? state.ips : ["127.0.0.1"];
+    $("publicHost").innerHTML = ips.map((ip) => `<option>${esc(ip)}</option>`).join("");
+    if (e.publicHost && !ips.includes(e.publicHost)) $("publicHostCustom").value = e.publicHost;
+    else if (e.publicHost) $("publicHost").value = e.publicHost;
+    $("port").value = e.port || 5000;
+    $("installDir").value = e.installDir || d.installDir;
+    $("dataDir").value = e.dataDir || d.dataDir;
+    if (e.mongoUri) { $("mongoUri").value = ""; $("mongoUri").placeholder = e.mongoUri + "  (اتركه فارغاً للإبقاء على الحالي)"; }
+    $("redis").checked = e.redis ?? state.platform === "linux";
+    if (!state.avx) document.querySelector('input[name=mongoMode][value=external]').checked = true;
+    if (reconfigure) {
+      $("adminLead").textContent = "اختياري: املأ البيانات دي فقط لو عايز تنشئ أدمن جديد أو تعيد تعيين كلمة مرور أدمن موجود.";
+    }
+  }
+
+  function collect() {
+    return {
+      publicHost: $("publicHostCustom").value.trim() || $("publicHost").value,
+      port: Number($("port").value),
+      installDir: $("installDir").value.trim(),
+      dataDir: $("dataDir").value.trim(),
+      openFirewall: $("openFirewall").checked,
+      mongoMode: document.querySelector("input[name=mongoMode]:checked").value,
+      mongoUri: $("mongoUri").value.trim(),
+      redis: $("redis").checked,
+      adminUsername: $("adminUsername").value.trim().toLowerCase(),
+      adminFullName: $("adminFullName").value.trim(),
+      adminPassword: $("adminPassword").value,
+    };
+  }
+
+  function validatePage() {
+    const o = collect();
+    if (page === 1) {
+      if (!(o.port >= 1 && o.port <= 65535)) return "رقم البورت غير صحيح";
+      if (!o.installDir || !o.dataDir) return "حدد المسارات";
+    }
+    if (page === 2 && !reconfigure && !/^mongodb(\+srv)?:\/\//.test(o.mongoUri)) return "رابط MongoDB غير صحيح";
+    if (page === 3) {
+      const wantsAdmin = !reconfigure || o.adminUsername || o.adminPassword;
+      if (wantsAdmin) {
+        if (!/^[a-z0-9._-]{3,50}$/.test(o.adminUsername)) return "اسم المستخدم: 3-50 حرف إنجليزي صغير أو أرقام أو . _ -";
+        if (o.adminPassword.length < 8) return "كلمة المرور لازم 8 أحرف على الأقل";
+        if (o.adminPassword !== $("adminPassword2").value) return "كلمتا المرور غير متطابقتين";
+      }
+    }
+    return null;
+  }
+
+  function renderReview() {
+    const o = collect();
+    const rows = [
+      ["عنوان السيرفر", `http://${o.publicHost}:${o.port}`],
+      ["مجلد البرنامج", o.installDir], ["مجلد البيانات", o.dataDir],
+      ["MongoDB", o.mongoMode === "local" ? "تثبيت تلقائي محلي" : "خارجي"],
+      ["رابط MongoDB", o.mongoUri || "(بدون تغيير)"], ["Redis", o.redis ? "نعم" : "لا"],
+      ["الجدار الناري", o.openFirewall ? "فتح البورت تلقائياً" : "بدون تغيير"],
+      ["حساب الأدمن", o.adminUsername || "(بدون تغيير)"],
+    ];
+    $("review").innerHTML = rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td dir="ltr" style="text-align:left">${esc(v)}</td></tr>`).join("");
+  }
+
+  function listenEvents(onDone) {
+    const steps = state.steps;
+    $("progressSteps").innerHTML = steps.map((s) => `<div class="pstep" id="ps-${s.id}"><span class="dot"></span><span>${esc(s.label)}</span><span class="hint" style="margin-inline-start:auto" id="psm-${s.id}"></span></div>`).join("");
+    const log = $("log"); log.textContent = "";
+    const es = new EventSource("/api/events");
+    es.onmessage = (m) => {
+      const ev = JSON.parse(m.data);
+      if (ev.type === "log") { log.textContent += ev.message + "\n"; log.scrollTop = log.scrollHeight; }
+      if (ev.type === "step") {
+        const el = $("ps-" + ev.id); if (el) el.className = "pstep " + ev.state;
+        const dot = el?.querySelector(".dot"); if (dot) dot.textContent = { done: "✓", failed: "✕", skipped: "–" }[ev.state] || "";
+        if (ev.message) $("psm-" + ev.id).textContent = ev.message.split("\n")[0];
+      }
+      if (ev.type === "error") {
+        es.close();
+        $("progressTitle").textContent = "فشل التثبيت";
+        log.textContent += "\n✕ " + ev.message + "\n"; log.scrollTop = log.scrollHeight;
+        banner("bad", "حصل خطأ: " + esc(ev.message).replace(/\n/g, "<br>") + "<br>صلّح السبب وارجع جرّب تاني — التثبيت آمن للتكرار ولن يمسح بياناتك.");
+        $("backBtn").classList.remove("hidden"); $("backBtn").onclick = () => { page = 1; banner("", ""); renderStepper(); $("backBtn").onclick = back; };
+      }
+      if (ev.type === "done") { es.close(); onDone(ev); }
+    };
+  }
+
+  async function startInstall() {
+    page = 5; renderStepper(); banner("", "");
+    listenEvents((ev) => {
+      page = 6; renderStepper();
+      $("doneUrls").innerHTML = (ev.serverUrls || []).map((u) => check(u, "ok", "متاح")).join("");
+      $("adminLink").href = ev.adminUrl; $("adminLink").textContent = "فتح لوحة الإدارة: " + ev.adminUrl;
+    });
+    try { await api("POST", "/api/install", collect()); }
+    catch (e) { banner("bad", esc(e.message).replace(/\n/g, "<br>")); page = 4; renderStepper(); }
+  }
+
+  function next() {
+    const err = validatePage();
+    if (err) { banner("bad", esc(err)); return; }
+    banner("", "");
+    if (page === 3) renderReview();
+    if (page === 4) return startInstall();
+    page += 1; renderStepper();
+  }
+  function back() { if (page > 0) { page -= 1; banner("", ""); renderStepper(); } }
+
+  $("nextBtn").onclick = next;
+  $("backBtn").onclick = back;
+  $("testMongo").onclick = async () => {
+    const uri = $("mongoUri").value.trim();
+    $("mongoResult").textContent = "جاري الاختبار...";
+    try {
+      const r = await api("POST", "/api/test-mongo", { uri });
+      $("mongoResult").innerHTML = r.ok ? `<span style="color:var(--ok)">✓ متصل (MongoDB ${esc(r.version || "")})</span>` : `<span style="color:var(--bad)">✕ ${esc(r.error)}</span>`;
+    } catch (e) { $("mongoResult").textContent = e.message; }
+  };
+
+  // ── Management console ─────────────────────────────────────────
+  const svcLabel = { running: ["ok", "تعمل"], stopped: ["bad", "متوقفة"], missing: ["bad", "غير مثبتة"], other: ["warn", "جاري التغيير"] };
+  function stat(k, kind, v) { return `<div class="stat"><div class="k">${esc(k)}</div><div class="v"><span class="pill ${kind}">${esc(v)}</span></div></div>`; }
+
+  async function refreshManager() {
+    state = await api("GET", "/api/state");
+    const st = state.status, c = st.config || {};
+    const [sk, sv] = svcLabel[st.service] || ["warn", st.service];
+    $("stats").innerHTML =
+      stat("الخدمة", sk, sv) +
+      stat("الـ API", st.health?.status === "ok" ? "ok" : "bad", st.health?.status === "ok" ? "متاح" : "لا يستجيب") +
+      stat("قاعدة البيانات", st.mongoReachable ? "ok" : "bad", st.mongoReachable ? "متصلة" : "غير متاحة") +
+      stat("Redis", st.redisReachable === null ? "info" : st.redisReachable ? "ok" : "bad", st.redisReachable === null ? "غير مفعّل" : st.redisReachable ? "متصل" : "غير متاح") +
+      stat("العنوان", "info", c.BASE_URL || "—");
+    const adminUrl = (c.BASE_URL || `http://localhost:${c.PORT || 5000}`) + "/admin/";
+    $("mAdminLink").href = adminUrl;
+    $("mAdminLink").classList.toggle("hidden", !st.adminWebInstalled);
+  }
+  async function refreshLogs() {
+    try { const r = await api("GET", "/api/logs"); $("svcLog").textContent = r.text || "(لا يوجد سجل)"; $("svcLog").scrollTop = $("svcLog").scrollHeight; }
+    catch (e) { $("svcLog").textContent = e.message; }
+  }
+  document.querySelectorAll("[data-svc]").forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await api("POST", "/api/service/" + b.dataset.svc); } catch (e) { alert(e.message); }
+    b.disabled = false; setTimeout(refreshManager, 1500); setTimeout(refreshLogs, 2500);
+  });
+  $("refreshLogs").onclick = refreshLogs;
+  $("backupNow").onclick = async () => {
+    const btn = $("backupNow"); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "جاري النسخ...";
+    try { const r = await api("POST", "/api/backup"); alert(r.output || "تم إنشاء النسخة الاحتياطية."); }
+    catch (e) { alert(e.message); }
+    btn.disabled = false; btn.textContent = label; refreshLogs();
+  };
+  $("reconfigure").onclick = () => {
+    reconfigure = true; $("manager").classList.add("hidden"); $("installer").classList.remove("hidden");
+    pages[5] = "التطبيق"; fillDefaults(); renderChecks(); page = 1; renderStepper();
+  };
+  $("uninstallBtn").onclick = async () => {
+    if (!confirm("إيقاف وحذف الخدمة؟ (البيانات وقاعدة البيانات هتفضل موجودة)")) return;
+    const removeData = confirm("هل تريد أيضاً حذف مجلد البيانات (الملفات المرفوعة والنسخ الاحتياطية)؟ لا يمكن التراجع.");
+    await api("POST", "/api/uninstall", { removeData });
+    setTimeout(() => location.reload(), 4000);
+  };
+
+  // ── Boot ───────────────────────────────────────────────────────
+  (async () => {
+    state = await api("GET", "/api/state");
+    $("ver").textContent = "v" + state.version;
+    $("subtitle").textContent = state.status.installed ? "إدارة السيرفر" : "معالج التثبيت";
+    if (state.job && state.job.state === "running") {
+      $("installer").classList.remove("hidden"); listenEvents(() => location.reload()); page = 5; renderStepper(); return;
+    }
+    if (state.status.installed) {
+      $("manager").classList.remove("hidden"); await refreshManager(); refreshLogs();
+      setInterval(refreshManager, 10000);
+    } else {
+      $("installer").classList.remove("hidden"); fillDefaults(); renderChecks(); renderStepper();
+    }
+  })().catch((e) => { document.body.innerHTML = `<p style="color:#fff;padding:40px">${esc(e.message)}</p>`; });
+})();
+</script>
+</body>
+</html>

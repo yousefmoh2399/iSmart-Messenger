@@ -68,17 +68,14 @@ class AppErrorLogService {
   Future<void> recordDioException(DioException error, {String source = 'api'}) {
     final request = error.requestOptions;
     return record(
-      error,
+      'HTTP request failed',
       stackTrace: error.stackTrace,
       source: source,
       context: <String, Object?>{
         'method': request.method,
-        'path': request.path,
-        'baseUrl': request.baseUrl,
+        'path': request.uri.path,
         'statusCode': error.response?.statusCode,
         'type': error.type.name,
-        'message': error.message,
-        'response': _truncate(error.response?.data),
       },
     );
   }
@@ -109,16 +106,5 @@ class AppErrorLogService {
     }
     buffer.writeln();
     return buffer.toString();
-  }
-
-  Object? _truncate(Object? value) {
-    if (value == null) {
-      return null;
-    }
-    final text = value.toString();
-    if (text.length <= 2000) {
-      return text;
-    }
-    return '${text.substring(0, 2000)}... [truncated]';
   }
 }

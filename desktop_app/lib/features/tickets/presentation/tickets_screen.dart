@@ -1,4 +1,10 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_strings.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
@@ -8,6 +14,8 @@ import '../../../shared/widgets/button_loading_indicator.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../chat/models/chat_models.dart';
 import '../models/ticket_models.dart';
+import '../../reports/presentation/custom_report_export_dialog.dart';
+import '../../reports/presentation/report_templates_screen.dart';
 import 'tickets_ui_kit.dart';
 
 class _TicketsUi {
@@ -173,7 +181,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
     }
   }
 
-  Future<void> _exportTicketsReport({String format = 'xlsx'}) async {
+  Future<void> _exportTicketsReport({String format = 'xlsx', String? templateId}) async {
     try {
       final status = widget.closedOnly
           ? 'closed'
@@ -198,12 +206,27 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             priority: priority,
             q: _searchController.text.trim(),
             format: format,
+            templateId: templateId,
           );
       if (!mounted) return;
       _showMessage('تم تصدير تقرير التذاكر.');
     } catch (error) {
       if (!mounted) return;
       _showMessage(error.toString(), isError: true);
+    }
+  }
+
+  Future<void> _showCustomExportDialog() async {
+    final result = await CustomReportExportDialog.show(
+      context: context,
+      reportType: 'tickets',
+      title: 'تصدير تقرير ${_activeTab.label}',
+    );
+    if (result != null) {
+      await _exportTicketsReport(
+        format: result.format,
+        templateId: result.templateId,
+      );
     }
   }
 
@@ -214,7 +237,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: isError ? _TicketsUi.danger : null,
-          content: Text(message),
+          content: AppText(message),
         ),
       );
   }
@@ -362,7 +385,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                     : Colors.black87,
               ),
               decoration: InputDecoration(
-                hintText: 'ابحث برقم التذكرة أو العنوان أو الوصف',
+                hintText: AppStrings.current('ابحث برقم التذكرة أو العنوان أو الوصف'),
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant.withValues(
                     alpha: 0.7,
@@ -378,7 +401,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'مسح',
+                        tooltip: AppStrings.current('مسح'),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
@@ -409,7 +432,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
-                      label: Text(filter.label),
+                      label: AppText(filter.label),
                       selected: _activeFilter == filter,
                       onSelected: (_) => setState(() => _activeFilter = filter),
                       showCheckmark: false,
@@ -476,40 +499,27 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 onPressed: () =>
                     ref.read(ticketsControllerProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('تحديث'),
+                label: const AppText('تحديث'),
               ),
               if (data.settings.canExportTicketReport ||
                   data.settings.canExportComplaintReport ||
                   data.settings.canExportSuggestionReport)
-                PopupMenuButton<String>(
-                  onSelected: (format) => _exportTicketsReport(format: format),
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'pdf',
-                      child: Row(
-                        children: [
-                          Icon(Icons.picture_as_pdf, color: Colors.red),
-                          SizedBox(width: 8),
-                          Text('تصدير كـ PDF'),
-                        ],
+                FilledButton.tonalIcon(
+                  onPressed: _showCustomExportDialog,
+                  icon: const Icon(Icons.file_download_outlined),
+                  label: const AppText('تصدير التقرير'),
+                ),
+              if (authUser?.role == 'admin')
+                IconButton(
+                  tooltip: AppStrings.current('تخصيص قوالب التقارير'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ReportTemplatesScreen(
+                        initialReportType: 'tickets',
                       ),
                     ),
-                    const PopupMenuItem(
-                      value: 'xlsx',
-                      child: Row(
-                        children: [
-                          Icon(Icons.table_chart, color: Colors.green),
-                          SizedBox(width: 8),
-                          Text('تصدير كـ Excel'),
-                        ],
-                      ),
-                    ),
-                  ],
-                  child: TextButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.file_download_outlined),
-                    label: const Text('تصدير'),
                   ),
+                  icon: const Icon(Icons.tune_rounded),
                 ),
             ],
           ),
@@ -566,40 +576,41 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             onRefresh: () => widget.closedOnly
                 ? ref.read(closedTicketsControllerProvider.notifier).refresh()
                 : ref.read(ticketsControllerProvider.notifier).refresh(),
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                _buildToolbar(authUser, data),
-                if (tickets.isEmpty)
-                  Padding(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: tickets.isEmpty ? 2 : tickets.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return _buildToolbar(authUser, data);
+                if (tickets.isEmpty) {
+                  return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: TicketsEmptyIllustration(
                       title: 'لا توجد عناصر مطابقة',
-                      subtitle:
-                          'جرّب تعديل البحث أو الفلاتر، أو أنشئ طلباً جديداً من الأعلى.',
+                      subtitle: 'جرّب تعديل البحث أو الفلاتر، أو أنشئ طلباً جديداً من الأعلى.',
                       icon: _activeTab.icon,
                       accent: _tabAccent(),
                     ),
-                  )
-                else
-                  ...tickets.map(
-                    (ticket) => Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: ModernTicketCard(
-                        ticket: ticket,
-                        dateFormat: formatEgyptDateTime,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => TicketDetailsScreen(
-                              ticketId: ticket.id,
-                              initialTicket: ticket,
-                            ),
-                          ),
+                  );
+                }
+                final ticket = tickets[index - 1];
+                return Padding(
+                  key: ValueKey(ticket.id),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: ModernTicketCard(
+                    ticket: ticket,
+                    dateFormat: formatEgyptDateTime,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => TicketDetailsScreen(
+                          ticketId: ticket.id,
+                          initialTicket: ticket,
                         ),
                       ),
                     ),
                   ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -617,7 +628,7 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
-        title: const Text('مركز التذاكر'),
+        title: const AppText('مركز التذاكر'),
       ),
       body: _buildContent(),
     );
@@ -642,6 +653,8 @@ class TicketDetailsScreen extends ConsumerStatefulWidget {
 class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   final TextEditingController _messageController = TextEditingController();
   bool _internalNote = false;
+  String? _pendingStatus;
+  String? _failedStatus;
 
   @override
   void dispose() {
@@ -650,248 +663,436 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
   }
 
   Future<void> _changeStatus(TicketDetailsData details) async {
-    const statuses = [
-      'open',
-      'assigned',
-      'in_progress',
-      'waiting_branch',
-      'resolved',
-      'closed',
-    ];
+    if (_pendingStatus != null) return;
+    final selected = await showTicketStatusPicker(context, details.ticket.status);
+    if (!mounted || selected == null) return;
+    await _saveStatus(selected);
+  }
 
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: statuses
-              .map(
-                (status) => ListTile(
-                  leading: _StatusDot(color: _statusColor(status)),
-                  title: Text(_statusLabel(status)),
-                  trailing: details.ticket.status == status
-                      ? const Icon(Icons.check_rounded)
-                      : null,
-                  onTap: () => Navigator.pop(context, status),
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
+  Future<void> _saveStatus(String status) async {
+    if (_pendingStatus != null) return;
+    final provider = ticketDetailsControllerProvider(widget.ticketId);
+    final current = ref.read(provider).valueOrNull;
+    if (current == null || !current.canManage || current.ticket.status == status) {
+      if (_failedStatus != null) setState(() => _failedStatus = null);
+      return;
+    }
 
-    if (selected == null || selected == details.ticket.status) return;
-
+    setState(() {
+      _pendingStatus = status;
+      _failedStatus = null;
+    });
     try {
-      await ref
-          .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
-          .updateStatus(selected);
-      await ref.read(ticketsControllerProvider.notifier).refresh();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+      final updated = await ref.read(provider.notifier).updateStatus(status);
+      if (!mounted) return;
+      final tickets = ref.read(ticketsControllerProvider.notifier);
+      tickets.applyStatusUpdate(updated);
+      unawaited(tickets.refresh(restart: true));
+      ref.invalidate(closedTicketsControllerProvider);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
             behavior: SnackBarBehavior.floating,
-            backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ: $e'),
+            content: AppText('تم حفظ الحالة.'),
           ),
         );
-      }
+    } catch (_) {
+      if (mounted) setState(() => _failedStatus = status);
+    } finally {
+      if (mounted) setState(() => _pendingStatus = null);
     }
   }
 
   Future<void> _assignTicket(TicketDetailsData details) async {
-    var allUsers = <dynamic>[];
+    final List<TicketActor> candidates;
     try {
-      allUsers = await ref.read(chatRepositoryProvider).fetchUsers();
-    } catch (e) {
+      candidates = await ref.read(ticketRepositoryProvider)
+          .fetchAssignableUsers(details.ticket.id);
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ في جلب المستخدمين: $e'),
-          ),
+          const SnackBar(content: AppText('تعذر تحميل الموظفين المسؤولين، حاول مرة أخرى.')),
         );
       }
       return;
     }
-
-    final departmentId = details.ticket.targetDepartmentId;
-    final branchId = details.ticket.branchDepartmentId;
-    final departmentName = details.ticket.targetDepartmentName;
-    List<TicketActor> departmentHandlers = [];
-    if (departmentId != null && departmentId.isNotEmpty) {
-      try {
-        final handlerType = switch (details.ticket.ticketType) {
-          'complaint' => 'complaint',
-          'suggestion' => 'suggestion',
-          _ => 'ticket',
-        };
-        departmentHandlers = await ref
-            .read(ticketsControllerProvider.notifier)
-            .fetchDepartmentHandlers(departmentId, handlerType: handlerType);
-      } catch (_) {
-        departmentHandlers = [];
-      }
-    }
-
     if (!mounted) return;
 
+    final departmentName = details.ticket.targetDepartmentName;
     final currentAssignedId = details.ticket.assignedTo?.id;
     String searchQuery = '';
-    final List<dynamic> candidateUsers = [];
-    final seenIds = <String>{};
 
-    void addCandidate(dynamic user) {
-      final id = (user as dynamic).id as String;
-      if (seenIds.add(id)) {
-        candidateUsers.add(user);
-      }
-    }
-
-    if (departmentId != null && departmentId.isNotEmpty) {
-      // Strictly use ONLY department handlers for department tickets/complaints/suggestions
-      for (final handler in departmentHandlers) {
-        addCandidate(handler);
-      }
-    } else {
-      // Fallback for general tickets with no specific target department
-      final usersInBranch = allUsers
-          .where((user) => branchId != null && user.branchId == branchId)
-          .toList();
-      for (final user in usersInBranch) {
-        addCandidate(user);
-      }
-      if (candidateUsers.isEmpty) {
-        candidateUsers.addAll(allUsers);
-      }
-    }
-
-    final selected = await showModalBottomSheet<String?>(
+    final selected = await showDialog<String?>(
       context: context,
-      showDragHandle: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
-          final useHandlers = departmentHandlers.isNotEmpty;
-          final filteredCandidates = candidateUsers.where((candidate) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final borderColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE2E8F0);
+          final surfaceColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+          final fieldFillColor = isDark ? const Color(0xFF242428) : const Color(0xFFF8FAFC);
+          final brandColor = const Color(0xFF2563EB);
+
+          final useHandlers = details.ticket.targetDepartmentId != null;
+          final filteredCandidates = candidates.where((candidate) {
             if (searchQuery.trim().isEmpty) return true;
             final query = searchQuery.trim().toLowerCase();
-            final name = candidate is TicketActor
-                ? candidate.displayName.toLowerCase()
-                : (candidate as dynamic).displayName.toString().toLowerCase();
-            final username = candidate is TicketActor
-                ? candidate.username.toLowerCase()
-                : (candidate as dynamic).username.toString().toLowerCase();
+            final name = candidate.displayName.toLowerCase();
+            final username = candidate.username.toLowerCase();
             return name.contains(query) || username.contains(query);
           }).toList();
 
-          return SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (departmentId != null && departmentId.isNotEmpty) ...[
-                        Text(
-                          'قسم التذكرة: ${departmentName ?? 'غير محدد'}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      TextField(
-                        decoration: const InputDecoration(
-                          labelText: 'بحث باسم المستخدم أو الاسم',
-                          prefixIcon: Icon(Icons.search_rounded),
+          return Dialog(
+            backgroundColor: surfaceColor,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: borderColor, width: 1),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: 480,
+                maxHeight: 580,
+              ),
+              child: SizedBox(
+                width: 480,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: brandColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(Icons.person_pin_circle_rounded, color: brandColor, size: 24),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const AppText(
+                                  'تعيين مسؤول للتذكرة',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 2),
+                                AppText(
+                                  departmentName != null && departmentName.isNotEmpty
+                                      ? 'قسم التذكرة: $departmentName'
+                                      : 'حدد الموظف الذي سيتولى معالجة هذه التذكرة',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            onPressed: () => Navigator.pop(context, currentAssignedId),
+                            style: IconButton.styleFrom(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Divider(height: 1, thickness: 1, color: borderColor),
+
+                    // Search field
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                      child: TextField(
+                        decoration: InputDecoration(
+                          hintText: AppStrings.current('بحث باسم المستخدم أو الاسم...'),
+                          prefixIcon: Icon(Icons.search_rounded, size: 20, color: brandColor),
+                          filled: true,
+                          fillColor: fieldFillColor,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: brandColor, width: 1.5),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
                         onChanged: (value) => setModalState(() {
                           searchQuery = value;
                         }),
                       ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.person_off_outlined),
-                        title: const Text('بدون إسناد'),
-                        trailing: currentAssignedId == null
-                            ? const Icon(Icons.check_rounded)
-                            : null,
-                        onTap: () => Navigator.pop(context, null),
-                      ),
-                      if (departmentId != null &&
-                          departmentId.isNotEmpty &&
-                          useHandlers)
-                        const ListTile(title: Text('مسؤولو هذا القسم')),
-                      if (departmentId != null &&
-                          departmentId.isNotEmpty &&
-                          !useHandlers)
-                        const ListTile(
-                          title: Text('لا يوجد مسؤولي دعم مخصصين لهذا القسم.'),
-                        ),
-                      if ((departmentId == null || departmentId.isEmpty) &&
-                          branchId != null &&
-                          branchId.isNotEmpty)
-                        const ListTile(
-                          title: Text('المستخدمون داخل الفرع المختار'),
-                        ),
-                      if (filteredCandidates.isEmpty)
-                        const ListTile(title: Text('لا توجد نتائج.'))
-                      else
-                        ...filteredCandidates.map((candidate) {
-                          final candidateData = candidate as dynamic;
-                          final id = candidateData.id as String;
-                          final name = candidateData.displayName as String;
-                          final username = candidateData.username as String;
-                          return ListTile(
-                            leading: const CircleAvatar(
-                              child: Icon(Icons.person_outline_rounded),
+                    ),
+
+                    // Candidates list
+                    Expanded(
+                      child: Scrollbar(
+                        child: ListView(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                          children: [
+                            // "بدون إسناد" tile
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              decoration: BoxDecoration(
+                                color: currentAssignedId == null
+                                    ? brandColor.withValues(alpha: 0.08)
+                                    : (isDark ? const Color(0xFF222226) : const Color(0xFFF8FAFC)),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: currentAssignedId == null
+                                      ? brandColor.withValues(alpha: 0.3)
+                                      : borderColor,
+                                ),
+                              ),
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: ListTile(
+                                  dense: true,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  leading: Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF2E2E32) : const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      Icons.person_off_outlined,
+                                      size: 18,
+                                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  title: const AppText('بدون إسناد (إلغاء التعيين)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                  trailing: currentAssignedId == null
+                                      ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
+                                      : null,
+                                  onTap: () => Navigator.pop(context, ''),
+                                ),
+                              ),
                             ),
-                            title: Text(name),
-                            subtitle: Text(username),
-                            trailing: currentAssignedId == id
-                                ? const Icon(Icons.check_rounded)
-                                : null,
-                            onTap: () => Navigator.pop(context, id),
-                          );
-                        }),
-                    ],
-                  ),
+
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                              child: AppText(
+                                useHandlers ? 'مسؤولو القسم لهذا النوع' : 'الموظفون المسؤولون',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+
+                            if (filteredCandidates.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 24),
+                                child: Center(
+                                  child: AppText(
+                                    candidates.isEmpty
+                                        ? 'لا يوجد موظفون مسؤولون متاحون لهذا الطلب.'
+                                        : 'لا توجد نتائج مطابقة لبحثك.',
+                                    style: TextStyle(
+                                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              ...filteredCandidates.map((candidate) {
+                                final id = candidate.id;
+                                final name = candidate.displayName;
+                                final username = candidate.username;
+                                final isSelected = currentAssignedId == id;
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? brandColor.withValues(alpha: 0.08)
+                                        : (isDark ? const Color(0xFF222226) : const Color(0xFFF8FAFC)),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? brandColor.withValues(alpha: 0.3)
+                                          : borderColor,
+                                    ),
+                                  ),
+                                  child: Material(
+                                    type: MaterialType.transparency,
+                                    child: ListTile(
+                                      dense: true,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      leading: CircleAvatar(
+                                        radius: 17,
+                                        backgroundColor: brandColor.withValues(alpha: 0.15),
+                                        child: AppText(
+                                          name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: brandColor,
+                                          ),
+                                        ),
+                                      ),
+                                      title: AppText(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                      subtitle: AppText('@' + username, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B))),
+                                      trailing: isSelected
+                                          ? Icon(Icons.check_circle_rounded, color: brandColor, size: 20)
+                                          : null,
+                                      onTap: () => Navigator.pop(context, id),
+                                    ),
+                                  ),
+                                );
+                              }),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    Divider(height: 1, thickness: 1, color: borderColor),
+
+                    // Close action
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context, currentAssignedId),
+                          style: TextButton.styleFrom(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: const AppText('إلغاء'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         },
       ),
     );
 
-    if (selected == currentAssignedId) return;
+    if (selected == null || !mounted) return;
+    final assigneeId = selected.isEmpty ? null : selected;
+    if (assigneeId == currentAssignedId) return;
 
     try {
-      await ref
-          .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
-          .assignTo(selected);
-      await ref.read(ticketsControllerProvider.notifier).refresh();
+      final detailsCtrl = ref.read(
+        ticketDetailsControllerProvider(widget.ticketId).notifier,
+      );
+      final ticketsCtrl = ref.read(ticketsControllerProvider.notifier);
+      await detailsCtrl.assignTo(assigneeId);
+      await ticketsCtrl.refresh();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: _TicketsUi.danger,
-          content: Text('خطأ في الإسناد: $error'),
+          content: AppText('خطأ في الإسناد: $error'),
         ),
       );
+    }
+  }
+
+  Future<void> _changeTicketDepartment(TicketDetailsData details) async {
+    List<DepartmentSummary> departments;
+    try {
+      departments = await ref.read(chatRepositoryProvider).fetchDepartments();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر تحميل الأقسام، حاول مرة أخرى.')),
+        );
+      }
+      return;
+    }
+    if (!mounted || departments.isEmpty) return;
+
+    final selectedId = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: AppText('اختيار القسم الجديد', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            ...departments.map((department) => ListTile(
+              leading: const Icon(Icons.account_tree_outlined),
+              title: AppText(department.name),
+              subtitle: AppText(department.code),
+              trailing: department.id == details.ticket.targetDepartmentId
+                  ? const Icon(Icons.check_circle_rounded, color: _TicketsUi.brand)
+                  : null,
+              onTap: () => Navigator.pop(context, department.id),
+            )),
+          ],
+        ),
+      ),
+    );
+    if (selectedId == null || selectedId == details.ticket.targetDepartmentId || !mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier)
+          .changeDepartment(selectedId);
+      await ref.read(ticketsControllerProvider.notifier).refresh();
+    } catch (error) {
+      if (mounted) {
+        final message = error is DioException &&
+                const {409, 422}.contains(error.response?.statusCode)
+            ? error.message : null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText(message ?? 'تعذر نقل التذكرة، حاول مرة أخرى.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteTicket(TicketDetailsData details) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const AppText('حذف التذكرة'),
+        content: AppText('هل تريد حذف التذكرة ${details.ticket.ticketNumber}؟ ستختفي من قوائم التذاكر.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const AppText('إلغاء')),
+          FilledButton.tonal(onPressed: () => Navigator.pop(context, true), child: const AppText('حذف التذكرة')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(ticketDetailsControllerProvider(widget.ticketId).notifier).deleteTicket();
+      await ref.read(ticketsControllerProvider.notifier).refresh();
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('تعذر حذف التذكرة، حاول مرة أخرى.')),
+        );
+      }
     }
   }
 
@@ -916,11 +1117,187 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             backgroundColor: _TicketsUi.danger,
-            content: Text('خطأ: $e'),
+            content: AppText('خطأ: $e'),
           ),
         );
       }
     }
+  }
+
+  Widget _buildBottomInputArea(
+    BuildContext context,
+    TicketItem ticket,
+    TicketDetailsData details,
+    bool ticketClosed,
+  ) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.06),
+          ),
+        ),
+        boxShadow: isDark
+            ? []
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, -3),
+                ),
+              ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ticketClosed)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF2C241D)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    color: Color(0xFFD97706),
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppText(
+                      'هذا الطلب مغلق حالياً، لا يمكن إرسال تحديثات أو ردود جديدة إلا بعد إعادة فتحه.',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFFB45309),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            if (details.canManage)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    ChoiceChip(
+                      avatar: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                      label: const AppText('رد عام'),
+                      selected: !_internalNote,
+                      onSelected: (_) => setState(() => _internalNote = false),
+                    ),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.lock_outline_rounded, size: 16),
+                      label: const AppText('ملاحظة داخلية'),
+                      selected: _internalNote,
+                      onSelected: (_) => setState(() => _internalNote = true),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2C2C2E)
+                          : const Color(0xFFF4F4F6),
+                      borderRadius: BorderRadius.circular(16),
+                      border: _internalNote
+                          ? Border.all(
+                              color: TicketsPalette.suggestion
+                                  .withValues(alpha: 0.4),
+                            )
+                          : null,
+                    ),
+                    child: TextField(
+                      controller: _messageController,
+                      enabled: !ticketClosed,
+                      minLines: 1,
+                      maxLines: 5,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: _internalNote
+                            ? AppStrings.current('اكتب ملاحظة داخلية خاصة بفريق العمل...')
+                            : AppStrings.current('اكتب رداً أو تعليقاً على الطلب...'),
+                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.7,
+                          ),
+                        ),
+                        prefixIcon: Icon(
+                          _internalNote
+                              ? Icons.lock_outline_rounded
+                              : Icons.edit_note_rounded,
+                          color: _internalNote
+                              ? TicketsPalette.suggestion
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _internalNote
+                        ? TicketsPalette.suggestion
+                        : TicketsPalette.brand,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: ticketClosed ? null : () => _sendComment(details),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const AppText(
+                    'إرسال',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -931,11 +1308,19 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
     final dateFormat = formatEgyptDateTime;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       appBar: AppBar(
-        title: const Text('تفاصيل التذكرة'),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: AppText(
+          widget.initialTicket != null &&
+                  widget.initialTicket!.ticketNumber.isNotEmpty
+              ? 'طلب #${widget.initialTicket!.ticketNumber}'
+              : 'تفاصيل الطلب',
+        ),
         actions: [
           IconButton(
-            tooltip: 'تحديث',
+            tooltip: AppStrings.current('تحديث'),
             onPressed: () => ref
                 .read(ticketDetailsControllerProvider(widget.ticketId).notifier)
                 .refresh(),
@@ -946,19 +1331,16 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
       body: detailsState.when(
         loading: () {
           if (widget.initialTicket != null) {
-            return Column(
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                  child: TicketDetailsHeaderCard(
-                    ticket: widget.initialTicket!,
-                    dateFormat: dateFormat,
-                    canManage: false,
-                  ),
+                TicketDetailsHeaderCard(
+                  ticket: widget.initialTicket!,
+                  dateFormat: dateFormat,
+                  canManage: false,
                 ),
-                const Expanded(
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+                const SizedBox(height: 32),
+                const Center(child: CircularProgressIndicator()),
               ],
             );
           }
@@ -970,130 +1352,141 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
           message: error.toString(),
         ),
         data: (details) {
-          final displayTicket = widget.initialTicket != null
-              ? widget.initialTicket!.mergeWith(details.ticket)
-              : details.ticket;
+          final displayTicket = details.ticket;
           final viewData = TicketDetailsData(
             ticket: displayTicket,
             updates: details.updates,
             settings: details.settings,
             canManage: details.canManage,
+            canChangeDepartment: details.canChangeDepartment,
+            isSystemAdmin: details.isSystemAdmin,
           );
           final ticketClosed = displayTicket.status == 'closed';
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final accent = TicketsPalette.typeColor(displayTicket.ticketType);
 
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: TicketDetailsHeaderCard(
-                  ticket: displayTicket,
-                  dateFormat: dateFormat,
-                  canManage: viewData.canManage,
-                  onChangeStatus: viewData.canManage
-                      ? () => _changeStatus(viewData)
-                      : null,
-                  onAssign: viewData.canManage
-                      ? () => _assignTicket(viewData)
-                      : null,
-                ),
-              ),
               Expanded(
-                child: details.updates.isEmpty
-                    ? const _TimelineEmptyView()
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        itemCount: details.updates.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final update = details.updates[index];
-                          return TicketTimelineTile(
-                            label: _kindLabel(update.kind),
-                            message: _ticketUpdateDisplayMessage(update),
-                            actor: update.createdBy.displayName,
-                            visibilityLabel: _visibilityLabel(
-                              update.visibility,
-                            ),
-                            timestamp: dateFormat(update.createdAt),
-                            accent: _timelineAccent(update),
-                            isInternal: update.visibility == 'internal',
-                          );
-                        },
-                      ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                  ),
-                ),
-                child: Column(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                   children: [
-                    if (ticketClosed)
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          // color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
-                        ),
-                        child: const Text(
-                          'التذكرة مغلقة، لا يمكن إرسال تحديثات جديدة.',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black,
+                    TicketDetailsHeaderCard(
+                      ticket: displayTicket,
+                      dateFormat: dateFormat,
+                      canManage: viewData.canManage,
+                      pendingStatus: _pendingStatus,
+                      statusSaveFailed: _failedStatus != null,
+                      onRetryStatus: _failedStatus == null
+                          ? null
+                          : () {
+                              final failed = _failedStatus;
+                              if (failed != null) unawaited(_saveStatus(failed));
+                            },
+                      onChangeStatus: viewData.canManage
+                          ? () => _changeStatus(viewData)
+                          : null,
+                      onAssign: viewData.canManage
+                          ? () => _assignTicket(viewData)
+                          : null,
+                      onChangeDepartment: viewData.canChangeDepartment
+                          ? () => _changeTicketDepartment(viewData)
+                          : null,
+                      onDelete: viewData.isSystemAdmin
+                          ? () => _deleteTicket(viewData)
+                          : null,
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.history_rounded,
+                            size: 18,
+                            color: accent,
                           ),
                         ),
-                      ),
-                    if (details.canManage)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: _internalNote,
-                          onChanged: ticketClosed
-                              ? null
-                              : (value) =>
-                                    setState(() => _internalNote = value),
-
-                          title: const Text('إرسال ملاحظة داخلية'),
+                        AppText(
+                          'سجل التحديثات والنشاط',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _messageController,
-                            enabled: !ticketClosed,
-                            minLines: 1,
-                            maxLines: 5,
-                            decoration: const InputDecoration(
-                              hintText: 'اكتب تحديثًا واضحًا للتذكرة...',
-                              prefixIcon: Icon(Icons.edit_note_rounded),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF2C2C2E)
+                                : const Color(0xFFE5E5EA),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: AppText(
+                            '${details.updates.length}',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        FilledButton.icon(
-                          onPressed: ticketClosed
-                              ? null
-                              : () => _sendComment(details),
-                          icon: const Icon(Icons.send_rounded),
-                          label: const Text('إرسال'),
+                        AppText(
+                          'مرتب من الأقدم إلى الأحدث',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 14),
+                    if (details.updates.isEmpty)
+                      const _TimelineEmptyView()
+                    else
+                      for (int i = 0; i < details.updates.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: details.updates[i].hasStatusTransition
+                              ? TicketStatusHistoryTile(
+                                  update: details.updates[i],
+                                  timestamp: dateFormat(details.updates[i].createdAt),
+                                )
+                              : TicketTimelineTile(
+                            label: _kindLabel(details.updates[i].kind),
+                            message: _ticketUpdateDisplayMessage(
+                              details.updates[i],
+                            ),
+                            actor: details.updates[i].createdBy.displayName,
+                            visibilityLabel: _visibilityLabel(
+                              details.updates[i].visibility,
+                            ),
+                            timestamp: dateFormat(
+                              details.updates[i].createdAt,
+                            ),
+                            accent: _timelineAccent(details.updates[i]),
+                            isInternal:
+                                details.updates[i].visibility == 'internal',
+                            isFirst: i == 0,
+                            isLast: i == details.updates.length - 1,
+                          ),
+                        ),
                   ],
                 ),
+              ),
+              _buildBottomInputArea(
+                context,
+                displayTicket,
+                details,
+                ticketClosed,
               ),
             ],
           );
@@ -1212,128 +1605,414 @@ class _CreateTicketDialogState extends ConsumerState<_CreateTicketDialog> {
     }
   }
 
+  Color get _themeColor => switch (widget.ticketType) {
+    TicketTypeTab.ticket => const Color(0xFF2563EB),
+    TicketTypeTab.complaint => const Color(0xFFEA580C),
+    TicketTypeTab.suggestion => const Color(0xFF7C3AED),
+  };
+
+  IconData get _typeIcon => switch (widget.ticketType) {
+    TicketTypeTab.ticket => Icons.support_agent_rounded,
+    TicketTypeTab.complaint => Icons.report_problem_rounded,
+    TicketTypeTab.suggestion => Icons.lightbulb_rounded,
+  };
+
+  String get _titleLabel => switch (widget.ticketType) {
+    TicketTypeTab.ticket => 'إنشاء تذكرة دعم جديدة',
+    TicketTypeTab.complaint => 'تقديم شكوى جديدة',
+    TicketTypeTab.suggestion => 'تقديم مقترح جديد',
+  };
+
+  String get _subtitleLabel => switch (widget.ticketType) {
+    TicketTypeTab.ticket => 'تواصل مع فريق الدعم الفني لحل مشكلة أو استفسار بنظام العمل',
+    TicketTypeTab.complaint => 'أرسل شكواك إلى القسم المعني لمتابعتها وحلها بأسرع وقت',
+    TicketTypeTab.suggestion => 'شاركنا أفكارك ومقترحاتك لتطوير بيئة العمل وتحسين الخدمات',
+  };
+
   @override
   Widget build(BuildContext context) {
-    final dialogWidth = (MediaQuery.sizeOf(context).width - 48).clamp(
-      320.0,
-      _TicketsUi.dialogWidth,
-    );
-    final dialogHeight = MediaQuery.sizeOf(context).height * 0.8;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dialogWidth = (MediaQuery.sizeOf(context).width - 48).clamp(320.0, 560.0);
+    final dialogHeight = MediaQuery.sizeOf(context).height * 0.86;
 
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(switch (widget.ticketType) {
-        TicketTypeTab.ticket => 'إنشاء تذكرة جديدة',
-        TicketTypeTab.complaint => 'تقديم شكوى جديدة',
-        TicketTypeTab.suggestion => 'تقديم مقترح جديد',
-      }),
-      content: ConstrainedBox(
+    final borderColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE2E8F0);
+    final surfaceColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final fieldFillColor = isDark ? const Color(0xFF242428) : const Color(0xFFF8FAFC);
+
+    return Dialog(
+      backgroundColor: surfaceColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: borderColor, width: 1),
+      ),
+      child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: dialogWidth.toDouble(),
+          maxWidth: dialogWidth,
           maxHeight: dialogHeight,
         ),
         child: SizedBox(
-          width: dialogWidth.toDouble(),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: _titleController,
-                  enabled: !_isSaving,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'العنوان',
-                    prefixIcon: Icon(Icons.title_rounded),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _descriptionController,
-                  enabled: !_isSaving,
-                  minLines: 4,
-                  maxLines: 8,
-                  decoration: const InputDecoration(
-                    labelText: 'وصف المشكلة',
-                    alignLabelWithHint: true,
-                    prefixIcon: Icon(Icons.description_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _isLoadingDepartments
-                    ? const Center(child: CircularProgressIndicator())
-                    : DropdownButtonFormField<String>(
-                        value: _selectedDepartmentId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'قسم الدعم',
-                          prefixIcon: Icon(Icons.account_tree_outlined),
-                        ),
-                        items: _departments
-                            .map(
-                              (dept) => DropdownMenuItem(
-                                value: dept['id'],
-                                child: Text(dept['name'] ?? ''),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _isSaving
-                            ? null
-                            : (value) => setState(() {
-                                _selectedDepartmentId = value;
-                              }),
+          width: dialogWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: _themeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _priority,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'الأولوية',
-                    prefixIcon: Icon(Icons.low_priority_rounded),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('منخفضة')),
-                    DropdownMenuItem(value: 'normal', child: Text('عادية')),
-                    DropdownMenuItem(value: 'high', child: Text('عالية')),
-                    DropdownMenuItem(value: 'critical', child: Text('حرجة')),
-                  ],
-                  onChanged: _isSaving
-                      ? null
-                      : (value) =>
-                            setState(() => _priority = value ?? _priority),
-                ),
-                if (_errorText != null) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      _errorText!,
-                      style: const TextStyle(color: _TicketsUi.danger),
+                      child: Icon(_typeIcon, color: _themeColor, size: 24),
                     ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(
+                            _titleLabel,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          AppText(
+                            _subtitleLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      tooltip: AppStrings.current('إغلاق'),
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Form content
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Title
+                      _buildFieldLabel('عنوان الطلب', isRequired: true),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _titleController,
+                        enabled: !_isSaving,
+                        textInputAction: TextInputAction.next,
+                        decoration: InputDecoration(
+                          hintText: switch (widget.ticketType) {
+                            TicketTypeTab.ticket => AppStrings.current('مثال: عطل في طابعة الفرع الرئيسي'),
+                            TicketTypeTab.complaint => AppStrings.current('مثال: تأخر في استلام البضائع الأسبوعية'),
+                            TicketTypeTab.suggestion => AppStrings.current('مثال: اقتراح نظام إلكتروني للأرشفة'),
+                          },
+                          prefixIcon: Icon(Icons.title_rounded, color: _themeColor, size: 20),
+                          filled: true,
+                          fillColor: fieldFillColor,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: _themeColor, width: 1.5),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Target Department
+                      _buildFieldLabel('القسم الموجه إليه', isRequired: true),
+                      const SizedBox(height: 6),
+                      if (_isLoadingDepartments)
+                        Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: fieldFillColor,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: borderColor),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: const Row(
+                            children: [
+                              SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              SizedBox(width: 12),
+                              AppText('جارٍ تحميل الأقسام...', style: TextStyle(fontSize: 13)),
+                            ],
+                          ),
+                        )
+                      else
+                        DropdownButtonFormField<String>(
+                          value: _selectedDepartmentId,
+                          isExpanded: true,
+                          dropdownColor: surfaceColor,
+                          decoration: InputDecoration(
+                            prefixIcon: Icon(Icons.apartment_rounded, color: _themeColor, size: 20),
+                            filled: true,
+                            fillColor: fieldFillColor,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: borderColor),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: borderColor),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: _themeColor, width: 1.5),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          ),
+                          items: _departments
+                              .map(
+                                (dept) => DropdownMenuItem(
+                                  value: dept['id'],
+                                  child: AppText(
+                                    dept['name'] ?? '',
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: _isSaving
+                              ? null
+                              : (value) => setState(() {
+                                  _selectedDepartmentId = value;
+                                }),
+                        ),
+
+                      const SizedBox(height: 16),
+
+                      // Priority
+                      _buildFieldLabel('مستوى الأولوية'),
+                      const SizedBox(height: 8),
+                      _buildPrioritySelector(isDark),
+
+                      const SizedBox(height: 16),
+
+                      // Description
+                      _buildFieldLabel('التفاصيل والوصف', isRequired: true),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _descriptionController,
+                        enabled: !_isSaving,
+                        minLines: 4,
+                        maxLines: 7,
+                        decoration: InputDecoration(
+                          hintText: AppStrings.current('يرجى كتابة التفاصيل بوضوح لمساعدة الفريق المختص في المتابعة والإنجاز...'),
+                          alignLabelWithHint: true,
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.only(bottom: 50),
+                            child: Icon(Icons.description_outlined, color: _themeColor, size: 20),
+                          ),
+                          filled: true,
+                          fillColor: fieldFillColor,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: _themeColor, width: 1.5),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        ),
+                      ),
+
+                      if (_errorText != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626).withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFDC2626).withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: AppText(
+                                  _errorText!,
+                                  style: const TextStyle(
+                                    color: Color(0xFFDC2626),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Footer
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _themeColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      icon: _isSaving
+                          ? const ButtonLoadingIndicator(radius: 8)
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: AppText(
+                        _isSaving ? 'جارٍ الإنشاء...' : 'إرسال الآن',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: const Text('إلغاء'),
+    );
+  }
+
+  Widget _buildFieldLabel(String label, {bool isRequired = false}) {
+    return Row(
+      children: [
+        AppText(
+          label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
-        FilledButton.icon(
-          onPressed: _isSaving ? null : _submit,
-          icon: _isSaving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: ButtonLoadingIndicator(),
-                )
-              : const Icon(Icons.add_task_rounded),
-          label: Text(_isSaving ? 'جارٍ الإنشاء...' : 'إنشاء'),
-        ),
+        if (isRequired) ...[
+          const SizedBox(width: 4),
+          const AppText('*', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w800)),
+        ],
       ],
+    );
+  }
+
+  Widget _buildPrioritySelector(bool isDark) {
+    final priorities = [
+      {'key': 'low', 'label': 'منخفضة', 'color': const Color(0xFF0D9488), 'icon': Icons.arrow_downward_rounded},
+      {'key': 'normal', 'label': 'عادية', 'color': const Color(0xFF2563EB), 'icon': Icons.remove_rounded},
+      {'key': 'high', 'label': 'عالية', 'color': const Color(0xFFEA580C), 'icon': Icons.arrow_upward_rounded},
+      {'key': 'critical', 'label': 'حرجة', 'color': const Color(0xFFDC2626), 'icon': Icons.warning_amber_rounded},
+    ];
+
+    return Row(
+      children: priorities.map((prio) {
+        final key = prio['key'] as String;
+        final label = prio['label'] as String;
+        final color = prio['color'] as Color;
+        final icon = prio['icon'] as IconData;
+        final isSelected = _priority == key;
+
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: InkWell(
+              onTap: _isSaving ? null : () => setState(() => _priority = key),
+              borderRadius: BorderRadius.circular(12),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? color.withValues(alpha: 0.12)
+                      : (isDark ? const Color(0xFF242428) : const Color(0xFFF1F5F9)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected ? color : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 15,
+                      color: isSelected
+                          ? color
+                          : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                    ),
+                    const SizedBox(width: 4),
+                    AppText(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? color
+                            : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 }
@@ -1356,7 +2035,7 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
   String? _selectedDepartmentId;
   List<DepartmentSummary> _departments = [];
   List<dynamic> _allUsers = [];
-  String? _searchText;
+  String _searchText = '';
   String? _errorText;
 
   @override
@@ -1379,17 +2058,14 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
     });
 
     try {
-      final departments = await ref
-          .read(chatRepositoryProvider)
-          .fetchDepartments();
-      final users = await ref.read(chatRepositoryProvider).fetchUsers();
+      final chatRepo = ref.read(chatRepositoryProvider);
+      final departments = await chatRepo.fetchDepartments();
+      final users = await chatRepo.fetchUsers();
       if (!mounted) return;
       setState(() {
         _departments = departments;
         _allUsers = users;
-        _selectedDepartmentId = departments.isNotEmpty
-            ? departments.first.id
-            : null;
+        _selectedDepartmentId = null; // Default to all departments
         _isLoadingDepartments = false;
         _isLoadingUsers = false;
       });
@@ -1429,16 +2105,45 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
     }
   }
 
+  String _departmentName(String? id) {
+    if (id == null || id.isEmpty) return 'بدون قسم';
+    final dept = _departments.firstWhere(
+      (department) => department.id == id,
+      orElse: () => DepartmentSummary(
+        id: id,
+        name: id,
+        code: '',
+        description: '',
+        managers: const [],
+        membersCount: 0,
+        defaultConversationId: null,
+      ),
+    );
+    return dept.name.isNotEmpty ? dept.name : (dept.code.isNotEmpty ? dept.code : id);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dialogWidth = (MediaQuery.sizeOf(context).width - 48).clamp(320.0, 640.0);
+    final dialogHeight = MediaQuery.sizeOf(context).height * 0.88;
+
+    final borderColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE2E8F0);
+    final surfaceColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final fieldFillColor = isDark ? const Color(0xFF242428) : const Color(0xFFF8FAFC);
+    final brandColor = const Color(0xFF2563EB);
+
     final users = _allUsers.isNotEmpty
         ? _allUsers
         : (widget.data.users as List<dynamic>);
-    final query = _searchText?.trim().toLowerCase() ?? '';
+    final query = _searchText.trim().toLowerCase();
     final filteredUsers = users.where((user) {
       final dynamic userData = user;
       if (_selectedDepartmentId != null && _selectedDepartmentId!.isNotEmpty) {
-        if (userData.departmentId != _selectedDepartmentId) {
+        final List<String> deptIds = userData.allDepartmentIds is List<String>
+            ? (userData.allDepartmentIds as List<String>)
+            : [if (userData.departmentId != null) userData.departmentId.toString()];
+        if (!deptIds.contains(_selectedDepartmentId)) {
           return false;
         }
       }
@@ -1448,201 +2153,398 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
       return displayName.contains(query) || username.contains(query);
     }).toList();
 
-    String departmentName(String? id) {
-      final dept = _departments.firstWhere(
-        (department) => department.id == id,
-        orElse: () => DepartmentSummary(
-          id: id ?? '',
-          name: id ?? 'بدون قسم',
-          code: '',
-          description: '',
-          managers: const [],
-          membersCount: 0,
-          defaultConversationId: null,
+    return Dialog(
+      backgroundColor: surfaceColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: borderColor, width: 1),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: dialogWidth,
+          maxHeight: dialogHeight,
         ),
-      );
-      return dept.name;
-    }
-
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: const Text('إعداد فريق الدعم'),
-      content: SizedBox(
-        width: _TicketsUi.dialogWidth,
-        height: 600,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_isLoadingDepartments || _isLoadingUsers)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
-            else ...[
-              DropdownButtonFormField<String?>(
-                value: _selectedDepartmentId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'القسم',
-                  prefixIcon: Icon(Icons.account_tree_outlined),
-                ),
-                items: _departments
-                    .map(
-                      (dept) => DropdownMenuItem<String?>(
-                        value: dept.id,
-                        child: Text(
-                          dept.name.isNotEmpty ? dept.name : dept.code,
-                        ),
+        child: SizedBox(
+          width: dialogWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: brandColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    )
-                    .toList(),
-                onChanged: _isSaving
-                    ? null
-                    : (value) => setState(() {
-                        _selectedDepartmentId = value;
-                      }),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                decoration: const InputDecoration(
-                  hintText: 'بحث في المستخدمين',
-                  prefixIcon: Icon(Icons.search_rounded),
+                      child: Icon(Icons.admin_panel_settings_rounded, color: brandColor, size: 24),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AppText(
+                            'إعداد فريق الدعم والصلاحيات',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          AppText(
+                            'عيّن موظفي الدعم الفني وحدّد صلاحيات تصدير تذاكر وشكاوى ومقترحات النظام',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      tooltip: AppStrings.current('إغلاق'),
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
-                onChanged: (value) => setState(() => _searchText = value),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: filteredUsers.isEmpty
-                    ? Center(
-                        child: Text(
-                          users.isEmpty
-                              ? 'لا يوجد مستخدمين بعد.'
-                              : 'لا توجد نتائج مطابقة.',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Search & Filter Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        // Search bar
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            decoration: InputDecoration(
+                              hintText: AppStrings.current('بحث باسم المستخدم أو الاسم...'),
+                              prefixIcon: Icon(Icons.search_rounded, size: 20, color: brandColor),
+                              suffixIcon: _searchText.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear_rounded, size: 18),
+                                      onPressed: () => setState(() => _searchText = ''),
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: fieldFillColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: borderColor),
                               ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: borderColor),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: brandColor, width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            ),
+                            onChanged: (value) => setState(() => _searchText = value),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        // Department Filter Dropdown
+                        Expanded(
+                          flex: 2,
+                          child: DropdownButtonFormField<String?>(
+                            value: _selectedDepartmentId,
+                            isExpanded: true,
+                            dropdownColor: surfaceColor,
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(Icons.apartment_rounded, size: 20, color: brandColor),
+                              filled: true,
+                              fillColor: fieldFillColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: borderColor),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: borderColor),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: brandColor, width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            ),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: AppText('جميع الأقسام', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                              ),
+                              ..._departments.map(
+                                (dept) => DropdownMenuItem<String?>(
+                                  value: dept.id,
+                                  child: AppText(
+                                    dept.name.isNotEmpty ? dept.name : dept.code,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            onChanged: _isSaving
+                                ? null
+                                : (value) => setState(() {
+                                    _selectedDepartmentId = value;
+                                  }),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Summary status capsule
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: brandColor.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle_rounded, size: 14, color: brandColor),
+                              const SizedBox(width: 5),
+                              AppText(
+                                'تم تحديد ${_selectedIds.length} كأعضاء دعم فني',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: brandColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        AppText(
+                          '${filteredUsers.length} مستخدم',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Users List (Apple Inset Style)
+              Expanded(
+                child: _isLoadingDepartments || _isLoadingUsers
+                    ? const Center(child: CircularProgressIndicator())
+                    : filteredUsers.isEmpty
+                    ? Center(
+                        child: AppText(
+                          users.isEmpty ? 'لا يوجد مستخدمون بالنظام.' : 'لا توجد نتائج مطابقة لبحثك.',
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            fontSize: 14,
+                          ),
                         ),
                       )
                     : Scrollbar(
                         child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           itemCount: filteredUsers.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final user = filteredUsers[index];
-                            final exportTypes =
-                                _exportPermissionsByUserId[user.id] ??
-                                <String>{};
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 8,
-                                horizontal: 4,
+                            final isSelected = _selectedIds.contains(user.id);
+                            final exportTypes = _exportPermissionsByUserId[user.id] ?? <String>{};
+
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? brandColor.withValues(alpha: 0.05)
+                                    : (isDark ? const Color(0xFF222226) : const Color(0xFFF8FAFC)),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? brandColor.withValues(alpha: 0.35)
+                                      : borderColor,
+                                  width: 1,
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  CheckboxListTile(
-                                    value: _selectedIds.contains(user.id),
-                                    title: Text(user.displayName),
-                                    subtitle: Text(
-                                      '${user.username} • ${_roleLabel(user.role)} • ${departmentName(user.departmentId)}',
-                                    ),
-                                    controlAffinity:
-                                        ListTileControlAffinity.leading,
-                                    onChanged: _isSaving
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: _isSaving
                                         ? null
-                                        : (value) {
+                                        : () {
                                             setState(() {
-                                              if (value == true) {
-                                                _selectedIds.add(user.id);
-                                              } else {
+                                              if (isSelected) {
                                                 _selectedIds.remove(user.id);
+                                              } else {
+                                                _selectedIds.add(user.id);
                                               }
                                             });
                                           },
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      start: 16,
-                                      end: 16,
-                                      bottom: 8,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                      child: Row(
+                                        children: [
+                                          // Checkbox / toggle
+                                          Container(
+                                            width: 22,
+                                            height: 22,
+                                            decoration: BoxDecoration(
+                                              color: isSelected ? brandColor : Colors.transparent,
+                                              borderRadius: BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: isSelected ? brandColor : (isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1)),
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                            child: isSelected
+                                                ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                                                : null,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          // Avatar
+                                          CircleAvatar(
+                                            radius: 18,
+                                            backgroundColor: brandColor.withValues(alpha: 0.15),
+                                            child: AppText(
+                                              (user.displayName as String).isNotEmpty
+                                                  ? (user.displayName as String)[0].toUpperCase()
+                                                  : '?',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: brandColor,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          // Info
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    AppText(
+                                                      user.displayName,
+                                                      style: const TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: isDark ? const Color(0xFF333338) : const Color(0xFFE2E8F0),
+                                                        borderRadius: BorderRadius.circular(6),
+                                                      ),
+                                                      child: AppText(
+                                                        _roleLabel(user.role),
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 3),
+                                                AppText(
+                                                  '@${user.username} • ${_departmentName(user.departmentId)}',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        FilterChip(
-                                          label: const Text('تذاكر'),
-                                          selected: exportTypes.contains(
-                                            'ticket',
-                                          ),
-                                          onSelected: _isSaving
-                                              ? null
-                                              : (selected) {
-                                                  setState(() {
-                                                    if (selected) {
-                                                      exportTypes.add('ticket');
-                                                    } else {
-                                                      exportTypes.remove(
-                                                        'ticket',
-                                                      );
-                                                    }
-                                                    _exportPermissionsByUserId[user
-                                                            .id] =
-                                                        exportTypes;
-                                                  });
-                                                },
-                                        ),
-                                        FilterChip(
-                                          label: const Text('شكاوى'),
-                                          selected: exportTypes.contains(
-                                            'complaint',
-                                          ),
-                                          onSelected: _isSaving
-                                              ? null
-                                              : (selected) {
-                                                  setState(() {
-                                                    if (selected) {
-                                                      exportTypes.add(
-                                                        'complaint',
-                                                      );
-                                                    } else {
-                                                      exportTypes.remove(
-                                                        'complaint',
-                                                      );
-                                                    }
-                                                    _exportPermissionsByUserId[user
-                                                            .id] =
-                                                        exportTypes;
-                                                  });
-                                                },
-                                        ),
-                                        FilterChip(
-                                          label: const Text('مقترحات'),
-                                          selected: exportTypes.contains(
-                                            'suggestion',
-                                          ),
-                                          onSelected: _isSaving
-                                              ? null
-                                              : (selected) {
-                                                  setState(() {
-                                                    if (selected) {
-                                                      exportTypes.add(
-                                                        'suggestion',
-                                                      );
-                                                    } else {
-                                                      exportTypes.remove(
-                                                        'suggestion',
-                                                      );
-                                                    }
-                                                    _exportPermissionsByUserId[user
-                                                            .id] =
-                                                        exportTypes;
-                                                  });
-                                                },
-                                        ),
-                                      ],
-                                    ),
                                   ),
+
+                                  // Export permissions section
+                                  if (isSelected) ...[
+                                    Container(
+                                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                                      decoration: BoxDecoration(
+                                        color: brandColor.withValues(alpha: 0.04),
+                                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(15)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.file_download_outlined, size: 16, color: brandColor),
+                                          const SizedBox(width: 6),
+                                          AppText(
+                                            'صلاحيات التصدير:',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: brandColor,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Wrap(
+                                            spacing: 6,
+                                            children: [
+                                              _buildExportChip(
+                                                label: 'تذاكر',
+                                                type: 'ticket',
+                                                types: exportTypes,
+                                                userId: user.id,
+                                                color: const Color(0xFF2563EB),
+                                              ),
+                                              _buildExportChip(
+                                                label: 'شكاوى',
+                                                type: 'complaint',
+                                                types: exportTypes,
+                                                userId: user.id,
+                                                color: const Color(0xFFEA580C),
+                                              ),
+                                              _buildExportChip(
+                                                label: 'مقترحات',
+                                                type: 'suggestion',
+                                                types: exportTypes,
+                                                userId: user.id,
+                                                color: const Color(0xFF7C3AED),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             );
@@ -1650,27 +2552,113 @@ class _SupportTeamDialogState extends ConsumerState<_SupportTeamDialog> {
                         ),
                       ),
               ),
-            ],
-            if (_errorText != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _errorText!,
-                style: const TextStyle(color: _TicketsUi.danger),
+
+              if (_errorText != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: AppText(
+                    _errorText!,
+                    style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Actions Footer
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _save,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: brandColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      icon: _isSaving
+                          ? const ButtonLoadingIndicator(radius: 8)
+                          : const Icon(Icons.check_rounded, size: 18),
+                      label: AppText(
+                        _isSaving ? 'جارٍ الحفظ...' : 'حفظ التغييرات',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExportChip({
+    required String label,
+    required String type,
+    required Set<String> types,
+    required String userId,
+    required Color color,
+  }) {
+    final isSelected = types.contains(type);
+
+    return InkWell(
+      onTap: _isSaving
+          ? null
+          : () {
+              setState(() {
+                if (isSelected) {
+                  types.remove(type);
+                } else {
+                  types.add(type);
+                }
+                _exportPermissionsByUserId[userId] = types;
+              });
+            },
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? color.withValues(alpha: 0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected ? color : color.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              Icon(Icons.check_rounded, size: 12, color: color),
+              const SizedBox(width: 4),
+            ],
+            AppText(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? color : color.withValues(alpha: 0.7),
+              ),
+            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: _isSaving ? null : _save,
-          child: Text(_isSaving ? 'جارٍ الحفظ...' : 'حفظ'),
-        ),
-      ],
     );
   }
 }
@@ -1684,15 +2672,27 @@ class _DepartmentHandlersDialog extends ConsumerStatefulWidget {
   bool get isTicket => handlerType == 'ticket';
 
   String get dialogTitle => switch (handlerType) {
-    'suggestion' => 'مسؤولو المقترحات حسب القسم',
-    'ticket' => 'مسؤولو التذاكر حسب القسم',
-    _ => 'مسؤولو الشكاوى حسب القسم',
+    'suggestion' => 'مسؤولو الرد على المقترحات',
+    'ticket' => 'مسؤولو الرد على تذاكر الدعم',
+    _ => 'مسؤولو الرد على الشكاوى',
   };
 
   String get dialogSubtitle => switch (handlerType) {
-    'suggestion' => 'اختر القسم ثم حدّد من يدير المقترحات المرسلة إليه.',
-    'ticket' => 'اختر القسم ثم حدّد من يدير التذاكر المرسلة إليه (غير قسم IT).',
-    _ => 'اختر القسم ثم حدّد من يدير الشكاوى المرسلة إليه.',
+    'suggestion' => 'اختر القسم ثم حدّد الموظفين المسؤولين عن استلام والرد على مقترحات هذا القسم.',
+    'ticket' => 'اختر القسم ثم حدّد الموظفين المسؤولين عن استلام والرد على تذاكر هذا القسم.',
+    _ => 'اختر القسم ثم حدّد الموظفين المسؤولين عن استلام والرد على الشكاوى الموجهة لهذا القسم.',
+  };
+
+  Color get typeColor => switch (handlerType) {
+    'suggestion' => const Color(0xFF7C3AED),
+    'ticket' => const Color(0xFF2563EB),
+    _ => const Color(0xFFEA580C),
+  };
+
+  IconData get typeIcon => switch (handlerType) {
+    'suggestion' => Icons.lightbulb_rounded,
+    'ticket' => Icons.support_agent_rounded,
+    _ => Icons.report_problem_rounded,
   };
 
   @override
@@ -1707,7 +2707,7 @@ class _DepartmentHandlersDialogState
   bool _isLoadingUsers = false;
   bool _isSaving = false;
   String? _selectedDepartmentId;
-  String? _searchText;
+  String _searchText = '';
   List<dynamic> _departments = [];
   List<TicketSupportUser> _supportUsers = [];
   Map<String, List<Map<String, String>>> _handlerAssignmentsByUserId = {};
@@ -1793,11 +2793,12 @@ class _DepartmentHandlersDialogState
   }
 
   String _departmentName(String? id) {
+    if (id == null || id.isEmpty) return 'بدون قسم';
     final dept = _departments.firstWhere(
       (department) => department.id == id,
       orElse: () => DepartmentSummary(
-        id: id ?? '',
-        name: id ?? 'بدون قسم',
+        id: id,
+        name: id,
         code: '',
         description: '',
         managers: const [],
@@ -1805,7 +2806,7 @@ class _DepartmentHandlersDialogState
         defaultConversationId: null,
       ),
     );
-    return dept.name;
+    return dept.name.isNotEmpty ? dept.name : (dept.code.isNotEmpty ? dept.code : id);
   }
 
   Future<void> _saveHandlers() async {
@@ -1849,7 +2850,15 @@ class _DepartmentHandlersDialogState
 
   @override
   Widget build(BuildContext context) {
-    final query = _searchText?.trim().toLowerCase() ?? '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dialogWidth = (MediaQuery.sizeOf(context).width - 48).clamp(320.0, 640.0);
+    final dialogHeight = MediaQuery.sizeOf(context).height * 0.88;
+
+    final borderColor = isDark ? const Color(0xFF2C2C2E) : const Color(0xFFE2E8F0);
+    final surfaceColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final fieldFillColor = isDark ? const Color(0xFF242428) : const Color(0xFFF8FAFC);
+
+    final query = _searchText.trim().toLowerCase();
     final filteredUsers = _supportUsers.where((user) {
       if (query.isEmpty) return true;
       return user.displayName.toLowerCase().contains(query) ||
@@ -1857,132 +2866,447 @@ class _DepartmentHandlersDialogState
     }).toList();
     final hasContent = !_isLoadingDepartments && !_isLoadingUsers;
 
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(widget.dialogTitle),
-      content: SizedBox(
-        width: _TicketsUi.dialogWidth,
-        height: 600,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!hasContent)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
-            else ...[
-              Text(
-                widget.dialogSubtitle,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: _selectedDepartmentId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'القسم',
-                  prefixIcon: Icon(Icons.account_tree_outlined),
-                ),
-                items: _departments
-                    .map(
-                      (department) => DropdownMenuItem<String>(
-                        value: department.id?.toString(),
-                        child: Text(department.name?.toString() ?? ''),
+    return Dialog(
+      backgroundColor: surfaceColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: borderColor, width: 1),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: dialogWidth,
+          maxHeight: dialogHeight,
+        ),
+        child: SizedBox(
+          width: dialogWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: widget.typeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    )
-                    .toList(),
-                onChanged: _isSaving
-                    ? null
-                    : (value) async {
-                        if (value == null) return;
-                        setState(() {
-                          _selectedDepartmentId = value;
-                        });
-                        await _loadHandlers(value);
-                      },
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                decoration: const InputDecoration(
-                  hintText: 'بحث في المستخدمين',
-                  prefixIcon: Icon(Icons.search_rounded),
+                      child: Icon(widget.typeIcon, color: widget.typeColor, size: 24),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(
+                            widget.dialogTitle,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          AppText(
+                            widget.dialogSubtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      tooltip: AppStrings.current('إغلاق'),
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
-                onChanged: (value) => setState(() => _searchText = value),
               ),
-              const SizedBox(height: 16),
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Department Selector Inset Card
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: fieldFillColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.apartment_rounded, size: 16, color: widget.typeColor),
+                              const SizedBox(width: 6),
+                              const AppText(
+                                'القسم المراد تعيين مسؤولي الرد له:',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: widget.typeColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: AppText(
+                                  'تم تعيين ${_selectedHandlerIds.length} مسؤول',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: widget.typeColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            value: _selectedDepartmentId,
+                            isExpanded: true,
+                            dropdownColor: surfaceColor,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              filled: true,
+                              fillColor: surfaceColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: borderColor),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: borderColor),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: widget.typeColor, width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            ),
+                            items: _departments
+                                .map(
+                                  (dept) => DropdownMenuItem<String>(
+                                    value: dept.id?.toString(),
+                                    child: AppText(
+                                      dept.name?.toString() ?? '',
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _isSaving
+                                ? null
+                                : (value) async {
+                                    if (value == null) return;
+                                    setState(() {
+                                      _selectedDepartmentId = value;
+                                    });
+                                    await _loadHandlers(value);
+                                  },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // Search bar
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: AppStrings.current('بحث في قائمة الموظفين...'),
+                        prefixIcon: Icon(Icons.search_rounded, size: 20, color: widget.typeColor),
+                        suffixIcon: _searchText.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear_rounded, size: 18),
+                                onPressed: () => setState(() => _searchText = ''),
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: fieldFillColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: borderColor),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: widget.typeColor, width: 1.5),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
+                      onChanged: (value) => setState(() => _searchText = value),
+                    ),
+                  ],
+                ),
+              ),
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Handlers List (Apple Inset Style)
               Expanded(
-                child: _isLoadingHandlers
+                child: !hasContent || _isLoadingHandlers
                     ? const Center(child: CircularProgressIndicator())
                     : filteredUsers.isEmpty
-                    ? const Center(child: Text('لا يوجد مستخدمين بعد.'))
+                    ? Center(
+                        child: AppText(
+                          _supportUsers.isEmpty ? 'لا يوجد مستخدمون متاحون.' : 'لا توجد نتائج مطابقة لبحثك.',
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            fontSize: 14,
+                          ),
+                        ),
+                      )
                     : Scrollbar(
                         child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           itemCount: filteredUsers.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final user = filteredUsers[index];
+                            final isAssigned = _selectedHandlerIds.contains(user.id);
+
                             final otherDepartments =
-                                (_handlerAssignmentsByUserId[user.id] ??
-                                        const [])
+                                (_handlerAssignmentsByUserId[user.id] ?? const [])
                                     .where(
                                       (entry) =>
-                                          entry['departmentId'] !=
-                                          _selectedDepartmentId,
+                                          entry['departmentId'] != _selectedDepartmentId,
                                     )
                                     .map(
                                       (entry) => entry['departmentName'] ?? '',
                                     )
                                     .where((name) => name.isNotEmpty)
                                     .toList();
-                            final extraDepartmentsLabel =
-                                otherDepartments.isEmpty
-                                ? ''
-                                : '\nمسؤول أيضاً في: ${otherDepartments.join('، ')}';
-                            return CheckboxListTile(
-                              value: _selectedHandlerIds.contains(user.id),
-                              title: Text(user.displayName),
-                              subtitle: Text(
-                                '${user.username} • ${user.role} • ${_departmentName(user.departmentId)}$extraDepartmentsLabel',
+
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: isAssigned
+                                    ? widget.typeColor.withValues(alpha: 0.05)
+                                    : (isDark ? const Color(0xFF222226) : const Color(0xFFF8FAFC)),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isAssigned
+                                      ? widget.typeColor.withValues(alpha: 0.35)
+                                      : borderColor,
+                                  width: 1,
+                                ),
                               ),
-                              controlAffinity: ListTileControlAffinity.leading,
-                              onChanged: _isSaving
-                                  ? null
-                                  : (value) {
-                                      setState(() {
-                                        if (value == true) {
-                                          _selectedHandlerIds.add(user.id);
-                                        } else {
-                                          _selectedHandlerIds.remove(user.id);
-                                        }
-                                      });
-                                    },
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: _isSaving
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          if (isAssigned) {
+                                            _selectedHandlerIds.remove(user.id);
+                                          } else {
+                                            _selectedHandlerIds.add(user.id);
+                                          }
+                                        });
+                                      },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          // Checkbox indicator
+                                          Container(
+                                            width: 22,
+                                            height: 22,
+                                            decoration: BoxDecoration(
+                                              color: isAssigned ? widget.typeColor : Colors.transparent,
+                                              borderRadius: BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: isAssigned
+                                                    ? widget.typeColor
+                                                    : (isDark ? const Color(0xFF64748B) : const Color(0xFFCBD5E1)),
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                            child: isAssigned
+                                                ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                                                : null,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          // Avatar
+                                          CircleAvatar(
+                                            radius: 18,
+                                            backgroundColor: widget.typeColor.withValues(alpha: 0.15),
+                                            child: AppText(
+                                              user.displayName.isNotEmpty
+                                                  ? user.displayName[0].toUpperCase()
+                                                  : '?',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: widget.typeColor,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          // Info
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    AppText(
+                                                      user.displayName,
+                                                      style: const TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: isDark ? const Color(0xFF333338) : const Color(0xFFE2E8F0),
+                                                        borderRadius: BorderRadius.circular(6),
+                                                      ),
+                                                      child: AppText(
+                                                        _roleLabel(user.role),
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 3),
+                                                AppText(
+                                                  '@${user.username} • ${_departmentName(user.departmentId)}',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
+                                      // Other department assignments warning/info badge
+                                      if (otherDepartments.isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          margin: const EdgeInsetsDirectional.only(start: 34),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: isDark ? const Color(0xFF28282C) : const Color(0xFFF1F5F9),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: isDark ? const Color(0xFF38383E) : const Color(0xFFE2E8F0),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.push_pin_outlined,
+                                                size: 13,
+                                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                              ),
+                                              const SizedBox(width: 5),
+                                              AppText(
+                                                'مسؤول أيضاً في: ${otherDepartments.join('، ')}',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
                             );
                           },
                         ),
                       ),
               ),
-            ],
-            if (_errorText != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _errorText!,
-                style: const TextStyle(color: _TicketsUi.danger),
+
+              if (_errorText != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: AppText(
+                    _errorText!,
+                    style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+
+              Divider(height: 1, thickness: 1, color: borderColor),
+
+              // Actions Footer
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving ? null : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                      child: const AppText('إلغاء', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _saveHandlers,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: widget.typeColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      icon: _isSaving
+                          ? const ButtonLoadingIndicator(radius: 8)
+                          : const Icon(Icons.check_rounded, size: 18),
+                      label: AppText(
+                        _isSaving ? 'جارٍ الحفظ...' : 'حفظ التعيينات',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: _isSaving ? null : _saveHandlers,
-          child: Text(_isSaving ? 'جارٍ الحفظ...' : 'حفظ'),
-        ),
-      ],
     );
   }
 }
@@ -2002,7 +3326,7 @@ class _TicketTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(_TicketsUi.chipRadius),
         border: Border.all(color: color.withValues(alpha: 0.22)),
       ),
-      child: Text(
+      child: AppText(
         label,
         style: TextStyle(
           color: color,
@@ -2072,18 +3396,18 @@ class _TimelineTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(timestamp, style: Theme.of(context).textTheme.bodySmall),
+              AppText(timestamp, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
           const SizedBox(height: 12),
-          Text(
+          AppText(
             actor,
             style: Theme.of(
               context,
             ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
-          Text(
+          AppText(
             message,
             style: Theme.of(
               context,
@@ -2091,21 +3415,6 @@ class _TimelineTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
@@ -2131,14 +3440,14 @@ class _TicketsStateView extends StatelessWidget {
           children: [
             Icon(icon, size: 48),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               title,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            Text(
+            AppText(
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
@@ -2155,39 +3464,52 @@ class _TimelineEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Center(
-      child: Padding(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 20),
         padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E1E20) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : const Color(0xFFE2E8F0),
+          ),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 82,
-              height: 82,
+              width: 60,
+              height: 60,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(24),
+                color: TicketsPalette.brand.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
-                Icons.timeline_rounded,
-                size: 38,
-                color: Color(0xFF64748B),
+                Icons.chat_bubble_outline_rounded,
+                size: 28,
+                color: TicketsPalette.brand,
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'لا توجد تذاكر مطابقة',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            const SizedBox(height: 14),
+            AppText(
+              'لا توجد تحديثات حتى الآن',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'جرّب تعديل البحث أو الفلاتر، أو أنشئ تذكرة جديدة من الأعلى.',
+            const SizedBox(height: 6),
+            AppText(
+              'لم يتم تسجيل أي ردود أو تغييرات في حالة هذا الطلب بعد.\nيمكنك كتابة أول تعليق أو ملاحظة باستخدام النموذج بالأسفل.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.6,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.5,
               ),
             ),
           ],
@@ -2221,6 +3543,7 @@ String _kindLabel(String kind) => switch (kind) {
   'assignment_changed' => 'تم تغيير المسؤول',
   'status' => 'تحديث حالة',
   'assignment' => 'تغيير الإسناد',
+  'department' => 'نقل التذكرة إلى قسم آخر',
   'note' => 'ملاحظة داخلية',
   'created' => 'تم إنشاء التذكرة',
   _ => kind,
@@ -2265,6 +3588,7 @@ Color _timelineAccent(TicketUpdateItem update) => switch (update.kind) {
   'status_changed' => _statusColor(update.toStatus ?? 'open'),
   'assignment' => _TicketsUi.purple,
   'assignment_changed' => _TicketsUi.purple,
+  'department' => const Color(0xFF0F766E),
   _ => update.visibility == 'internal' ? _TicketsUi.purple : _TicketsUi.brand,
 };
 

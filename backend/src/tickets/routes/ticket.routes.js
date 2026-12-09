@@ -6,10 +6,13 @@ const validateRequest = require("../../middleware/validate.middleware");
 const {
   getTickets,
   getTicketById,
+  getTicketAssignmentCandidates,
   createNewTicket,
   addCommentToTicket,
   setTicketStatus,
   setTicketAssignee,
+  setTicketDepartment,
+  deleteTicketByAdmin,
   getMyTicketSettings,
   saveTicketSettings,
   getSupportUsers,
@@ -102,10 +105,35 @@ router.put(
 );
 
 router.get(
+  "/:id/assignees",
+  [param("id").isMongoId().withMessage("معرّف التذكرة غير صالح.")],
+  validateRequest,
+  getTicketAssignmentCandidates,
+);
+
+router.get(
   "/:id",
   [param("id").isMongoId().withMessage("معرّف التذكرة غير صالح.")],
   validateRequest,
   getTicketById
+);
+
+router.patch(
+  "/:id/department",
+  [
+    param("id").isMongoId().withMessage("معرّف التذكرة غير صالح."),
+    body("departmentId").isMongoId().withMessage("معرّف القسم غير صالح."),
+  ],
+  validateRequest,
+  setTicketDepartment,
+);
+
+router.delete(
+  "/:id",
+  requireAdmin,
+  [param("id").isMongoId().withMessage("معرّف التذكرة غير صالح.")],
+  validateRequest,
+  deleteTicketByAdmin,
 );
 
 router.post(

@@ -1,21 +1,26 @@
 import Flutter
+import FirebaseCore
+import FirebaseMessaging
 import AVFoundation
 import QuartzCore
 #if canImport(Lottie)
 import Lottie
 #endif
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
     var splashCoordinator: EasySplashCoordinator?
+  private var chatNotificationsChannel: FlutterMethodChannel?
+  private var pendingChatReplies: [[String: Any]] = []
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
         let splashConfig = EasySplashNativeConfig(
-            duration: 5.8,
+            duration: 1.4,
             themeMode: "system",
             text: "Copyright © 2026 Yousef Mohamed",
             backgroundLightHex: "#F4F5F7",
@@ -54,8 +59,260 @@ import UIKit
         splashCoordinator = EasySplashCoordinator(window: window, config: splashConfig)
         splashCoordinator?.presentIfNeeded()
 
+    UNUserNotificationCenter.current().delegate = self
+
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = registrar(forPlugin: "IncomingShare") {
+      let channel = FlutterMethodChannel(name: "app.share_receiver", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "getInitialSharedContent" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let payload: Any?
+          do {
+            payload = try ShareInbox.takeNext()
+          } catch {
+            payload = FlutterError(code: "share_inbox_unavailable", message: error.localizedDescription, details: nil)
+          }
+          DispatchQueue.main.async { result(payload) }
+        }
+      }
+    }
+    if let registrar = registrar(forPlugin: "ChatNotifications") {
+      let channel = FlutterMethodChannel(
+        name: "ismart/chat_notifications",
+        binaryMessenger: registrar.messenger()
+      )
+      chatNotificationsChannel = channel
+      channel.setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "takeReplies":
+          let replies = self?.pendingChatReplies ?? []
+          self?.pendingChatReplies.removeAll()
+          result(replies)
+        case "setBadge":
+          guard let count = call.arguments as? Int else {
+            result(FlutterError(code: "invalid_badge", message: nil, details: nil))
+            return
+          }
+          Self.setBadge(count)
+          result(nil)
+        case "isAuthorized":
+          UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let status = settings.authorizationStatus
+            let authorized = status == .authorized || status == .provisional || status == .ephemeral
+            DispatchQueue.main.async { result(authorized) }
+          }
+        case "showLocal":
+          guard let details = call.arguments as? [String: Any],
+                let id = details["id"] as? Int,
+                let title = details["title"] as? String,
+                let body = details["body"] as? String else {
+            result(FlutterError(code: "invalid_notification", message: nil, details: nil))
+            return
+          }
+          Self.showLocalNotification(id: id, title: title, body: body, details: details) { error in
+            DispatchQueue.main.async {
+              if let error {
+                result(FlutterError(code: "notification_failed", message: error.localizedDescription, details: nil))
+              } else {
+                result(nil)
+              }
+            }
+          }
+        case "isLocalDelivered":
+          guard let id = call.arguments as? Int else {
+            result(FlutterError(code: "invalid_notification", message: nil, details: nil))
+            return
+          }
+          UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
+            let delivered = notifications.contains { $0.request.identifier == String(id) }
+            DispatchQueue.main.async { result(delivered) }
+          }
+        case "dismissChats":
+          guard let ids = call.arguments as? [String] else {
+            result(FlutterError(code: "invalid_chats", message: nil, details: nil))
+            return
+          }
+          Self.dismissChats(Set(ids)) {
+            DispatchQueue.main.async { result(nil) }
+          }
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private static func setBadge(_ count: Int) {
+    DispatchQueue.main.async {
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(max(0, count), withCompletionHandler: nil)
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = max(0, count)
+      }
+    }
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    guard response.actionIdentifier == "reply_action",
+          let textResponse = response as? UNTextInputNotificationResponse else {
+      super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+      return
+    }
+
+    let info = response.notification.request.content.userInfo
+    var payload = [String: Any]()
+    if let encoded = info["payload"] as? String,
+       let data = encoded.data(using: .utf8),
+       let decoded = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+      payload = decoded
+    }
+    for key in ["conversationId", "messageId", "recipientUserId"] {
+      if let value = info[key] as? String { payload[key] = value }
+    }
+    let reply = textResponse.userText.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let conversation = payload["conversationId"] as? String,
+          !conversation.isEmpty, !reply.isEmpty else {
+      completionHandler()
+      return
+    }
+    payload["replyText"] = reply
+    DispatchQueue.main.async {
+      self.pendingChatReplies.append(payload)
+      self.chatNotificationsChannel?.invokeMethod("repliesReady", arguments: nil)
+      completionHandler()
+    }
+  }
+
+  private static func showLocalNotification(
+    id: Int, title: String, body: String, details: [String: Any],
+    completion: @escaping (Error?) -> Void
+  ) {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = body
+    content.threadIdentifier = details["threadId"] as? String ?? ""
+    content.categoryIdentifier = details["category"] as? String ?? ""
+    if let sound = details["sound"] as? String {
+      content.sound = sound == "default"
+        ? .default
+        : UNNotificationSound(named: UNNotificationSoundName(rawValue: sound))
+    }
+
+    // Keep the local notification plugin's tap and reply handlers usable.
+    var info: [String: Any] = [
+      "NotificationId": id,
+      "payload": details["payload"] as? String ?? "{}",
+      "presentAlert": true,
+      "presentBanner": true,
+      "presentList": true,
+      "presentBadge": false,
+      "presentSound": content.sound != nil,
+    ]
+    info["conversationId"] = details["conversationId"]
+    info["type"] = details["type"]
+    content.userInfo = info
+    let request = UNNotificationRequest(identifier: String(id), content: content, trigger: nil)
+    UNUserNotificationCenter.current().add(request, withCompletionHandler: completion)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    if FirebaseApp.app() != nil {
+      // Set the token before FlutterFire guesses its environment from the
+      // build mode. Firebase keeps the first environment for a given token.
+      Messaging.messaging().apnsToken = deviceToken
+    }
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    let request = notification.request
+    let info = request.content.userInfo
+    if !(request.trigger is UNPushNotificationTrigger), info["NotificationId"] != nil {
+      // Both plugins receive this callback. Use the local notification's
+      // options directly so Firebase's foreground suppression cannot win.
+      var options: UNNotificationPresentationOptions = []
+      if info["presentBanner"] as? Bool == true { options.insert(.banner) }
+      if info["presentList"] as? Bool == true { options.insert(.list) }
+      if info["presentSound"] as? Bool == true { options.insert(.sound) }
+      if info["presentBadge"] as? Bool == true { options.insert(.badge) }
+      completionHandler(options)
+      return
+    }
+
+    if info["gcm.message_id"] != nil {
+      // Forward to Dart to apply chat visibility and notification preferences.
+      super.userNotificationCenter(center, willPresent: notification) { _ in }
+      completionHandler([])
+      return
+    }
+
+    super.userNotificationCenter(
+      center,
+      willPresent: notification,
+      withCompletionHandler: completionHandler
+    )
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    if userInfo["type"] as? String == "dismiss_chat",
+       let conversationId = userInfo["conversationId"] as? String,
+       !conversationId.isEmpty {
+      if let count = userInfo["badgeCount"] as? String, let value = Int(count) {
+        Self.setBadge(value)
+      }
+      Self.dismissChats([conversationId]) {
+        DispatchQueue.main.async { completionHandler(.newData) }
+      }
+      return
+    }
+    super.application(
+      application,
+      didReceiveRemoteNotification: userInfo,
+      fetchCompletionHandler: completionHandler
+    )
+  }
+
+  private static func dismissChats(_ ids: Set<String>, completed: @escaping () -> Void) {
+    let center = UNUserNotificationCenter.current()
+    let threadIds = Set(ids.map { "chat_\($0)" })
+    let chatTypes = Set(["chat", "chat_reaction"])
+    center.getDeliveredNotifications { notifications in
+      let identifiers = notifications.compactMap { notification -> String? in
+        let request = notification.request
+        let content = request.content
+        if threadIds.contains(content.threadIdentifier) {
+          return request.identifier
+        }
+        guard let conversationId = content.userInfo["conversationId"] as? String,
+              let type = content.userInfo["type"] as? String,
+              ids.contains(conversationId), chatTypes.contains(type) else {
+          return nil
+        }
+        return request.identifier
+      }
+      center.removeDeliveredNotifications(withIdentifiers: identifiers)
+      completed()
+    }
   }
 }
 // BEGIN SIMPLE_SPLASH_VIEW_SUPPORT
@@ -866,4 +1123,3 @@ final class SplashViewController: UIViewController {
     }
 }
 // END SIMPLE_SPLASH_VIEW_SUPPORT
-

@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../shared/providers/providers.dart';
+import '../../../../shared/services/web_platform_bridge.dart' as web_bridge;
 import '../../../../shared/widgets/app_loading_placeholders.dart';
 import '../../models/chat_models.dart';
 
@@ -15,6 +18,7 @@ class AuthenticatedAttachmentImage extends ConsumerStatefulWidget {
     this.fit = BoxFit.cover,
     this.width,
     this.height,
+    this.isFullScreen = false,
     this.placeholder,
     this.errorFallback,
   });
@@ -23,6 +27,7 @@ class AuthenticatedAttachmentImage extends ConsumerStatefulWidget {
   final BoxFit fit;
   final double? width;
   final double? height;
+  final bool isFullScreen;
   final Widget? placeholder;
   final Widget? errorFallback;
 
@@ -45,15 +50,25 @@ class _AuthenticatedAttachmentImageState
   void didUpdateWidget(covariant AuthenticatedAttachmentImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.message.id != widget.message.id ||
-        oldWidget.message.updatedAt != widget.message.updatedAt) {
+        oldWidget.message.fileUrl != widget.message.fileUrl ||
+        oldWidget.message.fileName != widget.message.fileName ||
+        oldWidget.message.metadata?['localFilePath'] != widget.message.metadata?['localFilePath']) {
       _bytesFuture = _loadBytes();
     }
   }
 
-  Future<Uint8List> _loadBytes() {
-    return ref
-        .read(chatRepositoryProvider)
-        .fetchAttachmentPreviewBytes(widget.message);
+  Future<Uint8List> _loadBytes() async {
+    final repository = ref.read(chatRepositoryProvider);
+    final message = widget.message;
+    final localPath = message.metadata?['localFilePath']?.toString();
+    if (localPath != null && localPath.isNotEmpty && !kIsWeb) {
+      try {
+        return await File(localPath).readAsBytes();
+      } on FileSystemException {
+        // The original may have moved. Try its authenticated preview instead.
+      }
+    }
+    return repository.fetchAttachmentPreviewBytes(message);
   }
 
   @override
@@ -105,11 +120,34 @@ class _AuthenticatedAttachmentImageState
             ),
           );
         }
-        return Image.memory(
-          bytes,
+        final legacyRendering = web_bridge.usesSoftwareRendering();
+        final isAnimated = _isAnimated(widget.message, bytes);
+        final dpr = MediaQuery.devicePixelRatioOf(context)
+            .clamp(1.0, legacyRendering ? 1.25 : 2.0);
+        final maxDecodeSide = legacyRendering
+            ? (widget.isFullScreen ? 2048 : 384)
+            : 800;
+        final targetW = legacyRendering
+            ? maxDecodeSide
+            : isAnimated || widget.isFullScreen
+            ? null
+            : ((widget.width ?? 400) * dpr).round().clamp(1, 800);
+        final original = MemoryImage(bytes);
+        final ImageProvider<Object> preview = targetW == null
+            ? original
+            : ResizeImage(
+                original,
+                width: targetW,
+                height: maxDecodeSide,
+                policy: ResizeImagePolicy.fit,
+              );
+        return Image(
+          image: preview,
           width: widget.width,
           height: widget.height,
           fit: widget.fit,
+          filterQuality: legacyRendering ? FilterQuality.low : FilterQuality.medium,
+          gaplessPlayback: true,
           errorBuilder: (_, __, ___) => SizedBox(
             width: widget.width,
             height: widget.height,
@@ -118,6 +156,38 @@ class _AuthenticatedAttachmentImageState
         );
       },
     );
+  }
+
+  bool _isAnimated(ChatMessage message, Uint8List bytes) {
+    if (message.isStickerMessage) {
+      return true;
+    }
+    final mime = message.mimeType?.toLowerCase().trim() ?? '';
+    final name = message.fileName?.toLowerCase().trim() ?? '';
+    if (mime == 'image/gif' ||
+        mime == 'image/webp' ||
+        name.endsWith('.gif') ||
+        name.endsWith('.webp')) {
+      return true;
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 0x47 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46) {
+      return true;
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return true;
+    }
+    return false;
   }
 
   bool _isSvgMessage(ChatMessage message, Uint8List bytes) {

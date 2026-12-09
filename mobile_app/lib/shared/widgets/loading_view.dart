@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
+
+import '../../core/localization/app_strings.dart';
 import 'shimmer_skeleton.dart';
 
 class LoadingView extends StatelessWidget {
@@ -24,8 +27,8 @@ class LoadingView extends StatelessWidget {
               if (isError)
                 const Icon(Icons.error_outline, size: 54, color: Colors.red),
               const SizedBox(height: 16),
-              Text(
-                message,
+              AppText(
+                AppStrings.text(context, message),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium,
               ),

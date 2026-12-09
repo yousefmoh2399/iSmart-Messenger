@@ -73,7 +73,9 @@ class TicketRepository {
       ticket: ticket,
       updates: updates,
       settings: settings,
-      canManage: meta['canManage'] == true || settings.canManage,
+      canManage: meta['canManage'] == true,
+      canChangeDepartment: meta['canChangeDepartment'] == true,
+      isSystemAdmin: meta['isSystemAdmin'] == true,
     );
   }
 
@@ -115,14 +117,36 @@ class TicketRepository {
   }
 
   Future<TicketDetailsData> updateStatus({
-    required String ticketId,
+    required TicketDetailsData current,
     required String status,
   }) async {
-    await _apiClient.dio.patch<Map<String, dynamic>>(
+    final ticketId = current.ticket.id;
+    final response = await _apiClient.dio.patch<Map<String, dynamic>>(
       '/api/tickets/$ticketId/status',
       data: {'status': status},
     );
-    return fetchTicketDetails(ticketId);
+    final body = asStringKeyedMap(response.data);
+    final ticket = TicketItem.fromJson(readTicketMap(body));
+    if (ticket.id != ticketId || ticket.status != status) {
+      return fetchTicketDetails(ticketId);
+    }
+    final updateMap = readObject(body, 'update');
+    final update = looksLikeUpdateMap(updateMap)
+        ? TicketUpdateItem.fromJson(normalizeUpdateMap(updateMap))
+        : null;
+    return TicketDetailsData(
+      ticket: ticket,
+      updates: [
+        ...current.updates,
+        if (update != null &&
+            !current.updates.any((entry) => entry.id == update.id))
+          update,
+      ],
+      settings: current.settings,
+      canManage: current.canManage,
+      canChangeDepartment: current.canChangeDepartment,
+      isSystemAdmin: current.isSystemAdmin,
+    );
   }
 
   Future<TicketDetailsData> assignTicket({
@@ -134,6 +158,21 @@ class TicketRepository {
       data: {'assignedToId': assignedToId},
     );
     return fetchTicketDetails(ticketId);
+  }
+
+  Future<TicketDetailsData> changeTicketDepartment({
+    required String ticketId,
+    required String departmentId,
+  }) async {
+    await _apiClient.dio.patch<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/department',
+      data: {'departmentId': departmentId},
+    );
+    return fetchTicketDetails(ticketId);
+  }
+
+  Future<void> deleteTicket(String ticketId) async {
+    await _apiClient.dio.delete<Map<String, dynamic>>('/api/tickets/$ticketId');
   }
 
   Future<TicketSettingsData> fetchSettings() async {
@@ -195,6 +234,7 @@ class TicketRepository {
     String? priority,
     String? q,
     String format = 'xlsx',
+    String? templateId,
   }) async {
     final response = await _apiClient.dio.get<Object>(
       '/api/tickets/reports/export',
@@ -205,6 +245,8 @@ class TicketRepository {
         'ticketType': ticketType,
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         'format': format,
+        if (templateId != null && templateId.trim().isNotEmpty)
+          'templateId': templateId.trim(),
       },
       options: Options(responseType: ResponseType.bytes),
     );
@@ -214,19 +256,19 @@ class TicketRepository {
         : data is List<int>
         ? Uint8List.fromList(data)
         : Uint8List.fromList(const <int>[]);
-        
+
     final prefix = ticketType == 'ticket'
         ? 'tickets'
         : ticketType == 'complaint'
         ? 'complaints'
         : 'suggestions';
-        
+
     final mimeType = format == 'pdf'
         ? 'application/pdf'
         : format == 'xlsx'
         ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         : 'text/csv;charset=utf-8';
-        
+
     await web_bridge.downloadBytes(
       bytes: bytes,
       fileName: '$prefix-report.$format',
@@ -255,6 +297,15 @@ class TicketRepository {
       assignments[entry.key] = departments;
     }
     return assignments;
+  }
+
+  Future<List<TicketActor>> fetchAssignableUsers(String ticketId) async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/api/tickets/$ticketId/assignees',
+    );
+    return readObjectList(asStringKeyedMap(response.data), 'users')
+        .map(TicketActor.fromJson)
+        .toList();
   }
 
   Future<List<TicketActor>> fetchDepartmentHandlers(

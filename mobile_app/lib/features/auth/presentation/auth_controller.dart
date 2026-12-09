@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/app_user.dart';
 import '../../../shared/providers/providers.dart';
+import '../../../shared/services/document_folder_service.dart';
+import '../../chat/providers/chat_folders_provider.dart';
+import '../../../core/network/api_exception.dart';
 import '../data/auth_repository.dart';
 
 enum AuthStatus { initializing, unauthenticated, authenticated }
@@ -46,9 +49,6 @@ class AuthController extends Notifier<AuthState> {
       if (previous == next) {
         return;
       }
-      if (state.status != AuthStatus.authenticated) {
-        return;
-      }
       unawaited(logout());
     });
     initializeAuth();
@@ -87,6 +87,11 @@ class AuthController extends Notifier<AuthState> {
         state = const AuthState(status: AuthStatus.unauthenticated);
       }
     } catch (error) {
+      final is401 = error is ApiException && error.isUnauthorized;
+      if (is401) {
+        state = const AuthState(status: AuthStatus.unauthenticated);
+        return;
+      }
       final cachedUser = await repository.loadCachedUser();
       if (cachedUser != null) {
         final session = await repository.getSession();
@@ -123,9 +128,117 @@ class AuthController extends Notifier<AuthState> {
         user: user,
       );
 
-      // Invalidate all dependent providers AFTER the user's session is fully
-      // established in the auth controller. This prevents providers from waking
-      // up and reading an empty or unauthenticated state before the token is ready.
+      _invalidateSessionData();
+    } catch (error, stackTrace) {
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
+  void _invalidateSessionData() {
+    // These providers can observe auth. Invalidate them at the container
+    // rather than having the auth provider depend on its own consumers.
+    final container = ref.container;
+    container.invalidate(chatOverviewControllerProvider);
+    container.invalidate(chatRealtimeControllerProvider);
+    container.invalidate(usersControllerProvider);
+    container.invalidate(remoteDocumentsControllerProvider);
+    container.invalidate(adminDocumentsControllerProvider);
+    container.invalidate(announcementsControllerProvider);
+    container.invalidate(adminAnnouncementsControllerProvider);
+    container.invalidate(ticketsControllerProvider);
+    container.invalidate(mobilePrinterControllerProvider);
+    container.invalidate(pendingUploadsControllerProvider);
+    container.invalidate(scanSessionControllerProvider);
+  }
+
+  Future<void> logout() async {
+    if (_isLoggingOut) {
+      return;
+    }
+    _isLoggingOut = true;
+    try {
+      debugPrint('[AuthController] Logging out...');
+
+      // Immediately transition auth state to unauthenticated so the UI navigates to LoginScreen instantly.
+      state = const AuthState(status: AuthStatus.unauthenticated);
+
+      // Reset active conversation
+      ref.read(activeConversationIdProvider.notifier).state = null;
+
+      _invalidateSessionData();
+      ref.container.invalidate(documentFoldersProvider);
+      ref.container.invalidate(chatFoldersProvider);
+
+      // Disconnect socket
+      try {
+        ref.read(chatSocketServiceProvider).setPresenceOffline();
+        ref.read(chatSocketServiceProvider).disconnect();
+      } catch (_) {}
+
+      // Cancel all active notifications immediately on logout
+      try {
+        await ref.read(localNotificationServiceProvider).cancelAllNotifications();
+      } catch (_) {}
+
+      String? pushToken;
+      try {
+        pushToken = await ref.read(pushNotificationServiceProvider).getCurrentToken();
+      } catch (_) {}
+
+      // Unregister push device (fast timeout to prevent blocking logout)
+      try {
+        await ref
+            .read(pushNotificationServiceProvider)
+            .unregisterCurrentDevice()
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('[AuthController] Unregister push device error: $e');
+      }
+
+      // Clear session in repository and notify backend (fast timeout)
+      try {
+        await ref
+            .read(authRepositoryProvider)
+            .logout(pushToken: pushToken)
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('[AuthController] Logout repository error: $e');
+      }
+
+      // Wipe cached chat data so the next user doesn't see stale messages
+      try {
+        await ref.read(chatLocalCacheProvider).clearAll();
+      } catch (_) {}
+
+      debugPrint('[AuthController] Logged out successfully');
+    } catch (e) {
+      debugPrint('[AuthController] Logout error: $e');
+      state = const AuthState(status: AuthStatus.unauthenticated);
+    } finally {
+      _isLoggingOut = false;
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    if (_isLoggingOut) {
+      return;
+    }
+    _isLoggingOut = true;
+    try {
+      debugPrint('[AuthController] Deleting account...');
+
+      // Delete account on backend FIRST; if this fails (e.g., offline or sole admin),
+      // keep the user authenticated and surface the error cleanly.
+      await ref
+          .read(authRepositoryProvider)
+          .deleteAccount()
+          .timeout(const Duration(seconds: 15));
+
+      // Account confirmed deleted -> transition to unauthenticated and clean up state.
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      ref.read(activeConversationIdProvider.notifier).state = null;
+
       ref.invalidate(chatOverviewControllerProvider);
       ref.invalidate(chatRealtimeControllerProvider);
       ref.invalidate(usersControllerProvider);
@@ -137,30 +250,34 @@ class AuthController extends Notifier<AuthState> {
       ref.invalidate(mobilePrinterControllerProvider);
       ref.invalidate(pendingUploadsControllerProvider);
       ref.invalidate(scanSessionControllerProvider);
-    } catch (error, stackTrace) {
-      state = const AuthState(status: AuthStatus.unauthenticated);
-      Error.throwWithStackTrace(error, stackTrace);
-    }
-  }
+      ref.invalidate(documentFoldersProvider);
+      ref.invalidate(chatFoldersProvider);
 
-  Future<void> logout() async {
-    if (_isLoggingOut) {
-      return;
-    }
-    _isLoggingOut = true;
-    try {
-      debugPrint('[AuthController] Logging out...');
-      ref.read(chatSocketServiceProvider).setPresenceOffline();
-      ref.read(chatSocketServiceProvider).disconnect();
+      try {
+        ref.read(chatSocketServiceProvider).setPresenceOffline();
+        ref.read(chatSocketServiceProvider).disconnect();
+      } catch (_) {}
 
-      await ref.read(pushNotificationServiceProvider).unregisterCurrentDevice();
-      await ref.read(authRepositoryProvider).logout();
+      try {
+        await ref.read(localNotificationServiceProvider).cancelAllNotifications();
+      } catch (_) {}
 
-      state = const AuthState(status: AuthStatus.unauthenticated);
-      debugPrint('[AuthController] Logged out successfully');
+      try {
+        await ref
+            .read(pushNotificationServiceProvider)
+            .unregisterCurrentDevice()
+            .timeout(const Duration(seconds: 3));
+      } catch (e) {
+        debugPrint('[AuthController] Unregister push device error: $e');
+      }
+
+      try {
+        await ref.read(chatLocalCacheProvider).clearAll();
+      } catch (_) {}
+
+      debugPrint('[AuthController] Account deleted and cleaned up successfully');
     } catch (e) {
-      debugPrint('[AuthController] Logout error: $e');
-      state = const AuthState(status: AuthStatus.unauthenticated);
+      debugPrint('[AuthController] Delete account error: $e');
       rethrow;
     } finally {
       _isLoggingOut = false;
@@ -194,11 +311,13 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> updateProfile({
     required String fullName,
+    String? jobTitle,
     String? password,
   }) async {
     final repository = ref.read(authRepositoryProvider);
     final user = await repository.updateProfile(
       fullName: fullName,
+      jobTitle: jobTitle,
       password: password,
     );
     final session = await repository.getSession();
@@ -222,9 +341,17 @@ class AuthController extends Notifier<AuthState> {
     );
   }
 
-  Future<void> uploadAvatar(String filePath) async {
+  Future<void> uploadAvatar(
+    String filePath, {
+    Uint8List? fileBytes,
+    String? fileName,
+  }) async {
     final repository = ref.read(authRepositoryProvider);
-    final user = await repository.uploadAvatar(filePath);
+    final user = await repository.uploadAvatar(
+      filePath,
+      fileBytes: fileBytes,
+      fileName: fileName,
+    );
     final session = await repository.getSession();
     state = AuthState(
       status: AuthStatus.authenticated,

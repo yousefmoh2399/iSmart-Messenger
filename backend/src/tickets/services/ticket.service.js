@@ -165,59 +165,48 @@ function getHandlerFieldName(handlerType) {
   return HANDLER_TYPE_FIELDS[normalizeHandlerType(handlerType)];
 }
 
+const ROUTING_USER_FIELDS =
+  "_id username fullName role departmentId isOnline presenceStatus avatarUrl lastSeen lastActiveAt";
+
+function populateActiveRoutingStaff(query, fields) {
+  return query.populate(fields.map((path) => ({
+    path,
+    match: { isActive: { $ne: false } },
+    select: ROUTING_USER_FIELDS,
+  })));
+}
+
+function effectiveDepartmentHandlers(department, field) {
+  const handlers = department?.[field] || [];
+  return handlers.length > 0 ? handlers : department?.managers || [];
+}
+
+async function getDepartmentRoutingStaff(departmentId, ticketType) {
+  const field = getHandlerFieldName(ticketType);
+  const department = await populateActiveRoutingStaff(
+    Department.findOne({ _id: departmentId, deletedAt: null })
+      .select([field, "managers"].join(" ")),
+    [field, "managers"],
+  ).lean();
+  return effectiveDepartmentHandlers(department, field);
+}
+
 async function getHandledDepartmentIds(userId, ticketType = null) {
-  if (!userId) {
-    return [];
-  }
-
-  const normalizedType = ticketType
-    ? String(ticketType).trim().toLowerCase()
-    : null;
-
-  const userObjectId = toObjectIdIfValid(userId);
-  const handlerMatch = userObjectId || userId;
-
-  if (normalizedType === "ticket") {
-    const departments = await Department.find({
-      ticketHandlers: handlerMatch,
+  if (!userId) return [];
+  const fields = ticketType
+    ? [getHandlerFieldName(ticketType)]
+    : Object.values(HANDLER_TYPE_FIELDS);
+  const departments = await populateActiveRoutingStaff(
+    Department.find({
       deletedAt: null,
-    })
-      .select("_id")
-      .lean();
-    return departments.map((entry) => entry._id);
-  }
-
-  if (normalizedType === "complaint") {
-    const departments = await Department.find({
-      complaintHandlers: handlerMatch,
-      deletedAt: null,
-    })
-      .select("_id")
-      .lean();
-    return departments.map((entry) => entry._id);
-  }
-
-  if (normalizedType === "suggestion") {
-    const departments = await Department.find({
-      suggestionHandlers: handlerMatch,
-      deletedAt: null,
-    })
-      .select("_id")
-      .lean();
-    return departments.map((entry) => entry._id);
-  }
-
-  const departments = await Department.find({
-    deletedAt: null,
-    $or: [
-      { ticketHandlers: handlerMatch },
-      { complaintHandlers: handlerMatch },
-      { suggestionHandlers: handlerMatch },
-    ],
-  })
-    .select("_id")
-    .lean();
-  return departments.map((entry) => entry._id);
+      $or: [...fields, "managers"].map((field) => ({ [field]: userId })),
+    }).select([...fields, "managers"].join(" ")),
+    [...fields, "managers"],
+  ).lean();
+  return departments.filter((department) => fields.some((field) =>
+    effectiveDepartmentHandlers(department, field)
+      .some((user) => resolveUserRefId(user) === String(userId))
+  )).map((department) => department._id);
 }
 
 function resolveUserRefId(ref) {
@@ -248,19 +237,9 @@ function toObjectIdIfValid(value) {
 
 async function isUserHandlerForTicketTarget(userId, ticket) {
   const targetId = resolveDepartmentRefId(ticket.targetDepartmentId);
-  if (!targetId || !userId) {
-    return false;
-  }
-  const ticketType = ticket.ticketType || "ticket";
-  const fieldName = getHandlerFieldName(ticketType);
-  const userObjectId = toObjectIdIfValid(userId);
-  const handlerMatch = userObjectId || userId;
-  const count = await Department.countDocuments({
-    _id: targetId,
-    deletedAt: null,
-    [fieldName]: handlerMatch,
-  });
-  return count > 0;
+  if (!targetId || !userId) return false;
+  const handlers = await getDepartmentRoutingStaff(targetId, ticket.ticketType || "ticket");
+  return handlers.some((user) => resolveUserRefId(user) === String(userId));
 }
 
 function buildRoutedTicketHandlerFilters(currentUser, handledDeptIds) {
@@ -274,17 +253,7 @@ function buildRoutedTicketHandlerFilters(currentUser, handledDeptIds) {
   return accessFilters;
 }
 
-function ticketMatchesHandledDepartments(ticket, handledDeptIds) {
-  if (!handledDeptIds.length) {
-    return false;
-  }
-  const targetId = resolveDepartmentRefId(ticket.targetDepartmentId);
-  if (!targetId) {
-    return false;
-  }
-  const handledIds = new Set(handledDeptIds.map((id) => id.toString()));
-  return handledIds.has(targetId);
-}
+
 
 async function ticketTargetIsVisibleToSupportAgent(ticket) {
   const ticketType = ticket.ticketType || "ticket";
@@ -296,6 +265,50 @@ async function ticketTargetIsVisibleToSupportAgent(ticket) {
     return true; // Allow Support Agents to triage tickets without a department
   }
   return isItTargetDepartment(targetId);
+}
+
+async function getTicketAssignmentUsers(ticket) {
+  const departmentId = resolveDepartmentRefId(ticket.targetDepartmentId);
+  if (departmentId) {
+    const staff = await getDepartmentRoutingStaff(departmentId, ticket.ticketType || "ticket");
+    if (staff.length > 0) return staff;
+    if (!(await ticketTargetIsVisibleToSupportAgent(ticket))) return [];
+  } else if ((ticket.ticketType || "ticket") !== "ticket") {
+    return [];
+  }
+
+  const supportIds = [...await getSupportAgentIdSet()];
+  const eligible = [{ _id: { $in: supportIds } }];
+  if (!departmentId) eligible.push({ role: "admin" });
+  return User.find({ isActive: true, $or: eligible }, ROUTING_USER_FIELDS)
+    .sort({ fullName: 1, username: 1 })
+    .lean();
+}
+
+async function getTicketAssignees(currentUser, ticketId) {
+  const ticket = await loadTicketForAccess(ticketId);
+  if (!(await canManageTicket(currentUser, ticket))) {
+    throw new ApiError(403, "Permission denied.");
+  }
+  return (await getTicketAssignmentUsers(ticket)).map(serializeUser);
+}
+
+async function saveTicketRouting(ticket, expected) {
+  // Reject an assignment chosen for a previous department, or a move prepared
+  // before another operator changed the ticket.
+  ticket.$where = {
+    deletedAt: null,
+    targetDepartmentId: toObjectIdIfValid(expected.targetDepartmentId),
+    assignedTo: toObjectIdIfValid(expected.assignedTo),
+    status: expected.status,
+  };
+  try {
+    await ticket.save();
+  } catch (error) {
+    if (error.name !== "DocumentNotFoundError") throw error;
+    const message = "تغيّر القسم أو الإسناد. حدّث تفاصيل الطلب وأعد المحاولة.";
+    throw new ApiError(409, message, [{ message }]);
+  }
 }
 
 async function isDepartmentTicketHandler(userId, ticketType = null) {
@@ -323,11 +336,7 @@ async function canManageTicket(currentUser, ticket) {
     }
   }
 
-  const handledDeptIds = await getHandledDepartmentIds(
-    currentUser.id,
-    ticketType,
-  );
-  return ticketMatchesHandledDepartments(ticket, handledDeptIds);
+  return isUserHandlerForTicketTarget(currentUser.id, ticket);
 }
 
 async function ensureManageAccess(currentUser) {
@@ -487,12 +496,7 @@ async function canAccessTicket(currentUser, ticket) {
     }
   }
 
-  if (await isUserHandlerForTicketTarget(userId, ticket)) {
-    return true;
-  }
-
-  const handledDeptIds = await getHandledDepartmentIds(userId, ticketType);
-  return ticketMatchesHandledDepartments(ticket, handledDeptIds);
+  return isUserHandlerForTicketTarget(userId, ticket);
 }
 
 async function assertTicketAccess(currentUser, ticket) {
@@ -560,13 +564,8 @@ async function buildNotifyUserIds(ticket, { includeCreator = true } = {}) {
     ticket.targetDepartmentId?.toString?.() ||
     null;
   if (targetDepartmentId) {
-    const handlerField = getHandlerFieldName(ticketType);
-    const targetDepartment = await Department.findById(targetDepartmentId)
-      .select(handlerField)
-      .lean();
-    for (const handlerId of targetDepartment?.[handlerField] || []) {
-      ids.add(handlerId.toString());
-    }
+    const handlers = await getDepartmentRoutingStaff(targetDepartmentId, ticketType);
+    for (const handler of handlers) ids.add(resolveUserRefId(handler));
   }
 
   ids.delete(null);
@@ -598,19 +597,15 @@ async function listTickets(currentUser, filters = {}) {
 
   const isAdmin = currentUser.role === "admin";
   const isSupport = await isSupportAgent(currentUser.id);
-  const itDeptIds = isAdmin ? [] : [...(await getItDepartmentIdSet())];
+  const itDeptIds = !isAdmin && isSupport ? [...(await getItDepartmentIdSet())] : [];
   const itDeptObjectIds = itDeptIds.map(
     (id) => new mongoose.Types.ObjectId(id),
   );
-  const ticketDeptIds = isAdmin
-    ? []
-    : await getHandledDepartmentIds(currentUser.id, "ticket");
-  const complaintDeptIds = isAdmin
-    ? []
-    : await getHandledDepartmentIds(currentUser.id, "complaint");
-  const suggestionDeptIds = isAdmin
-    ? []
-    : await getHandledDepartmentIds(currentUser.id, "suggestion");
+  const [ticketDeptIds, complaintDeptIds, suggestionDeptIds] = isAdmin
+    ? [[], [], []]
+    : await Promise.all(["ticket", "complaint", "suggestion"].map(
+      (type) => getHandledDepartmentIds(currentUser.id, type),
+    ));
   const isTicketHandler = ticketDeptIds.length > 0;
   const isComplaintHandler = complaintDeptIds.length > 0;
   const isSuggestionHandler = suggestionDeptIds.length > 0;
@@ -637,8 +632,8 @@ async function listTickets(currentUser, filters = {}) {
       if (isTicketHandler) {
         visibility.push({ targetDepartmentId: { $in: ticketDeptIds } });
       }
-      if (isSupport && itDeptObjectIds.length > 0) {
-        visibility.push({ targetDepartmentId: { $in: itDeptObjectIds } });
+      if (isSupport) {
+        visibility.push({ targetDepartmentId: { $in: [null, ...itDeptObjectIds] } });
       }
       andClauses.push({ $or: visibility });
     } else {
@@ -670,7 +665,7 @@ async function listTickets(currentUser, filters = {}) {
           $or: buildRoutedTicketHandlerFilters(currentUser, suggestionDeptIds),
         });
       }
-      if (isSupport && itDeptObjectIds.length > 0) {
+      if (isSupport) {
         mixedVisibility.push({
           $and: [
             {
@@ -680,7 +675,7 @@ async function listTickets(currentUser, filters = {}) {
                 { ticketType: null },
               ],
             },
-            { targetDepartmentId: { $in: itDeptObjectIds } },
+            { targetDepartmentId: { $in: [null, ...itDeptObjectIds] } },
           ],
         });
       }
@@ -822,8 +817,8 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
     );
 
     if (ticketType === "ticket") {
-      if (isSupport && itDeptObjectIds.length > 0) {
-        visibility.push({ targetDepartmentId: { $in: itDeptObjectIds } });
+      if (isSupport) {
+        visibility.push({ targetDepartmentId: { $in: [null, ...itDeptObjectIds] } });
       }
     }
 
@@ -939,13 +934,9 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
   ];
 
   if (format === "pdf" || format === "xlsx") {
-    const {
-      buildCustomPdfReport,
-      buildCustomExcelReport,
-      formatDate,
-    } = require("./ticket-custom-reports.service");
+    const { formatDate } = require("./ticket-custom-reports.service");
 
-    const reportData = tickets.map((ticket) => {
+    const reportData = tickets.map((ticket, idx) => {
       const isResolved =
         ticket.status === "resolved" || ticket.status === "closed";
       const resolvedBy = isResolved
@@ -956,11 +947,13 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
         : "";
 
       return {
+        index: idx + 1,
         ticketNumber: ticket.ticketNumber || "",
         title: ticket.title || "",
         status: STATUS_AR[ticket.status] || ticket.status,
         priority: PRIORITY_AR[ticket.priority] || ticket.priority,
-        department: ticket.branchDepartmentId?.name || "",
+        department: ticket.targetDepartmentId?.name || ticket.branchDepartmentId?.name || "",
+        branch: ticket.branchDepartmentId?.name || "",
         createdBy:
           ticket.createdBy?.fullName || ticket.createdBy?.username || "",
         assignedTo:
@@ -973,30 +966,46 @@ async function exportTicketReport(currentUser, filters = {}, format = "csv") {
         lastUpdateAt: formatDate(ticket.lastUpdateAt),
         resolvedAt: formatDate(ticket.resolvedAt),
         closedAt: formatDate(ticket.closedAt),
-        minutesBetween: minutesBetween(
+        durationMinutes: minutesBetween(
           ticket.createdAt,
           ticket.resolvedAt || ticket.closedAt,
         ),
         updatesCount: countsByTicket.get(ticket._id.toString()) || 0,
         rating: ticket.rating ? `${ticket.rating} نجوم` : "لم يقيم",
-        lastPublicMessage: ticket.lastPublicMessage || "",
+        lastMessage: ticket.lastPublicMessage || "",
+        description: ticket.description || "",
+        ticketType: ticket.ticketType === 'complaint' ? 'شكوى' : ticket.ticketType === 'suggestion' ? 'مقترح' : 'تذكرة',
       };
     });
 
-    const reportTitle = `تقرير ${ticketType === "complaint" ? "الشكاوي" : ticketType === "suggestion" ? "المقترحات" : "التذاكر"}`;
+    const reportTitle = `تقرير ${ticketType === "complaint" ? "الشكاوى" : ticketType === "suggestion" ? "المقترحات" : "التذاكر"}`;
 
-    if (format === "pdf") {
-      return await buildCustomPdfReport(
-        reportData,
-        "tickets-report",
-        reportTitle,
-      );
-    } else {
-      return await buildCustomExcelReport(
-        reportData,
-        "tickets-report",
-        reportTitle,
-      );
+    try {
+      const { getActiveTemplate } = require("../../reports/services/report-template.service");
+      const { buildDynamicPdfReport, buildDynamicExcelReport } = require("../../reports/services/report-generator.service");
+      const template = await getActiveTemplate("tickets", filters.templateId);
+
+      if (format === "pdf") {
+        return await buildDynamicPdfReport({
+          template,
+          data: reportData,
+          reportTitle,
+        });
+      } else {
+        return await buildDynamicExcelReport({
+          template,
+          data: reportData,
+          reportTitle,
+        });
+      }
+    } catch (err) {
+      console.error("Dynamic ticket report generation error, using fallback:", err);
+      const { buildCustomPdfReport, buildCustomExcelReport } = require("./ticket-custom-reports.service");
+      if (format === "pdf") {
+        return await buildCustomPdfReport(reportData, "tickets-report", reportTitle);
+      } else {
+        return await buildCustomExcelReport(reportData, "tickets-report", reportTitle);
+      }
     }
   }
 
@@ -1030,6 +1039,8 @@ function ticketNotificationTitle(action, ticket) {
   if (action === "comment_added") return `رد جديد على ${typeLabel}`;
   if (action === "status_updated") return `تغيير حالة ${typeLabel}`;
   if (action === "assignee_updated") return `تحديث إسناد ${typeLabel}`;
+  if (action === "department_changed") return `نقل ${typeLabel} إلى قسم آخر`;
+  if (action === "deleted") return `حذف ${typeLabel}`;
   return `تحديث ${typeLabel}`;
 }
 
@@ -1050,6 +1061,10 @@ function ticketPushBody(action, ticket, update = null) {
       ? `${number}: تم الإسناد إلى ${assignee}`
       : `${number}: تم إلغاء الإسناد`;
   }
+  if (action === "department_changed") {
+    return `${number}: تم نقلها إلى قسم ${ticket?.targetDepartmentName || "آخر"}`;
+  }
+  if (action === "deleted") return `${number}: تم حذف التذكرة بواسطة مدير النظام`;
   return `${number}: يوجد تحديث جديد`;
 }
 
@@ -1059,6 +1074,7 @@ async function getTicketDetails(currentUser, ticketId) {
 
   const support = await isSupportAgent(currentUser.id);
   const canManage = await canManageTicket(currentUser, ticket);
+  const canChangeDepartment = await canChangeTicketDepartment(currentUser, ticket);
 
   const updates = await TicketUpdate.find({ ticketId: ticket._id })
     .sort({ createdAt: 1 })
@@ -1074,8 +1090,135 @@ async function getTicketDetails(currentUser, ticketId) {
     meta: {
       canManage,
       isSupportAgent: support,
+      canChangeDepartment,
+      isSystemAdmin: currentUser.role === "admin",
     },
   };
+}
+
+async function canChangeTicketDepartment(currentUser, ticket) {
+  if (["closed", "resolved"].includes(ticket.status)) return false;
+  if (currentUser.role === "admin") return true;
+  if (resolveUserRefId(ticket.createdBy) !== String(currentUser.id)) return false;
+
+  // Let requesters correct the destination until a staff member has replied.
+  const staffReply = await TicketUpdate.exists({
+    ticketId: ticket._id,
+    kind: "comment",
+    visibility: "public",
+    createdBy: { $ne: currentUser.id },
+  });
+  return !staffReply;
+}
+
+async function changeTicketDepartment(currentUser, ticketId, departmentId) {
+  const ticket = await loadTicketForAccess(ticketId);
+  if (!(await canChangeTicketDepartment(currentUser, ticket))) {
+    throw new ApiError(403, "لا يمكن تغيير قسم هذه التذكرة.");
+  }
+  const nextDepartmentId = toNullableString(departmentId);
+  if (!nextDepartmentId) throw new ApiError(400, "يجب اختيار القسم الجديد.");
+  const nextDepartment = await Department.findOne({
+    _id: nextDepartmentId,
+    deletedAt: null,
+  }).select("_id name code").lean();
+  if (!nextDepartment) throw new ApiError(404, "القسم الجديد غير موجود.");
+
+  const previousDepartmentId = resolveDepartmentRefId(ticket.targetDepartmentId);
+  if (previousDepartmentId === nextDepartment._id.toString()) {
+    return {
+      ticket: serializeTicket(ticket),
+      update: null,
+      notifyUserIds: await buildNotifyUserIds(ticket),
+    };
+  }
+
+  const receivingStaff = await getTicketAssignmentUsers({
+    targetDepartmentId: nextDepartment._id,
+    ticketType: ticket.ticketType,
+  });
+  if (receivingStaff.length === 0) {
+    throw new ApiError(422, "القسم الجديد ليس لديه مسؤول نشط لهذا النوع. عيّن مسؤولًا للقسم أولًا.");
+  }
+
+  const oldNotifyUserIds = await buildNotifyUserIds(ticket);
+  const previousDepartmentName = ticket.targetDepartmentId?.name || "غير محدد";
+  const previousAssigneeId = resolveUserRefId(ticket.assignedTo);
+  const previousStatus = ticket.status;
+  ticket.targetDepartmentId = nextDepartment._id;
+  ticket.assignedTo = null;
+  ticket.status = "open";
+  ticket.resolvedAt = null;
+  ticket.closedAt = null;
+  ticket.lastUpdateAt = new Date();
+  await saveTicketRouting(ticket, {
+    targetDepartmentId: previousDepartmentId,
+    assignedTo: previousAssigneeId,
+    status: previousStatus,
+  });
+
+  const update = await TicketUpdate.create({
+    ticketId: ticket._id,
+    kind: "department",
+    message: `تم نقل التذكرة من قسم ${previousDepartmentName} إلى قسم ${nextDepartment.name}، وأصبحت في قائمة التذاكر غير المسندة.`,
+    visibility: "public",
+    createdBy: currentUser.id,
+    createdByName: currentUser.fullName || currentUser.username,
+    createdByRole: currentUser.role || "user",
+    metadata: {
+      fromDepartmentId: previousDepartmentId,
+      fromDepartmentName: previousDepartmentName,
+      toDepartmentId: nextDepartment._id.toString(),
+      toDepartmentName: nextDepartment.name,
+    },
+  });
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.department.changed",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      fromDepartmentId: previousDepartmentId,
+      toDepartmentId: nextDepartment._id.toString(),
+      fromAssigneeId: previousAssigneeId,
+    },
+  });
+
+  const hydrated = await loadTicketForAccess(ticket._id);
+  const notifyUserIds = await buildNotifyUserIds(hydrated);
+  const remainingRecipients = new Set(notifyUserIds);
+  return {
+    ticket: serializeTicket(hydrated),
+    update: serializeTicketUpdate(update.toObject()),
+    notifyUserIds,
+    invalidateUserIds: oldNotifyUserIds.filter((id) => !remainingRecipients.has(id)),
+  };
+}
+
+async function deleteTicket(currentUser, ticketId) {
+  if (currentUser.role !== "admin") {
+    throw new ApiError(403, "حذف التذاكر متاح لمدير النظام فقط.");
+  }
+  const ticket = await loadTicketForAccess(ticketId);
+  const notifyUserIds = await buildNotifyUserIds(ticket);
+  ticket.deletedAt = new Date();
+  ticket.lastUpdateAt = ticket.deletedAt;
+  await ticket.save();
+
+  await logAuditEvent({
+    actorId: currentUser.id,
+    action: "ticket.deleted",
+    entityType: "Ticket",
+    entityId: ticket._id,
+    payload: {
+      ticketNumber: ticket.ticketNumber,
+      ticketType: ticket.ticketType || "ticket",
+      title: ticket.title,
+    },
+  });
+
+  return { ticket: serializeTicket(ticket), notifyUserIds };
 }
 
 async function createTicket(currentUser, payload) {
@@ -1423,43 +1566,10 @@ async function assignTicket(currentUser, ticketId, assignedToId) {
 
   let nextAssigneeUser = null;
   if (nextAssigneeId) {
-    nextAssigneeUser = await User.findOne(
-      { _id: nextAssigneeId, isActive: true },
-      "_id username fullName role departmentId isOnline presenceStatus avatarUrl lastSeen lastActiveAt",
-    ).lean();
+    const eligible = await getTicketAssignmentUsers(ticket);
+    nextAssigneeUser = eligible.find((user) => resolveUserRefId(user) === nextAssigneeId);
     if (!nextAssigneeUser) {
-      throw new ApiError(404, "Assignee user not found.");
-    }
-    let isTargetAllowed = nextAssigneeUser.role === "admin";
-    if (!isTargetAllowed && (await isSupportAgent(nextAssigneeId))) {
-      if (await ticketTargetIsVisibleToSupportAgent(ticket)) {
-        isTargetAllowed = true;
-      }
-    }
-    if (!isTargetAllowed && ticket.targetDepartmentId) {
-      const handlerField = getHandlerFieldName(ticket.ticketType || "ticket");
-      const targetDepartmentId = resolveDepartmentRefId(
-        ticket.targetDepartmentId,
-      );
-      const dept = targetDepartmentId
-        ? await Department.findById(targetDepartmentId)
-            .select(handlerField)
-            .lean()
-        : null;
-      const handlers = dept?.[handlerField] || [];
-      if (handlers.some((id) => id.toString() === nextAssigneeId)) {
-        isTargetAllowed = true;
-      }
-    }
-    if (!isTargetAllowed) {
-      const type = ticket.ticketType || "ticket";
-      const message =
-        type === "suggestion"
-          ? "الموظف المختار ليس من ضمن مسؤولي المقترحات لهذا القسم."
-          : type === "complaint"
-            ? "الموظف المختار ليس من ضمن مسؤولي الشكاوى لهذا القسم."
-            : "الموظف المختار ليس من ضمن مسؤولي التذاكر أو فريق الدعم لهذا القسم.";
-      throw new ApiError(400, message);
+      throw new ApiError(400, "الموظف المختار ليس من ضمن المسؤولين الحاليين عن هذا الطلب.");
     }
   }
 
@@ -1469,7 +1579,11 @@ async function assignTicket(currentUser, ticketId, assignedToId) {
   if (nextAssigneeUser && ticket.status === "open") {
     ticket.status = "assigned";
   }
-  await ticket.save();
+  await saveTicketRouting(ticket, {
+    targetDepartmentId: resolveDepartmentRefId(ticket.targetDepartmentId),
+    assignedTo: previousAssigneeId,
+    status: previousStatus,
+  });
 
   const update = await TicketUpdate.create({
     ticketId: ticket._id,
@@ -1516,19 +1630,8 @@ async function getTicketSettings(currentUser) {
     (entry) => entry?.toString?.() || String(entry),
   );
   const support = await isSupportAgent(currentUser.id);
-  const ticketDeptIds = await getHandledDepartmentIds(currentUser.id, "ticket");
-  const complaintDeptIds = await getHandledDepartmentIds(
-    currentUser.id,
-    "complaint",
-  );
-  const suggestionDeptIds = await getHandledDepartmentIds(
-    currentUser.id,
-    "suggestion",
-  );
   const isDeptHandler =
-    ticketDeptIds.length > 0 ||
-    complaintDeptIds.length > 0 ||
-    suggestionDeptIds.length > 0;
+    currentUser.role !== "admin" && !support && await isDepartmentTicketHandler(currentUser.id);
   const reportPermissions = toReportPermissionMap(settings);
   const exportTicketTypes = reportPermissions.get(String(currentUser.id)) || [];
   return {
@@ -1921,7 +2024,10 @@ async function updateDepartmentComplaintHandlers(
 module.exports = {
   listTickets,
   getTicketDetails,
+  getTicketAssignees,
   createTicket,
+  changeTicketDepartment,
+  deleteTicket,
   addTicketComment,
   updateTicketStatus,
   assignTicket,

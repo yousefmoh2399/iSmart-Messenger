@@ -80,3 +80,79 @@ test("print-job-store: failed to processing (retry) increases retryCount", () =>
     store.validateAndTransition(jobId, "submitted");
   }, /Invalid print job state transition/);
 });
+
+test("printer reports: calculateMonthlyConsumption retains requested fromMonth and fromYear", async () => {
+  const Printer = require("../src/printers/models/printer.model");
+  const origFind = Printer.find;
+  Printer.find = () => ({
+    populate: () => ({
+      lean: async () => [],
+    }),
+  });
+
+  try {
+    const { calculateMonthlyConsumption } = require("../src/printers/services/printer.service");
+    // Test with a past month (e.g. Month 5 of 2025)
+    const result = await calculateMonthlyConsumption({
+      fromMonth: 5,
+      fromYear: 2025,
+      toMonth: 5,
+      toYear: 2025,
+    });
+
+    assert.equal(result.year, 2025);
+    assert.equal(result.month, 5);
+    assert.equal(result.months.length, 1);
+    assert.equal(result.months[0].year, 2025);
+    assert.equal(result.months[0].month, 5);
+  } finally {
+    Printer.find = origFind;
+  }
+});
+
+test("printer reports: calculateMonthlyConsumption retains multi-month range", async () => {
+  const Printer = require("../src/printers/models/printer.model");
+  const origFind = Printer.find;
+  Printer.find = () => ({
+    populate: () => ({
+      lean: async () => [],
+    }),
+  });
+
+  try {
+    const { calculateMonthlyConsumption } = require("../src/printers/services/printer.service");
+    const result = await calculateMonthlyConsumption({
+      fromMonth: 3,
+      fromYear: 2025,
+      toMonth: 5,
+      toYear: 2025,
+    });
+
+    assert.equal(result.year, 2025);
+    assert.equal(result.month, 0); // multi-month
+    assert.equal(result.months.length, 3);
+    assert.equal(result.months[0].month, 3);
+    assert.equal(result.months[1].month, 4);
+    assert.equal(result.months[2].month, 5);
+  } finally {
+    Printer.find = origFind;
+  }
+});
+
+test("dynamic Excel caps the worksheet name and preserves the report title", async () => {
+  const ExcelJS = require("exceljs");
+  const { buildDynamicExcelReport } = require("../src/reports/services/report-generator.service");
+  const reportTitle = "استهلاك الفروع للورق عن شهر نوفمبر 2026";
+  const bytes = await buildDynamicExcelReport({
+    template: {
+      columns: [{ key: "branch", label: "الفرع" }],
+      headerConfig: { showLogo1: false, showLogo2: false },
+    },
+    reportTitle,
+  });
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(bytes);
+  const sheet = workbook.worksheets[0];
+  assert.equal(sheet.name.length, 31);
+  assert.equal(sheet.getCell("B5").value, reportTitle);
+});

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'authenticated_network_image.dart';
 
 class SafeNetworkAvatar extends StatelessWidget {
@@ -85,7 +86,7 @@ class _FallbackContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (text != null && text!.trim().isNotEmpty) {
-      return Text(text!, style: textStyle, maxLines: 1);
+      return AppText(text!, style: textStyle, maxLines: 1);
     }
     return Icon(icon ?? Icons.person, color: iconColor, size: iconSize);
   }

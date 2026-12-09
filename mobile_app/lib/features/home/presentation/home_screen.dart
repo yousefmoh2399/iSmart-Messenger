@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/admin_announcement.dart';
+import '../../../shared/models/remote_document.dart';
 import '../../../shared/providers/providers.dart';
 import '../../../shared/widgets/announcements_skeleton_strip.dart';
 import '../../chat/presentation/chat_admin_management_screen.dart';
@@ -21,12 +24,20 @@ class HomeScreen extends ConsumerWidget {
     final authState = ref.watch(authControllerProvider);
     final draftState = ref.watch(scanSessionControllerProvider);
     final announcementsState = ref.watch(announcementsControllerProvider);
+    final remoteDocsState = ref.watch(remoteDocumentsControllerProvider);
+    final localDocsState = ref.watch(pendingUploadsControllerProvider);
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final syncBanner = ref.watch(syncBannerStateProvider);
 
     final user = authState.valueOrNull;
-    final hasDraft = (draftState.valueOrNull?.pages.length ?? 0) > 0;
+    final draftPagesCount = draftState.valueOrNull?.pages.length ?? 0;
+    final cloudFilesCount = remoteDocsState.valueOrNull?.length ?? 0;
+    final localFilesCount = localDocsState.valueOrNull?.length ?? 0;
+    final recentDocs = [...?remoteDocsState.valueOrNull]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (recentDocs.length > 8) recentDocs.removeRange(8, recentDocs.length);
+
     final isAdmin = user?.isAdmin == true;
     final canManageChat = user?.canManageChat == true;
     final canViewPrinters = user?.canViewPrinterModule == true;
@@ -37,20 +48,47 @@ class HomeScreen extends ConsumerWidget {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = context.appThemePalette;
+    final colors = Theme.of(context).colorScheme;
+    final scaffoldBg = colors.surfaceContainerLowest;
+    final cardBg = colors.surface;
+    final borderCol = colors.outlineVariant.withValues(alpha: 0.48);
+    final gutter = ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+      16.0,
+      double.infinity,
+    );
 
     final printersColor = isDark
-        ? const Color(0xFF0F766E)
+        ? const Color(0xFF14B8A6)
         : const Color(0xFF0D9488);
     final ticketsColor = isDark
-        ? const Color(0xFF5B21B6)
+        ? const Color(0xFF8B5CF6)
         : const Color(0xFF6D28D9);
 
+    final avatarLetter = user?.fullName.trim().isNotEmpty == true
+        ? user!.fullName.trim().characters.first.toUpperCase()
+        : (user?.username.trim().isNotEmpty == true
+              ? user!.username.trim().characters.first.toUpperCase()
+              : 'U');
+
     return Scaffold(
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text('اسكان الملفات'),
+        title: const AppText(
+          'مساحة العمل',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         actions: [
           IconButton(
-            tooltip: 'تبديل الثيم',
+            tooltip: AppStrings.current('تحديث البيانات'),
+            onPressed: () {
+              ref.read(remoteDocumentsControllerProvider.notifier).refresh();
+              ref.read(pendingUploadsControllerProvider.notifier).refresh();
+              ref.read(announcementsControllerProvider.notifier).refresh();
+            },
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            tooltip: AppStrings.current('تبديل الثيم'),
             onPressed: () =>
                 ref.read(themeModeControllerProvider.notifier).cycleThemeMode(),
             icon: Icon(switch (themeMode) {
@@ -61,361 +99,246 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final compactCards = constraints.maxWidth < 400;
-
-          // Resolve first letter of the user name for avatar
-          final avatarLetter = user?.fullName.trim().isNotEmpty == true
-              ? user!.fullName.trim()[0].toUpperCase()
-              : (user?.username.trim().isNotEmpty == true
-                    ? user!.username.trim()[0].toUpperCase()
-                    : 'U');
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      body: ListView(
+        key: const PageStorageKey('workspace-home'),
+        padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 26),
+        children: [
+          // 1. Compact greeting header.
+          Row(
             children: [
-              // 1. Profile Welcome Header Card
-              Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isDark
-                          ? const Color(0xFF2C2C2E)
-                          : const Color(0xFFF2F2F7),
-                    ),
-                    child: Center(
-                      child: Text(
-                        avatarLetter,
-                        style: TextStyle(
-                          color: palette.accent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 22,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'مرحباً، ${user?.fullName ?? user?.username ?? 'أيها المستخدم'}',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 24,
-                              ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          isAdmin ? 'مسؤول النظام (Admin)' : 'حساب موظف',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // 2. Sync Offline Banners
-              if (syncBanner.isOffline || syncBanner.isSyncing) ...[
-                _SyncStatusBanner(state: syncBanner),
-                const SizedBox(height: 12),
-              ],
-
-              // 3. System Announcements Strip
-              _AnnouncementsStrip(announcementsState: announcementsState),
-
-              // 4. Saved Draft Notice Banner
-              if (hasDraft && !isAdmin) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: Colors.amber.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.restore_page_rounded,
-                          color: Color(0xFFD97706),
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'مسودة محفوظة غير مكتملة',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFFB45309),
-                                    fontSize: 14,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'تحتوي على ${draftState.valueOrNull!.pages.length} صفحات تنتظر الحفظ.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: const Color(
-                                  0xFFB45309,
-                                ).withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      FilledButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ScannerSessionScreen(),
-                            ),
-                          );
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFD97706),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          minimumSize: const Size(0, 38),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          'استكمال',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // 5. Quick Actions Heading
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  'الإجراءات السريعة',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 20,
-                  ),
-                ),
-              ),
-
-              // 6. Hero Scanning Card (For Staff Only)
-              if (!isAdmin) ...[
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ScannerSessionScreen(),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: palette.accent.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: palette.accent.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: palette.accent,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.document_scanner_rounded,
-                                color: Colors.white,
-                                size: 32,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'مسح مستند جديد',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: palette.accent,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 18,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'التقط الصفحات وأنشئ ملفات PDF احترافية ونظيفة بسرعة.',
-                                    style: TextStyle(
-                                      color: palette.accent.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      fontSize: 12,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // 7. Grid of Secondary Actions
               Container(
-                clipBehavior: Clip.antiAlias,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1C1C1E) : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
+                  color: colors.primaryContainer,
+                  shape: BoxShape.circle,
                 ),
-                child: Column(
-                  children: [
-                    _ActionListTile(
-                      title: 'ملفاتي السحابية',
-                      subtitle: isAdmin
-                          ? 'إدارة ومراجعة ملفات النظام بالكامل'
-                          : 'استعرض ملفاتك المرفوعة والمشتركة',
-                      icon: Icons.cloud_done_rounded,
-                      iconColor: palette.accent,
-                      showTopDivider: false,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const MyFilesScreen(),
-                          ),
-                        );
-                      },
+                child: Center(
+                  child: AppText(
+                    avatarLetter,
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
                     ),
-                    if (!isAdmin)
-                      _ActionListTile(
-                        title: 'ملفاتي المحلية',
-                        subtitle: 'الملفات الممسوحة والمحفوظة على الموبايل',
-                        icon: Icons.folder_copy_rounded,
-                        iconColor: palette.warning,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const PendingUploadsScreen(),
-                            ),
-                          );
-                        },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      'مرحباً، ${user?.fullName ?? user?.username ?? AppStrings.current('مستخدم النظام')}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
                       ),
-                    if (canManageChat)
-                      _ActionListTile(
-                        title: 'إدارة الشات',
-                        subtitle: 'تحكم في المستخدمين والغرف والغرف النشطة',
-                        icon: Icons.admin_panel_settings_rounded,
-                        iconColor: palette.success,
-                        showTopDivider: isAdmin,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ChatAdminManagementScreen(),
-                            ),
-                          );
-                        },
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    AppText(
+                      [
+                        AppStrings.current(
+                          isAdmin ? 'مسؤول النظام' : 'حساب موظف',
+                        ),
+                        if ((user?.branchCode ?? '').isNotEmpty)
+                          '${AppStrings.current('فرع')} ${user!.branchCode}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.accent,
                       ),
-                    if (canViewPrinters)
-                      _ActionListTile(
-                        title: 'مراقبة الطابعات',
-                        subtitle: 'متابعة الفروع وحساب استهلاك الورق',
-                        icon: Icons.print_rounded,
-                        iconColor: printersColor,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const MobilePrinterMonitoringScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    if (canViewItAssets)
-                      _ActionListTile(
-                        title: 'ماسح أصول IT',
-                        subtitle: user?.canManageItInventory == true
-                            ? 'مسح QR لعرض الأجهزة أو تسجيل الجرد الفعلي'
-                            : 'مسح QR وعرض بيانات الجهاز وسجل حركته',
-                        icon: Icons.qr_code_scanner_rounded,
-                        iconColor: const Color(0xFF2563EB),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const MobileItAssetScannerScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    _ActionListTile(
-                      title: 'تذاكر الدعم',
-                      subtitle: 'تابع طلباتك وحالة التذاكر المفتوحة',
-                      icon: Icons.confirmation_number_rounded,
-                      iconColor: ticketsColor,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const TicketsScreen(),
-                          ),
-                        );
-                      },
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 16),
+
+          // 2. Sync Offline / Progress Banner
+          if (syncBanner.isOffline || syncBanner.isSyncing) ...[
+            _SyncStatusBanner(state: syncBanner),
+            const SizedBox(height: 12),
+          ],
+
+          // 3. System Announcements Strip
+          _AnnouncementsStrip(announcementsState: announcementsState),
+
+          // 4. Scanner hero: start a scan, or pick up the saved draft.
+          _ScanHeroCard(
+            draftPagesCount: draftPagesCount,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ScannerSessionScreen()),
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // 5. Documents: one grouped list with live counts.
+          const _SectionHeader('مستنداتي'),
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: borderCol),
+            ),
+            child: Column(
+              children: [
+                _ActionListTile(
+                  title: 'ملفاتي السحابية',
+                  subtitle: 'المرفوعة والمشتركة والمجلدات',
+                  icon: Icons.cloud_done_rounded,
+                  iconColor: const Color(0xFF007AFF),
+                  badge: '$cloudFilesCount',
+                  showTopDivider: false,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MyFilesScreen()),
+                  ),
+                ),
+                _ActionListTile(
+                  title: 'ملفاتي المحلية',
+                  subtitle: 'الممسوحة والمحفوظة بالهاتف',
+                  icon: Icons.folder_special_rounded,
+                  iconColor: const Color(0xFFF59E0B),
+                  badge: '$localFilesCount',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PendingUploadsScreen(),
+                    ),
+                  ),
+                ),
+                _ActionListTile(
+                  title: 'إرسال ملف للكمبيوتر أو الطابعة',
+                  subtitle: 'أرسل ملفاً من جهازك لسطح المكتب أو اطبعه عن بعد',
+                  icon: Icons.desktop_windows_rounded,
+                  iconColor: const Color(0xFF0EA5E9),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MyFilesScreen(
+                        launchDesktopSendPickerOnOpen: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 6. Recent documents, newest first.
+          if (recentDocs.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            _SectionHeader(
+              'أحدث المستندات',
+              actionLabel: 'عرض الكل',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MyFilesScreen()),
+              ),
+            ),
+            SizedBox(
+              height: 148,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: recentDocs.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) => _RecentDocumentCard(
+                  document: recentDocs[index],
+                  cardBg: cardBg,
+                  borderCol: borderCol,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MyFilesScreen()),
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 22),
+
+          // 7. Operations & admin.
+          const _SectionHeader('العمليات والإدارة'),
+          // 10. Bento Group for Operations & Admin
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderCol),
+            ),
+            child: Column(
+              children: [
+                if (canManageChat)
+                  _ActionListTile(
+                    title: 'إدارة الشات والغرف والمجموعات',
+                    subtitle:
+                        'التحكم في الموظفين، الأقسام، المجموعات، وقنوات البث',
+                    icon: Icons.admin_panel_settings_rounded,
+                    iconColor: palette.success,
+                    showTopDivider: false,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ChatAdminManagementScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                if (canViewPrinters)
+                  _ActionListTile(
+                    title: 'مراقبة الطابعات والأحبار',
+                    subtitle: 'متابعة حالة الطابعات بالفروع واستهلاك الورق',
+                    icon: Icons.print_rounded,
+                    iconColor: printersColor,
+                    showTopDivider: canManageChat,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MobilePrinterMonitoringScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                if (canViewItAssets)
+                  _ActionListTile(
+                    title: 'ماسح أصول ومخزون IT',
+                    subtitle: user?.canManageItInventory == true
+                        ? 'مسح QR لعرض الأجهزة أو تسجيل الجرد الفعلي'
+                        : 'مسح QR وعرض بيانات الجهاز وسجل حركته',
+                    icon: Icons.qr_code_scanner_rounded,
+                    iconColor: const Color(0xFF2563EB),
+                    showTopDivider: canManageChat || canViewPrinters,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const MobileItAssetScannerScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                _ActionListTile(
+                  title: 'تذاكر الدعم الفني',
+                  subtitle:
+                      'متابعة طلبات الصيانة والدعم وحالة التذاكر المفتوحة',
+                  icon: Icons.confirmation_number_rounded,
+                  iconColor: ticketsColor,
+                  showTopDivider:
+                      canManageChat || canViewPrinters || canViewItAssets,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TicketsScreen()),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -429,6 +352,7 @@ class _ActionListTile extends StatelessWidget {
     required this.iconColor,
     required this.onTap,
     this.showTopDivider = true,
+    this.badge,
   });
 
   final String title;
@@ -437,11 +361,11 @@ class _ActionListTile extends StatelessWidget {
   final Color iconColor;
   final VoidCallback onTap;
   final bool showTopDivider;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Material(
       color: Colors.transparent,
@@ -457,47 +381,69 @@ class _ActionListTile extends StatelessWidget {
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: iconColor,
-                      borderRadius: BorderRadius.circular(8),
+                      color: iconColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 18),
+                    child: Icon(icon, color: iconColor, size: 21),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AppText(
                           title,
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        if (subtitle.isNotEmpty)
-                          Text(
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          AppText(
                             subtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
+                              fontSize: 12,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
+                  if (badge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: iconColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badge!,
+                        style: TextStyle(
+                          color: iconColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: theme.colorScheme.onSurfaceVariant.withValues(
-                      alpha: 0.4,
+                      alpha: 0.45,
                     ),
                   ),
                 ],
@@ -536,7 +482,7 @@ class _SyncStatusBanner extends StatelessWidget {
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: AppText(
               state.message,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: color,
@@ -639,15 +585,6 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
                                     ).colorScheme.surfaceContainerHigh
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(14),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: isDark ? 0.1 : 0.03,
-                                  ),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
                             ),
                             child: Icon(
                               announcement.isPinned
@@ -662,7 +599,7 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                AppText(
                                   announcement.title,
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
@@ -674,7 +611,7 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
                                 ),
                                 const SizedBox(height: 4),
                                 Expanded(
-                                  child: Text(
+                                  child: AppText(
                                     announcement.message,
                                     style: Theme.of(context)
                                         .textTheme
@@ -727,6 +664,318 @@ class _AnnouncementsStripState extends State<_AnnouncementsStrip> {
           ],
         );
       },
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, {this.actionLabel, this.onAction});
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: AppText(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+              ),
+            ),
+          ),
+          if (actionLabel != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: AppText(
+                actionLabel!,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The scanner entry: one tap opens the camera session; a saved draft shows
+/// as a resume pill inside the same card instead of a separate banner.
+class _ScanHeroCard extends StatelessWidget {
+  const _ScanHeroCard({required this.draftPagesCount, required this.onOpen});
+
+  final int draftPagesCount;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDraft = draftPagesCount > 0;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(24),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0A84FF), Color(0xFF1D4ED8)],
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.document_scanner_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AppText(
+                            'الماسح الضوئي',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          AppText(
+                            'قص تلقائي للحواف وتحسين الصورة وتصدير PDF',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 12.5,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HeroButton(
+                        icon: Icons.camera_alt_rounded,
+                        label: hasDraft ? 'مسح جديد' : 'ابدأ المسح الضوئي الآن',
+                        filled: !hasDraft,
+                        onTap: onOpen,
+                      ),
+                    ),
+                    if (hasDraft) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _HeroButton(
+                          icon: Icons.restore_page_rounded,
+                          label: 'المسودة ($draftPagesCount)',
+                          filled: true,
+                          onTap: onOpen,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({
+    required this.icon,
+    required this.label,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF0A84FF);
+    final fg = filled ? blue : Colors.white;
+    return Material(
+      color: filled ? Colors.white : Colors.white.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: fg),
+              const SizedBox(width: 6),
+              Flexible(
+                child: AppText(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A page-shaped thumbnail card for the "recent documents" strip.
+class _RecentDocumentCard extends StatelessWidget {
+  const _RecentDocumentCard({
+    required this.document,
+    required this.cardBg,
+    required this.borderCol,
+    required this.onTap,
+  });
+
+  final RemoteDocument document;
+  final Color cardBg;
+  final Color borderCol;
+  final VoidCallback onTap;
+
+  static String _ago(DateTime date) {
+    final d = DateTime.now().difference(date);
+    if (d.inMinutes < 60) return '${d.inMinutes.clamp(1, 59)} د';
+    if (d.inHours < 24) return '${d.inHours} س';
+    if (d.inDays < 7) return '${d.inDays} ي';
+    return '${date.day}/${date.month}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isPdf = document.mimeType.contains('pdf');
+    final accent = isPdf ? const Color(0xFFEF4444) : const Color(0xFF0A84FF);
+    final name = document.originalName.isNotEmpty
+        ? document.originalName
+        : document.fileName;
+    return SizedBox(
+      width: 116,
+      child: Material(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderCol),
+            ),
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Icon(
+                            isPdf
+                                ? Icons.picture_as_pdf_rounded
+                                : Icons.insert_drive_file_rounded,
+                            color: accent,
+                            size: 30,
+                          ),
+                        ),
+                        PositionedDirectional(
+                          top: 5,
+                          end: 5,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${document.pageCount} ص',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+                Text(
+                  _ago(document.createdAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

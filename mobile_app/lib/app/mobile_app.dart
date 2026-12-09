@@ -6,13 +6,19 @@ import 'dart:typed_data';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/config/app_config.dart';
+import '../core/localization/app_strings.dart';
+import '../core/settings/app_language_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../features/auth/presentation/auth_controller.dart';
@@ -20,10 +26,13 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/chat/presentation/chat_home_screen.dart';
 import '../features/chat/presentation/conversation_screen.dart';
 import '../features/chat/models/chat_models.dart';
-import '../features/chat/presentation/widgets/chat_avatar.dart';
+import '../features/chat/presentation/widgets/share_target_picker_sheet.dart';
+import '../features/chat/presentation/widgets/message_reminder_sheet.dart';
 import '../features/tickets/presentation/tickets_screen.dart';
+import '../features/chat/data/chat_attachment_storage.dart';
 import '../shared/models/update_models.dart';
 import '../shared/providers/providers.dart';
+import '../shared/widgets/required_update_screen.dart';
 import '../shared/services/mobile_update_agent.dart';
 import '../shared/services/android_share_receiver.dart';
 import '../shared/widgets/loading_view.dart';
@@ -35,14 +44,20 @@ class WorkplaceMobileApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bootstrap = ref.watch(appBootstrapProvider);
+    final notice = ref.watch(requiredClientUpdateProvider);
+    final currentServer = ref.watch(apiClientProvider).dio.options.baseUrl;
+    final requiredUpdate = notice?.server == currentServer ? notice?.update : null;
+    final languageCode =
+        ref.watch(appLanguageControllerProvider).valueOrNull ?? 'ar';
+    AppStrings.currentLanguageCode = languageCode;
     final themeMode =
         ref.watch(themeModeControllerProvider).valueOrNull ?? ThemeMode.light;
     final chatPreferences = ref.watch(currentChatPreferencesProvider);
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'ماسح المستندات',
-      locale: const Locale('ar'),
+      title: 'iSmart Messenger',
+      locale: Locale(languageCode),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -52,9 +67,24 @@ class WorkplaceMobileApp extends ConsumerWidget {
       theme: AppTheme.lightTheme(chatPreferences),
       darkTheme: AppTheme.darkTheme(chatPreferences),
       themeMode: themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 300),
-      themeAnimationCurve: Curves.easeInOutCubic,
+      themeAnimationDuration: Duration.zero,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      ),
+      builder: (context, child) => Actions(
+        actions: <Type, Action<Intent>>{
+          EditableTextTapOutsideIntent:
+              CallbackAction<EditableTextTapOutsideIntent>(
+                onInvoke: (intent) => intent.focusNode.unfocus(),
+              ),
+        },
+        child: requiredUpdate != null
+            ? RequiredUpdateScreen(update: requiredUpdate)
+            : child ?? const SizedBox.shrink(),
+      ),
       home: bootstrap.when(
+        skipLoadingOnReload: true,
+        skipLoadingOnRefresh: true,
         loading: () => const LoadingView(message: 'جارٍ تجهيز التطبيق...'),
         error: (error, stackTrace) =>
             LoadingView(message: error.toString(), isError: true),
@@ -94,13 +124,17 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   bool _isAutoSyncingPending = false;
   bool _isHandlingNotificationNavigation = false;
   Map<String, dynamic>? _pendingNotificationPayload;
+  static const _iosNotifications = MethodChannel('ismart/chat_notifications');
+  bool _drainingIOSReplies = false;
   String? _lastServerBannerMessage;
   bool _serverRefreshInFlight = false;
   bool _hasConfirmedServerDisconnect = false;
+  int _serverFailureStreak = 0;
   bool _serverRestoreRefreshInFlight = false;
   StreamSubscription<AndroidSharedContent>? _androidShareSubscription;
   AndroidSharedContent? _pendingAndroidShare;
   bool _shareSheetOpen = false;
+  bool _checkingShareInbox = false;
   String? _directShareTargetsSignature;
 
   // Event-driven connection flag.
@@ -130,14 +164,17 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     if (auth.status == AuthStatus.unauthenticated) {
+      if (Platform.isIOS) unawaited(_setIOSBadge(0));
       debugPrint('[_AuthGateState] User logged out');
       _lastPresenceUserId = null;
       _lastServerBannerMessage = null;
       _setChatVisibility(false);
       ref.read(chatSocketServiceProvider).setPresenceOffline();
       ref.read(chatSocketServiceProvider).disconnect();
-      unawaited(_updateAgent.clearUpdateState());
-      _updateAgent.stop();
+      if (!Platform.isIOS) {
+        unawaited(_updateAgent.clearUpdateState());
+        _updateAgent.stop();
+      }
       _isEstablishingConnection = true;
       _connectionEstablishTimer?.cancel();
       return;
@@ -145,6 +182,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
     if (auth.status == AuthStatus.authenticated) {
       final user = auth.user!;
+      if (Platform.isIOS) unawaited(_drainIOSReplies());
       if (_lastPresenceUserId == user.id) {
         ref
             .read(pushNotificationServiceProvider)
@@ -173,10 +211,12 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
       ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser();
 
-      debugPrint(
-        '[_AuthGateState] Preparing update agent for ${user.username}',
-      );
-      unawaited(_updateAgent.start(user));
+      if (!Platform.isIOS) {
+        debugPrint(
+          '[_AuthGateState] Preparing update agent for ${user.username}',
+        );
+        unawaited(_updateAgent.start(user));
+      }
       ref.invalidate(remoteDocumentsControllerProvider);
       ref.invalidate(adminDocumentsControllerProvider);
       unawaited(_syncAdminServerDefaults());
@@ -185,6 +225,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       unawaited(_refreshServerConnectionState(quiet: true));
       unawaited(_syncPendingUploadsInBackground());
       unawaited(_tryHandleNotificationNavigation());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_drainIncomingShares());
+      });
     }
   }
 
@@ -250,29 +293,46 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     if (!result.isConnected) {
-      if (quiet || _isEstablishingConnection) {
+      if (quiet ||
+          _isEstablishingConnection ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
       }
-      _hasConfirmedServerDisconnect = true;
-      _showConnectionSnackBar(
-        _buildServerUnavailableMessage(result.message),
-        isError: true,
-      );
+      _serverFailureStreak++;
+      if (_serverFailureStreak >= 2) {
+        _hasConfirmedServerDisconnect = true;
+      }
       return;
     }
     // Connection confirmed — clear establishing flag immediately.
     _markConnectionEstablished();
+    _serverFailureStreak = 0;
     if (_hasConfirmedServerDisconnect || _lastServerBannerMessage != null) {
-      if (quiet || !refreshAfterRestore) {
-        _hasConfirmedServerDisconnect = false;
-        _lastServerBannerMessage = null;
-        return;
+      _hasConfirmedServerDisconnect = false;
+      _lastServerBannerMessage = null;
+      if (refreshAfterRestore) {
+        unawaited(_refreshDataAfterServerRestored());
       }
-      unawaited(_refreshDataAfterServerRestored());
-      _showConnectionSnackBar('تمت استعادة الاتصال بالخادم.', isError: false);
     }
     _hasConfirmedServerDisconnect = false;
     _lastServerBannerMessage = null;
+  }
+
+  Future<void> _ensureSocketConnected() async {
+    final socket = ref.read(chatSocketServiceProvider);
+    if (socket.isConnected) return;
+    try {
+      final token = await ref.read(authTokenProvider.future);
+      if (token == null || token.isEmpty) return;
+      final baseUrl =
+          ref.read(apiBaseUrlControllerProvider).valueOrNull ??
+          AppConfig.defaultApiBaseUrl;
+      await socket.connect(
+        baseUrl: baseUrl,
+        token: token,
+        clientType: 'mobile',
+      );
+    } catch (_) {}
   }
 
   Future<void> _refreshDataAfterServerRestored() async {
@@ -281,13 +341,27 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     }
     _serverRestoreRefreshInFlight = true;
     try {
-      ref.read(serverRecoveryRevisionProvider.notifier).state++;
-      ref.invalidate(chatSocketConnectionProvider);
-      try {
-        await ref.read(authControllerProvider.notifier).refreshCurrentUser();
-      } catch (_) {}
+      // Connect socket in background without delaying HTTP data refresh
+      unawaited(_ensureSocketConnected());
       if (!mounted) {
         return;
+      }
+      try {
+        ref
+            .read(chatOverviewControllerProvider.notifier)
+            .refresh(showLoader: false);
+      } catch (_) {}
+      final activeConversationId = ref.read(activeConversationIdProvider);
+      if (activeConversationId != null && activeConversationId.isNotEmpty) {
+        try {
+          ref
+              .read(
+                conversationMessagesControllerProvider(
+                  activeConversationId,
+                ).notifier,
+              )
+              .refresh();
+        } catch (_) {}
       }
       ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser();
       unawaited(_syncPendingUploadsInBackground());
@@ -297,29 +371,8 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   void _showConnectionSnackBar(String message, {required bool isError}) {
-    if (!mounted) {
-      return;
-    }
-    if (isError) {
-      if (_isEstablishingConnection) {
-        return;
-      }
-      if (_lastServerBannerMessage == message) {
-        return;
-      }
-      _lastServerBannerMessage = message;
-    } else {
-      _lastServerBannerMessage = null;
-    }
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: isError ? const Color(0xFFB42318) : null,
-          content: Text(message),
-        ),
-      );
+    // Suppress intrusive disconnect SnackBars during normal mobile usage (WhatsApp style)
+    return;
   }
 
   String _buildServerUnavailableMessage(String details) {
@@ -345,37 +398,11 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final currentBaseUrl =
         ref.read(apiBaseUrlControllerProvider).valueOrNull ??
         AppConfig.defaultApiBaseUrl;
-    final controller = TextEditingController(text: currentBaseUrl);
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('تغيير رابط الخادم'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'API Base URL',
-            hintText: 'http://192.168.1.10:5000',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop('__reset__'),
-            child: const Text('الافتراضي'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('حفظ ومحاولة الاتصال'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) =>
+          _ChangeServerBaseUrlDialog(initialUrl: currentBaseUrl),
     );
-    controller.dispose();
     if (!mounted || result == null) {
       return;
     }
@@ -415,111 +442,130 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       fireImmediately: true,
     );
     _listenToNotificationNavigation();
+    if (Platform.isIOS) {
+      _iosNotifications.setMethodCallHandler((call) async {
+        if (call.method == 'repliesReady') await _drainIOSReplies();
+      });
+      unawaited(_drainIOSReplies());
+    }
     _listenToSocketFileRequests();
     _listenToConnectivityChanges();
-    _listenToAndroidShares();
+    _listenToIncomingShares();
+    ref.listenManual(chatOverviewControllerProvider, (previous, next) {
+      final unread = next.valueOrNull?.totalUnread;
+      if (Platform.isIOS && unread != null && unread != previous?.valueOrNull?.totalUnread) {
+        unawaited(_setIOSBadge(unread));
+      }
+      if (previous?.valueOrNull == null && next.valueOrNull != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_drainIncomingShares());
+        });
+      }
+    }, fireImmediately: true);
   }
 
-  Future<void> _listenToAndroidShares() async {
+  Future<void> _listenToIncomingShares() async {
     _androidShareSubscription = AndroidShareReceiver.events.listen(
       _presentIncomingShare,
     );
-    final initial = await AndroidShareReceiver.initialize();
-    if (initial != null) _presentIncomingShare(initial);
+    if (Platform.isIOS) {
+      await _drainIncomingShares();
+    } else {
+      final initial = await AndroidShareReceiver.initialize();
+      if (initial != null && mounted) _presentIncomingShare(initial);
+    }
+  }
+
+  Future<void> _drainIncomingShares() async {
+    if (!mounted || _shareSheetOpen || _checkingShareInbox) return;
+    if (ref.read(authControllerProvider).status != AuthStatus.authenticated ||
+        ref.read(chatOverviewControllerProvider).valueOrNull == null) {
+      return;
+    }
+    _checkingShareInbox = true;
+    AndroidSharedContent? content;
+    try {
+      content =
+          _pendingAndroidShare ??
+          (Platform.isIOS ? await AndroidShareReceiver.takeNext() : null);
+    } finally {
+      _checkingShareInbox = false;
+    }
+    if (content != null && mounted) await _presentIncomingShare(content);
   }
 
   Future<void> _presentIncomingShare(AndroidSharedContent content) async {
-    _pendingAndroidShare = content;
-    if (_shareSheetOpen) return;
     if (!mounted) return;
+    _pendingAndroidShare = content;
     final auth = ref.read(authControllerProvider);
-    if (auth.status != AuthStatus.authenticated) {
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (mounted && _pendingAndroidShare != null)
-          _presentIncomingShare(_pendingAndroidShare!);
-      });
-      return;
-    }
-    final conversations =
-        ref.read(chatOverviewControllerProvider).valueOrNull?.conversations ??
-        const [];
-    if (conversations.isEmpty) {
-      Future<void>.delayed(const Duration(milliseconds: 600), () {
-        if (mounted && _pendingAndroidShare != null)
-          _presentIncomingShare(_pendingAndroidShare!);
-      });
+    final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
+    if (_shareSheetOpen ||
+        auth.status != AuthStatus.authenticated ||
+        overview == null) {
       return;
     }
     _shareSheetOpen = true;
     _pendingAndroidShare = null;
-    final directConversation = content.conversationId == null
-        ? null
-        : conversations
-              .where((entry) => entry.id == content.conversationId)
-              .firstOrNull;
-    if (directConversation != null) {
-      await _sendSharedContentToConversation(content, directConversation);
-      _shareSheetOpen = false;
-      return;
-    }
+    try {
+      final directConversation = content.conversationId == null
+          ? null
+          : overview.conversations
+                .where((entry) => entry.id == content.conversationId)
+                .firstOrNull;
+      if (directConversation != null) {
+        await _sendSharedContentToConversation(content, directConversation);
+        if (mounted) {
+          await Navigator.of(context).push<void>(
+            ConversationScreen.route(context, conversation: directConversation),
+          );
+        }
+        return;
+      }
 
-    final currentUserId = ref.read(currentUserProvider)?.id ?? '';
+      final currentUserId = ref.read(currentUserProvider)?.id ?? '';
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => _ShareBottomSheet(
+      final resolved = await ShareTargetPickerSheet.show(
+        context,
         content: content,
-        conversations: conversations,
         currentUserId: currentUserId,
-        onSelected: (conversation) async {
-          Navigator.pop(sheetContext);
-          await _sendSharedContentToConversation(content, conversation);
-        },
-      ),
-    );
-    _shareSheetOpen = false;
-  }
+      );
 
-  // ── Share-sheet helpers ────────────────────────────────────────────────────
-
-  static String _getConversationTitle(
-    ChatConversation conversation,
-    String currentUserId,
-  ) => conversation.displayTitle(currentUserId);
-
-  static String? _getConversationAvatarUrl(
-    ChatConversation conversation,
-    String currentUserId,
-  ) {
-    if (conversation.type == 'direct') {
-      final other = conversation.members
-          .where((m) => m.id != currentUserId)
-          .firstOrNull;
-      return other?.avatarUrl;
+      if (resolved != null && resolved.isNotEmpty && mounted) {
+        if (resolved.length == 1) {
+          await Navigator.of(context).push<void>(
+            ConversationScreen.route(context, conversation: resolved.first),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF25D366),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppText(
+                      'تمت مشاركة المحتوى مع ${resolved.length} محادثات بنجاح',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+        }
+      }
+    } finally {
+      _shareSheetOpen = false;
+      if (mounted) unawaited(_drainIncomingShares());
     }
-    return null;
-  }
-
-  static String _avatarLetter(
-    ChatConversation conversation,
-    String currentUserId,
-  ) {
-    final title = conversation.displayTitle(currentUserId);
-    return title.trim().isEmpty
-        ? '?'
-        : title.trim().characters.first.toUpperCase();
-  }
-
-  static String _getConversationSubtitle(ChatConversation conversation) {
-    final last = conversation.lastMessage;
-    if (last == null) return 'لا توجد رسائل';
-    final type = last.messageType;
-    if (type == 'image') return '🖼️ صورة';
-    if (type == 'file') return '📎 مرفق';
-    final text = last.content.trim();
-    return text.isEmpty ? '...' : text;
   }
 
   Future<void> _sendSharedContentToConversation(
@@ -532,11 +578,18 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final mediaGroupId = content.paths.length > 1
         ? 'album_${DateTime.now().microsecondsSinceEpoch}'
         : null;
-    if (content.text.trim().isNotEmpty)
-      await controller.sendMessage(content: content.text.trim());
-    for (final path in content.paths) {
+    final caption = content.text.trim();
+    if (content.paths.isEmpty) {
+      if (caption.isNotEmpty) {
+        await controller.sendMessage(content: caption);
+      }
+      return;
+    }
+    for (var i = 0; i < content.paths.length; i++) {
+      final path = content.paths[i];
       await controller.sendFile(
         path,
+        content: (i == 0 && caption.isNotEmpty) ? caption : null,
         metadata: mediaGroupId == null
             ? null
             : {
@@ -564,12 +617,64 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     AndroidShareReceiver.updateDirectShareTargets(targets).catchError((_) {});
   }
 
+  Future<void> _setIOSBadge(int count) async {
+    try {
+      await _iosNotifications.invokeMethod<void>('setBadge', count);
+    } on PlatformException catch (error) {
+      debugPrint('[Notifications] Could not update the iOS badge: ${error.code}');
+    } on MissingPluginException {
+      // The channel is available only in the native iOS runner.
+    }
+  }
+
+  Future<void> _drainIOSReplies() async {
+    if (!mounted || _drainingIOSReplies) return;
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+    _drainingIOSReplies = true;
+    try {
+      while (mounted && ref.read(currentUserProvider)?.id == user.id) {
+        final replies = await _iosNotifications.invokeListMethod<Map>('takeReplies');
+        if (replies == null || replies.isEmpty) break;
+        for (final reply in replies) {
+          if (!mounted || ref.read(currentUserProvider)?.id != user.id) return;
+          final recipient = reply['recipientUserId']?.toString();
+          if (recipient != null && recipient != user.id) continue;
+          await _handleDirectNotificationReply(
+            reply['conversationId']?.toString() ?? '',
+            reply['replyText']?.toString() ?? '',
+            reply['notificationId'],
+            messageId: reply['messageId']?.toString(),
+          );
+        }
+      }
+    } on PlatformException catch (error) {
+      debugPrint('[Notifications] Could not read iOS replies: ${error.code}');
+    } on MissingPluginException {
+      // The channel is available only in the native iOS runner.
+    } finally {
+      _drainingIOSReplies = false;
+    }
+  }
+
   void _listenToNotificationNavigation() {
     _notificationTapSubscription?.cancel();
     _pushOpenedSubscription?.cancel();
 
     final localNotifications = ref.read(localNotificationServiceProvider);
     final pushNotifications = ref.read(pushNotificationServiceProvider);
+
+    // Initialize local notifications early to catch cold-start launch details
+    unawaited(
+      localNotifications.initialize().then((_) {
+        if (!mounted) return;
+        final pendingLocalPayload = localNotifications
+            .takePendingLaunchPayload();
+        if (pendingLocalPayload != null) {
+          _queueNotificationNavigation(pendingLocalPayload);
+        }
+      }),
+    );
 
     _notificationTapSubscription = localNotifications.tapEvents.listen(
       _queueNotificationNavigation,
@@ -589,7 +694,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       return;
     }
     _pendingNotificationPayload = payload;
-    unawaited(_tryHandleNotificationNavigation());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_tryHandleNotificationNavigation());
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _tryHandleNotificationNavigation() async {
@@ -605,40 +713,105 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final type = payload['type']?.toString().trim() ?? '';
     final conversationId = payload['conversationId']?.toString().trim() ?? '';
     final ticketId = payload['ticketId']?.toString().trim() ?? '';
-    if ((type == 'chat' || type == 'chat_reaction') && conversationId.isEmpty) {
+    final messageId = payload['messageId']?.toString().trim();
+    final isChatNotification =
+        type == 'chat' ||
+        type == 'chat_reaction' ||
+        type == 'chat_reminder' ||
+        (type.isEmpty && conversationId.isNotEmpty);
+
+    if (!isChatNotification && type != 'ticket') {
+      _pendingNotificationPayload = null;
       return;
     }
-    if (type == 'ticket' && ticketId.isEmpty) {
-      return;
-    }
-    if (type != 'chat' && type != 'chat_reaction' && type != 'ticket') {
+
+    // Direct inline reply from notification
+    final replyText = payload['replyText']?.toString().trim();
+    if (replyText != null &&
+        replyText.isNotEmpty &&
+        conversationId.isNotEmpty) {
+      _pendingNotificationPayload = null;
+      unawaited(
+        _handleDirectNotificationReply(
+          conversationId,
+          replyText,
+          payload['notificationId'],
+          messageId: messageId,
+        ),
+      );
       return;
     }
 
     _pendingNotificationPayload = null;
     _isHandlingNotificationNavigation = true;
     try {
-      if (type == 'ticket') {
+      if (type == 'ticket' && ticketId.isNotEmpty && conversationId.isEmpty) {
         if (!mounted) {
           return;
         }
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => TicketDetailsScreen(ticketId: ticketId),
+        unawaited(
+          Navigator.of(context, rootNavigator: true).push<void>(
+            MaterialPageRoute(
+              builder: (_) => TicketDetailsScreen(ticketId: ticketId),
+            ),
           ),
         );
         return;
       }
-      final conversation = await ref
+
+      if (conversationId.isEmpty) {
+        return;
+      }
+
+      final currentActiveId = ref.read(activeConversationIdProvider);
+      if (currentActiveId == conversationId) {
+        if (messageId != null && messageId.isNotEmpty) {
+          ref
+                  .read(
+                    conversationNotificationTargetProvider(
+                      conversationId,
+                    ).notifier,
+                  )
+                  .state =
+              messageId;
+        }
+        return;
+      }
+
+      // 1. Instant open: check if conversation is already in memory overview
+      ChatConversation? conversation;
+      final overview = ref.read(chatOverviewControllerProvider).valueOrNull;
+      if (overview != null) {
+        for (final item in overview.conversations) {
+          if (item.id == conversationId) {
+            conversation = item;
+            break;
+          }
+        }
+      }
+
+      // 2. If not found in memory overview, fetch via repository
+      conversation ??= await ref
           .read(chatRepositoryProvider)
           .fetchConversation(conversationId);
+
       if (!mounted) {
         return;
       }
+
       ref.read(activeConversationIdProvider.notifier).state = conversation.id;
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ConversationScreen(conversation: conversation),
+      ref
+          .read(localNotificationServiceProvider)
+          .cancelConversationNotifications(conversation.id);
+      unawaited(
+        Navigator.of(context, rootNavigator: true).push<void>(
+          ConversationScreen.route(
+            context,
+            conversation: conversation,
+            initialMessageId: messageId == null || messageId.isEmpty
+                ? null
+                : messageId,
+          ),
         ),
       );
     } catch (error) {
@@ -646,11 +819,74 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح الإشعار: ${error.toString()}')),
+        SnackBar(content: AppText('تعذر فتح المحادثة: ${error.toString()}')),
       );
     } finally {
       _isHandlingNotificationNavigation = false;
+      if (mounted && _pendingNotificationPayload != null) {
+        unawaited(_tryHandleNotificationNavigation());
+      }
     }
+  }
+
+  Future<void> _handleDirectNotificationReply(
+    String conversationId,
+    String replyText,
+    dynamic notificationId, {
+    String? messageId,
+  }) async {
+    final content = replyText.trim();
+    if (!mounted || conversationId.isEmpty || content.isEmpty) return;
+
+    final userId = ref.read(currentUserProvider)?.id;
+    if (userId == null) return;
+    final server = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+    final clientMessageId = const Uuid().v4();
+
+    bool isCurrentAccount() =>
+        mounted &&
+        ref.read(currentUserProvider)?.id == userId &&
+        ref.read(apiBaseUrlControllerProvider).valueOrNull == server;
+
+    Future<void> send() async {
+      if (!isCurrentAccount()) return;
+      try {
+        await ref.read(chatRepositoryProvider).sendTextMessage(
+          conversationId: conversationId,
+          content: content,
+          replyToMessageId: messageId,
+          clientMessageId: clientMessageId,
+        );
+      } catch (_) {
+        if (!mounted || !isCurrentAccount()) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const AppText('تعذّر إرسال الرد.'),
+            duration: const Duration(seconds: 12),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: context.tr('إعادة المحاولة'),
+              onPressed: () => unawaited(send()),
+            ),
+          ),
+        );
+        return;
+      }
+      if (!mounted || !isCurrentAccount()) return;
+      final notifications = ref.read(localNotificationServiceProvider);
+      final id = int.tryParse(notificationId?.toString() ?? '');
+      if (id != null) unawaited(notifications.cancel(id));
+      unawaited(notifications.cancelConversationNotifications(conversationId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText('تم إرسال الرد'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    await send();
   }
 
   void _listenToSocketFileRequests() {
@@ -658,6 +894,40 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     _socketEventsSubscription = ref.read(chatSocketServiceProvider).events.listen((
       event,
     ) {
+      if (event.type == 'force_logout') {
+        unawaited(() async {
+          try {
+            final targetUid = event.payload['targetDeviceUid']
+                ?.toString()
+                .trim();
+            final excludeUid = event.payload['excludeDeviceUid']
+                ?.toString()
+                .trim();
+            if ((targetUid != null && targetUid.isNotEmpty) ||
+                (excludeUid != null && excludeUid.isNotEmpty)) {
+              final myUid = await ref
+                  .read(authRepositoryProvider)
+                  .getDeviceUid();
+              if (excludeUid != null &&
+                  excludeUid.isNotEmpty &&
+                  myUid == excludeUid) {
+                return;
+              }
+              if (targetUid != null &&
+                  targetUid.isNotEmpty &&
+                  myUid != targetUid) {
+                return;
+              }
+            }
+            await ref.read(authControllerProvider.notifier).logout();
+          } catch (_) {}
+        }());
+        return;
+      }
+      if (event.type == 'session_expired') {
+        unawaited(ref.read(authControllerProvider.notifier).logout());
+        return;
+      }
       if (event.type == 'file_receive_requested') {
         unawaited(_handleIncomingFileRequest(event.payload));
         return;
@@ -676,6 +946,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         unawaited(
           _refreshServerConnectionState(quiet: true, refreshAfterRestore: true),
         );
+        unawaited(_drainChatOutbox());
         return;
       }
       if (event.type == 'announcements_updated') {
@@ -689,11 +960,13 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         return;
       }
       if (event.type == 'socket_error' || event.type == 'socket_disconnected') {
-        // Ignore while still establishing — socket will retry on its own.
-        if (_isEstablishingConnection) {
+        // Ignore while still establishing or when app is in background/screen locked.
+        if (_isEstablishingConnection ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
           return;
         }
-        unawaited(_refreshServerConnectionState());
+        unawaited(_refreshServerConnectionState(quiet: true));
       }
     });
   }
@@ -739,26 +1012,77 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         (entry) => entry != ConnectivityResult.none,
       );
       if (hasConnection) {
-        ref
-            .read(syncBannerStateProvider.notifier)
-            .state = const SyncBannerState(
-          isOffline: false,
-          isSyncing: false,
-          message: 'تم استعادة الاتصال. سيتم مزامنة أي ملفات معلقة تلقائيًا.',
-        );
-        unawaited(_refreshServerConnectionState());
+        unawaited(_refreshServerConnectionState(quiet: true));
         unawaited(_syncPendingUploadsInBackground());
-      } else {
-        ref
-            .read(syncBannerStateProvider.notifier)
-            .state = const SyncBannerState(
-          isOffline: true,
-          isSyncing: false,
-          message:
-              'أنت الآن بدون إنترنت. سنحفظ العمل محليًا ونزامنه تلقائيًا عند عودة الاتصال.',
-        );
+        unawaited(_drainChatOutbox());
+        try {
+          ref
+              .read(chatOverviewControllerProvider.notifier)
+              .refresh(showLoader: false);
+        } catch (_) {}
       }
     });
+  }
+
+  Future<void> _drainChatOutbox() async {
+    try {
+      final outbox = ref.read(chatOutboxServiceProvider);
+      final repo = ref.read(chatRepositoryProvider);
+      await outbox.drainQueue(
+        repository: repo,
+        onConfirmed: (item, confirmed) {
+          if (!mounted) return;
+          try {
+            ref
+                .read(chatOverviewControllerProvider.notifier)
+                .applyConfirmedOutboxMessage(
+                  item.conversationId,
+                  item.tempMessageId,
+                  confirmed,
+                );
+          } catch (_) {}
+          try {
+            final activeId = ref.read(activeConversationIdProvider);
+            if (activeId == item.conversationId) {
+              ref
+                  .read(
+                    conversationMessagesControllerProvider(
+                      item.conversationId,
+                    ).notifier,
+                  )
+                  .applyConfirmedOutboxMessage(item.tempMessageId, confirmed);
+            }
+          } catch (_) {}
+        },
+        onFailed: (item, error) {
+          if (!mounted) return;
+          try {
+            ref
+                .read(chatOverviewControllerProvider.notifier)
+                .applyFailedOutboxMessage(
+                  item.conversationId,
+                  item.tempMessageId,
+                  error.toString(),
+                );
+          } catch (_) {}
+          try {
+            final activeId = ref.read(activeConversationIdProvider);
+            if (activeId == item.conversationId) {
+              ref
+                  .read(
+                    conversationMessagesControllerProvider(
+                      item.conversationId,
+                    ).notifier,
+                  )
+                  .applyFailedOutboxMessage(
+                    item.tempMessageId,
+                    error.toString(),
+                  );
+            }
+          } catch (_) {}
+        },
+      );
+    } catch (_) {}
   }
 
   Future<void> _handleIncomingFileRequest(Map<String, dynamic> payload) async {
@@ -808,7 +1132,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       );
 
       final useSystemSaveDialog =
-          Platform.isAndroid &&
+          (Platform.isAndroid || Platform.isIOS) &&
           saveTarget == _IncomingFileSaveTarget.chooseLocation;
       String targetDirectory;
       if (saveTarget == _IncomingFileSaveTarget.chooseLocation &&
@@ -945,7 +1269,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               useSystemSaveDialog
                   ? 'تم حفظ الملف في المكان الذي اخترته.'
                   : 'تم حفظ الملف في: ${p.dirname(savedPath)}',
@@ -963,7 +1287,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
+            content: AppText(
               cancelled ? resultMessage : 'فشل استقبال الملف: $resultMessage',
             ),
           ),
@@ -1031,7 +1355,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     return directory;
   }
 
-  String _resolveUniquePath(String directoryPath, String fileName) {
+  String _resolveUniquePath(String directoryPath, String rawFileName) {
+    // The name comes from the sending device: never let it escape the folder.
+    final fileName = pathSafeAttachmentName(rawFileName);
     final baseName = p.basenameWithoutExtension(fileName);
     final extension = p.extension(fileName);
     var candidate = p.join(directoryPath, fileName);
@@ -1051,21 +1377,21 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     return showDialog<_IncomingFileSaveTarget>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('استلام ملف جديد'),
+        title: const AppText('استلام ملف جديد'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('اسم الملف: $fileName'),
+            AppText('اسم الملف: $fileName'),
             const SizedBox(height: 6),
-            Text('الحجم: ${formatFileSize(fileSizeBytes)}'),
+            AppText('الحجم: ${formatFileSize(fileSizeBytes)}'),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'المجلد الافتراضي:\n$defaultDirectoryPath',
               style: Theme.of(dialogContext).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
-            Text(
+            AppText(
               'مهم: لو اخترت "اختيار المكان" فسيبدأ الاستلام أولًا، وبعد اكتمال التنزيل سيظهر لك حفظ النظام لاختيار المكان النهائي.',
               style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
                 color: Theme.of(dialogContext).colorScheme.primary,
@@ -1078,19 +1404,19 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           TextButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(_IncomingFileSaveTarget.cancel),
-            child: const Text('إلغاء'),
+            child: const AppText('إلغاء'),
           ),
           OutlinedButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_IncomingFileSaveTarget.chooseLocation),
-            child: const Text('اختيار المكان'),
+            child: const AppText('اختيار المكان'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_IncomingFileSaveTarget.quickSaveDefault),
-            child: const Text('حفظ سريع'),
+            child: const AppText('حفظ سريع'),
           ),
         ],
       ),
@@ -1098,6 +1424,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _initializeUpdateAgent() async {
+    if (Platform.isIOS) return;
     await _updateAgent.initialize();
 
     // Listen for update events
@@ -1129,6 +1456,9 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     String? deviceUid,
     required bool isMandatory,
   }) {
+    if (Platform.isIOS) {
+      return;
+    }
     if (_isUpdateDialogOpen) {
       return;
     }
@@ -1154,6 +1484,7 @@ class _AuthGateState extends ConsumerState<_AuthGate>
 
   @override
   void dispose() {
+    if (Platform.isIOS) _iosNotifications.setMethodCallHandler(null);
     _authSubscription?.close();
     _socketEventsSubscription?.cancel();
     _connectivitySubscription?.cancel();
@@ -1171,6 +1502,10 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final user = ref.read(authControllerProvider).valueOrNull;
     final isVisible = state == AppLifecycleState.resumed;
     _setChatVisibility(isVisible);
+    if (isVisible) {
+      unawaited(_drainIncomingShares());
+      if (Platform.isIOS) unawaited(_drainIOSReplies());
+    }
     if (user == null) {
       return;
     }
@@ -1182,6 +1517,13 @@ class _AuthGateState extends ConsumerState<_AuthGate>
         // reconnects or health check succeeds (event-driven, no fixed timer).
         _markConnectionEstablishing();
         socket.setPresenceOnline();
+        if (Platform.isIOS) {
+          unawaited(
+            ref
+                .read(pushNotificationServiceProvider)
+                .registerForAuthenticatedUser(),
+          );
+        }
         unawaited(_refreshSessionAndSocketAfterResume());
         unawaited(_syncPendingUploadsInBackground());
         break;
@@ -1198,13 +1540,34 @@ class _AuthGateState extends ConsumerState<_AuthGate>
   }
 
   Future<void> _refreshSessionAndSocketAfterResume() async {
+    // 1. Instantly trigger fresh message retrieval over HTTP without blocking on WebSocket or token
     try {
-      await ref.read(authRepositoryProvider).getValidToken();
+      ref
+          .read(chatOverviewControllerProvider.notifier)
+          .refresh(showLoader: false);
     } catch (_) {}
-    if (!mounted) {
-      return;
+    final activeId = ref.read(activeConversationIdProvider);
+    if (activeId != null && activeId.isNotEmpty) {
+      try {
+        ref
+            .read(conversationMessagesControllerProvider(activeId).notifier)
+            .refresh();
+      } catch (_) {}
     }
-    ref.invalidate(chatSocketConnectionProvider);
+
+    // 2. Refresh token, reconnect socket, and drain outbox concurrently in the background
+    unawaited(() async {
+      try {
+        await ref.read(authRepositoryProvider).getValidToken();
+      } catch (_) {}
+      if (!mounted) {
+        return;
+      }
+      try {
+        await _ensureSocketConnected();
+      } catch (_) {}
+      unawaited(_drainChatOutbox());
+    }());
   }
 
   @override
@@ -1214,6 +1577,25 @@ class _AuthGateState extends ConsumerState<_AuthGate>
     final serverState = ref.watch(serverConnectionControllerProvider);
     switch (authState.status) {
       case AuthStatus.initializing:
+        if (_lastPresenceUserId != null) {
+          ref.watch(chatRealtimeControllerProvider);
+          ref.watch(chatMessageRemindersProvider);
+          return Stack(
+            children: [
+              const ChatHomeScreen(),
+              const GlobalAnnouncementOverlay(),
+              _MobileReminderAlertBanner(
+                onOpenMessage: (convId, msgId) {
+                  _queueNotificationNavigation({
+                    'type': 'chat',
+                    'conversationId': convId,
+                    'messageId': msgId,
+                  });
+                },
+              ),
+            ],
+          );
+        }
         return const LoadingView(message: 'جارٍ التحقق من الجلسة...');
       case AuthStatus.unauthenticated:
         return const LoginScreen();
@@ -1223,52 +1605,21 @@ class _AuthGateState extends ConsumerState<_AuthGate>
           ref.read(chatOverviewControllerProvider).valueOrNull?.conversations ??
               const [],
         );
-        ref.watch(chatSocketConnectionProvider);
         ref.watch(chatRealtimeControllerProvider);
-        final serverConnection = serverState.valueOrNull;
-        final serverBannerMessage =
-            !_isEstablishingConnection &&
-                serverConnection != null &&
-                !serverConnection.isConnected
-            ? _buildServerUnavailableMessage(serverConnection.message)
-            : null;
-        final topBanner = syncBanner.isOffline
-            ? const _ConnectionAlertBanner(
-                message:
-                    'أنت الآن بدون إنترنت. سيتم حفظ العمل محليًا حتى عودة الاتصال.',
-                color: Color(0xFFB42318),
-                icon: Icons.wifi_off_rounded,
-              )
-            : serverBannerMessage != null
-            ? _ConnectionAlertBanner(
-                message: serverBannerMessage,
-                color: const Color(0xFFDC6803),
-                icon: Icons.cloud_off_rounded,
-              )
-            : null;
+        ref.watch(chatMessageRemindersProvider);
         return Stack(
           children: [
             const ChatHomeScreen(),
             const GlobalAnnouncementOverlay(),
-            if (topBanner != null)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: topBanner,
-                  ),
-                ),
-              ),
-            if (serverBannerMessage != null)
-              _ServerRecoveryBar(
-                message: serverBannerMessage,
-                onRetry: _retryServerConnection,
-                onChangeServer: _changeServerBaseUrl,
-              ),
+            _MobileReminderAlertBanner(
+              onOpenMessage: (convId, msgId) {
+                _queueNotificationNavigation({
+                  'type': 'chat',
+                  'conversationId': convId,
+                  'messageId': msgId,
+                });
+              },
+            ),
           ],
         );
     }
@@ -1299,7 +1650,7 @@ class _ConnectionAlertBanner extends StatelessWidget {
             Icon(icon, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white,
@@ -1348,7 +1699,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                     const Icon(Icons.cloud_off_rounded, color: Colors.white),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
+                      child: AppText(
                         message,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1371,7 +1722,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                           side: const BorderSide(color: Colors.white54),
                         ),
                         icon: const Icon(Icons.settings_ethernet, size: 18),
-                        label: const Text('تغيير الرابط'),
+                        label: const AppText('تغيير الرابط'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1383,7 +1734,7 @@ class _ServerRecoveryBar extends StatelessWidget {
                           foregroundColor: const Color(0xFF7F1D1D),
                         ),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('إعادة الاتصال'),
+                        label: const AppText('إعادة الاتصال'),
                       ),
                     ),
                   ],
@@ -1426,13 +1777,13 @@ class _ServerUnavailableDialog extends StatelessWidget {
                           size: 42,
                         ),
                         const SizedBox(height: 16),
-                        Text(
+                        AppText(
                           'الخادم غير متاح حاليا',
                           style: Theme.of(context).textTheme.titleLarge,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 10),
-                        Text(message, textAlign: TextAlign.center),
+                        AppText(message, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         const SizedBox(
                           width: 26,
@@ -1440,7 +1791,7 @@ class _ServerUnavailableDialog extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 3),
                         ),
                         const SizedBox(height: 10),
-                        Text(
+                        AppText(
                           'سيتم تحديث الصفحات عند استعادة الاتصال.',
                           style: Theme.of(context).textTheme.bodySmall,
                           textAlign: TextAlign.center,
@@ -1603,7 +1954,7 @@ class _GlobalAnnouncementOverlayState
                           minHeight: 16,
                         ),
                         child: Center(
-                          child: Text(
+                          child: AppText(
                             '${active.length}',
                             style: const TextStyle(
                               color: Colors.white,
@@ -1656,7 +2007,7 @@ class _GlobalAnnouncementOverlayState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        AppText(
                           announcement.title,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
@@ -1665,7 +2016,7 @@ class _GlobalAnnouncementOverlayState
                               ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
+                        AppText(
                           announcement.message,
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
@@ -1692,7 +2043,7 @@ class _GlobalAnnouncementOverlayState
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8.0,
                                 ),
-                                child: Text(
+                                child: AppText(
                                   '${_currentIndex + 1} من ${active.length}',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
@@ -1743,250 +2094,207 @@ class _GlobalAnnouncementOverlayState
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Telegram-style share bottom sheet
-// ─────────────────────────────────────────────────────────────────────────────
+class _ChangeServerBaseUrlDialog extends StatefulWidget {
+  const _ChangeServerBaseUrlDialog({required this.initialUrl});
 
-class _ShareBottomSheet extends StatefulWidget {
-  const _ShareBottomSheet({
-    required this.content,
-    required this.conversations,
-    required this.currentUserId,
-    required this.onSelected,
-  });
-
-  final AndroidSharedContent content;
-  final List<ChatConversation> conversations;
-  final String currentUserId;
-  final Future<void> Function(ChatConversation) onSelected;
+  final String initialUrl;
 
   @override
-  State<_ShareBottomSheet> createState() => _ShareBottomSheetState();
+  State<_ChangeServerBaseUrlDialog> createState() =>
+      _ChangeServerBaseUrlDialogState();
 }
 
-class _ShareBottomSheetState extends State<_ShareBottomSheet> {
-  String _query = '';
+class _ChangeServerBaseUrlDialogState
+    extends State<_ChangeServerBaseUrlDialog> {
+  late final TextEditingController _controller;
 
-  List<ChatConversation> get _filtered {
-    if (_query.trim().isEmpty) return widget.conversations;
-    final q = _query.toLowerCase();
-    return widget.conversations
-        .where(
-          (c) =>
-              c.displayTitle(widget.currentUserId).toLowerCase().contains(q),
-        )
-        .toList();
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialUrl);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const AppText('تغيير رابط الخادم'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'API Base URL',
+          hintText: 'http://192.168.1.10:5000',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop('__reset__'),
+          child: const AppText('الافتراضي'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const AppText('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const AppText('حفظ ومحاولة الاتصال'),
+        ),
+      ],
+    );
+  }
+}
+
+class _MobileReminderAlertBanner extends StatelessWidget {
+  const _MobileReminderAlertBanner({required this.onOpenMessage});
+
+  final void Function(String conversationId, String messageId) onOpenMessage;
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
-    final handleColor =
-        isDark ? Colors.white24 : Colors.black.withOpacity(0.12);
-
-    final paths = widget.content.paths;
-    final hasImages = paths.isNotEmpty;
-    final titleText = hasImages
-        ? 'إرسال ${paths.length} ${paths.length == 1 ? 'صورة' : 'صور'}'
-        : 'إرسال نص';
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            children: [
-              // ── Drag handle ────────────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: handleColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+    return ValueListenableBuilder<ChatMessageReminder?>(
+      valueListenable: ChatMessageRemindersController.dueReminderAlertNotifier,
+      builder: (context, reminder, _) {
+        if (reminder == null) return const SizedBox.shrink();
+        final noteText = reminder.note?.trim() ?? '';
+        final hasNote = noteText.isNotEmpty;
+        final preview = reminder.contentPreview.trim();
+        return Positioned(
+          top: MediaQuery.of(context).padding.top + 8,
+          left: 12,
+          right: 12,
+          child: Material(
+            elevation: 10,
+            borderRadius: BorderRadius.circular(16),
+            color: isDark ? const Color(0xFF2E2000) : const Color(0xFFFFFBEB),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                  width: 1.5,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-
-              // ── Header ─────────────────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      titleText,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700, fontSize: 17),
-                    ),
-
-                    // ── Image thumbnails ──────────────────────────────────────
-                    if (hasImages) ...[
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 80,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: paths.length > 4 ? 5 : paths.length,
-                          itemBuilder: (_, i) {
-                            if (i == 4 && paths.length > 4) {
-                              // Overflow badge
-                              return Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(end: 8),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Stack(
-                                    children: [
-                                      Image.file(
-                                        File(paths[i]),
-                                        width: 80,
-                                        height: 80,
-                                        fit: BoxFit.cover,
-                                      ),
-                                      Positioned.fill(
-                                        child: Container(
-                                          color: Colors.black54,
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            '+${paths.length - 4}',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 18,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }
-                            return Padding(
-                              padding:
-                                  const EdgeInsetsDirectional.only(end: 8),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: Image.file(
-                                  File(paths[i]),
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.alarm_on_rounded,
+                          color: Color(0xFFD97706),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              '⏰ تذكير: ${reminder.senderName} (${reminder.conversationTitle})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? const Color(0xFFFDE68A)
+                                    : const Color(0xFF92400E),
                               ),
-                            );
-                          },
+                            ),
+                            const SizedBox(height: 2),
+                            AppText(
+                              hasNote ? '$noteText — "$preview"' : preview,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF78350F),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () {
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
+                        },
+                        child: const AppText('إغلاق'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFF59E0B),
+                          foregroundColor: Colors.black,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () {
+                          final convId = reminder.conversationId;
+                          final msgId = reminder.messageId;
+                          ChatMessageRemindersController
+                                  .dueReminderAlertNotifier
+                                  .value =
+                              null;
+                          onOpenMessage(convId, msgId);
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const AppText(
+                          'الانتقال للرسالة',
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
-
-                    // ── Search bar ────────────────────────────────────────────
-                    const SizedBox(height: 12),
-                    TextField(
-                      onChanged: (v) => setState(() => _query = v),
-                      style: const TextStyle(fontSize: 15),
-                      decoration: InputDecoration(
-                        prefixIcon: Icon(
-                          Icons.search_rounded,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        hintText: 'البحث عن محادثة...',
-                        hintStyle: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 15,
-                        ),
-                        filled: true,
-                        fillColor: isDark
-                            ? Colors.white.withOpacity(0.06)
-                            : Colors.black.withOpacity(0.04),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 0),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-
-              // ── Conversation list ───────────────────────────────────────────
-              Expanded(
-                child: ListView.builder(
-                  controller: scrollController,
-                  padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: _filtered.length,
-                  itemBuilder: (_, index) {
-                    final conv = _filtered[index];
-                    final avatarUrl = _AuthGateState._getConversationAvatarUrl(
-                      conv,
-                      widget.currentUserId,
-                    );
-                    final letter = _AuthGateState._avatarLetter(
-                      conv,
-                      widget.currentUserId,
-                    );
-                    final title = _AuthGateState._getConversationTitle(
-                      conv,
-                      widget.currentUserId,
-                    );
-                    final subtitle =
-                        _AuthGateState._getConversationSubtitle(conv);
-
-                    return ListTile(
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      leading: ChatAvatar(
-                        radius: 24,
-                        backgroundColor: colorScheme.primaryContainer,
-                        avatarUrl: avatarUrl,
-                        fallback: Text(
-                          letter,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                            color: colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => widget.onSelected(conv),
-                    );
-                  },
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },

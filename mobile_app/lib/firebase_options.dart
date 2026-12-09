@@ -57,18 +57,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAmxTyxp3Gpvr55_1AHWUKubnPrJmKbh9c',
-    appId: '1:1039491251685:android:c2b94de86bd35164fec30c',
+    appId: '1:1039491251685:android:23bcd78c73127582fec30c',
     messagingSenderId: '1039491251685',
     projectId: 'ismart-messenger',
     storageBucket: 'ismart-messenger.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBnlCaXzG4fQ2RkWoCY7vUjG5E_5xmFE-U',
-    appId: '1:1039491251685:ios:a82afb4bb1054745fec30c',
+    appId: '1:1039491251685:ios:1c76d162dad1ad0afec30c',
     messagingSenderId: '1039491251685',
     projectId: 'ismart-messenger',
     storageBucket: 'ismart-messenger.firebasestorage.app',
-    iosBundleId: 'com.simplesplashview.mobile.app',
+    iosBundleId: 'com.ismart.messenger',
   );
 }

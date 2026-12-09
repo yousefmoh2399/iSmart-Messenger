@@ -2,8 +2,8 @@ const fs = require("fs/promises");
 const fsSync = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFile } = require("child_process");
-const { Writable } = require("stream");
+const { execFile, fork } = require("child_process");
+const { Readable, Transform, Writable } = require("stream");
 const { pipeline } = require("stream/promises");
 const archiver = require("archiver");
 const mongoose = require("mongoose");
@@ -14,16 +14,24 @@ const logger = require("../../utils/logger");
 const { backupPreRestoreSnapshot, mongodbUri } = require("../../config/env");
 const { logAuditEvent } = require("../../chat/services/audit.service");
 const { getBackupsRoot, getUploadsRoot } = require("../../utils/storage-paths");
+const { withWorkerLease } = require("../ops/ops-worker-lock");
 
 const ZIP_FILE_NAME_PATTERN = /^[a-zA-Z0-9._-]+\.zip$/;
-const MAX_BACKUP_ENTRIES = Number(process.env.BACKUP_MAX_ENTRIES || 200000);
+const MAX_BACKUP_ENTRIES = Number(process.env.BACKUP_MAX_ENTRIES || 500000);
 const MAX_BACKUP_UNCOMPRESSED_BYTES =
-  Number(process.env.BACKUP_MAX_UNCOMPRESSED_GB || 10) * 1024 * 1024 * 1024;
+  Number(process.env.BACKUP_MAX_UNCOMPRESSED_GB || 250) * 1024 * 1024 * 1024;
 const AUTO_RESTART_ON_RESTORE =
   String(process.env.BACKUP_RESTORE_AUTO_RESTART || "").toLowerCase() ===
   "true";
 
 let activeOperation = null;
+const operationalCollections = new Set([
+  "opsworkerlocks", "scheduledbackupjobs", "opschatnotices", "opshealthstates",
+]);
+
+function isSnapshotCollection(name) {
+  return name && !name.startsWith("system.") && !operationalCollections.has(name);
+}
 
 
 
@@ -48,9 +56,80 @@ async function createBackupArchive({
 }) {
   await ensureDirectoryExists(path.dirname(archivePath));
 
+  const workerPath = path.join(__dirname, "backup-worker.js");
+  const canFork = !process.pkg && fsSync.existsSync(workerPath);
+
+  if (canFork) {
+    logger.info("Backup archive: Launching isolated background worker", {
+      archivePath,
+      dumpDirectory,
+      uploadsPath,
+    });
+
+    return new Promise((resolve, reject) => {
+      const child = fork(workerPath, [], {
+        execArgv: ["--max-old-space-size=4096"],
+        stdio: ["ignore", "pipe", "pipe", "ipc"],
+      });
+
+      let settled = false;
+
+      child.stdout?.on("data", (data) => {
+        logger.info(`[BackupWorker] ${data.toString().trim()}`);
+      });
+
+      child.stderr?.on("data", (data) => {
+        logger.warn(`[BackupWorker:err] ${data.toString().trim()}`);
+      });
+
+      child.on("message", (msg) => {
+        if (msg && msg.type === "success") {
+          settled = true;
+          logger.info("Backup archive: Worker finished successfully", {
+            method: msg.method,
+          });
+          resolve();
+        } else if (msg && msg.type === "error") {
+          settled = true;
+          const error = new Error(msg.error || "Backup worker failed");
+          error.code = msg.errorCode;
+          reject(error);
+        }
+      });
+
+      child.on("error", (err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      });
+
+      child.on("exit", (code, signal) => {
+        if (!settled) {
+          settled = true;
+          if (code === 0) {
+            resolve();
+          } else {
+            reject(
+              new Error(`Backup worker exited with code ${code}, signal ${signal}`),
+            );
+          }
+        }
+      });
+
+      child.send({
+        archivePath,
+        dumpDirectory,
+        uploadsPath,
+        metadata,
+      });
+    });
+  }
+
   return new Promise((resolve, reject) => {
     const output = fsSync.createWriteStream(archivePath);
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    // Level 1: Fast compression with low memory footprint
+    const archive = archiver("zip", { zlib: { level: 1 } });
     let hasError = false;
 
     const handleError = (error) => {
@@ -124,79 +203,8 @@ async function createBackupArchive({
 
 async function extractBackupArchive({ archivePath, extractTo }) {
   await ensureDirectoryExists(extractTo);
-
-  // Validate file exists and is not empty
-  let fileStats;
-  try {
-    fileStats = await fs.stat(archivePath);
-    if (fileStats.size === 0) {
-      throw new ApiError(400, "Backup file is empty or incomplete.");
-    }
-    logger.info("Backup extraction: Starting", {
-      archivePath,
-      fileSize: fileStats.size,
-      extractTo,
-    });
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
-    throw new ApiError(400, "Backup file is missing or inaccessible.");
-  }
-
-  await verifyBackupArchiveIntegrity(archivePath);
-
-  return new Promise((resolve, reject) => {
-    const readStream = fsSync.createReadStream(archivePath);
-    const extractStream = unzipper.Extract({ path: extractTo });
-    let streamEnded = false;
-
-    const cleanup = (error) => {
-      if (streamEnded) return;
-      streamEnded = true;
-      readStream.destroy();
-      extractStream.destroy();
-      if (error) reject(error);
-    };
-
-    readStream.on("error", (error) => {
-      logger.error("Backup extraction: Read stream error", {
-        error: error.message,
-        code: error.code,
-      });
-      cleanup(
-        new ApiError(500, `Failed to read backup file: ${error.message}`),
-      );
-    });
-
-    extractStream.on("error", (error) => {
-      logger.error("Backup extraction: Unzip error", {
-        error: error.message,
-        code: error.code,
-        errno: error.errno,
-      });
-      cleanup(
-        new ApiError(
-          400,
-          `Backup file is corrupted or invalid: ${error.message}`,
-        ),
-      );
-    });
-
-    extractStream.on("finish", () => {
-      logger.info("Backup extraction: Completed successfully");
-      cleanup(null);
-      resolve();
-    });
-
-    extractStream.on("close", () => {
-      if (!streamEnded) {
-        logger.info("Backup extraction: Stream closed (finish not called)");
-        cleanup(null);
-        resolve();
-      }
-    });
-
-    readStream.pipe(extractStream);
-  });
+  await verifyBackupArchiveIntegrity(archivePath, extractTo);
+  logger.info("Backup extraction: Completed successfully");
 }
 
 function getEntryUncompressedSize(entry) {
@@ -224,9 +232,10 @@ function assertSafeZipEntry(entry) {
   if (!entryPath.startsWith("mongo-dump/") && !entryPath.startsWith("uploads/") && entryPath !== "backup-meta.json") {
     throw new ApiError(400, "Backup archive contains unsupported top-level content.");
   }
+  return entryPath;
 }
 
-async function verifyBackupArchive(archivePath) {
+async function readBackupDirectory(archivePath) {
   try {
     const directory = await unzipper.Open.file(archivePath);
     if (directory.files.length > MAX_BACKUP_ENTRIES) {
@@ -246,7 +255,7 @@ async function verifyBackupArchive(archivePath) {
     if (!hasMongoDumpFolder) {
       throw new ApiError(400, "Backup archive is missing mongo-dump directory.");
     }
-    return true;
+    return directory;
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
@@ -258,49 +267,40 @@ async function verifyBackupArchive(archivePath) {
   }
 }
 
-async function verifyBackupArchiveIntegrity(archivePath) {
-  try {
-    const directory = await unzipper.Open.file(archivePath);
-    if (directory.files.length > MAX_BACKUP_ENTRIES) {
-      throw new ApiError(400, "Backup archive contains too many files.");
-    }
-    const hasMongoDumpFolder = directory.files.some((entry) =>
-      String(entry.path || "").startsWith("mongo-dump/")
-    );
-    if (!hasMongoDumpFolder) {
-      throw new ApiError(400, "Backup archive is missing mongo-dump directory.");
-    }
+async function verifyBackupArchive(archivePath) {
+  await readBackupDirectory(archivePath);
+  return true;
+}
 
+async function verifyBackupArchiveIntegrity(archivePath, extractTo) {
+  try {
+    const directory = await readBackupDirectory(archivePath);
     let totalBytes = 0;
     for (const entry of directory.files) {
-      assertSafeZipEntry(entry);
-      const declaredBytes = getEntryUncompressedSize(entry);
-      if (declaredBytes > 0) {
-        totalBytes += declaredBytes;
-        if (totalBytes > MAX_BACKUP_UNCOMPRESSED_BYTES) {
-          throw new ApiError(400, "Backup archive is too large after extraction.");
-        }
+      const entryPath = assertSafeZipEntry(entry);
+      const target = extractTo && path.join(extractTo, entryPath);
+      if (entry.type !== "File") {
+        if (target) await ensureDirectoryExists(target);
+        continue;
       }
-      // Skip directories, only validate file entries
-      if (entry.type !== "File") continue;
-      const sink = new Writable({
-        write(chunk, _encoding, callback) {
-          if (!declaredBytes) {
-            totalBytes += chunk.length;
-            if (totalBytes > MAX_BACKUP_UNCOMPRESSED_BYTES) {
-              callback(
-                new ApiError(
-                  400,
-                  "Backup archive is too large after extraction.",
-                ),
-              );
-              return;
-            }
+      let entryBytes = 0;
+      const measure = new Transform({
+        transform(chunk, _encoding, callback) {
+          entryBytes += chunk.length;
+          totalBytes += chunk.length;
+          if (totalBytes > MAX_BACKUP_UNCOMPRESSED_BYTES) {
+            return callback(new ApiError(400, "Backup archive is too large after extraction."));
           }
-          callback();
+          callback(null, chunk);
         },
       });
-      await pipeline(entry.stream(), sink);
+      if (target) await ensureDirectoryExists(path.dirname(target));
+      const output = target ? fsSync.createWriteStream(target) :
+        new Writable({ write(_chunk, _encoding, callback) { callback(); } });
+      await pipeline(entry.stream(), measure, output);
+      if (entryBytes !== getEntryUncompressedSize(entry)) {
+        throw new ApiError(400, "Backup archive contains an incomplete file.");
+      }
     }
 
     return true;
@@ -466,7 +466,7 @@ async function createInternalMongoSnapshot(dumpDirectory) {
     .toArray();
   const collectionNames = collections
     .map((entry) => entry.name)
-    .filter((name) => !name.startsWith("system."));
+    .filter(isSnapshotCollection);
 
   logger.info("Backup archive: Found collections for backup", {
     count: collectionNames.length,
@@ -477,7 +477,6 @@ async function createInternalMongoSnapshot(dumpDirectory) {
   for (const collectionName of collectionNames) {
     try {
       const outputPath = path.join(collectionsDirectory, `${collectionName}.json`);
-      const output = fsSync.createWriteStream(outputPath, { encoding: "utf8" });
       const cursor = db.collection(collectionName).find({});
       let documentCount = 0;
 
@@ -486,19 +485,19 @@ async function createInternalMongoSnapshot(dumpDirectory) {
         outputPath,
       });
 
-      output.write("[\n");
-      for await (const document of cursor) {
-        if (documentCount > 0) {
-          output.write(",\n");
+      async function* jsonChunks() {
+        yield "[\n";
+        for await (const document of cursor) {
+          if (documentCount > 0) yield ",\n";
+          yield EJSON.stringify(document);
+          documentCount++;
         }
-        output.write(EJSON.stringify(document, null, 2));
-        documentCount += 1;
+        yield "\n]";
       }
-      output.write("\n]");
-      await new Promise((resolve, reject) => {
-        output.on("error", reject);
-        output.end(resolve);
-      });
+      await pipeline(
+        Readable.from(jsonChunks()),
+        fsSync.createWriteStream(outputPath, { encoding: "utf8" }),
+      );
 
       backedUpCollections.push(collectionName);
       logger.info("Backup archive: Collection backed up", {
@@ -555,7 +554,7 @@ async function restoreInternalMongoSnapshot(dumpDirectory) {
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
   const snapshotCollections = (manifest.collections || [])
     .map(String)
-    .filter((name) => name && !name.startsWith("system."));
+    .filter(isSnapshotCollection);
 
   logger.info("Backup restore: Snapshot collections found", {
     count: snapshotCollections.length,
@@ -573,7 +572,7 @@ async function restoreInternalMongoSnapshot(dumpDirectory) {
 
   for (const entry of currentCollections) {
     const collectionName = entry.name;
-    if (collectionName.startsWith("system.")) {
+    if (!isSnapshotCollection(collectionName)) {
       continue;
     }
     if (!snapshotCollections.includes(collectionName)) {
@@ -659,7 +658,13 @@ async function withOperationLock(operationName, operation) {
 
   activeOperation = operationName;
   try {
-    return await operation();
+    let entered = false;
+    const result = await withWorkerLease("backup-archive", async () => {
+      entered = true;
+      return operation();
+    });
+    if (!entered) throw new ApiError(409, "يوجد إجراء آخر للنسخ الاحتياطي قيد التنفيذ.");
+    return result;
   } finally {
     activeOperation = null;
   }
@@ -682,7 +687,7 @@ function statsCreatedAt(stats) {
   return new Date(createdMs).toISOString();
 }
 
-async function createBackup(actor) {
+async function createBackup(actor, { archiveName } = {}) {
   return withOperationLock("backup.create", async () => {
     const timestamp = new Date();
     const timestampLabel = timestamp
@@ -690,17 +695,31 @@ async function createBackup(actor) {
       .replace(/[-:]/g, "")
       .replace(/\..+$/, "")
       .replace("T", "_");
-    const backupFileName = `backup_${timestampLabel}.zip`;
+    const backupFileName = archiveName || `backup_${timestampLabel}.zip`;
     const backupsRoot = getBackupsRoot();
     const backupPath = path.join(backupsRoot, backupFileName);
+    const partialPath = path.join(
+      backupsRoot, ".staging", require("node:crypto").randomUUID() + ".zip",
+    );
     const uploadsPath = getUploadsRoot();
     const temporaryWorkspace = await fs.mkdtemp(
       path.join(os.tmpdir(), "workplace-backup-create-"),
     );
     const dumpDirectory = path.join(temporaryWorkspace, "mongo-dump");
+    let backupStage = "storage";
 
     try {
       await ensureDirectoryExists(backupsRoot);
+      if (archiveName && await fileExists(backupPath)) {
+        backupStage = "verification";
+        await verifyBackupArchiveIntegrity(backupPath);
+        const existing = await fs.stat(backupPath);
+        return formatBackupResult({
+          name: backupFileName,
+          size: existing.size,
+          createdAt: statsCreatedAt(existing),
+        });
+      }
 
       logger.info("Backup creation: Starting backup process", {
         actor: actor.id,
@@ -708,14 +727,16 @@ async function createBackup(actor) {
         temporaryWorkspace,
       });
 
+      backupStage = "database";
       const databaseBackupMode = await runMongoDumpOrSnapshot(dumpDirectory);
 
       logger.info("Backup creation: Database backup mode selected", {
         databaseBackupMode,
       });
 
+      backupStage = "archive";
       await createBackupArchive({
-        archivePath: backupPath,
+        archivePath: partialPath,
         dumpDirectory,
         uploadsPath,
         metadata: {
@@ -725,7 +746,10 @@ async function createBackup(actor) {
         },
       });
 
-      await verifyBackupArchiveIntegrity(backupPath);
+      backupStage = "verification";
+      await verifyBackupArchiveIntegrity(partialPath);
+      backupStage = "storage";
+      await fs.rename(partialPath, backupPath);
 
       const stats = await fs.stat(backupPath);
 
@@ -750,7 +774,7 @@ async function createBackup(actor) {
           createdAt: created.createdAt,
           databaseBackupMode,
         },
-      });
+      }).catch((error) => logger.warn("ops.backup_audit_failed", { error: error.message }));
 
       logger.info("Backup creation: Completed successfully", {
         backupFileName,
@@ -763,6 +787,7 @@ async function createBackup(actor) {
         databaseBackupMode,
       };
     } catch (error) {
+      error.backupStage = backupStage;
       logger.error("Backup creation: Failed", {
         actor: actor.id,
         backupFileName,
@@ -770,7 +795,7 @@ async function createBackup(actor) {
         stack: error.stack,
       });
       try {
-        await fs.rm(backupPath, { force: true });
+        await fs.rm(partialPath, { force: true });
       } catch (_) {}
       throw error;
     } finally {

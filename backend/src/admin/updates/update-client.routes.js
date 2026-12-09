@@ -1,13 +1,16 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { body, param, query } = require("express-validator");
-const { requireAuth } = require("../../middleware/auth.middleware");
+const { requireAuth, requireUpdateAuth, optionalAuth } = require("../../middleware/auth.middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { platforms, requireSupportedVersion } = require("./version-policy.service");
 const validateRequest = require("../../middleware/validate.middleware");
 const { createRateLimitStore } = require("../../config/rate-limit-store");
 const {
   heartbeatDevice,
   reportTaskState,
   downloadReleaseArtifact,
+  downloadWindowsPolicyArtifact,
   checkMobileUpdates,
   listAuthenticatedBranchPeers,
 } = require("./update.controller");
@@ -53,15 +56,38 @@ const updateProgressLimiter = rateLimit({
 
 router.get(
   "/releases/:id/download",
+  optionalAuth,
   [param("id").isMongoId().withMessage("معرّف الإصدار غير صالح.")],
   validateRequest,
   downloadReleaseArtifact,
 );
 
-router.use(requireAuth);
+router.get(
+  "/version-policy/windows/download/:id",
+  updateClientLimiter,
+  [param("id").isMongoId()],
+  validateRequest,
+  downloadWindowsPolicyArtifact,
+);
+
+router.get(
+  "/version-policy/:platform",
+  updateClientLimiter,
+  [param("platform").isIn(platforms), query("version").optional().isString()],
+  validateRequest,
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    await requireSupportedVersion({
+      platform: req.params.platform,
+      appVersion: req.query.version,
+    });
+    res.status(204).end();
+  }),
+);
 
 router.post(
   "/devices/heartbeat",
+  requireUpdateAuth,
   updateClientLimiter,
   [
     body("deviceUid")
@@ -73,7 +99,16 @@ router.post(
     body("hostName").optional().isString(),
     body("branchCode").optional().isString(),
     body("channel").optional().isString(),
-    body("platform").optional().isIn(["desktop_windows", "mobile_android"]),
+    body("platform")
+      .optional()
+      .isIn([
+        "desktop_windows",
+        "mobile_android",
+        "desktop",
+        "windows",
+        "desktop_electron",
+        "electron",
+      ]),
     body("appVersion").optional().isString(),
     body("osName").optional().isString(),
     body("osVersion").optional().isString(),
@@ -90,6 +125,7 @@ router.post(
 
 router.post(
   "/tasks/:taskId/progress",
+  requireUpdateAuth,
   updateProgressLimiter,
   [
     param("taskId").isMongoId().withMessage("معرّف المهمة غير صالح."),
@@ -121,6 +157,7 @@ router.post(
 
 router.post(
   "/mobile/check",
+  requireUpdateAuth,
   updateClientLimiter,
   [
     body("deviceUid")
@@ -138,6 +175,7 @@ router.post(
 
 router.get(
   "/branch-peers",
+  requireAuth,
   [
     query("branchCode").optional().isString(),
     query("userId").optional().isMongoId(),

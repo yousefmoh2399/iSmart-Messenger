@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -191,7 +192,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
         appBar: widget.isWrapped
             ? null
             : AppBar(
-                title: const Text('Snipe-IT'),
+                title: const AppText('Snipe-IT'),
               ),
         body: Center(
           child: Column(
@@ -199,7 +200,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
             children: [
               const Icon(Icons.open_in_browser, size: 64, color: Colors.blueGrey),
               const SizedBox(height: 16),
-              const Text(
+              const AppText(
                 'يتم عرض Snipe-IT في نافذة منفصلة.',
                 style: TextStyle(fontSize: 16),
               ),
@@ -212,7 +213,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
                   }
                 },
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('فتح السيرفر'),
+                label: const AppText('فتح السيرفر'),
               ),
             ],
           ),
@@ -224,7 +225,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
       appBar: widget.isWrapped
           ? null
           : AppBar(
-              title: const Text('Snipe-IT'),
+              title: const AppText('Snipe-IT'),
               actions: [
                 IconButton(
                   icon: const Icon(Icons.refresh),
@@ -249,7 +250,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
                   children: [
                     const Icon(Icons.error_outline, color: Colors.red, size: 48),
                     const SizedBox(height: 16),
-                    Text(
+                    AppText(
                       'حدث خطأ أثناء تحميل السيرفر:\n$_initError',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.red),
@@ -266,7 +267,7 @@ class _SnipeitScreenState extends ConsumerState<SnipeitScreen> {
                           handleUrl(_pendingUrl ?? _loadedUrl!);
                         }
                       },
-                      child: const Text('إعادة المحاولة'),
+                      child: const AppText('إعادة المحاولة'),
                     ),
                   ],
                 ),

@@ -3,7 +3,10 @@ const { sendChatResponse } = require("../../chat/utils/chat-response");
 const {
   listTickets,
   getTicketDetails,
+  getTicketAssignees,
   createTicket,
+  changeTicketDepartment,
+  deleteTicket,
   addTicketComment,
   updateTicketStatus,
   assignTicket,
@@ -20,6 +23,14 @@ const {
   listDepartmentHandlerAssignments,
 } = require("../services/ticket.service");
 const { sendTicketPushNotifications } = require("../../services/push-notification.service");
+
+function emitTicketInvalidation(req, action, ticketId, userIds = []) {
+  const io = req.app.get("io");
+  const at = new Date().toISOString();
+  for (const userId of userIds) {
+    io?.to(`user:${userId}`).emit("tickets_updated", { action, ticketId, at });
+  }
+}
 
 function emitTicketUpdate(req, { action, ticket, update = null, notifyUserIds = [] }) {
   const io = req.app.get("io");
@@ -80,6 +91,11 @@ const getTickets = asyncHandler(async (req, res) => {
     meta: result.meta,
     legacy: { tickets: result.tickets, meta: result.meta },
   });
+});
+
+const getTicketAssignmentCandidates = asyncHandler(async (req, res) => {
+  const users = await getTicketAssignees(req.user, req.params.id);
+  sendChatResponse(res, { data: { users }, legacy: { users } });
 });
 
 const getTicketById = asyncHandler(async (req, res) => {
@@ -160,6 +176,38 @@ const setTicketAssignee = asyncHandler(async (req, res) => {
   sendChatResponse(res, {
     data: { ticket: result.ticket, update: result.update },
     legacy: { ticket: result.ticket, update: result.update },
+  });
+});
+
+const setTicketDepartment = asyncHandler(async (req, res) => {
+  const result = await changeTicketDepartment(
+    req.user,
+    req.params.id,
+    req.body.departmentId,
+  );
+  if (result.update) {
+    emitTicketInvalidation(req, "access_revoked", result.ticket.id, result.invalidateUserIds);
+    emitTicketUpdate(req, {
+      action: "department_changed",
+      ticket: result.ticket,
+      update: result.update,
+      notifyUserIds: result.notifyUserIds,
+    });
+  }
+  sendChatResponse(res, {
+    data: { ticket: result.ticket, update: result.update },
+    legacy: { ticket: result.ticket, update: result.update },
+  });
+});
+
+const deleteTicketByAdmin = asyncHandler(async (req, res) => {
+  const result = await deleteTicket(req.user, req.params.id);
+  emitTicketInvalidation(req, "deleted", result.ticket.id, [
+    ...new Set([...result.notifyUserIds, String(req.user.id)]),
+  ]);
+  sendChatResponse(res, {
+    data: { success: true, ticketId: result.ticket.id },
+    legacy: { success: true, ticketId: result.ticket.id },
   });
 });
 
@@ -283,12 +331,15 @@ const getDepartmentHandlerAssignments = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getTicketAssignmentCandidates,
   getTickets,
   getTicketById,
   createNewTicket,
   addCommentToTicket,
   setTicketStatus,
   setTicketAssignee,
+  setTicketDepartment,
+  deleteTicketByAdmin,
   getMyTicketSettings,
   saveTicketSettings,
   getSupportUsers,

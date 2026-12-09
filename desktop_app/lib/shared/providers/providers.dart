@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/api_base_url_store.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/client_version.dart';
 import '../../core/network/media_url_resolver.dart';
 import '../../core/settings/user_preferences.dart';
 import '../../core/settings/user_preferences_store.dart';
@@ -23,6 +24,7 @@ import '../../features/auth/data/auth_session_manager.dart';
 import '../../features/auth/data/session_store.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/chat/data/chat_local_cache.dart';
+import '../../features/chat/data/chat_outbox_service.dart';
 import '../../features/chat/data/chat_repository.dart';
 import '../../features/chat/data/chat_socket_service.dart';
 import '../../features/chat/models/chat_models.dart';
@@ -82,19 +84,19 @@ class ServerConnectionState {
     required this.isConnected,
     required this.message,
     required this.baseUrl,
+    this.loginReady,
   });
 
   final bool isConnected;
   final String message;
   final String baseUrl;
+  final bool? loginReady;
 }
 
 class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
   @override
   Future<ServerConnectionState> build() async {
-    final baseUrl =
-        ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
-        AppConfig.defaultApiBaseUrl;
+    final baseUrl = await ref.watch(apiBaseUrlControllerProvider.future);
     return _check(baseUrl);
   }
 
@@ -106,11 +108,9 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         baseUrl ??
         ref.read(apiBaseUrlControllerProvider).valueOrNull ??
         AppConfig.defaultApiBaseUrl;
-    var result = await _check(resolvedBaseUrl);
-    for (var attempt = 0; attempt < 2 && !result.isConnected; attempt++) {
-      await Future<void>.delayed(Duration(seconds: attempt + 1));
-      result = await _check(resolvedBaseUrl);
-    }
+    final result = await _check(resolvedBaseUrl);
+    final activeUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+    if (activeUrl != null && ApiBaseUrlStore.normalize(activeUrl) != result.baseUrl) return result;
     final previous = state.valueOrNull;
     if (!preserveConnectedStateOnFailure ||
         result.isConnected ||
@@ -124,49 +124,48 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
 
   Future<ServerConnectionState> probe(String baseUrl) => _check(baseUrl);
 
-  Future<ServerConnectionState>? _checkFuture;
-  String? _checkFutureBaseUrl;
+  final _checks = <String, Future<ServerConnectionState>>{};
 
-  Future<ServerConnectionState> _check(String baseUrl) async {
-    final normalizedBaseUrl =
-        ApiBaseUrlStore.normalize(baseUrl) ?? AppConfig.defaultApiBaseUrl;
-    if (_checkFuture != null && _checkFutureBaseUrl == normalizedBaseUrl) {
-      return _checkFuture!;
+  Future<ServerConnectionState> _check(String baseUrl) {
+    final normalized = ApiBaseUrlStore.normalize(baseUrl);
+    if (normalized == null) {
+      return Future.value(ServerConnectionState(isConnected: false,
+        message: 'عنوان السيرفر غير صالح.', baseUrl: baseUrl));
     }
-
-    _checkFutureBaseUrl = normalizedBaseUrl;
-    _checkFuture = () async {
-      final client = ApiClient(baseUrl: normalizedBaseUrl);
+    return _checks.putIfAbsent(normalized, () async {
+      final client = Dio(BaseOptions(
+        baseUrl: normalized,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
+      ));
       try {
-        final response = await client.dio.get<void>(
-          '/health',
-          options: Options(
-            validateStatus: (code) => code != null && code < 500,
-            extra: {'requestSource': 'connectionCheck.startup'},
-          ),
-        );
-        final code = response.statusCode ?? 0;
-        final connected =
-            code == 200 || code == 401 || code == 403 || code == 404;
+        final response = await client.get<dynamic>('/health',
+          options: Options(validateStatus: (code) => code != null, followRedirects: false));
+        final connected = response.statusCode == 200 &&
+            response.data is Map && response.data['service'] == 'workplace-document-backend' &&
+            response.data['status'] == 'ok';
+        final readiness = connected ? response.data['loginReady'] : null;
         return ServerConnectionState(
           isConnected: connected,
-          message: connected
-              ? 'الخادم متصل'
-              : 'الخادم لا يستجيب بشكل صحيح (${response.statusCode ?? 'بدون كود'})',
-          baseUrl: normalizedBaseUrl,
+          loginReady: readiness is bool ? readiness : null,
+          message: connected ? 'الخادم متصل' :
+            'العنوان ردّ بحالة HTTP ${response.statusCode} بدون نتيجة فحص صالحة. راجع عنوان السيرفر والمنفذ.',
+          baseUrl: normalized,
         );
-      } catch (error) {
-        return ServerConnectionState(
-          isConnected: false,
-          message: client.mapError(error).message,
-          baseUrl: normalizedBaseUrl,
-        );
+      } on DioException catch (error) {
+        final host = Uri.parse(normalized).host;
+        final message = switch (error.type) {
+          DioExceptionType.badCertificate => 'تعذّر التحقق من شهادة الخادم $host.',
+          DioExceptionType.connectionTimeout || DioExceptionType.receiveTimeout =>
+            'انتهت مهلة الاتصال بالخادم $host.',
+          _ => 'تعذّر الوصول إلى الخادم $host. تحقّق من العنوان والمنفذ والاتصال بالشبكة.',
+        };
+        return ServerConnectionState(isConnected: false, message: message, baseUrl: normalized);
       } finally {
-        _checkFuture = null;
-        _checkFutureBaseUrl = null;
+        client.close(force: true);
+        _checks.remove(normalized);
       }
-    }();
-    return _checkFuture!;
+    });
   }
 }
 
@@ -222,9 +221,11 @@ class ApiBaseUrlController extends AsyncNotifier<String> {
   }
 
   Future<void> reset() async {
-    await ref.read(apiBaseUrlStoreProvider).clear();
-    setMediaBaseUrl(AppConfig.defaultApiBaseUrl);
-    state = const AsyncData(AppConfig.defaultApiBaseUrl);
+    final store = ref.read(apiBaseUrlStoreProvider);
+    await store.clear();
+    final activeUrl = await store.load();
+    setMediaBaseUrl(activeUrl);
+    state = AsyncData(activeUrl);
   }
 }
 
@@ -291,10 +292,25 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
     );
   }
 
+  Future<void> setNotificationVolume(double value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationVolume: value));
+  }
+
   Future<void> setNotificationTone(String value) async {
     final current = state.valueOrNull ?? UserPreferences.defaults();
     await savePreferences(current.copyWith(notificationToneId: value));
   }
+  Future<void> setGroupTone(String value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupToneId: value));
+  }
+
+  Future<void> setNotificationDisplayMode(String value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationDisplayModeId: value));
+  }
+
 }
 
 final apiBaseUrlStoreProvider = Provider<ApiBaseUrlStore>(
@@ -330,18 +346,32 @@ final userPreferencesControllerProvider =
       UserPreferencesController.new,
     );
 
+final requiredClientUpdateProvider =
+    StateProvider<({String server, RequiredClientUpdate update})?>((ref) => null);
+
+void Function(RequiredClientUpdate) _reportRequiredUpdate(Ref ref, String server) {
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  return (update) => state.state = (server: server, update: update);
+}
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final baseUrl =
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
-  return ApiClient(baseUrl: baseUrl);
+  return ApiClient(
+    baseUrl: baseUrl,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final authRefreshServiceProvider = Provider<AuthRefreshService>((ref) {
   final baseUrl =
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
-  return AuthRefreshService(baseUrl: baseUrl);
+  return AuthRefreshService(
+    baseUrl: baseUrl,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final sessionStoreProvider = Provider<SessionStore>((ref) => SessionStore());
@@ -394,6 +424,10 @@ final authSessionManagerProvider = Provider<AuthSessionManager>((ref) {
         ref.invalidate(ticketsControllerProvider);
         ref.invalidate(closedTicketsControllerProvider);
         ref.invalidate(printerControllerProvider);
+
+        try {
+          ref.read(authControllerProvider.notifier).logout();
+        } catch (_) {}
       });
     },
   );
@@ -406,6 +440,7 @@ final authenticatedApiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(
     baseUrl: baseUrl,
     sessionManager: ref.watch(authSessionManagerProvider),
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
   );
 });
 
@@ -425,7 +460,12 @@ final announcementRepositoryProvider = Provider<AnnouncementRepository>((ref) {
 });
 
 final chatLocalCacheProvider = Provider<ChatLocalCache>((ref) {
-  return ChatLocalCache();
+  final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+  final serverUrl = ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
+      AppConfig.defaultApiBaseUrl;
+  return userId == null || userId.isEmpty
+      ? ChatLocalCache()
+      : ChatLocalCache.forAccount(serverUrl: serverUrl, userId: userId);
 });
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -436,7 +476,18 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
     ref.watch(userPreferencesControllerProvider).valueOrNull ??
         UserPreferences.defaults(),
     ref.watch(chatLocalCacheProvider),
+    socketService: ref.watch(chatSocketServiceProvider),
   );
+});
+
+final chatOutboxServiceProvider = Provider<ChatOutboxService>((ref) {
+  final service = ChatOutboxService(
+    repository: ref.watch(chatRepositoryProvider),
+    cache: ref.watch(chatLocalCacheProvider),
+    socketService: ref.watch(chatSocketServiceProvider),
+  );
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final ticketRepositoryProvider = Provider<TicketRepository>((ref) {
@@ -471,7 +522,11 @@ final updateManagementRepositoryProvider = Provider<UpdateManagementRepository>(
 );
 
 final chatSocketServiceProvider = Provider<ChatSocketService>((ref) {
-  final service = ChatSocketService();
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  final service = ChatSocketService(
+    onUpdateRequired: (server, update) =>
+        state.state = (server: server, update: update),
+  );
   try {
     AppErrorLogService.instance.chatSocketService = service;
   } catch (_) {}
@@ -547,12 +602,22 @@ final cachedAppServerDefaultsProvider = FutureProvider<AppServerDefaults>((
 });
 
 final appSettingsSocketSyncProvider = Provider<void>((ref) {
+  DateTime? lastSocketSyncAt;
   final subscription = ref.read(chatSocketServiceProvider).events.listen((
     event,
   ) {
-    if (event.type == 'app_settings_updated' ||
-        event.type == 'socket_connected') {
+    if (event.type == 'app_settings_updated') {
+      lastSocketSyncAt = DateTime.now();
       ref.read(appSettingsRevisionProvider.notifier).state++;
+      return;
+    }
+    if (event.type == 'socket_connected') {
+      final now = DateTime.now();
+      if (lastSocketSyncAt == null ||
+          now.difference(lastSocketSyncAt!) >= const Duration(minutes: 5)) {
+        lastSocketSyncAt = now;
+        ref.read(appSettingsRevisionProvider.notifier).state++;
+      }
     }
   });
   ref.onDispose(subscription.cancel);
@@ -577,30 +642,77 @@ final desktopUpdateAgentProvider = Provider<DesktopUpdateAgent>((ref) {
 
 final chatAppVisibilityProvider = StateProvider<bool>((ref) => true);
 
+final chatAppForegroundProvider = StateProvider<bool>((ref) => true);
+
 final chatSectionVisibleProvider = StateProvider<bool>((ref) => true);
 
 final activeConversationIdProvider = StateProvider<String?>((ref) => null);
 
+final desktopNetworkOnlineProvider = StreamProvider<bool>((ref) {
+  final events = StreamController<bool>();
+  events.add(web_bridge.isLocalNetworkOnline());
+  final online = web_bridge.onWindowOnline?.listen((_) => events.add(true));
+  final offline = web_bridge.onWindowOffline?.listen((_) => events.add(false));
+  ref.onDispose(() {
+    online?.cancel();
+    offline?.cancel();
+    events.close();
+  });
+  return events.stream;
+});
+
+final chatPresenceAvailableProvider = Provider<bool>((ref) {
+  final online = ref.watch(desktopNetworkOnlineProvider).valueOrNull ??
+      web_bridge.isLocalNetworkOnline();
+  return online && ref.watch(chatRealtimeControllerProvider.select((state) => state.isConnected));
+});
+
+final chatReadReceiptAllowedProvider = Provider.family<bool, String>((ref, id) {
+  return ref.watch(activeConversationIdProvider) == id &&
+      ref.watch(chatSectionVisibleProvider) &&
+      ref.watch(chatAppVisibilityProvider) &&
+      ref.watch(chatAppForegroundProvider) &&
+      ref.watch(chatPresenceAvailableProvider);
+});
+
 final chatSocketConnectionProvider = FutureProvider<void>((ref) async {
   ref.watch(appSettingsSocketSyncProvider);
-  final authState = ref.watch(authControllerProvider);
+  final authUserId = ref.watch(
+    authControllerProvider.select((state) => state.valueOrNull?.id),
+  );
+  final authStatus = ref.watch(
+    authControllerProvider.select((state) => state.status),
+  );
   ref.watch(serverRecoveryRevisionProvider);
-  final authUser = authState.user;
   final socketService = ref.read(chatSocketServiceProvider);
-
-  if (authState.status == AuthStatus.initializing) {
+  if (authStatus == AuthStatus.initializing) {
     return;
   }
 
-  final token = await ref.watch(authTokenProvider.future);
-  if (authUser == null || token == null || token.isEmpty) {
+  String? lastAppliedToken;
+  ref.listen<AsyncValue<String?>>(authTokenProvider, (_, next) {
+    if (lastAppliedToken == null || next.isLoading || !next.hasValue) {
+      return;
+    }
+    final nextToken = next.valueOrNull?.trim() ?? '';
+    if (nextToken.isEmpty || nextToken == lastAppliedToken) {
+      return;
+    }
+    lastAppliedToken = nextToken;
+    if (socketService.isConnected) {
+      socketService.updateAuthToken(nextToken);
+    } else if (authUserId != null && authUserId.isNotEmpty) {
+      ref.invalidateSelf();
+    }
+  });
+
+  final baseUrl = await ref.watch(apiBaseUrlControllerProvider.future);
+  final token = await ref.read(authTokenProvider.future);
+  if (authUserId == null || authUserId.isEmpty || token == null || token.isEmpty) {
     socketService.disconnect();
     return;
   }
-
-  final baseUrl =
-      ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
-      AppConfig.defaultApiBaseUrl;
+  lastAppliedToken = token.trim();
 
   try {
     await socketService.connect(
@@ -655,6 +767,16 @@ final appBootstrapProvider = FutureProvider<BootstrapStatus>((ref) async {
       await web_bridge.initializeElectronStorage(
         preferredDirectoryPath: preferences.localStorageDirectoryPath,
       );
+    } else if (kIsWeb) {
+      // Plain browser (admin panel hosted by the server at /admin/): there is
+      // no local file system, so local media caching is simply unavailable.
+      try {
+        await ref
+            .read(localMediaStorageServiceProvider)
+            .initializeStorageTree(
+              preferredPath: preferences.localStorageDirectoryPath,
+            );
+      } catch (_) {}
     } else {
       await ref
           .read(localMediaStorageServiceProvider)
@@ -662,19 +784,23 @@ final appBootstrapProvider = FutureProvider<BootstrapStatus>((ref) async {
             preferredPath: preferences.localStorageDirectoryPath,
           );
     }
-    try {
-      final defaults = await ref
-          .read(publicAppSettingsServiceProvider)
-          .fetchDefaults();
-      final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
-      if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
-        await ref
-            .read(apiBaseUrlControllerProvider.notifier)
-            .applyAdminDefault(desktopBaseUrl);
-      }
-    } catch (_) {}
+    // The hosted admin panel always talks to the server that served it.
+    if (!AppConfig.isSameOriginBuild) {
+      try {
+        final defaults = await ref
+            .read(publicAppSettingsServiceProvider)
+            .fetchDefaults()
+            .timeout(const Duration(seconds: 4));
+        final desktopBaseUrl = defaults.desktopBaseUrl?.trim();
+        if (desktopBaseUrl != null && desktopBaseUrl.isNotEmpty) {
+          await ref
+              .read(apiBaseUrlControllerProvider.notifier)
+              .applyAdminDefault(desktopBaseUrl);
+        }
+      } catch (_) {}
+    }
 
-    await ref.read(authControllerProvider.notifier).initializeAuth();
+    await ref.read(authControllerProvider.notifier).initializeAuth().timeout(const Duration(seconds: 6), onTimeout: () {});
 
     return BootstrapStatus.ready;
   } catch (_) {
@@ -694,6 +820,37 @@ final authTokenProvider = FutureProvider<String?>((ref) async {
   ref.watch(authCredentialsRevisionProvider);
   return ref.read(authRepositoryProvider).getValidToken();
 });
+
+/// Checks whether a user session and token are active without subscribing
+/// callers to silent JWT refresh revisions ([authCredentialsRevisionProvider]).
+Future<bool> waitForAuthenticatedSession(
+  Ref ref, {
+  bool listen = false,
+  bool allowOfflineCache = false,
+}) async {
+  final authUserId = listen
+      ? ref.watch(currentUserProvider.select((u) => u?.id))
+      : ref.read(currentUserProvider)?.id;
+  if (authUserId == null || authUserId.isEmpty) {
+    return false;
+  }
+  if (allowOfflineCache) {
+    final auth = ref.read(authControllerProvider);
+    final token = auth.session?.accessToken.trim();
+    if (auth.status == AuthStatus.authenticated &&
+        auth.session?.userId == authUserId &&
+        token != null && token.isNotEmpty && token.toLowerCase() != 'null') {
+      return true;
+    }
+  }
+  final token = await ref.read(authTokenProvider.future);
+  if (token == null ||
+      token.trim().isEmpty ||
+      token.trim().toLowerCase() == 'null') {
+    return false;
+  }
+  return true;
+}
 
 
 
@@ -760,3 +917,6 @@ final adminAnnouncementsControllerProvider =
 
 // Global provider for the current workspace section
 final activeSectionProvider = StateProvider<DesktopWorkspaceSection>((ref) => DesktopWorkspaceSection.chat);
+
+final pendingNotificationChatProvider =
+    StateProvider<({String conversationId, String recipientId})?>((ref) => null);

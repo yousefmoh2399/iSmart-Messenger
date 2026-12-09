@@ -1,6 +1,6 @@
 {
     "name":  "ismart-messenger-electron",
-    "version":  "1.1.15",
+    "version":  "1.1.25",
     "private":  true,
     "description":  "Electron wrapper for iSmart Messenger web build",
     "main":  "main.js",
@@ -16,21 +16,33 @@
                   "appId":  "com.ismart.messenger.webwrapper",
                   "productName":  "iSmart Messenger",
                   "asar":  true,
+                  "compression":  "maximum",
+                  "afterPack":  "./afterPack.js",
                   "directories":  {
                                       "output":  "dist",
                                       "buildResources":  "build"
                                   },
                   "files":  [
                                 "main.js",
+                                "desktop-availability.js",
+                                "server-address-store.js",
+                                "tls-policy.js",
+                                "updater_helpers.js",
                                 "preload.js",
                                 "receive-preload.js",
+                                "lan-file-receive.js",
                                 "printing/**/*",
                                 "package.json",
                                 {
                                     "from":  "../build/web",
                                     "to":  "web",
                                     "filter":  [
-                                                   "**/*"
+                                                   "**/*",
+                                                   "!.*",
+                                                   "!**/*.symbols",
+                                                   "!canvaskit/skwasm*",
+                                                   "!canvaskit/wimp*",
+                                                   "!canvaskit/experimental_webparagraph*"
                                                ]
                                 }
                             ],
@@ -38,6 +50,10 @@
                                          {
                                              "from":  "build/icon.ico",
                                              "to":  "build/icon.ico"
+                                         },
+                                         {
+                                             "from":  "clip_helper.exe",
+                                             "to":  "clip_helper.exe"
                                          }
                                      ],
                   "win":  {
@@ -53,9 +69,9 @@
                               "requestedExecutionLevel":  "asInvoker"
                           },
                   "nsis":  {
-                               "oneClick":  false,
+                               "oneClick":  true,
                                "perMachine":  false,
-                               "allowToChangeInstallationDirectory":  true,
+                               "allowToChangeInstallationDirectory":  false,
                                "createDesktopShortcut":  true,
                                "createStartMenuShortcut":  true,
                                "shortcutName":  "iSmart Messenger",

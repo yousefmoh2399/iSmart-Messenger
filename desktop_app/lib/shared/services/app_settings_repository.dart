@@ -77,6 +77,7 @@ class AppSettingsRepository {
     String? snipeitUrl,
     List<AppServerTarget>? serverTargets,
     bool? showServersShortcut,
+    bool? allowAndroidSelfDeletion,
   }) async {
     final data = <String, dynamic>{
       'desktopBaseUrl': desktopBaseUrl,
@@ -84,6 +85,7 @@ class AppSettingsRepository {
       'snipeitUrl': snipeitUrl,
       'serverTargets': serverTargets?.map((entry) => entry.toJson()).toList(),
     };
+    if (allowAndroidSelfDeletion != null) data['allowAndroidSelfDeletion'] = allowAndroidSelfDeletion;
     if (showServersShortcut != null) {
       data['showServersShortcut'] = showServersShortcut;
     }

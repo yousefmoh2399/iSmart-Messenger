@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:desktop_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../purchasing_providers.dart';
 import 'create_purchase_request_screen.dart';
@@ -19,7 +20,7 @@ class _PurchaseRequestsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("طلبات الشراء (Purchase Requests)"),
+        title: const AppText("طلبات الشراء (Purchase Requests)"),
         actions: [
           ElevatedButton.icon(
             onPressed: () {
@@ -31,7 +32,7 @@ class _PurchaseRequestsScreenState
               );
             },
             icon: const Icon(Icons.add),
-            label: const Text("إنشاء طلب جديد"),
+            label: const AppText("إنشاء طلب جديد"),
           ),
           const SizedBox(width: 16),
         ],
@@ -39,7 +40,7 @@ class _PurchaseRequestsScreenState
       body: prsAsync.when(
         data: (prs) {
           if (prs.isEmpty) {
-            return const Center(child: Text("لا توجد طلبات شراء مسجلة."));
+            return const Center(child: AppText("لا توجد طلبات شراء مسجلة."));
           }
           return ListView.builder(
             itemCount: prs.length,
@@ -48,11 +49,11 @@ class _PurchaseRequestsScreenState
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: ListTile(
-                  title: Text(pr['purchaseRequestNo'] ?? 'Unknown PR'),
-                  subtitle: Text(
+                  title: AppText(pr['purchaseRequestNo'] ?? 'Unknown PR'),
+                  subtitle: AppText(
                     "النوع: ${pr['requestType']} | الحالة: ${pr['status']}",
                   ),
-                  trailing: Text("الأولوية: ${pr['priority']}"),
+                  trailing: AppText("الأولوية: ${pr['priority']}"),
                   onTap: () {
                     // Navigate to details screen
                   },
@@ -62,7 +63,7 @@ class _PurchaseRequestsScreenState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text("حدث خطأ: $err")),
+        error: (err, stack) => Center(child: AppText("حدث خطأ: $err")),
       ),
     );
   }

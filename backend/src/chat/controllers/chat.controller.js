@@ -1,18 +1,27 @@
+const mongoose = require("mongoose");
 const ApiError = require("../../utils/api-error");
 const asyncHandler = require("../../utils/async-handler");
 const logger = require("../../utils/logger");
 const { sendUploadFile } = require("../../utils/send-upload-file");
+const Message = require("../models/message.model");
 const Conversation = require("../models/conversation.model");
 const User = require("../../models/user.model");
+const { attachmentBaseName, attachmentContentType } = require("../services/chat-attachment.service");
 const { listRoles } = require("../services/role.service");
+const { getUnreadCountsForUser } = require("../services/chat-member-state.service");
 const {
   getVisibleUsersForChat,
+  getConversationById,
+  getConversationRoom,
   listConversationsForUser,
   listManageableConversations,
   getConversationDetailsForUser,
   getConversationSnapshotForUserId,
   createConversation,
   updateConversation,
+  updateConversationAvatar,
+  removeConversationAvatar,
+  getConversationAvatarFilePath,
   updateConversationPreferences,
   setConversationPinnedMessage,
   clearConversationPinnedMessage,
@@ -20,7 +29,7 @@ const {
   listMessagesForConversation,
   createMessage,
   markConversationDelivered,
-  markMessageDeliveredForUser,
+  markMessageDeliveredForUsers,
   updateMessage,
   toggleMessageReaction,
   toggleMessageFavorite,
@@ -44,19 +53,26 @@ const {
   restoreAttachmentFromSender,
   getMessageReadReceipts,
   votePollMessage,
+  togglePollMessage,
   exportPollToExcel,
+  assertConversationAccess,
 } = require("../services/chat.service");
 const { listAuditLogs } = require("../services/audit.service");
 const { listSystemErrors } = require("../services/system-error.service");
+const { sendScheduledNow } = require("../../services/scheduler.service");
 const {
   createChatTransfer,
   getChatTransferForUser,
 } = require("../services/chat-transfer.service");
 const { sendChatResponse } = require("../utils/chat-response");
-const { getUserDeliveryContext } = require("../sockets/chat.socket");
+const {
+  getUserDeliveryContext,
+  leaveUserFromConversationRoom,
+} = require("../sockets/chat.socket");
 const {
   sendChatPushNotifications,
   sendChatReactionPushNotifications,
+  sendDismissPushNotification,
 } = require("../../services/push-notification.service");
 
 const ADMIN_CHAT_ATTACHMENT_MAX_BYTES = 200 * 1024 * 1024;
@@ -83,9 +99,19 @@ async function resolveConversationAudienceUserIds(conversationId) {
   );
 
   if (conversation.type === "department" && conversation.departmentId) {
+    const rawDeptId = conversation.departmentId.toString();
+    const deptMatchValues = [
+      rawDeptId,
+      ...(mongoose.Types.ObjectId.isValid(rawDeptId)
+        ? [new mongoose.Types.ObjectId(rawDeptId)]
+        : []),
+    ];
     const departmentUsers = await User.find(
       {
-        departmentId: conversation.departmentId,
+        $or: [
+          { departmentId: { $in: deptMatchValues } },
+          { departmentIds: { $in: deptMatchValues } },
+        ],
         isActive: true,
       },
       "_id",
@@ -95,7 +121,25 @@ async function resolveConversationAudienceUserIds(conversationId) {
     }
   }
 
+  if (conversation.type === "broadcast") {
+    for (const p of conversation.broadcastPublisherIds || []) {
+      const pId = p?._id ? p._id.toString() : p?.toString?.() || String(p);
+      if (pId) userIds.add(pId);
+    }
+  }
+
   return [...userIds];
+}
+
+async function emitUnreadCount(io, userId, conversationId) {
+  try {
+    const unreadMap = await getUnreadCountsForUser(userId);
+    io.to(`user:${userId}`).emit("unread_count_updated", {
+      conversationId,
+      unreadCount: unreadMap[conversationId] || 0,
+      unreadMap,
+    });
+  } catch (_) {}
 }
 
 function emitMessageToRecipients(io, message, recipientUserIds = []) {
@@ -108,18 +152,63 @@ function emitMessageToRecipients(io, message, recipientUserIds = []) {
     deliveredUsers.add(String(userId));
   }
 
+  // Deduplicate across rooms using chained .to() so each socket receives receive_message exactly ONCE
+  let messageTarget = io.to(getConversationRoom(message.conversationId));
   if (message.senderId) {
-    io.to(`user:${message.senderId}`).emit("receive_message", message);
+    messageTarget = messageTarget.to(`user:${message.senderId}`);
   }
-
   for (const userId of deliveredUsers) {
-    io.to(`user:${userId}`).emit("receive_message", message);
-    io.to(`user:${userId}`).emit("message_delivered", {
+    messageTarget = messageTarget.to(`user:${userId}`);
+  }
+  messageTarget.emit("receive_message", message);
+
+  // Delivery receipts: sender needs to know when delivered!
+  for (const userId of deliveredUsers) {
+    let deliveryTarget = io.to(getConversationRoom(message.conversationId));
+    if (message.senderId) {
+      deliveryTarget = deliveryTarget.to(`user:${message.senderId}`);
+    }
+    deliveryTarget.emit("message_delivered", {
       conversationId: message.conversationId,
       messageId: message.id,
       userId,
     });
   }
+}
+
+
+async function emitMessageUpdated(io, message) {
+  if (!io || !message?.conversationId) return;
+  const [audienceUserIds, storedMessage] = await Promise.all([
+    resolveConversationAudienceUserIds(message.conversationId),
+    Message.findById(message.id).select("hiddenFor").lean(),
+  ]);
+  let target = io.to(getConversationRoom(message.conversationId));
+  if (message.senderId) {
+    target = target.to(`user:${message.senderId}`);
+  }
+  for (const userId of audienceUserIds) {
+    target = target.to(`user:${userId}`);
+  }
+  for (const userId of storedMessage?.hiddenFor || []) {
+    target = target.except(`user:${userId}`);
+  }
+  target.emit("message_updated", message);
+}
+
+async function emitMessageDeleted(io, conversationId, messageId) {
+  if (!io || !conversationId) return;
+  const audienceUserIds = await resolveConversationAudienceUserIds(
+    conversationId,
+  );
+  let target = io.to(getConversationRoom(conversationId));
+  for (const userId of audienceUserIds) {
+    target = target.to(`user:${userId}`);
+  }
+  target.emit("message_deleted", {
+    messageId,
+    conversationId,
+  });
 }
 
 async function emitConversationToUsers(io, conversationId, userIds = []) {
@@ -243,6 +332,14 @@ const getManageableConversations = asyncHandler(async (req, res) => {
 
 const createChatConversation = asyncHandler(async (req, res) => {
   const conversation = await createConversation(req.user, req.body);
+  const io = req.app.get("io");
+  const hasMessages = Boolean(
+    conversation.lastMessage &&
+    (conversation.lastMessage.id || conversation.lastMessage.createdAt)
+  );
+  if (io && (conversation.type !== "direct" || hasMessages)) {
+    emitConversationToMembers(io, conversation.id);
+  }
   sendChatResponse(res, {
     status: 201,
     data: { conversation },
@@ -278,6 +375,49 @@ const updateChatConversation = asyncHandler(async (req, res) => {
   sendChatResponse(res, {
     data: { conversation },
     legacy: { conversation },
+  });
+});
+
+
+const uploadConversationAvatar = asyncHandler(async (req, res) => {
+  const conversation = await updateConversationAvatar(
+    req.user,
+    req.params.id,
+    req.file,
+  );
+  const io = req.app.get("io");
+  if (io) {
+    emitConversationToMembers(io, conversation.id);
+  }
+  sendChatResponse(res, {
+    data: { conversation },
+    legacy: { conversation },
+  });
+});
+
+const deleteConversationAvatar = asyncHandler(async (req, res) => {
+  const conversation = await removeConversationAvatar(
+    req.user,
+    req.params.id,
+  );
+  const io = req.app.get("io");
+  if (io) {
+    emitConversationToMembers(io, conversation.id);
+  }
+  sendChatResponse(res, {
+    data: { conversation },
+    legacy: { conversation },
+  });
+});
+
+const downloadConversationAvatar = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const filePath = await getConversationAvatarFilePath(id);
+  await sendUploadFile(res, filePath, {
+    cacheControl: String(req.query?.v || "").trim() ? "private, max-age=604800, immutable" : "private, max-age=1800",
+    disposition: "inline",
+    notFoundMessage: "Avatar not found.",
+    logLabel: "conversation-avatar-download",
   });
 });
 
@@ -345,6 +485,9 @@ const deleteChatConversation = asyncHandler(async (req, res) => {
       for (const userId of deleted.memberIds || []) {
         io.to(`user:${userId}`).emit("conversation_deleted", payload);
       }
+    } else if (deleted.mode === "self_deleted") {
+      const payload = { conversationId: deleted.conversationId };
+      io.to(`user:${req.user.id}`).emit("conversation_deleted", payload);
     } else if (deleted.mode === "self_cleared" && deleted.conversation) {
       io.to(`user:${req.user.id}`).emit(
         "conversation_updated",
@@ -354,12 +497,12 @@ const deleteChatConversation = asyncHandler(async (req, res) => {
   }
   sendChatResponse(res, {
     data: {
-      deleted: deleted.mode === "global_deleted",
+      deleted: deleted.mode === "global_deleted" || deleted.mode === "self_deleted",
       cleared: deleted.mode === "self_cleared",
       conversation: deleted.conversation || null,
     },
     legacy: {
-      deleted: deleted.mode === "global_deleted",
+      deleted: deleted.mode === "global_deleted" || deleted.mode === "self_deleted",
       cleared: deleted.mode === "self_cleared",
       conversation: deleted.conversation || null,
     },
@@ -386,10 +529,18 @@ const joinChatConversation = asyncHandler(async (req, res) => {
 });
 
 const leaveChatConversation = asyncHandler(async (req, res) => {
-  await leaveConversation(req.user, req.params.id);
+  const result = await leaveConversation(req.user, req.params.id);
+  const io = req.app.get("io");
+  if (io) {
+    leaveUserFromConversationRoom(io, req.user.id, req.params.id);
+    emitConversationToMembers(io, req.params.id, [req.user.id]);
+    if (result?.systemMessage) {
+      emitMessageToRecipients(io, result.systemMessage);
+    }
+  }
   sendChatResponse(res, {
-    data: { left: true },
-    legacy: { left: true },
+    data: { left: true, conversation: result.conversation },
+    legacy: { left: true, conversation: result.conversation },
   });
 });
 
@@ -428,6 +579,11 @@ const removeMember = asyncHandler(async (req, res) => {
   );
   const io = req.app.get("io");
   if (io) {
+    leaveUserFromConversationRoom(
+      io,
+      req.params.userId,
+      result.conversation.id,
+    );
     emitConversationToMembers(
       io,
       result.conversation.id,
@@ -490,34 +646,38 @@ const demoteMemberAdmin = asyncHandler(async (req, res) => {
 });
 
 const blockMember = asyncHandler(async (req, res) => {
-  const conversation = await blockConversationMember(
+  const result = await blockConversationMember(
     req.user,
     req.params.id,
     req.params.userId,
   );
   const io = req.app.get("io");
   if (io) {
-    emitConversationToMembers(io, conversation.id);
+    leaveUserFromConversationRoom(io, req.params.userId, result.conversation.id);
+    emitConversationToMembers(io, result.conversation.id, result.affectedUserIds);
+    if (result.systemMessage) {
+      emitMessageToRecipients(io, result.systemMessage);
+    }
   }
   sendChatResponse(res, {
-    data: { conversation },
-    legacy: { conversation },
+    data: { conversation: result.conversation },
+    legacy: { conversation: result.conversation },
   });
 });
 
 const unblockMember = asyncHandler(async (req, res) => {
-  const conversation = await unblockConversationMember(
+  const result = await unblockConversationMember(
     req.user,
     req.params.id,
     req.params.userId,
   );
   const io = req.app.get("io");
   if (io) {
-    emitConversationToMembers(io, conversation.id);
+    emitConversationToMembers(io, result.conversation.id, result.affectedUserIds);
   }
   sendChatResponse(res, {
-    data: { conversation },
-    legacy: { conversation },
+    data: { conversation: result.conversation },
+    legacy: { conversation: result.conversation },
   });
 });
 
@@ -530,6 +690,7 @@ const getConversationMessages = asyncHandler(async (req, res) => {
 
   const result = await listMessagesForConversation(req.user, req.params.id, {
     cursor: req.query.cursor || null,
+    messageId: req.query.messageId || null,
     limit: req.query.limit || 50,
     isScheduled: isScheduledFlag,
   });
@@ -581,11 +742,7 @@ const postChatMessage = asyncHandler(async (req, res) => {
         return delivery.hasMobile || delivery.hasDesktop || delivery.hasWeb;
       },
     );
-    await Promise.all(
-      liveRecipientIds.map((userId) =>
-        markMessageDeliveredForUser(result.message.id, userId),
-      ),
-    );
+    await markMessageDeliveredForUsers(result.message.id, liveRecipientIds);
     if (liveRecipientIds.length > 0) {
       const deliveredIds = new Set(
         (result.message.deliveredTo || []).map((entry) => String(entry.userId)),
@@ -597,7 +754,10 @@ const postChatMessage = asyncHandler(async (req, res) => {
           .map((userId) => ({ userId, at: new Date().toISOString() })),
       ];
     }
-    emitMessageToRecipients(io, result.message, liveRecipientIds);
+    emitMessageToRecipients(io, {
+      ...result.message,
+      conversationType: result.conversation?.type,
+    }, liveRecipientIds);
     const audienceIds = [
       ...new Set((result.audienceUserIds || []).map((entry) => String(entry))),
     ];
@@ -612,8 +772,6 @@ const postChatMessage = asyncHandler(async (req, res) => {
       conversation: result.conversation,
       message: result.message,
       senderName: req.user.fullName || req.user.username || "New message",
-      shouldNotifyUser: (userId) =>
-        !getUserDeliveryContext(io, userId).hasMobile,
     }).catch((error) => {
       logger.error("chat.push.send_failed", {
         conversationId: String(result.message.conversationId),
@@ -622,6 +780,11 @@ const postChatMessage = asyncHandler(async (req, res) => {
         errorMessage: error?.message,
       });
     });
+    sendDismissPushNotification({
+      userId: req.user.id,
+      conversationId: result.message.conversationId,
+      throttle: true,
+    }).catch(() => {});
   }
   sendChatResponse(res, {
     status: 201,
@@ -634,16 +797,46 @@ const patchChatMessage = asyncHandler(async (req, res) => {
   const message = await updateMessage(req.user, req.params.id, req.body);
   const io = req.app.get("io");
   if (io) {
-    io.to(`conversation:${message.conversationId}`).emit(
-      "message_updated",
-      message,
-    );
+    await emitMessageUpdated(io, message);
     emitConversationToMembers(io, message.conversationId);
   }
   sendChatResponse(res, {
     data: { message },
     legacy: { message },
   });
+});
+
+const nudgeChatMessage = asyncHandler(async (req, res) => {
+  const senderId = String(req.user.id);
+  const message = await Message.findOne({
+    _id: req.params.id, senderId, isDeleted: false, isScheduled: { $ne: true },
+  }).select("conversationId").lean();
+  if (!message) throw new ApiError(404, "الرسالة غير متاحة.");
+  const conversation = await getConversationById(message.conversationId);
+  await assertConversationAccess(req.user, conversation);
+  const recipient = conversation.members.find((user) => user && String(user._id) !== senderId);
+  if (conversation.type !== "direct" || !conversation.members.some((u) => String(u?._id) === senderId) || !recipient) {
+    throw new ApiError(400, "التنبيه متاح في المحادثات الفردية فقط.");
+  }
+  const recipientId = String(recipient._id);
+  const now = new Date();
+  const claim = await Message.updateOne({
+    _id: message._id, senderId, isDeleted: false, "seenBy.userId": { $ne: recipient._id },
+    $or: [{ lastNudgedAt: null }, { lastNudgedAt: { $lte: new Date(now.getTime() - 300000) } }],
+  }, { $set: { lastNudgedAt: now } });
+  if (!claim.modifiedCount) throw new ApiError(409, "تمت قراءة الرسالة أو سبق التنبيه بها خلال آخر خمس دقائق.");
+  const title = req.user.fullName || req.user.username;
+  const body = "يذكّرك برسالة لم تقرأها بعد";
+  const conversationId = String(message.conversationId);
+  const messageId = String(message._id);
+  const io = req.app.get("io");
+  if (io) io.to("user:" + recipientId).emit("message_nudge", { title, conversationId, messageId });
+  await sendChatPushNotifications({
+    recipientUserIds: [recipientId], conversation, senderName: title,
+    message: { id: messageId, senderId, conversationId, content: body },
+    shouldNotifyUser: () => !io || !getUserDeliveryContext(io, recipientId).hasMobile,
+  });
+  res.sendStatus(204);
 });
 
 const reactToChatMessage = asyncHandler(async (req, res) => {
@@ -655,10 +848,7 @@ const reactToChatMessage = asyncHandler(async (req, res) => {
   const message = toggleResult.message;
   const io = req.app.get("io");
   if (io) {
-    io.to(`conversation:${message.conversationId}`).emit(
-      "message_updated",
-      message,
-    );
+    await emitMessageUpdated(io, message);
     if (toggleResult.reactionAdded) {
       const senderId = String(message.senderId || "").trim();
       const reactorId = String(req.user.id);
@@ -668,6 +858,7 @@ const reactToChatMessage = asyncHandler(async (req, res) => {
           conversationId: message.conversationId,
           messageId: message.id,
           emoji: toggleResult.emoji,
+          conversationType: toggleResult.conversationType,
           reactorName,
         });
         sendChatReactionPushNotifications({
@@ -675,6 +866,7 @@ const reactToChatMessage = asyncHandler(async (req, res) => {
           conversationId: message.conversationId,
           messageId: message.id,
           emoji: toggleResult.emoji,
+          conversationType: toggleResult.conversationType,
           reactorName,
           shouldNotifyUser: (userId) =>
             !getUserDeliveryContext(io, userId).hasMobile,
@@ -708,16 +900,33 @@ const toggleFavoriteChatMessage = asyncHandler(async (req, res) => {
 const markSeen = asyncHandler(async (req, res) => {
   const messageIds = await markConversationSeen(req.user, req.params.id);
   const io = req.app.get("io");
-  if (io) {
-    io.to(`conversation:${req.params.id}`).emit("message_seen", {
+  if (io && messageIds.length > 0) {
+    const conversation = await getConversationById(req.params.id);
+    const memberIds = (conversation?.members || []).map((m) =>
+      m._id ? m._id.toString() : m.toString(),
+    );
+
+    let seenTarget = io.to(getConversationRoom(req.params.id));
+    for (const mId of memberIds) {
+      seenTarget = seenTarget.to(`user:${mId}`);
+    }
+    seenTarget.emit("message_seen", {
       conversationId: req.params.id,
       userId: req.user.id,
       messageIds,
     });
+  }
+  if (io) {
     io.to(`user:${req.user.id}`).emit("unread_count_updated", {
       conversationId: req.params.id,
       unreadCount: 0,
     });
+  }
+  if (messageIds.length > 0) {
+    sendDismissPushNotification({
+      userId: req.user.id,
+      conversationId: req.params.id,
+    }).catch(() => {});
   }
   sendChatResponse(res, {
     data: { messageIds },
@@ -733,16 +942,40 @@ const markSingleMessageSeen = asyncHandler(async (req, res) => {
   });
 });
 
-const removeMessage = asyncHandler(async (req, res) => {
-  const message = await deleteMessage(req.user, req.params.id);
+async function respondToMessageDeletion(req, res, scope) {
+  const { message, mode } = await deleteMessage(req.user, req.params.id, {
+    scope,
+  });
   const io = req.app.get("io");
   if (io) {
-    io.to(`conversation:${message.conversationId}`).emit("message_deleted", {
-      messageId: message.id,
-      conversationId: message.conversationId,
-    });
-    emitConversationToMembers(io, message.conversationId);
+    if (mode === "self") {
+      io.to(`user:${req.user.id}`).emit("message_deleted", {
+        messageId: message.id,
+        conversationId: message.conversationId,
+        scope: "self",
+      });
+      await emitConversationToUsers(io, message.conversationId, [req.user.id]);
+    } else {
+      await emitMessageDeleted(io, message.conversationId, message.id);
+      emitConversationToMembers(io, message.conversationId);
+    }
   }
+  sendChatResponse(res, {
+    data: { message },
+    legacy: { message },
+  });
+}
+
+const removeMessage = asyncHandler((req, res) =>
+  respondToMessageDeletion(req, res, req.query.scope),
+);
+const hideMessageForMe = asyncHandler((req, res) =>
+  respondToMessageDeletion(req, res, "self"),
+);
+
+const sendScheduledMessage = asyncHandler(async (req, res) => {
+  const io = req.app.get("io");
+  const message = await sendScheduledNow(req.user, req.params.id, io);
   sendChatResponse(res, {
     data: { message },
     legacy: { message },
@@ -791,13 +1024,9 @@ const getAttachmentFile = asyncHandler(async (req, res) => {
     { requireDownload: false },
   );
   await sendUploadFile(res, message.storedFilePath, {
-    contentType:
-      message.mimeType ||
-      (message.messageType === "pdf"
-        ? "application/pdf"
-        : "application/octet-stream"),
+    contentType: attachmentContentType(message),
     disposition: "inline",
-    fileName: message.fileName || "attachment",
+    fileName: attachmentBaseName(message.fileName) || "attachment",
     notFoundMessage: "Attachment not found.",
     logLabel: "chat-attachment-inline",
   });
@@ -811,13 +1040,9 @@ const downloadAttachment = asyncHandler(async (req, res) => {
     { requireDownload: true },
   );
   await sendUploadFile(res, message.storedFilePath, {
-    contentType:
-      message.mimeType ||
-      (message.messageType === "pdf"
-        ? "application/pdf"
-        : "application/octet-stream"),
+    contentType: attachmentContentType(message),
     disposition: "attachment",
-    fileName: message.fileName || "attachment",
+    fileName: attachmentBaseName(message.fileName) || "attachment",
     notFoundMessage: "Attachment not found.",
     logLabel: "chat-attachment-download",
   });
@@ -853,10 +1078,7 @@ const restoreAttachment = asyncHandler(async (req, res) => {
   );
   const io = req.app.get("io");
   if (io) {
-    io.to(`conversation:${message.conversationId}`).emit(
-      "message_updated",
-      message,
-    );
+    await emitMessageUpdated(io, message);
   }
   sendChatResponse(res, {
     data: { message },
@@ -888,6 +1110,21 @@ const getSystemErrors = asyncHandler(async (req, res) => {
   });
 });
 
+const togglePoll = asyncHandler(async (req, res) => {
+  const result = await togglePollMessage(req.user, req.params.id);
+
+  const io = req.app.get("io");
+  if (io) {
+    await emitMessageUpdated(io, result.message);
+  }
+
+  sendChatResponse(res, {
+    message: result.isClosed ? "تم إغلاق التصويت." : "تمت إعادة فتح التصويت.",
+    data: { message: result.message, isClosed: result.isClosed },
+    legacy: { message: result.message, isClosed: result.isClosed },
+  });
+});
+
 const votePoll = asyncHandler(async (req, res) => {
   const result = await votePollMessage(
     req.user,
@@ -897,10 +1134,7 @@ const votePoll = asyncHandler(async (req, res) => {
 
   const io = req.app.get("io");
   if (io) {
-    io.to(`conversation:${result.message.conversationId}`).emit(
-      "message_updated",
-      result.message,
-    );
+    await emitMessageUpdated(io, result.message);
   }
 
   sendChatResponse(res, {
@@ -931,7 +1165,9 @@ const getMessageReadReceiptsHandler = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  emitMessageUpdated,
   votePoll,
+  togglePoll,
   exportPoll,
   getChatDirectoryUsers,
   getChatRoles,
@@ -939,6 +1175,9 @@ module.exports = {
   getManageableConversations,
   createChatConversation,
   updateChatConversation,
+  uploadConversationAvatar,
+  deleteConversationAvatar,
+  downloadConversationAvatar,
   updateChatConversationPreferences,
   setGroupPinnedMessage,
   clearGroupPinnedMessage,
@@ -956,11 +1195,14 @@ module.exports = {
   getConversationMessages,
   postChatMessage,
   patchChatMessage,
+  nudgeChatMessage,
   reactToChatMessage,
   toggleFavoriteChatMessage,
   markSeen,
   markSingleMessageSeen,
   removeMessage,
+  hideMessageForMe,
+  sendScheduledMessage,
   searchChatMessages,
   getFavoriteChatMessages,
   getPresence,

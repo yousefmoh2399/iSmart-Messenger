@@ -1,7 +1,18 @@
 import 'dart:math';
 import 'package:intl/intl.dart';
 
+import '../localization/app_strings.dart';
 import 'date_time_utils.dart';
+
+final _uiDateFormats = <(String, String), DateFormat>{};
+
+DateFormat appDateFormat(String pattern) {
+  final locale = AppStrings.currentLanguageCode == 'en' ? 'en' : 'ar';
+  return _uiDateFormats.putIfAbsent(
+    (locale, pattern),
+    () => DateFormat(pattern, locale),
+  );
+}
 
 String formatFileSize(int bytes) {
   if (bytes <= 0) return '0 B';
@@ -17,14 +28,32 @@ String formatDate(DateTime dateTime) {
 
 String formatEgyptTime(DateTime dateTime) {
   final local = toAppLocalTime(dateTime);
-  final hour = DateFormat('h', 'ar').format(local);
-  final minute = DateFormat('mm', 'ar').format(local);
+  if (AppStrings.currentLanguageCode == 'en') {
+    return appDateFormat('h:mm a').format(local);
+  }
+  final time = appDateFormat('h:mm').format(local);
   final period = local.hour >= 12 ? 'مساءً' : 'صباحًا';
-  return '$hour:$minute $period';
+  return '$time $period';
+}
+
+/// Chat-list timestamp, as messaging apps show it: the time for today,
+/// "yesterday", the weekday within the last week, otherwise the date.
+String formatChatListTimestamp(DateTime dateTime, {DateTime? now}) {
+  final local = toAppLocalTime(dateTime);
+  final today = toAppLocalTime(now ?? DateTime.now());
+  final day = DateTime(local.year, local.month, local.day);
+  final todayDay = DateTime(today.year, today.month, today.day);
+  final daysAgo = todayDay.difference(day).inDays;
+  final english = AppStrings.currentLanguageCode == 'en';
+  if (daysAgo <= 0) return formatEgyptTime(dateTime);
+  if (daysAgo == 1) return english ? 'Yesterday' : 'أمس';
+  if (daysAgo < 7) return appDateFormat('EEEE').format(local);
+  if (local.year == today.year) return appDateFormat('d/M').format(local);
+  return appDateFormat('d/M/yyyy').format(local);
 }
 
 String formatEgyptDate(DateTime dateTime, {String pattern = 'yyyy/MM/dd'}) {
-  return DateFormat(pattern, 'ar').format(toAppLocalTime(dateTime));
+  return appDateFormat(pattern).format(toAppLocalTime(dateTime));
 }
 
 String formatEgyptDateTime(

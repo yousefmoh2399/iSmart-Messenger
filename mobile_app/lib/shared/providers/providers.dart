@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/api_base_url_store.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/client_version.dart';
 import '../../core/network/media_url_resolver.dart';
 import '../../core/settings/user_preferences.dart';
 import '../../core/settings/user_preferences_store.dart';
@@ -13,6 +14,8 @@ import '../../features/admin/data/announcement_repository.dart';
 import '../../features/admin/presentation/announcements_controller.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/chat/data/chat_local_cache.dart';
+import '../../features/chat/data/chat_outbox_service.dart';
 import '../../features/chat/data/chat_repository.dart';
 import '../../features/chat/data/chat_socket_service.dart';
 import '../../features/chat/models/chat_models.dart';
@@ -28,7 +31,6 @@ import '../../features/printers/presentation/printer_controller.dart';
 import '../../features/scanner/data/image_processing_service.dart';
 import '../../features/scanner/data/local_document_store.dart';
 import '../../features/scanner/data/pdf_builder_service.dart';
-import '../../features/scanner/data/scanner_service.dart';
 import '../../features/scanner/data/signature_composer_service.dart';
 import '../../features/scanner/data/signature_storage_service.dart';
 import '../../features/scanner/presentation/scan_session_controller.dart';
@@ -97,10 +99,11 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
         baseUrl ??
         ref.read(apiBaseUrlControllerProvider).valueOrNull ??
         AppConfig.defaultApiBaseUrl;
-    var result = await _check(resolvedBaseUrl);
-    for (var attempt = 0; attempt < 2 && !result.isConnected; attempt++) {
-      await Future<void>.delayed(Duration(seconds: attempt + 1));
-      result = await _check(resolvedBaseUrl);
+    final result = await _check(resolvedBaseUrl);
+    final activeUrl = ref.read(apiBaseUrlControllerProvider).valueOrNull;
+    if (activeUrl != null &&
+        ApiBaseUrlStore.normalize(activeUrl) != result.baseUrl) {
+      return result;
     }
     final previous = state.valueOrNull;
     if (!preserveConnectedStateOnFailure ||
@@ -115,47 +118,71 @@ class ServerConnectionController extends AsyncNotifier<ServerConnectionState> {
 
   Future<ServerConnectionState> probe(String baseUrl) => _check(baseUrl);
 
-  Future<ServerConnectionState> _check(String baseUrl) async {
-    final normalizedBaseUrl =
-        ApiBaseUrlStore.normalize(baseUrl) ?? AppConfig.defaultApiBaseUrl;
-    final client = ApiClient(baseUrl: normalizedBaseUrl);
-    try {
-      final response = await client.dio.get<void>(
-        '/health',
-        options: Options(
-          validateStatus: (code) => code != null && code < 500,
-          extra: {'requestSource': 'connectionCheck.startup'},
-        ),
-      );
-      final code = response.statusCode ?? 0;
-      final connected =
-          code == 200 || code == 401 || code == 403 || code == 404;
-      return ServerConnectionState(
-        isConnected: connected,
-        message: connected
-            ? 'الخادم متصل'
-            : 'الخادم لا يستجيب بشكل صحيح (${response.statusCode ?? 'بدون كود'})',
-        baseUrl: normalizedBaseUrl,
-      );
-    } catch (error) {
-      return ServerConnectionState(
-        isConnected: false,
-        message: client.mapError(error).message,
-        baseUrl: normalizedBaseUrl,
-      );
+  final _checks = <String, Future<ServerConnectionState>>{};
+
+  Future<ServerConnectionState> _check(String baseUrl) {
+    final normalized = ApiBaseUrlStore.normalize(baseUrl);
+    if (normalized == null) {
+      return Future.value(ServerConnectionState(isConnected: false,
+        message: 'عنوان السيرفر غير صالح.', baseUrl: baseUrl));
     }
+    return _checks.putIfAbsent(normalized, () async {
+      final client = Dio(BaseOptions(
+        baseUrl: normalized,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 5),
+      ));
+      try {
+        final response = await client.get<dynamic>('/health',
+          options: Options(validateStatus: (code) => code != null, followRedirects: false));
+        final connected = response.statusCode == 200 &&
+            response.data is Map && response.data['service'] == 'workplace-document-backend' &&
+            response.data['status'] == 'ok';
+        return ServerConnectionState(
+          isConnected: connected,
+          message: connected ? 'الخادم متصل' :
+            'العنوان ردّ بحالة HTTP ${response.statusCode} بدون نتيجة فحص صالحة. راجع عنوان السيرفر والمنفذ.',
+          baseUrl: normalized,
+        );
+      } on DioException catch (error) {
+        final host = Uri.parse(normalized).host;
+        final message = error.type == DioExceptionType.badCertificate
+            ? 'تعذّر التحقق من شهادة السيرفر $host.'
+            : 'تعذّر الوصول إلى $host. بعد اتصال OpenVPN، تأكّد إن عنوان ومنفذ السيرفر متاحين عبر النفق.';
+        return ServerConnectionState(isConnected: false, message: message, baseUrl: normalized);
+      } finally {
+        client.close(force: true);
+        _checks.remove(normalized);
+      }
+    });
   }
 }
 
 class ThemeModeController extends AsyncNotifier<ThemeMode> {
+  Future<void> _pendingSave = Future.value();
+  ThemeMode _savedMode = ThemeMode.light;
+  int _revision = 0;
+
   @override
   Future<ThemeMode> build() async {
-    return ref.read(themeModeStoreProvider).load();
+    _savedMode = await ref.read(themeModeStoreProvider).load();
+    return _savedMode;
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    await ref.read(themeModeStoreProvider).save(mode);
+    final revision = ++_revision;
+    final store = ref.read(themeModeStoreProvider);
     state = AsyncData(mode);
+    final save = _pendingSave.then((_) async {
+      try {
+        await store.save(mode);
+        _savedMode = mode;
+      } catch (_) {
+        if (revision == _revision) state = AsyncData(_savedMode);
+      }
+    });
+    _pendingSave = save;
+    await save;
   }
 
   Future<void> cycleThemeMode() async {
@@ -263,10 +290,105 @@ class UserPreferencesController extends AsyncNotifier<UserPreferences> {
     );
   }
 
+  Future<void> setNotificationVolume(double value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationVolume: value));
+  }
+
   Future<void> setNotificationTone(String value) async {
     final current = state.valueOrNull ?? UserPreferences.defaults();
     await savePreferences(current.copyWith(notificationToneId: value));
+    ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser().ignore();
   }
+  Future<void> setNotificationDisplayMode(String value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationDisplayModeId: value));
+  }
+
+  Future<void> setNotificationsEnabled(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(notificationsEnabled: value));
+  }
+
+  Future<void> setMessageNotificationsEnabled(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(messageNotificationsEnabled: value));
+  }
+
+  Future<void> setMessageVibrate(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(messageVibrate: value));
+  }
+
+  Future<void> setMessagePreview(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(messagePreview: value));
+  }
+
+  Future<void> setGroupNotificationsEnabled(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupNotificationsEnabled: value));
+  }
+
+  Future<void> setGroupTone(String value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupToneId: value));
+    ref.read(pushNotificationServiceProvider).registerForAuthenticatedUser().ignore();
+  }
+
+  Future<void> setGroupVibrate(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupVibrate: value));
+  }
+
+  Future<void> setGroupPreview(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupPreview: value));
+  }
+
+  Future<void> setGroupNotificationsByChat(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(groupNotificationsByChat: value));
+  }
+
+  Future<void> setInAppBanners(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(inAppBanners: value));
+  }
+
+  Future<void> setReactionNotifications(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(reactionNotifications: value));
+  }
+
+  Future<void> setAutoClearOnOpen(bool value) async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    await savePreferences(current.copyWith(autoClearOnOpen: value));
+  }
+
+  Future<void> resetNotificationPreferences() async {
+    final current = state.valueOrNull ?? UserPreferences.defaults();
+    final defaults = UserPreferences.defaults();
+    await savePreferences(
+      current.copyWith(
+        notificationsEnabled: defaults.notificationsEnabled,
+        notificationVolume: defaults.notificationVolume,
+        notificationToneId: defaults.notificationToneId,
+        messageNotificationsEnabled: defaults.messageNotificationsEnabled,
+        messageVibrate: defaults.messageVibrate,
+        messagePreview: defaults.messagePreview,
+        groupNotificationsEnabled: defaults.groupNotificationsEnabled,
+        groupToneId: defaults.groupToneId,
+        groupVibrate: defaults.groupVibrate,
+        groupPreview: defaults.groupPreview,
+        groupNotificationsByChat: defaults.groupNotificationsByChat,
+        inAppBanners: defaults.inAppBanners,
+        reactionNotifications: defaults.reactionNotifications,
+        autoClearOnOpen: defaults.autoClearOnOpen,
+      ),
+    );
+  }
+
 }
 
 final apiBaseUrlStoreProvider = Provider<ApiBaseUrlStore>(
@@ -302,11 +424,22 @@ final userPreferencesControllerProvider =
       UserPreferencesController.new,
     );
 
+final requiredClientUpdateProvider =
+    StateProvider<({String server, RequiredClientUpdate update})?>((ref) => null);
+
+void Function(RequiredClientUpdate) _reportRequiredUpdate(Ref ref, String server) {
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  return (update) => state.state = (server: server, update: update);
+}
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final baseUrl =
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
-  return ApiClient(baseUrl: baseUrl);
+  return ApiClient(
+    baseUrl: baseUrl,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final authenticatedApiClientProvider = Provider<ApiClient>((ref) {
@@ -314,7 +447,11 @@ final authenticatedApiClientProvider = Provider<ApiClient>((ref) {
       ref.watch(apiBaseUrlControllerProvider).valueOrNull ??
       AppConfig.defaultApiBaseUrl;
   final authRepository = ref.read(authRepositoryProvider);
-  return ApiClient(baseUrl: baseUrl, authRepository: authRepository);
+  return ApiClient(
+    baseUrl: baseUrl,
+    authRepository: authRepository,
+    onUpdateRequired: _reportRequiredUpdate(ref, baseUrl),
+  );
 });
 
 final localDocumentStoreProvider = Provider<LocalDocumentStore>(
@@ -327,10 +464,6 @@ final imageProcessingServiceProvider = Provider<ImageProcessingService>(
 
 final pdfBuilderServiceProvider = Provider<PdfBuilderService>(
   (ref) => PdfBuilderService(),
-);
-
-final scannerServiceProvider = Provider<ScannerService>(
-  (ref) => ScannerService(),
 );
 
 final signatureStorageServiceProvider = Provider<SignatureStorageService>(
@@ -359,35 +492,23 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
       ref.read(authCredentialsRevisionProvider.notifier).state++;
       ref.read(activeConversationIdProvider.notifier).state = null;
       ref.read(sessionInvalidationRevisionProvider.notifier).state++;
-      
-      if (ref.exists(chatOverviewControllerProvider)) ref.read(chatOverviewControllerProvider.notifier).resetState();
-      if (ref.exists(usersControllerProvider)) ref.read(usersControllerProvider.notifier).resetState();
-      if (ref.exists(remoteDocumentsControllerProvider)) ref.read(remoteDocumentsControllerProvider.notifier).resetState();
-      if (ref.exists(adminDocumentsControllerProvider)) ref.read(adminDocumentsControllerProvider.notifier).resetState();
-      if (ref.exists(announcementsControllerProvider)) ref.read(announcementsControllerProvider.notifier).resetState();
-      if (ref.exists(adminAnnouncementsControllerProvider)) ref.read(adminAnnouncementsControllerProvider.notifier).resetState();
-      if (ref.exists(ticketsControllerProvider)) ref.read(ticketsControllerProvider.notifier).resetState();
-      if (ref.exists(mobilePrinterControllerProvider)) ref.read(mobilePrinterControllerProvider.notifier).resetState();
-      if (ref.exists(pendingUploadsControllerProvider)) ref.read(pendingUploadsControllerProvider.notifier).resetState();
-      if (ref.exists(scanSessionControllerProvider)) ref.read(scanSessionControllerProvider.notifier).resetState();
-
-      ref.invalidate(chatOverviewControllerProvider);
-      ref.invalidate(chatRealtimeControllerProvider);
-      ref.invalidate(usersControllerProvider);
-      ref.invalidate(remoteDocumentsControllerProvider);
-      ref.invalidate(adminDocumentsControllerProvider);
-      ref.invalidate(announcementsControllerProvider);
-      ref.invalidate(adminAnnouncementsControllerProvider);
-      ref.invalidate(ticketsControllerProvider);
-      ref.invalidate(mobilePrinterControllerProvider);
-      ref.invalidate(pendingUploadsControllerProvider);
-      ref.invalidate(scanSessionControllerProvider);
     },
   );
 });
 
 final announcementRepositoryProvider = Provider<AnnouncementRepository>((ref) {
   return AnnouncementRepository(ref.watch(authenticatedApiClientProvider));
+});
+
+final chatLocalCacheProvider = Provider<ChatLocalCache>((ref) {
+  return ChatLocalCache();
+});
+
+final chatOutboxServiceProvider = Provider<ChatOutboxService>((ref) {
+  final cache = ref.watch(chatLocalCacheProvider);
+  final service = ChatOutboxService(cache);
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -397,6 +518,7 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
     ref.watch(userPreferencesControllerProvider).valueOrNull ??
         UserPreferences.defaults(),
     authRepository: ref.watch(authRepositoryProvider),
+    cache: ref.watch(chatLocalCacheProvider),
   );
 });
 
@@ -417,7 +539,11 @@ final mobileItAssetsRepositoryProvider = Provider<MobileItAssetsRepository>((
 });
 
 final chatSocketServiceProvider = Provider<ChatSocketService>((ref) {
-  final service = ChatSocketService();
+  final state = ref.read(requiredClientUpdateProvider.notifier);
+  final service = ChatSocketService(
+    onUpdateRequired: (server, update) =>
+        state.state = (server: server, update: update),
+  );
   ref.onDispose(service.dispose);
   return service;
 });
@@ -457,6 +583,9 @@ final pushNotificationServiceProvider = Provider<PushNotificationService>((
     ref.watch(authenticatedApiClientProvider),
     ref.watch(authRepositoryProvider),
     ref.watch(localNotificationServiceProvider),
+    (conversationId) =>
+        ref.read(chatAppVisibilityProvider) &&
+        ref.read(activeConversationIdProvider) == conversationId,
   );
   ref.onDispose(() {
     service.dispose();

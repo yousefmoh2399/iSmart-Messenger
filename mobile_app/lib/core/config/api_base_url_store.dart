@@ -73,33 +73,27 @@ class ApiBaseUrlStore {
     if (trimmed.isEmpty) return null;
     final withoutTrailingSlash = trimmed.replaceFirst(RegExp(r'/+$'), '');
     final parsed = Uri.tryParse(withoutTrailingSlash);
-    if (parsed != null && parsed.hasScheme && parsed.host.isNotEmpty) {
+    if (parsed != null && parsed.hasAuthority) {
+      if (!const {'http', 'https'}.contains(parsed.scheme) ||
+          parsed.host.isEmpty ||
+          parsed.userInfo.isNotEmpty ||
+          parsed.hasQuery ||
+          parsed.hasFragment) {
+        return null;
+      }
       return withoutTrailingSlash;
     }
 
     final candidate = withoutTrailingSlash.replaceFirst(RegExp(r'^/+'), '');
-    final looksLikeHost =
-        !candidate.contains(RegExp(r'\s')) &&
-        (candidate == 'localhost' ||
-            candidate.contains('.') ||
-            candidate.contains(':'));
-    if (!looksLikeHost) {
-      return withoutTrailingSlash;
+    if (candidate.isEmpty || candidate.contains(RegExp(r'[/\s@?#]'))) {
+      return null;
     }
-
-    final withHttp = 'http://$candidate';
-    final normalized = Uri.tryParse(withHttp);
-    if (normalized != null && normalized.host.isNotEmpty) {
-      if (!normalized.hasPort && _shouldUseDirectIpPort(normalized.host)) {
-        return normalized
-            .replace(port: AppConfig.defaultDirectIpPort)
-            .toString()
-            .replaceFirst(RegExp(r'/$'), '');
-      }
-      return withHttp;
+    final normalized = Uri.tryParse('http://$candidate');
+    if (normalized == null || normalized.host.isEmpty) return null;
+    if (!normalized.hasPort && _shouldUseDirectIpPort(normalized.host)) {
+      return normalized.replace(port: AppConfig.defaultDirectIpPort).toString();
     }
-
-    return withoutTrailingSlash;
+    return normalized.toString();
   }
 
   static bool _shouldFallbackToDefault(String? savedValue) {

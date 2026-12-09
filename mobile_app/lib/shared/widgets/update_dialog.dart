@@ -3,9 +3,10 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../../core/utils/app_path_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 
@@ -111,7 +112,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
         return true;
       },
       child: AlertDialog(
-        title: const Text('تحديث متاح'),
+        title: const AppText('تحديث متاح'),
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
@@ -119,7 +120,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   'إصدار ${release.version}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -127,12 +128,12 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 ),
                 const SizedBox(height: 8),
                 if (release.notes.isNotEmpty) ...[
-                  Text(
+                  AppText(
                     'التغييرات:',
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  AppText(
                     release.notes,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -156,7 +157,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                               size: 18,
                             ),
                             const SizedBox(width: 8),
-                            Text(
+                            AppText(
                               'هذا التحديث إجباري',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
@@ -167,12 +168,12 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                           ],
                         ),
                       if (widget.isMandatory) const SizedBox(height: 8),
-                      Text(
+                      AppText(
                         'حجم الملف: ${formatFileSize(release.fileSize)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'تاريخ الإصدار: ${release.createdAt == null ? "-" : formatDate(release.createdAt!)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -182,7 +183,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 if (_isDownloading) ...[
                   const SizedBox(height: 12),
                   if (_currentStatus != null) ...[
-                    Text(
+                    AppText(
                       _currentStatus!,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Colors.blue,
@@ -198,7 +199,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                   ),
                   const SizedBox(height: 8),
                   Center(
-                    child: Text(
+                    child: AppText(
                       '$_downloadProgress%',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w500,
@@ -217,7 +218,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 widget.onLater?.call();
                 Navigator.pop(context, false);
               },
-              child: const Text('لاحقاً'),
+              child: const AppText('لاحقاً'),
             ),
           FilledButton.icon(
             onPressed: _isDownloading
@@ -240,7 +241,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                         ? Icons.system_update_alt_rounded
                         : Icons.download_rounded,
                   ),
-            label: Text(
+            label: AppText(
               _isDownloading
                   ? 'جاري التنزيل...'
                   : (_isInstallerPending ? 'فتح شاشة التثبيت' : 'تحديث الآن'),
@@ -278,7 +279,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       }
 
       // Get app cache directory for storing APK
-      final cacheDir = await getTemporaryDirectory();
+      final cacheDir = await AppPathUtils.getSafeTemporaryDirectory();
       final fileName = release.fileName ?? 'update.apk';
       final filePath = '${cacheDir.path}/$fileName';
       final file = File(filePath);
@@ -327,7 +328,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطأ في التحديث: $e'),
+            content: AppText('خطأ في التحديث: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -341,7 +342,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   }
 
   Future<void> _downloadWithRetry(String downloadUrl, String filePath) async {
-    while (_retryCount < _maxRetries) {
+    final queueDeadline = DateTime.now().add(const Duration(minutes: 15));
+    while (_retryCount < _maxRetries && mounted) {
       try {
         debugPrint(
           '[UpdateDialog] Attempt ${_retryCount + 1} of $_maxRetries to download',
@@ -350,6 +352,16 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
         debugPrint('[UpdateDialog] Download successful');
         return;
       } on DioException catch (e) {
+        final status = e.response?.statusCode;
+        final wait = int.tryParse(e.response?.headers.value('retry-after') ?? '');
+        if ((status == 429 || status == 503) && wait != null && wait > 0 &&
+            DateTime.now().isBefore(queueDeadline)) {
+          final seconds = wait.clamp(5, 120);
+          if (mounted) setState(() => _currentStatus = 'في انتظار دور التنزيل على شبكة الفرع.');
+          await Future<void>.delayed(Duration(seconds: seconds));
+          continue;
+        }
+        if ([401, 403, 404, 410].contains(status)) rethrow;
         _retryCount++;
 
         // Token refresh is now handled automatically by the ApiClient interceptor
@@ -381,18 +393,24 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
         }
       }
     }
+    throw StateError('تم إيقاف تنزيل التحديث.');
   }
 
   Future<void> _performDownload(String downloadUrl, String filePath) async {
     final apiClient = ref.read(authenticatedApiClientProvider);
+    final progressClock = Stopwatch()..start();
     await apiClient.dio.download(
       downloadUrl,
       filePath,
       onReceiveProgress: (received, total) {
         if (mounted) {
           final progress = total > 0 ? ((received / total) * 100).toInt() : 0;
+          if (progress == _downloadProgress ||
+              (progress < 100 && progressClock.elapsedMilliseconds < 200)) return;
+          progressClock.reset();
           setState(() {
             _downloadProgress = progress;
+            _currentStatus = 'جارٍ تنزيل التحديث';
           });
           _reportProgress(status: 'downloading', progress: progress);
         }
@@ -452,7 +470,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: AppText(
             'تعذر فتح شاشة التثبيت. تأكد من السماح بتثبيت التطبيقات من هذا المصدر ثم حاول مرة أخرى.',
           ),
           backgroundColor: Colors.red,

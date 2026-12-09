@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_app/core/localization/app_strings.dart';
+import 'package:mobile_app/core/localization/app_text.dart';
 
 import 'shimmer_skeleton.dart';
 
@@ -81,11 +83,13 @@ class AppDownloadProgressBanner extends StatelessWidget {
     required this.fileName,
     required this.progress,
     this.icon = Icons.download_rounded,
+    this.onCancel,
   });
 
   final String? fileName;
   final double progress;
   final IconData icon;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +128,8 @@ class AppDownloadProgressBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'جاري تنزيل ${fileName ?? 'الملف'}',
+                    AppText(
+                      'جاري تنزيل ${fileName ?? AppStrings.current('الملف')}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -144,6 +148,17 @@ class AppDownloadProgressBanner extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onCancel != null) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: onCancel,
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  tooltip: AppStrings.current('إلغاء التنزيل'),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
             ],
           ),
         ),

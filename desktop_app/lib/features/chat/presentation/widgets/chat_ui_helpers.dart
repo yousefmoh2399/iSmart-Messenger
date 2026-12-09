@@ -6,6 +6,7 @@ import '../../models/chat_models.dart';
 
 enum ChatSidebarFilter {
   all,
+  unread,
   direct,
   departments,
   branches,
@@ -54,22 +55,22 @@ String formatConversationTime(ChatConversation conversation) {
   return DateFormat('dd/MM').format(stamp.toLocal());
 }
 
-String formatPresenceLabel(ChatDirectoryUser user) {
-  if (user.presenceStatus == 'online') {
+String formatPresenceLabel(ChatDirectoryUser user, {bool live = true}) {
+  if (!live) return 'حالة الاتصال غير متاحة';
+  if (user.isOnline && user.presenceStatus == 'online') {
     return 'متصل الآن';
   }
-  if (user.presenceStatus == 'meeting') {
+  if (user.isOnline && user.presenceStatus == 'meeting') {
     return 'في اجتماع';
   }
-  if (user.presenceStatus == 'lunch') {
+  if (user.isOnline && user.presenceStatus == 'lunch') {
     return 'استراحة';
   }
-  if (user.presenceStatus == 'idle') {
-    final at = user.lastActiveAt ?? user.lastSeen;
-    if (at == null) {
-      return 'خامل';
-    }
-    return 'خامل منذ ${formatEgyptTime(at)}';
+  if (user.isOnline && user.presenceStatus == 'idle') {
+    final idleSince = user.lastActiveAt ?? user.lastSeen;
+    return idleSince == null
+        ? 'خامل'
+        : 'خامل منذ ${formatEgyptTime(idleSince)}';
   }
   final lastSeen = user.lastSeen ?? user.lastActiveAt;
   if (lastSeen == null) {
@@ -78,7 +79,7 @@ String formatPresenceLabel(ChatDirectoryUser user) {
   return 'آخر ظهور ${formatEgyptDateTime(lastSeen, datePattern: 'dd/MM', separator: ' ')}';
 }
 
-Color presenceColor(String status) => switch (status) {
+Color presenceColor(String status, {bool live = true}) => switch (live ? status : 'unknown') {
   'online' => const Color(0xFF27AE60),
   'meeting' => const Color(0xFFE67E22),
   'lunch' => const Color(0xFFF59E0B),
